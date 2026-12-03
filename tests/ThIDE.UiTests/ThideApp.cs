@@ -135,12 +135,15 @@ public sealed class ThideApp : IAsyncDisposable
         psi.Environment["XDG_CONFIG_HOME"] = Directory.CreateDirectory(Path.Combine(home, "config")).FullName;
         psi.Environment["XDG_DATA_HOME"] = Directory.CreateDirectory(Path.Combine(home, "data")).FullName;
         psi.Environment["XDG_CACHE_HOME"] = Directory.CreateDirectory(Path.Combine(home, "cache")).FullName;
-        // A temp folder of its own as well: the app keeps tool probes and viewer models under fixed
-        // names in the temp folder (<temp>/ThIDE/...), where a ThIDE the developer has open keeps
-        // its own. Its render jobs are in its cache folder, above.
+        // A temp folder of its own as well, for whatever else the app writes there. Its render jobs,
+        // tool probes and viewer models are in its cache folder, above.
         var temp = CreateTempDirectory();
         foreach (var name in TempVariables) psi.Environment[name] = temp;
         foreach (var (name, value) in environment) psi.Environment[name] = value;
+        // ThIDE starts Blender with an allow-list of its environment: a stub Blender's own
+        // variables (THIDE_STUB_BLENDER_*) reach it only when they are named.
+        var stub = environment.Keys.Where(k => k.StartsWith("THIDE_STUB_", StringComparison.Ordinal)).ToList();
+        if (stub.Count > 0) psi.Environment["THIDE_BLENDER_PASS_ENV"] = string.Join(",", stub);
 
         Process process;
         try
