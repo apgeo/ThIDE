@@ -4,7 +4,7 @@
 // file:// page is CORS-blocked (plan risk R1). This service serves the host viewer.html (an
 // avares: resource), the CaveView.js runtime and the shared station-mark script (embedded in
 // Therion.CaveView, the one copy the web-page export uses too) and the currently-staged model
-// file (from a temp dir) over a loopback HttpListener bound to 127.0.0.1 on a random free port.
+// file (from a folder of the user's own) over a loopback HttpListener bound to 127.0.0.1 on a random free port.
 //
 // Mirrors the IMapRenderService contract shape: a small clean interface, fully defensive
 // (never throws into the UI), IDisposable. The 3D view degrades to a friendly message +
@@ -71,8 +71,47 @@ public sealed class Caveview3DAssetHost : ICaveview3DAssetHost
         _logger = logger;
         _assetExists = assetExists ?? (uri => AssetLoader.Exists(uri));
         _assetOpen = assetOpen ?? (uri => AssetLoader.Open(uri));
-        _modelDir = modelDir ?? Path.Combine(Path.GetTempPath(), "ThIDE", "viewer3d",
+        // The staged models live in a folder of the user's alone (~/.cache/ThIDE/viewer3d on
+        // Linux), never under a fixed name in the temp folder every user shares, where another
+        // user could make the folder first and swap the model the viewer shows.
+        _ownModelRoot = modelDir is null;
+        _modelDir = modelDir ?? Path.Combine(Therion.Blender.Execution.PrivateFolders.Of(ModelRootName),
             Guid.NewGuid().ToString("N"));
+    }
+
+    /// <summary>The folder under the user's private ThIDE folder that holds each viewer's models.</summary>
+    internal const string ModelRootName = "viewer3d";
+
+    private readonly bool _ownModelRoot;
+
+    /// <summary>Where the models are staged (for tests).</summary>
+    internal string ModelDirectory => _modelDir;
+
+    /// <summary>Makes the model folder: under the private root, which is made (or checked to be)
+    /// the user's alone first, and whose folders left by a viewer that did not close (a crash) a
+    /// day ago or more are removed.</summary>
+    private void EnsureModelDir()
+    {
+        if (_ownModelRoot && Path.GetDirectoryName(_modelDir) is { } root && !Directory.Exists(_modelDir))
+        {
+            Therion.Blender.Execution.PrivateFolders.Ensure(root, tighten: true);
+            RemoveStale(root, _modelDir);
+        }
+        Directory.CreateDirectory(_modelDir);
+    }
+
+    private static void RemoveStale(string root, string own)
+    {
+        try
+        {
+            foreach (var folder in new DirectoryInfo(root).EnumerateDirectories())
+            {
+                if (string.Equals(folder.FullName, own, StringComparison.Ordinal) || folder.Name.Length != 32
+                    || DateTime.UtcNow - folder.LastWriteTimeUtc < TimeSpan.FromDays(1)) continue;
+                try { folder.Delete(recursive: true); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     public bool IsAvailable
@@ -95,7 +134,7 @@ public sealed class Caveview3DAssetHost : ICaveview3DAssetHost
         if (!IsAvailable) { _logger?.LogWarning("3D viewer assets missing; not starting asset host."); return false; }
         try
         {
-            Directory.CreateDirectory(_modelDir);
+            EnsureModelDir();
             _port = FindFreeLoopbackPort();
             var listener = new HttpListener();
             listener.Prefixes.Add($"http://127.0.0.1:{_port}/");
@@ -119,7 +158,7 @@ public sealed class Caveview3DAssetHost : ICaveview3DAssetHost
         try
         {
             if (string.IsNullOrEmpty(modelPath) || !File.Exists(modelPath)) return null;
-            Directory.CreateDirectory(_modelDir);
+            EnsureModelDir();
 
             // Stage under a fresh, URL-safe name each call: avoids spaces/unicode in the
             // request path and sidesteps the web engine caching a previous model under the

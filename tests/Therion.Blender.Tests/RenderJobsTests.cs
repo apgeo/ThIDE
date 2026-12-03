@@ -630,9 +630,71 @@ public sealed class RenderJobsTests : IDisposable
                 entry.LastWriteTimeUtc = longAgo;
 
         var removed = ScratchFolders.Prune(scratch, TimeSpan.FromDays(14), _ => true);
-        Assert.Equal([("old", 1000L)], removed);
+        Assert.Equal([("old", 1000L, false)], removed);
         Assert.False(Directory.Exists(old));
         Assert.True(Directory.Exists(fresh), "a job written to lately keeps its frames");
         Assert.True(Directory.Exists(other), "a folder that is not a job's is left alone");
+    }
+
+    /// <summary>A job folder of <paramref name="bytes"/> in frames, last written <paramref name="daysAgo"/> days ago.</summary>
+    private static string KeptJob(string scratch, string name, int bytes, double daysAgo)
+    {
+        string job = Path.Combine(scratch, name), frames = Path.Combine(job, PlanOutputs.FramesFolderName);
+        Directory.CreateDirectory(frames);
+        File.WriteAllBytes(Path.Combine(frames, "frame_0001.png"), new byte[bytes]);
+        var when = DateTime.UtcNow.AddDays(-daysAgo);
+        foreach (var entry in new DirectoryInfo(job).EnumerateFileSystemInfos("*", SearchOption.AllDirectories).Append(new DirectoryInfo(job)))
+            entry.LastWriteTimeUtc = when;
+        return job;
+    }
+
+    [Fact]
+    public void TheScratchFoldersOverTheCap_AreRemovedOldestFirst_UntilTheyFit()
+    {
+        string scratch = Path.Combine(_dir, "scratch");
+        KeptJob(scratch, "a", 4000, daysAgo: 3);
+        KeptJob(scratch, "b", 4000, daysAgo: 2);
+        KeptJob(scratch, "c", 4000, daysAgo: 1);
+        string other = Path.Combine(scratch, "notes");
+        Directory.CreateDirectory(other);
+        File.WriteAllBytes(Path.Combine(other, "big.bin"), new byte[50_000]);
+
+        var removed = ScratchFolders.Prune(scratch, TimeSpan.FromDays(14), _ => true, maxBytes: 9000);
+        Assert.Equal([("a", 4000L, true)], removed);
+        Assert.True(Directory.Exists(Path.Combine(scratch, "b")));
+        Assert.True(Directory.Exists(Path.Combine(scratch, "c")));
+        Assert.True(Directory.Exists(other), "a folder that is not a job's neither counts nor goes");
+        Assert.Empty(ScratchFolders.Prune(scratch, TimeSpan.FromDays(14), _ => true, maxBytes: 9000));
+    }
+
+    [Fact]
+    public void TheNewestScratchFolder_StaysEvenAboveTheCap_AndNoCapRemovesNothing()
+    {
+        string scratch = Path.Combine(_dir, "scratch");
+        KeptJob(scratch, "old", 1000, daysAgo: 2);
+        KeptJob(scratch, "new", 9000, daysAgo: 1);
+        Assert.Empty(ScratchFolders.Prune(scratch, TimeSpan.FromDays(14), _ => true, maxBytes: 0));
+        var removed = ScratchFolders.Prune(scratch, TimeSpan.Zero, _ => true, maxBytes: 5000);
+        Assert.Equal([("old", 1000L, true)], removed);
+        Assert.True(Directory.Exists(Path.Combine(scratch, "new")), "the newest job is the one most likely to come back");
+    }
+
+    [Fact]
+    public async Task TheFolderWorker_KeepsItsScratchUnderTheCap_AfterAJobThatKeptItsFrames()
+    {
+        string inbox = Path.Combine(_dir, "inbox"), outbox = Path.Combine(_dir, "outbox"), scratch = Path.Combine(_dir, "scratch");
+        Directory.CreateDirectory(inbox);
+        PrivateFolders.Ensure(scratch);
+        KeptJob(scratch, "older", 6000, daysAgo: 2);
+        KeptJob(scratch, "newer", 6000, daysAgo: 1);
+        var lines = new List<string>();
+        var worker = new RenderWorker(
+            new BlenderLocator(new ProcessBlenderProbe()), new BlenderRunner(new RealBlenderProcessLauncher()),
+            new RenderWorkerOptions { Inbox = inbox, Outbox = outbox, Scratch = scratch, KeepScratchBytes = 10_000 },
+            log: line => { lock (lines) lines.Add(line); });
+        Assert.Equal(0, await worker.RunAsync(once: true, CancellationToken.None));
+        Assert.False(Directory.Exists(Path.Combine(scratch, "older")));
+        Assert.True(Directory.Exists(Path.Combine(scratch, "newer")));
+        Assert.Contains(lines, l => l.StartsWith("older: its scratch folder was removed", StringComparison.Ordinal));
     }
 }

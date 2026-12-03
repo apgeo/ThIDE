@@ -145,6 +145,8 @@ internal sealed class BundleJobRunner(
 
         if (bundle.Movie is { } movie)
         {
+            var movieOutput = PlanOutputs.SpecOf(bundle.Segments[0] with { Output = movie.Output }, Path.Combine(bundle.Folder, movie.Output.Directory));
+            long movieBytes = DiskPreflight.EstimateBytes(movie.OutputFrameCount, movieOutput.Width, movieOutput.Height, movieOutput.Kind);
             int before = 0;
             for (int i = 0; i < movie.Segments.Count; i++)
             {
@@ -159,13 +161,14 @@ internal sealed class BundleJobRunner(
                     {
                         ScriptArguments = ["--plan", Path.Combine(bundle.Folder, segment.Plan), "--stage", "frames", "--frames", frames, .. modules],
                         LogFileName = $"job-frames.{segment.Id}.log",
+                        // As in the app: each shot counts the shots after it and the movie.
+                        DiskNeeds = PlanOutputs.AfterShot(bundle.Segments, i, framesDir, movieBytes, movieOutput.OutputDirectory),
                     }, part, ct).ConfigureAwait(false);
                 if (!stage.Succeeded) return (stage, perFrame);
                 before += segment.FrameCount;
             }
-            var output = PlanOutputs.SpecOf(bundle.Segments[0] with { Output = movie.Output }, Path.Combine(bundle.Folder, movie.Output.Directory));
             var composed = await runner.RunAsync(installation,
-                new RenderJob(script, bundle.Folder, movie.OutputFrameCount, output)
+                new RenderJob(script, bundle.Folder, movie.OutputFrameCount, movieOutput)
                 {
                     ScriptArguments = ["--plan", top, "--stage", "compose", "--frames", framesDir, .. modules],
                 }, progress, ct).ConfigureAwait(false);
@@ -182,7 +185,8 @@ internal sealed class BundleJobRunner(
                 new RenderJob(script, bundle.Folder, PlanOutputs.StageFrameCount(scene), PlanOutputs.FramesOf(scene, framesDir))
                 {
                     ScriptArguments = ["--plan", top, "--stage", "frames", "--frames", framesDir, .. modules],
-                    ExtraBytes = DiskPreflight.EstimateBytes(scene.OutputFrameCount, sceneOutput.Width, sceneOutput.Height, sceneOutput.Kind),
+                    DiskNeeds = [new DiskNeed(sceneOutput.OutputDirectory,
+                        DiskPreflight.EstimateBytes(scene.OutputFrameCount, sceneOutput.Width, sceneOutput.Height, sceneOutput.Kind))],
                     LogFileName = "job-frames.log",
                 }, paced, ct).ConfigureAwait(false);
             if (!frames.Succeeded) return (frames, perFrame);
@@ -198,7 +202,8 @@ internal sealed class BundleJobRunner(
             new RenderJob(script, bundle.Folder, scene.OutputFrameCount, sceneOutput)
             {
                 ScriptArguments = ["--plan", top, "--frames", framesDir, .. modules],
-                ExtraBytes = scene.HasTexts ? PlanOutputs.FrameBytes(scene) : 0,
+                // With texts, the player renders the frames first, into the frames folder.
+                DiskNeeds = scene.HasTexts ? [new DiskNeed(framesDir, PlanOutputs.FrameBytes(scene))] : [],
             }, paced, ct).ConfigureAwait(false);
         return (result, perFrame);
     }
@@ -290,18 +295,22 @@ internal static class ScratchFolders
     /// Removes the job folders under <paramref name="scratch"/> (those whose name
     /// <paramref name="isJob"/> takes) in which nothing was written for longer than
     /// <paramref name="keep"/>: the frames of a job that did not end here and never came back.
-    /// Returns each one removed with the bytes it held. A folder that cannot be removed now is
-    /// tried again next time. A folder that holds anything but what a job keeps there is not a
-    /// job's, and is left alone (a scratch folder named by mistake).
+    /// Then, while the job folders left hold more than <paramref name="maxBytes"/> together, removes
+    /// them oldest first (by the last write in them), never the newest: the frames of failed,
+    /// timed-out or lost jobs cannot fill the disk, however many a server hands out. Returns each
+    /// one removed with the bytes it held, and whether the cap removed it. A folder that cannot be removed now is tried again next
+    /// time. A folder that holds anything but what a job keeps there is not a job's, and is left
+    /// alone (a scratch folder named by mistake). A keep or a cap of zero or less is none.
     /// </summary>
-    public static IReadOnlyList<(string Name, long Bytes)> Prune(string scratch, TimeSpan keep, Func<string, bool> isJob)
+    public static IReadOnlyList<(string Name, long Bytes, bool OverCap)> Prune(string scratch, TimeSpan keep, Func<string, bool> isJob, long maxBytes = 0)
     {
-        var removed = new List<(string, long)>();
-        if (keep <= TimeSpan.Zero || !Directory.Exists(scratch)) return removed;
+        var removed = new List<(string, long, bool)>();
+        if ((keep <= TimeSpan.Zero && maxBytes <= 0) || !Directory.Exists(scratch)) return removed;
         var before = DateTime.UtcNow - keep;
         IEnumerable<DirectoryInfo> folders;
         try { folders = new DirectoryInfo(scratch).EnumerateDirectories().Where(d => isJob(d.Name)).ToList(); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return removed; }
+        var left = new List<(DirectoryInfo Folder, DateTime Newest, long Bytes)>();
         foreach (var folder in folders)
         {
             try
@@ -309,13 +318,37 @@ internal static class ScratchFolders
                 if (folder.EnumerateFileSystemInfos().Any(e => !JobEntries.Contains(e.Name))) continue;
                 var entries = folder.EnumerateFileSystemInfos("*", SearchOption.AllDirectories).ToList();
                 var newest = entries.Select(e => e.LastWriteTimeUtc).Append(folder.LastWriteTimeUtc).Max();
-                if (newest >= before) continue;
                 long bytes = entries.OfType<FileInfo>().Sum(f => f.Length);
-                folder.Delete(recursive: true);
-                removed.Add((folder.Name, bytes));
+                if (keep > TimeSpan.Zero && newest < before && TryRemove(folder)) removed.Add((folder.Name, bytes, false));
+                else left.Add((folder, newest, bytes));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
+        if (maxBytes <= 0) return removed;
+        long total = left.Sum(f => f.Bytes);
+        // Oldest first; the newest stays, the job most likely to come back.
+        foreach (var (folder, _, bytes) in left.OrderBy(f => f.Newest).ThenBy(f => f.Folder.Name, StringComparer.Ordinal).SkipLast(1))
+        {
+            if (total <= maxBytes) break;
+            if (!TryRemove(folder)) continue;
+            removed.Add((folder.Name, bytes, true));
+            total -= bytes;
+        }
         return removed;
+    }
+
+    /// <summary>The line a worker logs for a scratch folder <see cref="Prune"/> removed.</summary>
+    public static string Removed(string name, long bytes, bool overCap, TimeSpan keep, long maxBytes) => overCap
+        ? $"{name}: its scratch folder was removed ({bytes / 1_000_000} MB), the oldest while the scratch folders held more than {maxBytes / 1_000_000} MB"
+        : $"{name}: its scratch folder was left untouched for {keep.TotalDays:0.#} days; removed ({bytes / 1_000_000} MB)";
+
+    private static bool TryRemove(DirectoryInfo folder)
+    {
+        try
+        {
+            folder.Delete(recursive: true);
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 }

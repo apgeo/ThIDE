@@ -61,6 +61,8 @@ public sealed class BlenderLargeSystemsVerbTests : IDisposable
     [InlineData("render-worker --inbox in", "needs --inbox <dir> and --outbox <dir>")]
     [InlineData("render-worker --inbox nowhere --outbox out", "the inbox is not a folder")]
     [InlineData("render-worker --inbox . --outbox out --max-hours 0", "--max-hours takes a number above 0")]
+    [InlineData("render-worker --inbox . --outbox out --scratch-gb -1", "--scratch-gb takes a number from 0 (no cap)")]
+    [InlineData("render-worker --inbox . --outbox out --scratch-gb lots", "--scratch-gb takes a number from 0 (no cap)")]
     public async Task TheWorker_RefusesWhatItCannotRunOn(string args, string message)
     {
         var (code, _, error) = await Run(args.Split(' '));

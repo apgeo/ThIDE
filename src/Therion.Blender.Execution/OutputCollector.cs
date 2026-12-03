@@ -43,6 +43,15 @@ public static class OutputCollector
     /// the frames a render goes on with are.
     /// </summary>
     public static OutputCollection Collect(OutputSpec output, int frameCount, IReadOnlyDictionary<string, (long Size, DateTime WrittenUtc)>? before)
+        => Collect(output, frameCount, before, null);
+
+    /// <summary>
+    /// <see cref="Collect(OutputSpec, int, IReadOnlyDictionary{string, ValueTuple{long, DateTime}}?)"/>
+    /// for a render of the frames of <paramref name="range"/> alone (its <paramref name="frameCount"/>
+    /// is the range's): the frames numbered outside it are other renders' (another range rendered
+    /// into the same folder), and are left out whether they changed or not.
+    /// </summary>
+    public static OutputCollection Collect(OutputSpec output, int frameCount, IReadOnlyDictionary<string, (long Size, DateTime WrittenUtc)>? before, FrameRange? range)
     {
         ArgumentNullException.ThrowIfNull(output);
         string dir = output.OutputDirectory;
@@ -53,7 +62,7 @@ public static class OutputCollector
         {
             OutputKind.Video => CollectVideoOrFrames(dir, output.BaseName, ContainerExtension(output.Container), frameCount, before),
             OutputKind.Still => CollectStill(dir, output.BaseName, before),
-            OutputKind.FrameSequence => CollectGlob(dir, output.BaseName, ".png", expected: Math.Max(1, frameCount), before, lastFrame: frameCount),
+            OutputKind.FrameSequence => CollectGlob(dir, output.BaseName, ".png", expected: Math.Max(1, frameCount), before, lastFrame: frameCount, range),
             _ => OutputCollection.Empty,
         };
     }
@@ -112,7 +121,8 @@ public static class OutputCollector
     }
 
     private static OutputCollection CollectGlob(
-        string dir, string baseName, string extension, int expected, IReadOnlyDictionary<string, (long, DateTime)>? before, int lastFrame = 0)
+        string dir, string baseName, string extension, int expected, IReadOnlyDictionary<string, (long, DateTime)>? before, int lastFrame = 0,
+        FrameRange? range = null)
     {
         // Blender may decorate the base name (e.g. a frame range on a video, the frame number
         // on a sequence), so match by prefix + extension rather than an exact name. What stands
@@ -135,6 +145,9 @@ public static class OutputCollector
         {
             var info = SafeInfo(path);
             if (info is null) continue;
+            if (range is not null
+                && (FrameNumber(Path.GetFileName(path), baseName.Length, extension.Length) is not { } inRange || inRange < range.First || inRange > range.Last))
+                continue;
             if (Unchanged(before, path, info)
                 && (lastFrame <= 0 || FrameNumber(Path.GetFileName(path), baseName.Length, extension.Length) is not { } number || number > lastFrame))
                 continue;

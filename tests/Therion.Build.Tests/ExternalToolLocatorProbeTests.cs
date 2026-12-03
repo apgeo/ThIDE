@@ -39,4 +39,14 @@ public class ExternalToolLocatorProbeTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Fact]
+    public void TheVersionProbesFolder_IsTheUsersOwn_NotAFixedNameInTheSharedTempFolder()
+    {
+        string dir = ExternalToolLocator.ProbeDirectory();
+        Assert.StartsWith(ExternalToolLocator.UserCacheRoot(), dir, StringComparison.Ordinal);
+        Assert.NotEqual(Path.Combine(Path.GetTempPath(), "ThIDE", "tool-probe"), dir);
+        if (!OperatingSystem.IsWindows())
+            Assert.Equal(UnixFileMode.None, File.GetUnixFileMode(dir) & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite));
+    }
 }

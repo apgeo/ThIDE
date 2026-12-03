@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Therion.Build.Tests" />
+    <InternalsVisibleTo Include="ThIDE.Tests" />
   </ItemGroup>
 
 </Project>

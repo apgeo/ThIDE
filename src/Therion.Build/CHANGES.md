@@ -1,5 +1,14 @@
 # Therion.Build — changes for consumers
 
+## 2026-12 — tool probes in a folder of the user's own
+
+### Behaviour changes
+- `ExternalToolLocator` runs a tool's `--version` in `~/.cache/ThIDE/tool-probe` (`$XDG_CACHE_HOME`
+  when set; `~/Library/Caches/ThIDE` on macOS, `%LOCALAPPDATA%\ThIDE` on Windows), made readable by
+  the user only, instead of `<temp>/ThIDE/tool-probe`: a fixed name in the temp folder every user
+  shares could be made first by another user, who would then read or swap what the tool writes
+  there. Migration: none; the old folder is left as it is.
+
 ## 2026-11 — model export from a temporary folder
 
 ### Additive API

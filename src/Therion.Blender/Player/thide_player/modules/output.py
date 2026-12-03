@@ -116,11 +116,12 @@ def render_frames(ctx, output):
         api.report("frame-range", "%d-%d" % (first, last))
     if there:
         api.report("resumed", "%d/%d" % (there, wanted))
+    # A range reports its own frames: frames=N is the range's count, frame=k/N the place in it.
     if there < wanted:
         keep_render_data(ctx, wanted - there > 1)
-        render_reporting(scene, count, still=False)
+        render_reporting(scene, wanted, still=False, first=first)
     else:
-        api.report("frames", count)
+        api.report("frames", wanted)
     missing = ctx.frames.missing()
     if missing:
         raise api.PlanError("the render stopped with %d of %d frames to go" % (len(missing), wanted))
@@ -137,11 +138,12 @@ def keep_render_data(ctx, several):
         api.report("persistent-data", "1")
 
 
-def render_reporting(scene, total, still):
-    """Renders, and reports every frame as it is written."""
+def render_reporting(scene, total, still, first=1):
+    """Renders, and reports every frame as it is written: its place among the total frames that
+    start at the scene's frame first."""
     # Blender has changed what it passes to handlers; take anything.
     def frame_written(*_):
-        api.report("frame", "%d/%d" % (bpy.context.scene.frame_current, total))
+        api.report("frame", "%d/%d" % (bpy.context.scene.frame_current - first + 1, total))
 
     def cancelled(*_):
         api.report("render-cancel", "1")

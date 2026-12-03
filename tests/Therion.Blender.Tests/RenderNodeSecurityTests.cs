@@ -403,6 +403,44 @@ public sealed class RenderNodeSecurityTests(ITestOutputHelper output) : IDisposa
     }
 
     [Fact]
+    public void TheFramesOfAQueuedRender_AreMovedWithTheQueuesFile_SoThatItGoesOnFromThem()
+    {
+        var (old, now) = QueueFolders();
+        string frames = Directory.CreateDirectory(Path.Combine(old, "queue", "q1", "frames")).FullName;
+        File.WriteAllBytes(Path.Combine(frames, "frame_0001.png"), [1, 2, 3]);
+        File.WriteAllText(Path.Combine(frames, "frames.json"), "{}");
+        Assert.True(PrivateFolders.MoveQueueFile(old, now, "render-queue.json"));
+        string moved = Path.Combine(now, "queue", "q1", "frames");
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(Path.Combine(moved, "frame_0001.png")));
+        Assert.True(File.Exists(Path.Combine(moved, "frames.json")));
+        Assert.False(Directory.Exists(Path.Combine(old, "queue", "q1")));
+    }
+
+    [Fact]
+    public void TheFramesOfAQueuedRender_ThatOthersMayHaveChanged_AreLeftWhereTheyAre()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        var (old, now) = QueueFolders();
+        string frames = Directory.CreateDirectory(Path.Combine(old, "queue", "q1", "frames")).FullName;
+        File.WriteAllBytes(Path.Combine(frames, "frame_0001.png"), [1, 2, 3]);
+        File.CreateSymbolicLink(Path.Combine(frames, "frame_0002.png"), Path.Combine(_dir, "elsewhere.png"));
+        Assert.True(PrivateFolders.MoveQueueFile(old, now, "render-queue.json"));
+        Assert.False(Directory.Exists(Path.Combine(now, "queue", "q1")), "a frames folder with a link in it was taken");
+        Assert.True(File.Exists(Path.Combine(frames, "frame_0001.png")));
+
+        (old, now) = (Path.Combine(_dir, "again", "old"), Path.Combine(_dir, "again", "new"));
+        Directory.CreateDirectory(old);
+        PrivateFolders.Ensure(now);
+        string open = Directory.CreateDirectory(Path.Combine(old, "queue", "q2", "frames")).FullName;
+        File.WriteAllBytes(Path.Combine(open, "frame_0001.png"), [1]);
+        File.SetUnixFileMode(Path.Combine(old, "queue"), (UnixFileMode)0x1FF);  // 777: anyone could swap what is in it
+        File.WriteAllText(Path.Combine(old, "render-queue.json"),
+            new JsonArray(new JsonObject { ["id"] = "q2", ["framesDirectory"] = Path.Combine(open) }).ToJsonString());
+        Assert.True(PrivateFolders.MoveQueueFile(old, now, "render-queue.json"));
+        Assert.False(Directory.Exists(Path.Combine(now, "queue", "q2")), "a frames folder in a folder anyone may write was taken");
+    }
+
+    [Fact]
     public void TheQueuesFile_ThatOthersMayWrite_OrThatIsALink_IsLeftWhereItIs()
     {
         if (OperatingSystem.IsWindows()) return;

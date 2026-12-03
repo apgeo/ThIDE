@@ -73,6 +73,11 @@ public sealed record RenderNodeOptions
     /// failure in Blender) is kept, untouched, for the same job to come back and go on with its
     /// frames; it is removed after.</summary>
     public TimeSpan KeepScratch { get; init; } = TimeSpan.FromDays(14);
+
+    /// <summary>The most the scratch folders of the jobs that did not end here may hold together:
+    /// above it, the oldest are removed first (never the newest), whatever their age, so that a
+    /// server whose jobs keep failing or timing out cannot fill the disk. Zero or less is no cap.</summary>
+    public long KeepScratchBytes { get; init; } = RenderWorkerOptions.DefaultKeepScratchBytes;
 }
 
 /// <summary>The server refused the node token (401 or 403): the worker stops.</summary>
@@ -197,6 +202,8 @@ public sealed class RenderNodeWorker : IDisposable
                     continue;
                 }
                 jobs++;
+                // Whatever the job left in the scratch is weighed against the cap before the next claim.
+                _pruned = DateTime.MinValue;
                 try { await ProcessAsync(job, ct).ConfigureAwait(false); }
                 catch (Exception ex) when (ex is not RenderNodeUnauthorizedException && !(ex is OperationCanceledException && ct.IsCancellationRequested))
                 {
@@ -241,13 +248,14 @@ public sealed class RenderNodeWorker : IDisposable
     private DateTime _pruned;
 
     /// <summary>Removes the scratch folders of jobs left untouched longer than
-    /// <see cref="RenderNodeOptions.KeepScratch"/>; at most once an hour.</summary>
+    /// <see cref="RenderNodeOptions.KeepScratch"/>, and the oldest while they hold more than
+    /// <see cref="RenderNodeOptions.KeepScratchBytes"/>; at most once an hour, and after each job.</summary>
     private void PruneScratch()
     {
         if (DateTime.UtcNow - _pruned < TimeSpan.FromHours(1)) return;
         _pruned = DateTime.UtcNow;
-        foreach (var (name, bytes) in ScratchFolders.Prune(_options.Scratch, _options.KeepScratch, RenderNodeProtocol.IsJobId))
-            Log($"{name}: its scratch folder was left untouched for {_options.KeepScratch.TotalDays:0.#} days; removed ({bytes / 1_000_000} MB)");
+        foreach (var (name, bytes, overCap) in ScratchFolders.Prune(_options.Scratch, _options.KeepScratch, RenderNodeProtocol.IsJobId, _options.KeepScratchBytes))
+            Log(ScratchFolders.Removed(name, bytes, overCap, _options.KeepScratch, _options.KeepScratchBytes));
     }
 
     /// <summary>The jobs whose frames this node still holds, so that the server may give them back to it.</summary>
@@ -282,6 +290,10 @@ public sealed class RenderNodeWorker : IDisposable
         }
         string scratch = JobFolder(id);
         Directory.CreateDirectory(scratch);
+        // The time limit holds the whole job: the download, the check, the render and the upload.
+        // A slow bundle host or a slow server cannot hold the node longer than the render could.
+        var maxTime = MaxTime(job.Limits);
+        lease.Deadline(maxTime);
         var beats = Task.Run(() => HeartbeatsAsync(lease));
         try
         {
@@ -313,7 +325,7 @@ public sealed class RenderNodeWorker : IDisposable
             {
                 Id = id, ZipPath = zip, Scratch = scratch, Outbox = outbox,
                 Choice = RenderBundleChoice.Of(job.Plan == RenderNodeProtocol.DraftPlan, container),
-                Limits = Limits(job.Limits), MaxTime = MaxTime(job.Limits),
+                Limits = Limits(job.Limits), MaxTime = maxTime,
             }, record, r => lease.Report(r.Progress), lease.Token).ConfigureAwait(false);
             record = outcome.Record;
             if (record.Result?.Device is { } device) _device = device;
@@ -332,6 +344,8 @@ public sealed class RenderNodeWorker : IDisposable
                     // call that completes it. Once the server takes it, the job has succeeded.
                     lease.StopBeats();
                     await beats.ConfigureAwait(false);
+                    // Everything is uploaded: the time limit no longer stops the job.
+                    lease.Deadline(null);
                     if (lease.Stopped is { } meanwhile) return await StoppedAsync(lease, meanwhile, scratch).ConfigureAwait(false);
                     problem = await CompleteAsync(lease, record, files).ConfigureAwait(false);
                 }
@@ -410,7 +424,7 @@ public sealed class RenderNodeWorker : IDisposable
 
     // ---- the lease ----
 
-    private enum Stop { LeaseLost, ServerCancelled, Unauthorized, WorkerStopped }
+    private enum Stop { LeaseLost, ServerCancelled, Unauthorized, WorkerStopped, TimedOut }
 
     /// <summary>A job's lease: until when it is the node's, how far the job got, and why it stopped.</summary>
     private sealed class Lease(RenderNodeJob job, CancellationToken worker) : IDisposable
@@ -422,6 +436,24 @@ public sealed class RenderNodeWorker : IDisposable
         private readonly object _lock = new();
         private RenderNodeHeartbeat _beat = new() { Attempt = job.Attempt, Phase = "claimed" };
         private Stop? _why;
+        private Timer? _deadline;
+
+        /// <summary>The time limit of the whole job, as it was set last.</summary>
+        public TimeSpan? Limit { get; private set; }
+
+        /// <summary>Stops the job as <see cref="Stop.TimedOut"/> once <paramref name="limit"/> has
+        /// passed; null disarms it.</summary>
+        public void Deadline(TimeSpan? limit)
+        {
+            lock (_lock)
+            {
+                _deadline?.Dispose();
+                _deadline = null;
+                if (limit is not { } after) return;
+                Limit = after;
+                _deadline = new Timer(_ => StopFor(Stop.TimedOut), null, after, Timeout.InfiniteTimeSpan);
+            }
+        }
 
         public RenderNodeJob Job => job;
         public int Seconds { get; set; } = RenderNodeProtocol.LeaseSeconds(job.LeaseSeconds);
@@ -483,6 +515,7 @@ public sealed class RenderNodeWorker : IDisposable
 
         public void Dispose()
         {
+            Deadline(null);
             _stop.Dispose();
             _end.Dispose();
             _beats.Dispose();
@@ -561,6 +594,12 @@ public sealed class RenderNodeWorker : IDisposable
                 throw new RenderNodeUnauthorizedException("The server refused the node token; the worker stops.");
             case Stop.LeaseLost:
                 Log($"{id}: lease lost; its frames are kept");
+                TryDeleteFolder(Path.Combine(scratch, "bundle"));
+                break;
+            case Stop.TimedOut:
+                Log($"{id}: ran out of time; its frames are kept");
+                await FailAsync(lease, RenderNodeFailure.TimedOut,
+                    $"The job ran longer than the {lease.Limit?.TotalHours ?? 0:0.#} h allowed (its download, check, render and upload together); its frames are kept.").ConfigureAwait(false);
                 TryDeleteFolder(Path.Combine(scratch, "bundle"));
                 break;
             default:

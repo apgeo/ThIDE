@@ -116,8 +116,11 @@ public static class PrivateFolders
     /// once, so that the renders it had not ended go on: only when there is none in the new place
     /// yet, and only a file that is the user's own, no link, and that others may not write (in a
     /// shared folder anyone else could have put it there). Every path in it under the old root is
-    /// put under the new one; the frames that lay there are not taken along (another user could
-    /// have changed them), so those renders start again. Returns whether it was moved.
+    /// put under the new one. The folder of each job's frames (the folder its <c>framesDirectory</c>
+    /// lies in) is moved with it when nobody else could have changed it: when it and every folder
+    /// from the old root down to it are the user's own, others may not write them, and nothing in it
+    /// is a link; otherwise that render starts again from its first frame. Returns whether the file
+    /// was moved.
     /// </summary>
     public static bool MoveQueueFile(string oldRoot, string newRoot, string fileName)
     {
@@ -134,13 +137,99 @@ public static class PrivateFolders
         catch (System.Text.Json.JsonException) { return false; }
         if (queue is null) return false;
         string oldFull = Path.GetFullPath(oldRoot).TrimEnd(Path.DirectorySeparatorChar), newFull = Path.GetFullPath(newRoot).TrimEnd(Path.DirectorySeparatorChar);
+        var framesFolders = new List<string>();
+        FramesFolders(queue, oldFull, framesFolders);
         Repoint(queue, oldFull, newFull);
         string temporary = to + ".moving";
         File.WriteAllText(temporary, queue.ToJsonString());
         File.Move(temporary, to, overwrite: false);
         try { File.Delete(from); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        foreach (string folder in framesFolders.Distinct(StringComparer.Ordinal))
+            TakeFrames(oldFull, newFull, folder);
         return true;
+    }
+
+    /// <summary>The folders the jobs' frames folders lie in (<c>queue/&lt;job&gt;</c>), those under <paramref name="root"/>.</summary>
+    private static void FramesFolders(System.Text.Json.Nodes.JsonNode node, string root, List<string> found)
+    {
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        switch (node)
+        {
+            case System.Text.Json.Nodes.JsonObject obj:
+                foreach (var (key, value) in obj)
+                {
+                    if (key == "framesDirectory" && value is System.Text.Json.Nodes.JsonValue v && v.TryGetValue(out string? text)
+                        && Under(text, root, comparison) && Path.GetDirectoryName(Path.GetFullPath(text)) is { } parent
+                        && parent.Length > root.Length)
+                        found.Add(parent);
+                    else if (value is not null) FramesFolders(value, root, found);
+                }
+                break;
+            case System.Text.Json.Nodes.JsonArray array:
+                foreach (var item in array)
+                    if (item is not null) FramesFolders(item, root, found);
+                break;
+        }
+    }
+
+    /// <summary>Moves <paramref name="folder"/> (under <paramref name="oldRoot"/>) to the same place
+    /// under <paramref name="newRoot"/>, when nobody but the user could have changed it; a rename
+    /// when both lie on one volume, a copy otherwise. A folder that cannot be taken stays.</summary>
+    private static void TakeFrames(string oldRoot, string newRoot, string folder)
+    {
+        string target = newRoot + folder[oldRoot.Length..];
+        try
+        {
+            if (!Directory.Exists(folder) || Directory.Exists(target) || !IsUsersAlone(oldRoot, folder)) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            try
+            {
+                Directory.Move(folder, target);
+            }
+            catch (IOException)
+            {
+                // Another volume: a copy, then the old one goes.
+                CopyFolder(folder, target);
+                Directory.Delete(folder, recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The render starts again from its first frame; a copy cut short is not used.
+            try { if (Directory.Exists(target) && Directory.Exists(folder)) Directory.Delete(target, recursive: true); }
+            catch (Exception again) when (again is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    /// <summary>Whether <paramref name="folder"/>, every folder from the one above <paramref name="root"/> down to
+    /// it and everything in it are the user's alone: no link, the user's own, not writable by others.
+    /// On Windows the temp folder is the user's own.</summary>
+    private static bool IsUsersAlone(string root, string folder)
+    {
+        if (OperatingSystem.IsWindows()) return true;
+        // The folder above the old root too: a fixed name in the shared temp folder (/tmp/ThIDE).
+        string top = Path.GetDirectoryName(root) ?? root;
+        for (string? at = folder; at is not null && at.Length >= top.Length; at = Path.GetDirectoryName(at))
+            if (!IsPrivateEntry(new DirectoryInfo(at))) return false;
+        foreach (var entry in new DirectoryInfo(folder).EnumerateFileSystemInfos("*", SearchOption.AllDirectories))
+            if (!IsPrivateEntry(entry)) return false;
+        return true;
+    }
+
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    private static bool IsPrivateEntry(FileSystemInfo entry)
+    {
+        if (entry.LinkTarget is not null) return false;
+        var mode = entry.UnixFileMode;
+        return (mode & UnixFileMode.OtherWrite) == 0 && IsOwn(entry.FullName, mode);
+    }
+
+    private static void CopyFolder(string from, string to)
+    {
+        Directory.CreateDirectory(to);
+        foreach (string file in Directory.EnumerateFiles(from)) File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+        foreach (string folder in Directory.EnumerateDirectories(from)) CopyFolder(folder, Path.Combine(to, Path.GetFileName(folder)));
     }
 
     private static void Repoint(System.Text.Json.Nodes.JsonNode node, string from, string to)

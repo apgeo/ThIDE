@@ -463,7 +463,7 @@ class Frames:
             except FileExistsError:
                 try:
                     if time.time() - os.path.getmtime(path) > self.STALE_LOCK_SECONDS:
-                        os.remove(path)
+                        self._steal(path)
                         continue
                 except OSError:
                     continue
@@ -479,6 +479,36 @@ class Frames:
                 os.remove(path)
             except OSError:
                 pass
+
+    def _steal(self, path):
+        """Removes the lock at path, which was found stale: left by a Blender killed while it held
+        it. Two Blenders may find it stale at once; the first takes it and makes its own, and the
+        second must not remove that one. So the lock is taken by moving it to a name of this
+        Blender's own (only one of two moves gets a given file), and what was taken is looked at
+        again: a lock that is fresh after all is another render's, and is put back."""
+        taken = "%s.%d.%s" % (path, os.getpid(), base64.b32encode(os.urandom(5)).decode("ascii"))
+        try:
+            os.replace(path, taken)
+        except OSError:
+            return  # another Blender took it first
+        try:
+            fresh = time.time() - os.path.getmtime(taken) <= self.STALE_LOCK_SECONDS
+        except OSError:
+            fresh = False
+        if fresh:
+            try:
+                # Back where it was, unless a lock has been made there since: a link fails then
+                # (a rename does too on Windows, where there are no links on some drives).
+                if os.name == "nt":
+                    os.rename(taken, path)
+                else:
+                    os.link(taken, path)
+            except OSError:
+                pass
+        try:
+            os.remove(taken)
+        except OSError:
+            pass
 
     def picture(self):
         """The width and height of the frames, and whether they have an alpha channel: read from

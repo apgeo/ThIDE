@@ -1176,7 +1176,8 @@ the estimate and renders nothing:
 
 **A range of frames.** `--frame-range 1-600 --frames <dir>` renders frames 1 to 600 of a scene
 alone into the frames folder, and nothing else. Several renders can share one folder, each with a
-range of its own, at the same time; the movie is written once all of them are there:
+range of its own, at the same time; the movie is written once all of them are there. Each
+render's progress and time left are those of its own range (frame 1 of 900 is the range's first):
 
     therion-cli blender cave.lox --spec tour.json --frames frames --frame-range 1-900
     therion-cli blender cave.lox --spec tour.json --frames frames --frame-range 901-1800
@@ -1201,7 +1202,13 @@ again.
 - A movie rendered through the queue keeps its frames until it is made, so that it can go on: it
   takes two stages (the frames, then the movie from them), which needs the disk for the frames
   for as long as it renders. A still, a draft and a render by the script generator are made in one
-  stage and start again from the first frame.
+  stage and start again from the first frame. A render that was waiting or cut short when ThIDE
+  was updated goes on from its frames too, unless the update changed what a frame shows.
+- **Blender's environment.** ThIDE starts Blender with only the environment variables it needs
+  (the paths, the user, the language, a display, and those that choose or tune a graphics card,
+  such as `CUDA_VISIBLE_DEVICES`). If your Blender needs another one (a `BLENDER_USER_SCRIPTS`, a
+  variable your graphics driver reads), name it in `THIDE_BLENDER_PASS_ENV`, names separated by
+  commas, before you start ThIDE.
 - **A second ThIDE** of the same user, started while the first runs, does not share the first one's
   queue: the panel says so. Its renders run beside the first one's, not after them, and do not go
   on after a restart. Close the second ThIDE to have one queue again.
@@ -1231,11 +1238,14 @@ are filled (a synced share, an SFTP drop) is up to you.
   `<job>.zip.lock` beside the zip it renders, and the other passes it over. A synced folder
   (Dropbox, Syncthing) cannot tell two machines apart: give each machine an inbox of its own.
 - The scratch folder of a job that did not end here (it failed in Blender, or ran out of time) is
-  kept for the same bundle sent again, and removed after 14 days untouched.
+  kept for the same bundle sent again, and removed after 14 days untouched. Together these folders
+  hold at most 20 GiB (`--scratch-gb`, 0 for no cap): above that, the oldest go first, never the
+  newest.
 - `--once` stops when the inbox is empty; `--poll <seconds>` (5) is how often it looks in the
   inbox; `--blender` names the Blender; `--max-hours` (at most
   720, 30 days), `--max-triangles` and `--max-bundle-gb` set the limits of a job; `--scratch` is
-  where bundles are unpacked and their frames kept.
+  where bundles are unpacked and their frames kept, and `--scratch-gb` (20) how much of it the
+  frames of jobs that did not end may take.
 
 **Security.** A bundle is data, and the worker treats it so. It never runs the bundle's own
 `render.py`, `render.sh` or `thide_player`: it reads the plans, the meshes and the images, and plays
@@ -1249,9 +1259,12 @@ that does not hold what the zip says, an image that is not what its name says, a
 not pass, and a bundle over its limits (its size, its entries, the unpacked size, the triangles, the
 frames × pixels × samples, the time). The triangles are counted from the meshes themselves, not
 from what a header says. Extra modules come only from a folder the operator names (`--modules`).
-Blender runs with `-b --factory-startup --disable-autoexec` (no add-ons, no start-up scripts), the
-player is told to open and write nothing outside the bundle's folder, and only the files the
-worker names go to the outbox. A fault in Blender's own readers of meshes and images is the risk
+Blender runs with `-b --factory-startup --disable-autoexec` (no add-ons, no start-up scripts) and
+only the environment variables it needs (the paths, the user, the language, a display, the
+variables of Windows and those that choose a graphics card, such as `CUDA_VISIBLE_DEVICES`); a
+token or a key your shell holds is not passed, and neither is `PYTHONPATH`. To pass another one,
+name it in `THIDE_BLENDER_PASS_ENV` (names separated by commas). The player is told to open and
+write nothing outside the bundle's folder, and only the files the worker names go to the outbox. A fault in Blender's own readers of meshes and images is the risk
 that remains: run the worker as a user that can read and write the two folders and little else.
 
 The scratch folder (`--scratch`) is yours alone: by default `~/.cache/ThIDE/render-worker`
@@ -1293,7 +1306,9 @@ The server never reaches the machine; the machine calls the server. The protocol
   for a lease of 2 minutes). A network that fails is retried with waits that grow; if the server
   cannot be reached for a whole lease, the job is stopped and the server gives it to someone else.
   Its frames stay: if the same job comes back to this machine it goes on from them, for 14 days. A
-  download or an upload that moves nothing for 60 s is tried again. A token the server refuses
+  download or an upload that moves nothing for 60 s is tried again. The time limit (`--max-hours`,
+  or the job's own) holds the whole job, its download and upload as well as the render: a job that
+  runs past it fails as `timedOut`, and its frames stay. A token the server refuses
   stops the worker (exit code 3).
 
 **Setting up a GPU machine.**

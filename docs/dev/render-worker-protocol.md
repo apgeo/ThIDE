@@ -32,7 +32,7 @@ process and never reaches the node; it answers the node's calls.
 | Auth | `Authorization: Bearer <node token>` on every call to the server's own origin (scheme, host, port), and to no other. The token comes from the first line of `--token-file`. On Linux and macOS the worker refuses a token file that is a link, that is not the user's own, that its group or others may read or write (`chmod 600`), or that lies in a folder anyone may write without the sticky bit. On Windows it refuses one whose access list lets anyone but the user, SYSTEM and the Administrators read or change it |
 | Bodies | JSON, UTF-8, `application/json`; property names in camelCase; absent values are left out, never `null`. Receivers ignore properties they do not know. The node reads at most 1 MiB of an answer (`RenderNodeWorker.MaxAnswerBytes`); a longer one fails the call as a network error does |
 | Version | `protocol: 1` in a claim and in the job the server gives. A server that does not speak the claim's version answers 400; a job of another version is failed with `badJob` |
-| Job id | `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$` (ECMA-262: `$` is the end of the string, so a line break after the id is refused), not ending in a dot, and not a device name of Windows (`NUL`, `CON`, `PRN`, `AUX`, `COM0`–`COM9`, `LPT0`–`LPT9`, with or without an extension; the worker checks these, the schema's pattern does not): it names the node's scratch folder and the result files on every system. The server's row id (`"1234"`) is fine |
+| Job id | `^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$` (ECMA-262: `$` is the end of the string, so a line break after the id is refused), not ending in a dot, and not a device name of Windows (`NUL`, `CON`, `PRN`, `AUX`, `COM0`–`COM9`, `LPT0`–`LPT9`, with or without an extension, in any case; the worker and the schema's pattern both refuse them): it names the node's scratch folder and the result files on every system. The server's row id (`"1234"`) is fine |
 | Attempt | the server's try count for the job, from 1, given with the claim; every later call names it. A call for an attempt that is no longer the current one is answered **409** |
 | Idempotency | every call may be retried with the same job id and attempt: a heartbeat renews again, a PUT of a file replaces the same bytes, a second `complete` or `fail` for an attempt already ended is answered 200 (or 409) and changes nothing |
 
@@ -89,7 +89,7 @@ Waits after failures: 2 s doubled each time up to 5 minutes, each spread by a fa
 | `bundle.size`, `bundle.sha256` | checked against what is downloaded before anything of it is read |
 | `plan` | `full` plays `scene-plan.json`; `draft` plays `scene-plan.draft.json` (a bundle written with a draft) |
 | `container` | `mp4` (default when absent), `webm` or `mkv`: the movie is written in it whatever the plan says. A plan that writes frames or a still keeps them. Another value fails the job with `badJob` |
-| `limits` | optional; each can only lower the node's own limit (`maxHours`, `maxUnpackedBytes`, `maxTriangles`, `maxWork` = frames × pixels × samples). `maxResultBytes`: a result file larger fails the job with `upload` before it is sent |
+| `limits` | optional; each can only lower the node's own limit (`maxHours`, `maxUnpackedBytes`, `maxTriangles`, `maxWork` = frames × pixels × samples). `maxHours` holds the whole job on the node: the download, the check, the render and the upload; past it the job fails with `timedOut`. `maxResultBytes`: a result file larger fails the job with `upload` before it is sent |
 
 **204** — no job.
 
@@ -199,7 +199,8 @@ have the same paths replaced. Show a `message` as text, never as markup.
 2. Download to `bundle.zip`; check its size and SHA-256.
 3. Unpack and check it as data, as the folder worker does: only the plans and the files they name
    leave the zip; its own player and scripts are never run; Blender runs with `-b --factory-startup
-   --disable-autoexec`, and the player is told to open and write nothing outside the bundle's folder
+   --disable-autoexec` and only the environment variables it needs (no token, key or `PYTHONPATH`
+   of the node's shell; `THIDE_BLENDER_PASS_ENV` names more), and the player is told to open and write nothing outside the bundle's folder
    (`--confine`). See [What a bundle may hold](#what-a-bundle-may-hold).
 4. Render, with heartbeats. The frames are kept in `<scratch>/<jobId>/frames/`.
 5. Upload the files, then `complete`; or `fail`. The heartbeats end before `complete` is sent,
@@ -208,7 +209,8 @@ have the same paths replaced. Show a `message` as text, never as markup.
    moves no byte for 60 s is given up and tried again. The scratch folder is deleted after
    success, a refused bundle and a cancel; after a lost lease, a time-out or a failure in Blender
    the frames (and the bundle) stay, so that the same job claimed again on this node goes on from
-   them, for 14 days untouched.
+   them, for 14 days untouched, and while the scratch folders of such jobs hold at most 20 GiB
+   together (`--scratch-gb`): above that the oldest are removed first, never the newest.
 6. Claim the next.
 
 A node stopped with Ctrl+C or SIGTERM kills Blender, keeps the frames and sends nothing: the job's

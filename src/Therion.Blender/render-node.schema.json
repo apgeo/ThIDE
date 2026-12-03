@@ -5,7 +5,10 @@
   "description": "The JSON bodies a render worker (therion-cli render-worker --server) and the server it takes render jobs from exchange. Each message is one of $defs. Properties whose value is absent are left out, never written as null. A receiver ignores properties it does not know.",
   "$defs": {
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "jobId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$" },
+    "jobId": {
+      "description": "A safe file name on every system: not a name Windows keeps for a device (CON, NUL, COM1…, with or without an extension), and not ending in a dot.",
+      "type": "string",
+      "pattern": "^(?!(?:[Cc][Oo][Nn]|[Pp][Rr][Nn]|[Aa][Uu][Xx]|[Nn][Uu][Ll]|[Cc][Oo][Mm][0-9]|[Ll][Pp][Tt][0-9])(?:\\.|$))(?![A-Za-z0-9._-]*\\.$)[A-Za-z0-9][A-Za-z0-9._-]{0,63}$" },
     "container": { "enum": ["mp4", "mkv", "webm"] },
     "claim": {
       "description": "POST claim: the node asks for a job.",
