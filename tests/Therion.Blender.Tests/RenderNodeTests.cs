@@ -245,7 +245,11 @@ public sealed class RenderNodeTests : IDisposable
     // ---- a fake Blender ----
 
     /// <summary>Plays a plan as far as the runner can tell: says each frame, writes a frame file for
-    /// each into the frames folder, and the output the plan names. Slow ones take 100 ms a frame.</summary>
+    /// each into the frames folder, and the output the plan names. Slow ones take 100 ms a frame.
+    /// As the player, the first of two stages (<c>--stage frames</c>) writes no movie: one written
+    /// there would be in the output folder when the second stage starts, and a second one of the
+    /// same size within the same tick of the file system's clock (Windows: often) would look to
+    /// the runner as that earlier render's, unchanged, and the render as one that wrote nothing.</summary>
     private sealed class FakeBlender(int frames = 8, int delayMs = 0) : IBlenderProcessLauncher
     {
         public int Started;
@@ -262,11 +266,14 @@ public sealed class RenderNodeTests : IDisposable
             FramesThereAtStart = Directory.GetFiles(framesDir).Length;
             var output = JsonNode.Parse(File.ReadAllText(plan))!["output"]!;
             Container = (string?)output["container"] ?? "mp4";
-            string target = Path.Combine(cwd, (string?)output["directory"] ?? ".", (string)output["baseName"]! + "." + Container);
+            int stage = args.ToList().IndexOf("--stage");
+            string? target = stage >= 0 && args[stage + 1] == "frames"
+                ? null
+                : Path.Combine(cwd, (string?)output["directory"] ?? ".", (string)output["baseName"]! + "." + Container);
             return new Process(this, frames, delayMs, framesDir, target);
         }
 
-        private sealed class Process(FakeBlender owner, int frames, int delayMs, string framesDir, string target) : IBlenderProcess
+        private sealed class Process(FakeBlender owner, int frames, int delayMs, string framesDir, string? target) : IBlenderProcess
         {
             public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken ct)
             {
@@ -279,8 +286,11 @@ public sealed class RenderNodeTests : IDisposable
                     File.WriteAllBytes(Path.Combine(framesDir, $"frame_{i:0000}.png"), [1]);
                     yield return $"THIDE:frame={i}/{frames}";
                 }
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.WriteAllBytes(target, new byte[256]);
+                if (target is not null)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    File.WriteAllBytes(target, new byte[256]);
+                }
                 yield return "THIDE:done=1";
             }
 
