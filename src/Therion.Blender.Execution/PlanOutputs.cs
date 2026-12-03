@@ -74,6 +74,14 @@ public static class PlanOutputs
         return plan.Output.Kind == PlanOutputKind.Still ? 1 : plan.Timeline.FrameCount;
     }
 
+    /// <summary>What the first stage of shot <paramref name="index"/> of a film leaves room for
+    /// beside its own frames: the frames of the shots after it (in
+    /// <paramref name="framesFolder"/>) and the movie made from them all (<paramref name="movieBytes"/>
+    /// in <paramref name="movieFolder"/>). Every way of rendering a film counts the same.</summary>
+    internal static IReadOnlyList<DiskNeed> AfterShot(
+        IReadOnlyList<ScenePlan> shots, int index, string framesFolder, long movieBytes, string movieFolder)
+        => [new DiskNeed(framesFolder, shots.Skip(index + 1).Sum(FrameBytes)), new DiskNeed(movieFolder, movieBytes)];
+
     /// <summary>A rough upper estimate of the bytes a render of <paramref name="plan"/> in two
     /// stages needs for its frames, beside its output.</summary>
     public static long FrameBytes(ScenePlan plan)

@@ -124,11 +124,42 @@ public sealed class ExternalToolLocator : IExternalToolLocator
         catch { return null; }
     }
 
-    private static string ProbeDirectory()
+    /// <summary>
+    /// The folder a tool's <c>--version</c> runs in: a folder of the user's own cache
+    /// ($XDG_CACHE_HOME/ThIDE or ~/.cache/ThIDE on Linux, ~/Library/Caches/ThIDE on macOS,
+    /// %LOCALAPPDATA%\ThIDE on Windows; the same root as the render folders), made for the user
+    /// alone. Never a fixed name in the temp folder every user shares: another user could make it
+    /// first, and the tool would write its log where they can read or swap it.
+    /// </summary>
+    internal static string ProbeDirectory()
     {
-        var dir = Path.Combine(Path.GetTempPath(), "ThIDE", "tool-probe");
-        Directory.CreateDirectory(dir);
+        var dir = Path.Combine(UserCacheRoot(), "tool-probe");
+        if (OperatingSystem.IsWindows())
+        {
+            Directory.CreateDirectory(dir);
+            return dir;
+        }
+        // Each folder that is not there yet is made readable by the user only.
+        var missing = new Stack<string>();
+        for (string? at = dir; at is not null && !Directory.Exists(at); at = Path.GetDirectoryName(at)) missing.Push(at);
+        while (missing.Count > 0)
+            Directory.CreateDirectory(missing.Pop(), UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         return dir;
+    }
+
+    /// <summary>ThIDE's folder in the user's cache folder (Therion.Blender.Execution's
+    /// PrivateFolders.Root, which this assembly does not reference).</summary>
+    internal static string UserCacheRoot()
+    {
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (OperatingSystem.IsWindows())
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return Path.Combine(local.Length > 0 ? local : Path.Combine(home, "AppData", "Local"), "ThIDE");
+        }
+        if (OperatingSystem.IsMacOS()) return Path.Combine(home, "Library", "Caches", "ThIDE");
+        string? cache = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");
+        return Path.Combine(!string.IsNullOrEmpty(cache) && Path.IsPathRooted(cache) ? cache : Path.Combine(home, ".cache"), "ThIDE");
     }
 
     private static IEnumerable<string> GetCandidatePaths(string toolId)

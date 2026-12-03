@@ -590,6 +590,8 @@ public sealed class RenderNodeTests : IDisposable
     {
         public TimeSpan HoldComplete = TimeSpan.Zero;
         public bool StallBundle;
+        /// <summary>The bundle comes a byte at a time, never stalling and never ending.</summary>
+        public bool TrickleBundle;
         public string? ClaimBody;
         public Tweak() : base(new SocketsHttpHandler { AllowAutoRedirect = false }) { }
 
@@ -603,6 +605,8 @@ public sealed class RenderNodeTests : IDisposable
             var response = await base.SendAsync(request, ct);
             if (StallBundle && request.RequestUri!.AbsolutePath.StartsWith("/bundles/", StringComparison.Ordinal))
                 response.Content = new StreamContent(new StallingStream());
+            if (TrickleBundle && request.RequestUri!.AbsolutePath.StartsWith("/bundles/", StringComparison.Ordinal))
+                response.Content = new StreamContent(new TricklingStream());
             if (request.RequestUri!.AbsolutePath.EndsWith("/complete", StringComparison.Ordinal)) await Task.Delay(HoldComplete, ct);
             return response;
         }
@@ -680,6 +684,46 @@ public sealed class RenderNodeTests : IDisposable
         public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    /// <summary>A body that brings a byte every 200 ms, for ever: never still long enough to stall.</summary>
+    private sealed class TricklingStream : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => 0; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            await Task.Delay(200, ct);
+            buffer.Span[0] = 0x50;
+            return 1;
+        }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASlowDownload_CountsAgainstTheJobsTimeLimit(bool limitOfTheJob)
+    {
+        // A bundle host that keeps sending, slowly, never stalls; the time limit still ends the job.
+        var limit = TimeSpan.FromSeconds(3);
+        _server.Offer("207", Bundle(), lease: 6, limits: limitOfTheJob ? new RenderNodeLimits { MaxHours = limit.TotalHours } : null);
+        using var worker = Worker(new FakeBlender(frames: 2), new Tweak { TrickleBundle = true }, maxTime: limitOfTheJob ? null : limit);
+        var run = worker.RunAsync(once: true, CancellationToken.None);
+        var ended = await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(20)));
+        Assert.True(ended == run, $"still downloading after 20 s, the last heartbeat '{_server.Beats.LastOrDefault()?.Phase}'");
+        var (job, fail) = Assert.Single(_server.Failed);
+        Assert.Equal(("207", RenderNodeFailure.TimedOut), (job, fail.Reason));
+        Assert.Contains("download, check, render and upload", fail.Message);
+        Assert.False(fail.Retryable);
+        lock (_log) Assert.Contains(_log, l => l == "207: ran out of time; its frames are kept");
     }
 
     [Fact]

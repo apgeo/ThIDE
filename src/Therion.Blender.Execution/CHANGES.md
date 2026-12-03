@@ -1,5 +1,73 @@
 # Therion.Blender.Execution — changes for consumers
 
+## 2026-12-03 — a cap on kept frames, Blender's environment, a node's whole job under its time limit, one disk preflight
+
+### Breaking changes
+- None in the API; everything new is additive. Behaviours a caller could notice:
+  - Blender gets only the environment it needs (below). A setup that hands Blender a variable of
+    its own (a `BLENDER_USER_SCRIPTS`, a `PYTHONPATH`, a variable a GPU driver reads that is not
+    on the list) names it in `THIDE_BLENDER_PASS_ENV`.
+  - A render node's time limit (`RenderNodeOptions.MaxTime`, the job's `limits.maxHours`) now
+    counts the whole job, the download and the upload as well as the render.
+  - The scratch folders of the jobs that did not end are kept to 20 GiB together.
+
+### The workers
+- **A cap on the scratch.** `RenderWorkerOptions.KeepScratchBytes` and
+  `RenderNodeOptions.KeepScratchBytes` (default `RenderWorkerOptions.DefaultKeepScratchBytes`,
+  20 GiB; zero or less is no cap): while the job folders of the scratch hold more, the oldest
+  (by the last write in them) are removed first, never the newest. Before, the frames of failed,
+  timed-out or lost jobs stayed for 14 days however much they held, so a server whose jobs kept
+  timing out could fill the node's disk. The scratch is weighed after each job that kept its
+  frames, as well as once an hour. `therion-cli render-worker --scratch-gb <n>` sets it.
+- **The node's whole job is under its time limit**: the download, the check, the render and the
+  upload. A slow bundle host (one that keeps sending, so the stall timeout never ends it) or a slow
+  upload no longer holds the node while its heartbeats renew the lease. The job fails as
+  `timedOut`, and its frames are kept. The time limit is lifted once every file is uploaded, so a
+  slow `complete` does not undo a made render.
+
+### Blender's environment
+- `RealBlenderProcessLauncher` starts Blender with an allow-list of this process's environment
+  (`BlenderEnvironment`): the paths, the user, the locale, the time zone, the temporary folder, a
+  display (a draft and EEVEE need OpenGL), the library paths, the variables of Windows' own, and
+  those that choose or tune a GPU (`CUDA_*`, `HIP_*`, `__GL_*`, `MESA_*`, `VK_*`, `LC_*`, …).
+  Nothing else: a node token, a cloud key or a proxy password the shell holds is not there for a
+  fault in one of Blender's readers to read, and `PYTHONPATH`, `PYTHONHOME`, `BLENDER_USER_*` and
+  `BLENDER_SYSTEM_*` no longer change what Blender loads. `THIDE_BLENDER_PASS_ENV` (names separated
+  by commas) passes more. `--disable-autoexec` stays.
+- New: `BlenderEnvironment` (`IsPassed`, `Restrict`, `Extra`, `PassVariable`).
+
+### One disk preflight
+- `DiskPreflight.Check(needs, probe)` with `DiskNeed(folder, bytes)`: the needs that land on one
+  volume (`DiskPreflight.VolumeOf`: its root on Windows, the mount point elsewhere) are added up,
+  and each volume is checked against its own free space. `RenderJob.DiskNeeds` lists what the
+  stages after a job write and where; the runner checks it with the job's own outputs. Every mode
+  counts the same now: each shot of a film counts its frames, the frames of the shots after it and
+  the movie (the app counted the movie on the first shot only, the workers nothing); the frames
+  stage of a movie counts the movie where the movie goes, which may be another disk than the
+  frames' (the app checked both on the movie's disk); a still with texts counts its frames in the
+  frames folder. `RenderJob.ExtraBytes` stays, counted where the job's outputs go.
+
+### Ranges
+- `RenderJob.Range` and `OutputCollector.Collect(output, frameCount, before, range)`: a render of a
+  range collects the frames of its range only, not those another range left in the same folder,
+  and expects the range's count (it warned "Expected N output files but found k"). With player
+  1.15, a range reports its own frame count and its place in it, so its progress and time left are
+  those of the range.
+
+### The app
+- A render queue file moved from the shared temp folder takes the frames of its renders along when
+  nobody else could have changed them (the folders from `/tmp/ThIDE` down are the user's own and
+  others may not write them, and no link is in them): those renders go on from their frames instead
+  of starting again. Renders queued before this update also keep their frames across it: player
+  1.15 renders the frames 1.14 rendered, and keeps them.
+- The 3D viewer stages its models in `PrivateFolders.Of("viewer3d")` (`~/.cache/ThIDE/viewer3d`),
+  not `/tmp/ThIDE/viewer3d`; a folder a viewer left (a crash) is removed after a day. Tools' version
+  probes run in `~/.cache/ThIDE/tool-probe` (Therion.Build), not `/tmp/ThIDE/tool-probe`.
+
+### Not changed
+- What a cancel, a lost lease or a failure deletes in each of the three modes stays as it was:
+  one rule for all three waits for a decision.
+
 ## 2026-11-27 — Blender's lifetime, the queue across instances and restarts, and the workers
 
 ### Breaking changes

@@ -1,5 +1,28 @@
 # Therion.Blender — changes for consumers
 
+## 2026-12-03 — player 1.15: a range reports its own frames; a safer frames lock
+
+The plan stays **version 1**; this is player **1.15**.
+
+### Breaking changes
+- None in the API. **`render-node.schema.json`**: a `jobId` that Windows keeps for a device (`CON`,
+  `PRN`, `AUX`, `NUL`, `COM0`–`COM9`, `LPT0`–`LPT9`, with or without an extension, in any case) or
+  that ends in a dot no longer matches the schema, as `RenderNodeProtocol.IsJobId` already
+  refused it. A server whose job ids are numbers or GUIDs is not affected.
+
+### Player 1.15
+- **A range reports its own frames.** With `--frame-range A-B`, `THIDE:frames=` is the range's
+  count and `THIDE:frame=k/N` the place in the range (it was the scene's count and the frame's
+  number in the scene), so progress and the time left are those of the range.
+- **The frames lock is taken safely when it is stale.** A Blender that finds `frames.lock` older
+  than two minutes (left by a Blender that was killed) moves it to a name of its own and looks at
+  it again: one it finds fresh after all (another Blender took the stale one and made its own a
+  moment before) is put back. Before, two Blenders that found one stale lock at once could both
+  go on, each removing the other's.
+- **The note of the frames names the frames' version**, `FRAMES_VERSION` (1.14), not the player's:
+  frames that player 1.14 rendered are kept by 1.15, which renders them the same, so a render that
+  an update cut short goes on from its frames. It changes only when what a frame shows changes.
+
 ## 2026-11-27 — the whole options in a job record; a second stage ends with the first
 
 The plan stays **version 1**.

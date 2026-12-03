@@ -231,6 +231,7 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
                 ? Path.Combine(outputDir, movie.Output.BaseName + "-frames")
                 : Path.Combine(jobDir, PlanOutputs.FramesFolderName)));
         var stages = new List<RenderResult>();
+        long movieBytes = DiskPreflight.EstimateBytes(movie.OutputFrameCount, output.Width, output.Height, output.Kind);
         if (!options.ComposeOnly)
         {
             int total = movie.Segments.Sum(s => s.FrameCount), before = 0;
@@ -254,8 +255,8 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
                     new RenderJob(job.ScriptPath, jobDir, segment.FrameCount, PlanOutputs.FramesOf(film.Segments[i], frames))
                     {
                         ScriptArguments = ["--plan", Path.Combine(jobDir, segment.Plan), "--stage", "frames", "--frames", frames],
-                        // The first one's preflight counts the film that is made from the frames.
-                        ExtraBytes = i == 0 ? DiskPreflight.EstimateBytes(movie.OutputFrameCount, output.Width, output.Height, output.Kind) : 0,
+                        // Each shot's preflight counts the shots after it and the film made from them all.
+                        DiskNeeds = PlanOutputs.AfterShot(film.Segments, i, framesDir, movieBytes, output.OutputDirectory),
                         LogFileName = SegmentLogName(segment.Id),
                     },
                     part, ct).ConfigureAwait(false);
@@ -416,7 +417,8 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
         var estimate = Estimate([plan], plan.OutputFrameCount, jobDir);
         progress?.Report(new RenderProgress(RenderPhase.GeneratingScript, "Estimate: " + estimate.Describe()));
         notices = [.. notices, .. TriangleWarning(estimate)];
-        var paced = progress is null ? null : new Paced(progress, options.FrameRange?.Last ?? PlanOutputs.StageFrameCount(plan));
+        // A range reports its own frames (the player's frame=k/N is the place in the range).
+        var paced = progress is null ? null : new Paced(progress, options.FrameRange?.Count ?? PlanOutputs.StageFrameCount(plan));
         if (options.FrameRange is { } range)
             return await RenderRangeAsync(plan, playerJob, range, options.FramesDirectory!, blender, jobDir, notices, paced, ct).ConfigureAwait(false);
 
@@ -448,7 +450,7 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
                     new RenderJob(playerJob.ScriptPath, jobDir, PlanOutputs.StageFrameCount(plan), PlanOutputs.FramesOf(plan, framesDir))
                     {
                         ScriptArguments = ["--stage", "frames", "--frames", framesDir],
-                        ExtraBytes = outputBytes,
+                        DiskNeeds = [new DiskNeed(output.OutputDirectory, outputBytes)],
                         LogFileName = FramesLogName,
                     },
                     paced, ct).ConfigureAwait(false);
@@ -510,6 +512,7 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
             {
                 ScriptArguments = ["--stage", "frames", "--frames", framesDir, "--frame-range", range.ToString()],
                 LogFileName = FramesLogName,
+                Range = range,
             },
             progress, ct).ConfigureAwait(false);
         return new RenderResult

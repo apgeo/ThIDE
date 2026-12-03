@@ -1256,7 +1256,9 @@ afișează estimarea și nu randează nimic:
 
 **Un interval de cadre.** `--frame-range 1-600 --frames <dosar>` randează doar cadrele 1–600 ale
 unei scene în dosarul de cadre și nimic altceva. Mai multe randări pot folosi același dosar în
-același timp, fiecare cu intervalul ei; filmul se scrie după ce toate sunt gata:
+același timp, fiecare cu intervalul ei; filmul se scrie după ce toate sunt gata. Progresul și
+timpul rămas al fiecărei randări sunt ale intervalului ei (cadrul 1 din 900 este primul cadru al
+intervalului):
 
     therion-cli blender cave.lox --spec tour.json --frames frames --frame-range 1-900
     therion-cli blender cave.lox --spec tour.json --frames frames --frame-range 901-1800
@@ -1283,7 +1285,14 @@ ThIDE.
 - Un film randat prin coadă își păstrează cadrele până când este gata, ca să poată continua: se
   face în două etape (cadrele, apoi filmul din ele), ceea ce cere spațiu pe disc pentru cadre cât
   timp randează. O imagine, o schiță și o randare cu generatorul de scripturi se fac într-o
-  singură etapă și reîncep de la primul cadru.
+  singură etapă și reîncep de la primul cadru. O randare care aștepta sau a fost întreruptă când
+  ThIDE a fost actualizat continuă și ea de la cadrele ei, dacă actualizarea nu a schimbat ce
+  arată un cadru.
+- **Mediul lui Blender.** ThIDE pornește Blender doar cu variabilele de mediu de care are nevoie
+  (căile, utilizatorul, limba, un ecran și cele care aleg sau reglează o placă grafică, de exemplu
+  `CUDA_VISIBLE_DEVICES`). Dacă Blender-ul dumneavoastră are nevoie de alta (un
+  `BLENDER_USER_SCRIPTS`, o variabilă citită de driverul plăcii grafice), numiți-o în
+  `THIDE_BLENDER_PASS_ENV`, numele separate prin virgule, înainte de a porni ThIDE.
 - **Un al doilea ThIDE** al aceluiași utilizator, pornit cât timp rulează primul, nu folosește
   coada primului: panoul spune asta. Randările lui rulează în paralel cu ale primului, nu după
   ele, și nu continuă după o repornire. Închideți al doilea ThIDE ca să aveți din nou o singură
@@ -1318,12 +1327,15 @@ dosar partajat sincronizat, un dosar SFTP) rămâne la alegerea dumneavoastră.
   celălalt o sare. Un dosar sincronizat (Dropbox, Syncthing) nu poate deosebi două calculatoare:
   dați fiecărui calculator propriul dosar de intrare.
 - Dosarul de lucru al unei lucrări care nu s-a încheiat aici (a eșuat în Blender sau a depășit
-  timpul) este păstrat pentru același pachet trimis din nou și șters după 14 zile neatins.
+  timpul) este păstrat pentru același pachet trimis din nou și șters după 14 zile neatins. Împreună,
+  aceste dosare țin cel mult 20 GiB (`--scratch-gb`, 0 pentru nicio limită): peste atât, cele mai
+  vechi sunt șterse primele, niciodată cel mai nou.
 - `--once` se oprește când dosarul de intrare este gol; `--poll <secunde>` (5) spune cât de des se
   uită în dosarul de intrare; `--blender` numește Blender-ul;
   `--max-hours` (cel mult 720, adică 30 de zile), `--max-triangles` și `--max-bundle-gb` stabilesc
   limitele unei lucrări;
-  `--scratch` este locul unde pachetele sunt dezarhivate și cadrele păstrate.
+  `--scratch` este locul unde pachetele sunt dezarhivate și cadrele păstrate, iar `--scratch-gb`
+  (20) cât din el pot ocupa cadrele lucrărilor care nu s-au încheiat.
 
 **Securitate.** Un pachet este o colecție de date, iar executorul îl tratează ca atare. Nu rulează
 niciodată `render.py`, `render.sh` sau `thide_player` din pachet: citește planurile, rețelele de
@@ -1339,7 +1351,11 @@ verificările și un pachet peste limite (dimensiunea lui, intrările lui, dimen
 triunghiurile, cadre × pixeli × eșantioane, timpul). Triunghiurile sunt numărate din rețelele de
 poligoane însele, nu după ce spune un antet. Module în plus vin doar dintr-un dosar numit de
 operator (`--modules`). Blender rulează cu `-b --factory-startup --disable-autoexec` (fără add-on-uri,
-fără scripturi de pornire), playerului i se cere să nu deschidă și să nu scrie nimic în afara
+fără scripturi de pornire) și doar cu variabilele de mediu de care are nevoie (căile, utilizatorul,
+limba, un ecran, variabilele Windows și cele care aleg o placă grafică, de exemplu
+`CUDA_VISIBLE_DEVICES`); un token sau o cheie din shell-ul dumneavoastră nu îi sunt transmise, nici
+`PYTHONPATH`. Pentru a transmite încă una, numiți-o în `THIDE_BLENDER_PASS_ENV` (numele separate
+prin virgule). Playerului i se cere să nu deschidă și să nu scrie nimic în afara
 dosarului pachetului, iar în dosarul de ieșire ajung doar fișierele pe care executorul le numește.
 Rămâne riscul unui defect în cititoarele de rețele de poligoane și imagini ale Blender: rulați
 executorul ca un utilizator care poate citi și scrie cele două dosare și prea puțin altceva.
@@ -1390,7 +1406,9 @@ serverul. Protocolul este descris în
   pauze tot mai lungi; dacă serverul nu poate fi contactat pe durata unei rezervări întregi, lucrarea este
   oprită, iar serverul o dă altcuiva. Cadrele ei rămân: dacă aceeași lucrare revine la acest
   calculator, continuă de la ele, timp de 14 zile. O descărcare sau o încărcare în care nu se mișcă
-  nimic timp de 60 s este încercată din nou. Un token refuzat de server oprește executorul (codul
+  nimic timp de 60 s este încercată din nou. Limita de timp (`--max-hours` sau cea a lucrării)
+  cuprinde toată lucrarea, descărcarea și încărcarea la fel ca randarea: o lucrare care o depășește
+  eșuează cu `timedOut`, iar cadrele ei rămân. Un token refuzat de server oprește executorul (codul
   de ieșire 3).
 
 **Pregătirea unui calculator cu placă grafică.**

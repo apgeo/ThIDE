@@ -51,7 +51,7 @@ import traceback
 
 import bpy
 
-from . import PLAN_VERSION, PLAYER_VERSION, api
+from . import FRAMES_VERSION, PLAN_VERSION, PLAYER_VERSION, api
 from .registry import Registry
 
 PLAN_FILE = "scene-plan.json"
@@ -361,7 +361,7 @@ def rendered_from(plan, modules, ctx, inputs):
     return {
         "scene": hashlib.sha256(text.encode("ascii")).hexdigest(),
         "files": {name: ctx.digest_of(name) for name in sorted(inputs)},
-        "player": PLAYER_VERSION,
+        "player": FRAMES_VERSION,
         "blender": bpy.app.version_string,
     }
 

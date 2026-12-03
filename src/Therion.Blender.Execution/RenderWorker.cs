@@ -55,6 +55,14 @@ public sealed record RenderWorkerOptions
     /// <summary>How long the scratch folder of a job that did not end here (it failed in Blender,
     /// or ran out of time) is kept, untouched, for the same bundle sent again to go on with.</summary>
     public TimeSpan KeepScratch { get; init; } = TimeSpan.FromDays(14);
+
+    /// <summary>The most the scratch folders of the jobs that did not end here may hold together:
+    /// above it, the oldest are removed first (never the newest), whatever their age. Zero or
+    /// less is no cap.</summary>
+    public long KeepScratchBytes { get; init; } = DefaultKeepScratchBytes;
+
+    /// <summary>The cap of <see cref="KeepScratchBytes"/> unless one is given: 20 GiB.</summary>
+    public const long DefaultKeepScratchBytes = 20L * 1024 * 1024 * 1024;
 }
 
 /// <summary>Renders the bundles of an inbox into an outbox, one at a time.</summary>
@@ -131,6 +139,8 @@ public sealed class RenderWorker
             RenderJobRecord record;
             using (claim) record = await ProcessAsync(zip, ct).ConfigureAwait(false);
             taken++;
+            // A job that kept its frames is weighed against the cap before the next one.
+            if (record.State != RenderJobState.Succeeded) _pruned = DateTime.MinValue;
             // A job that ended takes its zip with it; one whose zip stays (a read-only share, a
             // lock held by a sync client) is not rendered again while the zip stays as it was.
             if (record.State != RenderJobState.Cancelled && Stamp(zip) is { } stamp)
@@ -208,13 +218,15 @@ public sealed class RenderWorker
     }
 
     /// <summary>Removes the scratch folders left untouched longer than
-    /// <see cref="RenderWorkerOptions.KeepScratch"/>; at most once an hour.</summary>
+    /// <see cref="RenderWorkerOptions.KeepScratch"/>, and the oldest while they hold more than
+    /// <see cref="RenderWorkerOptions.KeepScratchBytes"/>; at most once an hour, and after a job
+    /// that kept its frames.</summary>
     private void PruneScratch()
     {
         if (DateTime.UtcNow - _pruned < TimeSpan.FromHours(1)) return;
         _pruned = DateTime.UtcNow;
-        foreach (var (name, bytes) in ScratchFolders.Prune(_options.Scratch, _options.KeepScratch, _ => true))
-            _log?.Invoke($"{name}: its scratch folder was left untouched for {_options.KeepScratch.TotalDays:0.#} days; removed ({bytes / 1_000_000} MB)");
+        foreach (var (name, bytes, overCap) in ScratchFolders.Prune(_options.Scratch, _options.KeepScratch, _ => true, _options.KeepScratchBytes))
+            _log?.Invoke(ScratchFolders.Removed(name, bytes, overCap, _options.KeepScratch, _options.KeepScratchBytes));
     }
 
     /// <summary>Renders one bundle and returns how its job ended. Never throws for the job's own

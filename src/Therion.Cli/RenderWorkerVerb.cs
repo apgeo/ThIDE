@@ -30,6 +30,7 @@ public static class RenderWorkerVerb
             return 2;
         }
         if (!Shared(args, stderr, out var limits, out var maxTime, out var modules)) return 2;
+        if (!ScratchCap(args, stderr, out long scratchBytes)) return 2;
         var poll = TimeSpan.FromSeconds(5);
         if (!Poll(args, stderr, out double? seconds)) return 2;
         if (seconds is { } s) poll = TimeSpan.FromSeconds(s);
@@ -43,6 +44,7 @@ public static class RenderWorkerVerb
             MaxTime = maxTime,
             ModuleFolders = modules,
             Poll = poll,
+            KeepScratchBytes = scratchBytes,
         };
         if (!Private(args, options.Scratch, stderr)) return 2;
         string? blender = Option(args, "--blender");
@@ -102,6 +104,7 @@ public static class RenderWorkerVerb
             return 2;
         }
         if (!Shared(args, stderr, out var limits, out var maxTime, out var modules)) return 2;
+        if (!ScratchCap(args, stderr, out long scratchBytes)) return 2;
         if (!Poll(args, stderr, out double? seconds)) return 2;
         var options = new RenderNodeOptions
         {
@@ -114,6 +117,7 @@ public static class RenderWorkerVerb
             ModuleFolders = modules,
             Poll = TimeSpan.FromSeconds(seconds ?? 30),
             WorkerVersion = typeof(RenderWorkerVerb).Assembly.GetName().Version?.ToString(),
+            KeepScratchBytes = scratchBytes,
         };
         if (!Private(args, options.Scratch, stderr)) return 2;
         string? blender = Option(args, "--blender");
@@ -161,6 +165,22 @@ public static class RenderWorkerVerb
         }
         string name = Option(args, "--poll") is not null ? "--poll" : "--poll-seconds";
         return Number(args, name, stderr, out seconds, MaxPollSeconds) is not false;
+    }
+
+    /// <summary>The most the kept scratch folders may hold: <c>--scratch-gb</c> (GiB; 0 for no
+    /// cap), or <see cref="RenderWorkerOptions.DefaultKeepScratchBytes"/>.</summary>
+    private static bool ScratchCap(IReadOnlyList<string> args, TextWriter stderr, out long bytes)
+    {
+        bytes = RenderWorkerOptions.DefaultKeepScratchBytes;
+        if (Option(args, "--scratch-gb") is not { } text) return true;
+        if (double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double gb)
+            && gb >= 0 && gb <= MaxBundleGb)
+        {
+            bytes = (long)(gb * 1024 * 1024 * 1024);
+            return true;
+        }
+        stderr.WriteLine($"error: --scratch-gb takes a number from 0 (no cap) to {MaxBundleGb.ToString(System.Globalization.CultureInfo.InvariantCulture)}, not '{text}'.");
+        return false;
     }
 
     private static bool? Number(IReadOnlyList<string> args, string name, TextWriter stderr, out double? value, double most)

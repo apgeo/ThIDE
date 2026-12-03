@@ -83,4 +83,47 @@ public sealed class RealBlenderProcessLauncherTests : IDisposable
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or IOException) { return false; }
     }
+
+    [Fact]
+    public async Task BlenderGetsOnlyTheEnvironmentItNeeds_AndWhatTheOperatorNames()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        string secret = "THIDE_TEST_SECRET_" + Guid.NewGuid().ToString("N")[..8], named = "THIDE_TEST_NAMED_" + Guid.NewGuid().ToString("N")[..8];
+        string? pass = Environment.GetEnvironmentVariable(BlenderEnvironment.PassVariable);
+        Environment.SetEnvironmentVariable(secret, "token");
+        Environment.SetEnvironmentVariable(named, "kept");
+        Environment.SetEnvironmentVariable("CUDA_VISIBLE_DEVICES_THIDE_TEST", "1");
+        Environment.SetEnvironmentVariable(BlenderEnvironment.PassVariable, named);
+        try
+        {
+            using var process = new RealBlenderProcessLauncher().Start("/usr/bin/env", [], _dir);
+            var lines = await AllLines(process);
+            Assert.DoesNotContain(lines, l => l.StartsWith(secret + "=", StringComparison.Ordinal));
+            Assert.Contains(named + "=kept", lines);
+            Assert.Contains("CUDA_VISIBLE_DEVICES_THIDE_TEST=1", lines);
+            Assert.Contains("PYTHONIOENCODING=utf-8", lines);
+            Assert.Contains(lines, l => l.StartsWith("PATH=", StringComparison.Ordinal));
+            Assert.DoesNotContain(lines, l => l.StartsWith("PYTHONPATH=", StringComparison.Ordinal));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(secret, null);
+            Environment.SetEnvironmentVariable(named, null);
+            Environment.SetEnvironmentVariable("CUDA_VISIBLE_DEVICES_THIDE_TEST", null);
+            Environment.SetEnvironmentVariable(BlenderEnvironment.PassVariable, pass);
+        }
+    }
+
+    [Theory]
+    [InlineData("PATH", true)]
+    [InlineData("CUDA_VISIBLE_DEVICES", true)]
+    [InlineData("LC_ALL", true)]
+    [InlineData("DISPLAY", true)]
+    [InlineData("PYTHONPATH", false)]
+    [InlineData("PYTHONHOME", false)]
+    [InlineData("BLENDER_USER_SCRIPTS", false)]
+    [InlineData("AWS_SECRET_ACCESS_KEY", false)]
+    [InlineData("https_proxy", false)]
+    public void TheAllowList_PassesWhatBlenderNeeds_AndNotWhatChangesWhatItLoads(string name, bool passed)
+        => Assert.Equal(passed, BlenderEnvironment.IsPassed(name));
 }

@@ -156,13 +156,15 @@ static void PrintHelp()
     Console.WriteLine("                                         movie from them after with --compose-only. --estimate prints frames, time, disk and memory");
     Console.WriteLine("                                         of the render without rendering it.");
     Console.WriteLine("  therion-cli render-worker --inbox <dir> --outbox <dir> [--scratch <dir>] [--once] [--blender <path>] [--modules <dir>]…");
-    Console.WriteLine("                     [--max-hours <n>] [--max-triangles <n>] [--max-bundle-gb <n>] [--poll <seconds>]");
+    Console.WriteLine("                     [--max-hours <n>] [--max-triangles <n>] [--max-bundle-gb <n>] [--scratch-gb <n>] [--poll <seconds>]");
     Console.WriteLine("                                         Render the render bundles (.zip) that arrive in the inbox, one at a time, oldest first:");
     Console.WriteLine("                                         <job>.status.json in the outbox says how far each is; the movie, its subtitles and");
     Console.WriteLine("                                         <job>.log land there. <job>.cancel in the inbox stops a job; it goes on with its frames");
     Console.WriteLine("                                         when the cancel file is gone. A bundle's own player and scripts are never run.");
+    Console.WriteLine("                                         --scratch-gb caps the frames kept of jobs that did not end (20 GiB; 0: no cap).");
     Console.WriteLine("  therion-cli render-worker --server <url> --token-file <file> [--node-name <name>] [--scratch <dir>] [--once]");
     Console.WriteLine("                     [--poll-seconds <n>] [--blender <path>] [--modules <dir>]… [--max-hours <n>] [--max-triangles <n>] [--max-bundle-gb <n>]");
+    Console.WriteLine("                     [--scratch-gb <n>]");
     Console.WriteLine("                                         Take render jobs from a server (HTTPS; plain HTTP to this machine only): claim one,");
     Console.WriteLine("                                         download its bundle, render it, upload the movie, its subtitles and log. The token file");
     Console.WriteLine("                                         must be readable by its owner only. Exit 3 when the server refuses the token.");
