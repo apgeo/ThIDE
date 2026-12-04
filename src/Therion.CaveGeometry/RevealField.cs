@@ -170,9 +170,9 @@ public sealed record RevealField
 
         if (dates is not null && found.Any(d => d is null))
         {
-            var known = new DatedLegs(dates);
+            var known = new SurveyLegDates(dates);
             for (int i = 0; i < shots.Count; i++)
-                found[i] ??= known.DateOf(shots[i].FromPosition + offset, shots[i].ToPosition + offset);
+                found[i] ??= known.DateOf(shots[i].FromPosition + offset, shots[i].ToPosition + offset) is { } day ? DecimalYear(day) : null;
         }
 
         if (found.All(d => d is null)) return null;
@@ -181,48 +181,6 @@ public sealed record RevealField
         {
             LegsWithoutDate = found.Count(d => d is null),
         };
-    }
-
-    /// <summary>The dated legs of a second model of the same cave, found by where their two
-    /// stations are. A <c>.3d</c> file holds its coordinates in whole centimetres, so a place is
-    /// the centimetre it rounds to; one centimetre to either side is taken for the same place.</summary>
-    private sealed class DatedLegs
-    {
-        private readonly Dictionary<(long, long, long), int> _places = [];
-        private readonly Dictionary<(int, int), double> _dates = [];
-
-        public DatedLegs(CaveModel model)
-        {
-            foreach (var shot in model.Shots)
-            {
-                if (shot.DateFrom is not { } day || !TubeMesher.IsMeshed(shot)) continue;
-                var key = Pair(Place(shot.FromPosition, add: true), Place(shot.ToPosition, add: true));
-                double year = DecimalYear(day);
-                // A leg that was surveyed twice was found the first time.
-                _dates[key] = _dates.TryGetValue(key, out double earlier) ? Math.Min(earlier, year) : year;
-            }
-        }
-
-        public double? DateOf(CaveVector3 from, CaveVector3 to)
-        {
-            int a = Place(from, add: false), b = Place(to, add: false);
-            return a >= 0 && b >= 0 && _dates.TryGetValue(Pair(a, b), out double year) ? year : null;
-        }
-
-        private static (int, int) Pair(int a, int b) => a <= b ? (a, b) : (b, a);
-
-        private int Place(CaveVector3 p, bool add)
-        {
-            var cell = ((long)Math.Round(p.X * 100.0), (long)Math.Round(p.Y * 100.0), (long)Math.Round(p.Z * 100.0));
-            if (_places.TryGetValue(cell, out int place)) return place;
-            for (long dx = -1; dx <= 1; dx++)
-                for (long dy = -1; dy <= 1; dy++)
-                    for (long dz = -1; dz <= 1; dz++)
-                        if (_places.TryGetValue((cell.Item1 + dx, cell.Item2 + dy, cell.Item3 + dz), out place)) return place;
-            if (!add) return -1;
-            _places[cell] = _places.Count;
-            return _places.Count - 1;
-        }
     }
 
     // ---- by order ----

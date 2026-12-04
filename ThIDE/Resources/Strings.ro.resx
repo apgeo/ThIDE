@@ -2160,7 +2160,7 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Blender_UI_RenderDir" xml:space="preserve"><value>Dosar randare</value></data>
   <data name="Blender_UI_RenderDirTip" xml:space="preserve"><value>Unde se salvează videoclipul, cadrele sau imaginea. Lăsați gol pentru a le păstra în dosarul temporar al lucrării.</value></data>
   <data name="Blender_UI_Builder" xml:space="preserve"><value>Constructor de scenă (avansat)</value></data>
-  <data name="Blender_UI_Builder_Tip" xml:space="preserve"><value>Ce realizează scena în Blender, la randare, la export și la deschiderea în Blender. Automat: playerul, care arată tot ce cere o scenă. Player: același, cerut pe nume; scrie textele peste cadrele terminate, așa că nimic nu le ascunde. Generator de scripturi: constructorul mai vechi, păstrat pentru comparație; desenează titlul în scenă, nu desenează creditele, cadrul de final sau subtitrările, nici adnotările sau o dezvăluire, și nu rotește o imagine HDRI. O previzualizare este mereu a playerului.</value></data>
+  <data name="Blender_UI_Builder_Tip" xml:space="preserve"><value>Ce realizează scena în Blender, la randare, la export și la deschiderea în Blender. Automat: playerul, care arată tot ce cere o scenă. Player: același, cerut pe nume; scrie textele peste cadrele terminate, așa că nimic nu le ascunde. Generator de scripturi: constructorul mai vechi, păstrat pentru comparație; desenează titlul în scenă, nu desenează creditele, cadrul de final sau subtitrările, nici adnotările sau o dezvăluire, și nu rotește o imagine HDRI. O previzualizare este mereu a playerului. Generatorul de scripturi este învechit și va fi eliminat după evaluarea din 15.12.2026.</value></data>
   <data name="Blender_UI_Preview" xml:space="preserve"><value>Previzualizare</value></data>
   <data name="Blender_UI_Preview_Tip" xml:space="preserve"><value>O variantă de probă rapidă a randării: jumătate din mărime, fără lumini și umbre, o fracțiune de secundă pe cadru. Pentru a verifica mișcarea camerei, încadrarea și textele înainte de randarea lungă. Se salvează lângă randare, cu -draft adăugat la nume.</value></data>
   <data name="Blender_UI_Credits" xml:space="preserve"><value>Linie de credite</value></data>
@@ -2221,6 +2221,10 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Blender_UI_RevealEdge_Tip" xml:space="preserve"><value>Cât de moale este marginea dezvăluirii, ca parte din toată dezvăluirea: ce apare are nevoie de atât din ea ca să devină opac. 0 înseamnă o tăietură netă; valoarea implicită este 0,03.</value></data>
   <data name="Blender_UI_RevealGlow" xml:space="preserve"><value>Strălucire acolo unde apare peștera</value></data>
   <data name="Blender_UI_RevealGlow_Tip" xml:space="preserve"><value>Ce tocmai a apărut strălucește până când dezvăluirea a trecut mai departe.</value></data>
+  <data name="Blender_UI_RevealCountMonths" xml:space="preserve"><value>Numără lunile (2019-03)</value></data>
+  <data name="Blender_UI_RevealCountMonths_Tip" xml:space="preserve"><value>După dată: contorul arată anul și luna datei topografierii la care a ajuns dezvăluirea, ca 2019-03, în loc de anul singur.</value></data>
+  <data name="Blender_UI_RevealPerDate" xml:space="preserve"><value>Sari peste anii fără topografieri</value></data>
+  <data name="Blender_UI_RevealPerDate_Tip" xml:space="preserve"><value>După dată: fiecare dată a topografierii durează la fel de mult, așa că anii în care nu s-a topografiat nimic trec într-o clipă. Nebifat, anii curg uniform pe durata dezvăluirii.</value></data>
   <data name="Blender_UI_Annotations" xml:space="preserve"><value>Adnotări</value></data>
   <data name="Blender_UI_Annotations_Tip" xml:space="preserve"><value>Etichete, note cu linie, marcaje și fotografii proprii, fiecare la o stație sau într-un punct: o listă JSON într-un fișier, cel pe care linia de comandă îl primește cu --annotations. Imaginea unei fotografii este numită față de locul în care se află fișierul. Încărcarea unui fișier înlocuiește adnotările pe care le are scena. Doar playerul le desenează.</value></data>
   <data name="Blender_UI_AnnotationsPath" xml:space="preserve"><value>Fișier de adnotări (.json)</value></data>
@@ -2560,6 +2564,10 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Blender_UI_SaveComposite_Tip" xml:space="preserve"><value>Păstrează filmul ca presetare compusă proprie, lângă presetările dvs.; lista presetărilor compuse o oferă apoi. Presetările dvs. pe care le numesc secvențele sunt scrise în ele.</value></data>
   <data name="Blender_Composite_NameBuiltIn" xml:space="preserve"><value>O presetare compusă inclusă are acest nume: alegeți altul.</value></data>
   <data name="Blender_Status_CompositeSaved" xml:space="preserve"><value>Presetarea compusă „{0}” a fost salvată.</value></data>
+  <data name="Blender_UI_DeleteComposite" xml:space="preserve"><value>Șterge</value></data>
+  <data name="Blender_UI_DeleteComposite_Tip" xml:space="preserve"><value>Șterge presetarea compusă selectată, dacă este a dumneavoastră; cele predefinite nu pot fi șterse. Filmul din această filă rămâne.</value></data>
+  <data name="Blender_Status_CompositeDeleted" xml:space="preserve"><value>Presetarea compusă „{0}” a fost ștearsă.</value></data>
+  <data name="Blender_Composite_NotDeleted" xml:space="preserve"><value>Presetarea compusă „{0}” nu a fost ștearsă: {1}</value></data>
   <data name="Blender_UI_Branches" xml:space="preserve"><value>Galeriile laterale ale parcursului</value></data>
   <data name="Blender_UI_Branches_Hint" xml:space="preserve"><value>Cele mai dorite întâi: când filmul depășește timpul, cele de jos sunt lăsate deoparte primele. Vizitați sau lăsați deoparte una oricum ar decide regulile parcursului.</value></data>
   <data name="Blender_UI_ListBranches" xml:space="preserve"><value>Arată galeriile</value></data>
@@ -2609,7 +2617,8 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Opt_Blender_Gpu_CpuOnly" xml:space="preserve"><value>Doar procesorul (CPU)</value></data>
   <data name="Opt_Blender_Builder_Auto" xml:space="preserve"><value>Automat</value></data>
   <data name="Opt_Blender_Builder_Player" xml:space="preserve"><value>Player</value></data>
-  <data name="Opt_Blender_Builder_Generator" xml:space="preserve"><value>Generator de scripturi</value></data>
+  <data name="Opt_Blender_Builder_Generator" xml:space="preserve"><value>Generator de scripturi (învechit)</value></data>
+  <data name="Blender_Builder_Deprecated" xml:space="preserve"><value>Generatorul de scripturi este învechit și va fi eliminat după evaluarea din 15.12.2026. Alegeți Automat sau Player, care realizează orice scenă.</value></data>
   <data name="Opt_Blender_Reveal_Off" xml:space="preserve"><value>Fără</value></data>
   <data name="Opt_Blender_Reveal_Distance" xml:space="preserve"><value>După distanță</value></data>
   <data name="Opt_Blender_Reveal_Order" xml:space="preserve"><value>În ordinea topografierii</value></data>

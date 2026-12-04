@@ -648,11 +648,15 @@ public sealed partial class StoryboardShotViewModel : ObservableObject
     }
 }
 
-/// <summary>A composite preset in the tab's list.</summary>
+/// <summary>A composite preset in the tab's list: a built-in one under its name in the interface's
+/// language, a user's under its own.</summary>
 public sealed record CompositeItem(CompositePreset Composite)
 {
-    public string Name => Composite.Name;
-    public string? Description => Composite.Description;
+    public string Name => BuiltInComposites.LocalName(Composite, BlenderAnimationViewModel.InterfaceFilmLanguage);
+    public string? Description => BuiltInComposites.LocalDescription(Composite, BlenderAnimationViewModel.InterfaceFilmLanguage);
+
+    /// <summary>Whether it is the user's own, which can be deleted.</summary>
+    public bool CanDelete => !Composite.BuiltIn;
 }
 
 /// <summary>A job of the render queue as a row of the tab.</summary>

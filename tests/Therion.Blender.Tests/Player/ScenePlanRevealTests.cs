@@ -437,7 +437,9 @@ public class ScenePlanRevealTests
             Assert.Contains("property float reveal\n", System.Text.Encoding.ASCII.GetString(File.ReadAllBytes(found.Manifest.ModelPath), 0, 400));
             string written = File.ReadAllText(found.Manifest.SceneMetaPath);
             Assert.Contains("\"reveal\": {\n    \"by\": \"date\",", written.ReplaceLineEndings("\n"));
-            Assert.Equal(found.Meta.Reveal, Writers.SceneMetaWriter.Read(written).Reveal);
+            var back = Writers.SceneMetaWriter.Read(written).Reveal!;
+            Assert.Equal(found.Meta.Reveal with { Dates = null }, back with { Dates = null });
+            Assert.Equal(found.Meta.Reveal.Dates!, back.Dates!);
             Assert.Equal(found.Geometry.Walls.Vertices.Count, found.Manifest.WallVertexCount);
 
             // Named, it is read from where it is; without one, the .lox has no dates.

@@ -312,8 +312,10 @@ public class BlenderBundleVerbTests : IDisposable
         Assert.True(code == 0, stderr);
         Assert.Equal(Path.Combine(folder, "render.py"), stdout.Trim());
         Assert.Contains("warning: the exported script does not show labels.overlays.captions, annotations", stderr);
-        // Without anything only the player draws, an export says nothing of the kind.
-        Assert.DoesNotContain("warning", (await Run("blender", _lox, "--export", folder, "--builder", "generator")).Err);
+        // Without anything only the player draws, an export says nothing of the kind: only that
+        // the script generator is deprecated.
+        string plain = (await Run("blender", _lox, "--export", folder, "--builder", "generator")).Err;
+        Assert.Equal([$"warning: {Therion.Blender.SceneBuilders.GeneratorDeprecation}"], plain.ReplaceLineEndings("\n").Split('\n').Where(l => l.StartsWith("warning", StringComparison.Ordinal)));
     }
 
     [Fact]

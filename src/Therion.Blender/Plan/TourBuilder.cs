@@ -107,36 +107,62 @@ public sealed record Tour
     /// <summary>The film's length (seconds).</summary>
     public required double Seconds { get; init; }
 
-    /// <summary>The table as text, one row a line, for a terminal or a README.</summary>
+    /// <summary>The language of the table, the notices and the texts over the picture:
+    /// <c>en</c> or <c>ro</c> (<see cref="TourSpec.Language"/>).</summary>
+    public string Language { get; init; } = "en";
+
+    /// <summary>The table as text, one row a line, for a terminal or a README, in the tour's
+    /// <see cref="Language"/>.</summary>
     public string TableText()
     {
+        bool ro = Language == "ro";
+        string T(string en, string inRo) => ro ? inRo : en;
         static string M(double metres) => metres.ToString("0", CultureInfo.InvariantCulture) + " m";
         static string Signed(double metres) => (metres > 0 ? "+" : "") + M(metres);
+        string Why(string why) => !ro ? why : why switch
+        {
+            "included" => "inclusă", "lead" => "pistă", "short" => "scurtă", "overCount" => "număr", "excluded" => "exclusă",
+            "byRank" => "rang", _ => why,
+        };
         var lines = new List<string[]>
         {
-            new[] { "Branch", "Junction", "Length", "Reach", "Depth", "Width", "Leads", "Rank", "Chosen", "Mode", "Seconds" },
+            ro
+                ? new[] { "Ramură", "Joncțiune", "Lungime", "Rază", "Dif. nivel", "Lățime", "Piste", "Rang", "Aleasă", "Mod", "Secunde" }
+                : new[] { "Branch", "Junction", "Length", "Reach", "Depth", "Width", "Leads", "Rank", "Chosen", "Mode", "Seconds" },
         };
+        string yes = T("yes", "da"), no = T("no", "nu");
         foreach (var row in Rows)
         {
             string chosen = row.Chosen
-                ? row.Dropped is null ? (row.Why is "included" or "lead" ? $"yes ({row.Why})" : "yes") : $"no ({(row.Dropped == "budget" ? "time" : "not reached")})"
-                : $"no ({(row.Why == "overCount" ? "count" : row.Why)})";
+                ? row.Dropped is null
+                    ? (row.Why is "included" or "lead" ? $"{yes} ({Why(row.Why)})" : yes)
+                    : $"{no} ({(row.Dropped == "budget" ? T("time", "timp") : T("not reached", "neatinsă"))})"
+                : $"{no} ({(row.Why == "overCount" ? T("count", "număr") : Why(row.Why))})";
             string seconds = row.Seconds.ToString("0.0", CultureInfo.InvariantCulture);
             var notes = new List<string>();
-            if (row.Speed > 1.005) notes.Add("speed " + row.Speed.ToString("0.0#", CultureInfo.InvariantCulture) + "×");
-            if (row.ContinuesMeters >= 0.5) notes.Add($"cut short at {M(row.FlownMeters)}: continues {M(row.ContinuesMeters)}");
+            if (row.Speed > 1.005) notes.Add(T("speed ", "viteză ") + row.Speed.ToString("0.0#", CultureInfo.InvariantCulture) + "×");
+            if (row.ContinuesMeters >= 0.5)
+                notes.Add(T($"cut short at {M(row.FlownMeters)}: continues {M(row.ContinuesMeters)}",
+                    $"scurtată la {M(row.FlownMeters)}: continuă încă {M(row.ContinuesMeters)}"));
             if (notes.Count > 0) seconds += " (" + string.Join("; ", notes) + ")";
             lines.Add(
             [
                 row.Id, row.Kind == "bypass" || row.Kind == "trunk" ? $"{row.Junction} → {row.End}" : row.Junction, M(row.Length),
-                row.Kind == "trunk" ? "—" : row.Kind == "bypass" ? "bypass" : M(row.Reach ?? 0), Signed(row.DepthChange),
+                row.Kind == "trunk" ? "—" : row.Kind == "bypass" ? T("bypass", "ocolire") : M(row.Reach ?? 0), Signed(row.DepthChange),
                 row.MeanWidth is { } width ? width.ToString("0.0", CultureInfo.InvariantCulture) + " m" : "—",
                 row.Leads.ToString(CultureInfo.InvariantCulture), row.Rank?.ToString(CultureInfo.InvariantCulture) ?? "—",
-                row.Kind == "trunk" ? "yes" : chosen, row.Kind == "trunk" ? "—" : row.Mode, seconds,
+                row.Kind == "trunk" ? yes : chosen, row.Kind == "trunk" ? "—" : row.Mode, seconds,
             ]);
         }
         var widths = Enumerable.Range(0, lines[0].Length).Select(c => lines.Max(l => l[c].Length)).ToArray();
         return string.Join("\n", lines.Select(l => string.Join("  ", l.Select((cell, c) => c == l.Length - 1 ? cell : cell.PadRight(widths[c]))).TrimEnd()));
+    }
+
+    /// <summary>The film's length and shots, as a line: "a tour of 12 shot(s), 171.3 s".</summary>
+    public string SummaryText()
+    {
+        string shots = Storyboard.Shots.Count.ToString(CultureInfo.InvariantCulture), seconds = Seconds.ToString("0.0", CultureInfo.InvariantCulture);
+        return Language == "ro" ? $"un parcurs de {shots} secvențe, {seconds} s" : $"a tour of {shots} shot(s), {seconds} s";
     }
 
     /// <summary>The table, the film's length and the notices, for a bundle's README.</summary>
@@ -144,8 +170,9 @@ public sealed record Tour
     {
         var text = new System.Text.StringBuilder();
         text.Append(TableText()).Append('\n');
-        text.Append('\n').Append("Film: ").Append(Seconds.ToString("0.0", CultureInfo.InvariantCulture)).Append(" s in ")
-            .Append(Storyboard.Shots.Count.ToString(CultureInfo.InvariantCulture)).Append(" shot(s).\n");
+        text.Append('\n').Append(Language == "ro" ? "Filmul: " : "Film: ").Append(Seconds.ToString("0.0", CultureInfo.InvariantCulture))
+            .Append(Language == "ro" ? " s în " : " s in ")
+            .Append(Storyboard.Shots.Count.ToString(CultureInfo.InvariantCulture)).Append(Language == "ro" ? " secvențe.\n" : " shot(s).\n");
         foreach (string notice in Notices) text.Append("- ").Append(notice).Append('\n');
         return text.ToString();
     }
@@ -327,9 +354,11 @@ public static class TourBuilder
             var seconds = pieces.Select(p => SecondsOf(p, speed)).ToList();
             double total = seconds.Sum();
             if (total > _spec.TourSeconds + 0.5 / _spec.Fps)
-                _notices.Add($"The tour takes {Seconds(total)} s, over its {Seconds(_spec.TourSeconds)} s: its first leg alone takes that long at twice the passages' speed.");
+                _notices.Add(T($"The tour takes {Seconds(total)} s, over its {Seconds(_spec.TourSeconds)} s: its first leg alone takes that long at twice the passages' speed.",
+                    $"Parcursul durează {Seconds(total)} s, peste cele {Seconds(_spec.TourSeconds)} s ale lui: doar prima lui viză durează atât la de două ori viteza galeriilor."));
             else if (speed > 1.005)
-                _notices.Add($"The tour is flown {speed.ToString("0.0#", CultureInfo.InvariantCulture)}× faster than the passages' own speed, to keep within {Seconds(_spec.TourSeconds)} s.");
+                _notices.Add(T($"The tour is flown {speed.ToString("0.0#", CultureInfo.InvariantCulture)}× faster than the passages' own speed, to keep within {Seconds(_spec.TourSeconds)} s.",
+                    $"Camera zboară de {speed.ToString("0.0#", CultureInfo.InvariantCulture)}× mai repede decât viteza proprie a galeriilor, ca parcursul să încapă în {Seconds(_spec.TourSeconds)} s."));
             AddNotices();
 
             var storyboard = new Storyboard
@@ -348,6 +377,7 @@ public static class TourBuilder
             return new Tour
             {
                 Plan = _plan, Storyboard = storyboard, Rows = Rows(pieces, seconds, speed), Notices = _notices, Seconds = Math.Round(total, 3),
+                Language = _spec.Language,
             };
         }
 
@@ -368,7 +398,9 @@ public static class TourBuilder
                 if (branch.Parent is { } on && !(byId.TryGetValue(on, out parent) && parent.Flies)) continue;
                 if (mode == TourBranchMode.Return && branch.Kind == TourSideKind.Bypass)
                 {
-                    if (named) _notices.Add($"{branch.Id} is a bypass: it is flown through to where it meets the main passage again, not in and back.");
+                    if (named)
+                        _notices.Add(T($"{branch.Id} is a bypass: it is flown through to where it meets the main passage again, not in and back.",
+                            $"{branch.Id} este o ocolire: este străbătută până unde întâlnește din nou galeria principală, nu dus-întors."));
                     mode = TourBranchMode.Cut;
                 }
                 var visit = new Visit { Branch = branch, Mode = mode, Parent = parent, Count = branch.Stations.Count };
@@ -379,11 +411,12 @@ public static class TourBuilder
             // A flight in and back is one shot; with visits on its way it is flown in stretches.
             foreach (var visit in _visits.Where(v => v.Mode == TourBranchMode.Return && v.Children.Count > 0))
             {
-                _notices.Add($"{visit.Branch.Id} has side passages of its own in the tour: it is left by a cut, not flown back.");
+                _notices.Add(T($"{visit.Branch.Id} has side passages of its own in the tour: it is left by a cut, not flown back.",
+                    $"{visit.Branch.Id} are în parcurs galerii laterale proprii: este părăsită printr-o tăietură, nu printr-un zbor înapoi."));
                 visit.Mode = TourBranchMode.Cut;
             }
             foreach (string id in _spec.Modes.Keys.Where(id => _plan.Branches.All(b => b.Id != id)).Order(StringComparer.Ordinal))
-                _notices.Add($"'{id}' (modes) names no side passage of this tour.");
+                _notices.Add(T($"'{id}' (modes) names no side passage of this tour.", $"„{id}” (modes) nu numește nicio galerie laterală a acestui parcurs."));
         }
 
         private Piece Stretch(Visit? owner, IReadOnlyList<int> path, int from, int to, double hold)
@@ -576,43 +609,51 @@ public static class TourBuilder
         private void AddNotices()
         {
             if (_plan.OtherComponents > 0)
-                _notices.Add(
-                    $"The tour stays in the part of the cave it starts in: {_plan.OtherComponents} other part(s), {Metres(_plan.OtherComponentsLength)} m of passage that no leg joins to it, get no visit.");
+                _notices.Add(T(
+                    $"The tour stays in the part of the cave it starts in: {_plan.OtherComponents} other part(s), {Metres(_plan.OtherComponentsLength)} m of passage that no leg joins to it, get no visit.",
+                    $"Parcursul rămâne în partea peșterii în care începe: alte {_plan.OtherComponents} părți, {Metres(_plan.OtherComponentsLength)} m de galerii pe care nicio viză nu le leagă de ea, nu sunt vizitate."));
             foreach (string entry in _plan.Unmatched.Where(e => !_spec.Modes.ContainsKey(e)))
-                _notices.Add($"'{entry}' (include or exclude) names no side passage of this tour.");
+                _notices.Add(T($"'{entry}' (include or exclude) names no side passage of this tour.", $"„{entry}” (include sau exclude) nu numește nicio galerie laterală a acestui parcurs."));
             foreach (string id in (_spec.Priority ?? []).Where(id => _plan.Branches.All(b => !string.Equals(b.Id, id, StringComparison.OrdinalIgnoreCase))).Distinct(StringComparer.OrdinalIgnoreCase))
-                _notices.Add($"'{id}' (priority) names no side passage of this tour.");
+                _notices.Add(T($"'{id}' (priority) names no side passage of this tour.", $"„{id}” (priority) nu numește nicio galerie laterală a acestui parcurs."));
             if (_trunkCount < _plan.TrunkStations.Count)
             {
                 double flown = LengthOf(_plan.TrunkStations, _trunkCount);
-                _notices.Add(
-                    $"The main passage is flown for {Metres(flown)} m of its {Metres(_plan.TrunkLength)} m, to keep the tour within {Seconds(_spec.TourSeconds)} s: it continues {Metres(_plan.TrunkLength - flown)} m.");
+                _notices.Add(T(
+                    $"The main passage is flown for {Metres(flown)} m of its {Metres(_plan.TrunkLength)} m, to keep the tour within {Seconds(_spec.TourSeconds)} s: it continues {Metres(_plan.TrunkLength - flown)} m.",
+                    $"Galeria principală este străbătută pe {Metres(flown)} m din cei {Metres(_plan.TrunkLength)} m ai ei, ca parcursul să încapă în {Seconds(_spec.TourSeconds)} s: mai continuă {Metres(_plan.TrunkLength - flown)} m."));
             }
             foreach (var visit in _visits)
             {
                 var branch = visit.Branch;
                 bool trunkReaches = visit.Parent is not null || branch.JunctionAt <= _trunkCount - 1;
                 if (visit.Dropped == "budget")
-                    _notices.Add($"{branch.Id} (rank {branch.Rank}, {Metres(branch.Length)} m) is left out, to keep the tour within {Seconds(_spec.TourSeconds)} s.");
+                    _notices.Add(T($"{branch.Id} (rank {branch.Rank}, {Metres(branch.Length)} m) is left out, to keep the tour within {Seconds(_spec.TourSeconds)} s.",
+                        $"{branch.Id} (rangul {branch.Rank}, {Metres(branch.Length)} m) este lăsată deoparte, ca parcursul să încapă în {Seconds(_spec.TourSeconds)} s."));
                 else if (visit.Dropped == "notReached" || !trunkReaches || !(visit.Parent?.Live ?? true))
                 {
                     if (visit.Parent is null || visit.Parent.Live)
-                        _notices.Add($"{branch.Id} is not visited: the way it hangs on is cut short before its junction.");
+                        _notices.Add(T($"{branch.Id} is not visited: the way it hangs on is cut short before its junction.",
+                            $"{branch.Id} nu este vizitată: drumul de care atârnă este scurtat înainte de joncțiunea ei."));
                 }
                 else
                 {
                     if (visit.WasReturn)
                         _notices.Add(visit.ReturnLostTo == "branch"
-                            ? $"{branch.Id} is left by a cut instead of a flight back, to keep within {Seconds(_spec.BranchSeconds)} s."
-                            : $"{branch.Id} is left by a cut instead of a flight back, to keep the tour within {Seconds(_spec.TourSeconds)} s.");
+                            ? T($"{branch.Id} is left by a cut instead of a flight back, to keep within {Seconds(_spec.BranchSeconds)} s.",
+                                $"{branch.Id} este părăsită printr-o tăietură în loc de un zbor înapoi, ca să încapă în {Seconds(_spec.BranchSeconds)} s.")
+                            : T($"{branch.Id} is left by a cut instead of a flight back, to keep the tour within {Seconds(_spec.TourSeconds)} s.",
+                                $"{branch.Id} este părăsită printr-o tăietură în loc de un zbor înapoi, ca parcursul să încapă în {Seconds(_spec.TourSeconds)} s."));
                     if (visit.CutShort)
                     {
                         double flown = LengthOf(branch.Stations, visit.Count);
-                        _notices.Add(
-                            $"{branch.Id} is flown for {Metres(flown)} m of its way of {Metres(branch.RouteLength)} m, to keep within {Seconds(_spec.BranchSeconds)} s: it continues {Metres(branch.RouteLength - flown)} m.");
+                        _notices.Add(T(
+                            $"{branch.Id} is flown for {Metres(flown)} m of its way of {Metres(branch.RouteLength)} m, to keep within {Seconds(_spec.BranchSeconds)} s: it continues {Metres(branch.RouteLength - flown)} m.",
+                            $"{branch.Id} este străbătută pe {Metres(flown)} m din drumul ei de {Metres(branch.RouteLength)} m, ca să încapă în {Seconds(_spec.BranchSeconds)} s: mai continuă {Metres(branch.RouteLength - flown)} m."));
                     }
                     if (visit.OverBudget)
-                        _notices.Add($"{branch.Id} takes more than {Seconds(_spec.BranchSeconds)} s: its first leg alone takes longer at twice the passage's speed.");
+                        _notices.Add(T($"{branch.Id} takes more than {Seconds(_spec.BranchSeconds)} s: its first leg alone takes longer at twice the passage's speed.",
+                            $"{branch.Id} durează mai mult de {Seconds(_spec.BranchSeconds)} s: doar prima ei viză durează mai mult la de două ori viteza galeriei."));
                 }
             }
         }

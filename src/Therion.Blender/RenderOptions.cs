@@ -121,6 +121,16 @@ public sealed record SceneBuilderChoice(
 /// <summary>Chooses between the two scene builders.</summary>
 public static class SceneBuilders
 {
+    /// <summary>The review after which the script generator (<see cref="SceneBuilder.Generator"/>)
+    /// is to be removed.</summary>
+    public const string GeneratorRemovalReview = "2026-12-15";
+
+    /// <summary>What a render, an export or a choice by the script generator says of it: that it
+    /// is deprecated, and will be removed after <see cref="GeneratorRemovalReview"/>.</summary>
+    public const string GeneratorDeprecation =
+        "The script generator (builder \"generator\") is deprecated and will be removed after the review of "
+        + GeneratorRemovalReview + ": choose the player (builder \"auto\" or \"player\"), which builds every scene.";
+
     /// <summary>
     /// The builder for <paramref name="spec"/> under <paramref name="options"/>. A draft is
     /// always the player's. Otherwise <see cref="SceneBuilder.Auto"/> takes the player when it

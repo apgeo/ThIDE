@@ -490,6 +490,54 @@ public sealed class BlenderRenderToolsTests : IDisposable
     }
 
     [Fact]
+    public async Task A_reveal_by_date_counts_months_and_gives_every_date_as_long_when_asked()
+    {
+        var (render, status) = await ToolsAsync();
+
+        var started = await render.StartRender(model: "out/cave.3d", reveal: "date", revealCounter: "Month", revealPacing: "perDate");
+        Assert.True(started.Ok, started.Error?.Message);
+        await FinishedAsync(status, started.Data!.JobId);
+        var reveal = _blender.Renderer.LastSpec!.Reveal!;
+        Assert.Equal((RevealCounterUnit.Month, RevealPacing.PerDate, 0), (reveal.CounterUnit, reveal.Pacing, reveal.CounterDecimals));
+
+        // Left out: the defaults, as before.
+        started = await render.StartRender(model: "out/cave.3d", reveal: "date");
+        await FinishedAsync(status, started.Data!.JobId);
+        reveal = _blender.Renderer.LastSpec!.Reveal!;
+        Assert.Equal((RevealCounterUnit.Year, RevealPacing.Even), (reveal.CounterUnit, reveal.Pacing));
+    }
+
+    [Theory]
+    [InlineData("date", "week", null, "Unknown revealCounter 'week'. Use one of: year, month.")]
+    [InlineData("date", null, "fast", "Unknown revealPacing 'fast'. Use one of: even, perDate.")]
+    [InlineData("distance", "month", null, "revealCounter says what the counter of a reveal by date shows")]
+    [InlineData("order", null, "perDate", "revealPacing shares out the time of a reveal by date")]
+    [InlineData(null, null, "perDate", "go with a reveal")]
+    public async Task A_counter_of_months_or_time_per_date_is_refused_where_it_does_not_fit(string? by, string? counter, string? pacing, string said)
+    {
+        var (render, _) = await ToolsAsync();
+
+        var refused = await render.StartRender(model: "out/cave.3d", reveal: by, revealCounter: counter, revealPacing: pacing);
+
+        Assert.Equal(ToolErrorCodes.InvalidArgument, refused.Error!.Code);
+        Assert.Contains(said, refused.Error.Message);
+        Assert.Empty(_blender.Requests);
+    }
+
+    [Fact]
+    public void The_script_generator_is_said_to_be_deprecated_where_an_agent_chooses_it()
+    {
+        foreach (string name in new[] { nameof(BlenderRenderTools.StartRender), nameof(BlenderRenderTools.ExportRenderScript) })
+        {
+            var parameter = typeof(BlenderRenderTools).GetMethod(name)!.GetParameters().Single(p => p.Name == "builder");
+            string described = parameter.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false)
+                .Cast<System.ComponentModel.DescriptionAttribute>().Single().Description;
+            Assert.Contains("deprecated", described);
+            Assert.Contains("2026-12-15", described);
+        }
+    }
+
+    [Fact]
     public async Task A_file_of_dates_that_a_saved_preset_names_outside_the_workspace_is_not_read()
     {
         string elsewhere = Path.Combine(_scratch, "elsewhere", "dates.3d");
@@ -510,7 +558,7 @@ public sealed class BlenderRenderToolsTests : IDisposable
 
     [Theory]
     [InlineData("depth", null, null, ToolErrorCodes.InvalidArgument, "Unknown reveal 'depth'. Use one of: date, order, distance.")]
-    [InlineData(null, "a0", null, ToolErrorCodes.InvalidArgument, "revealFrom and revealDates go with a reveal")]
+    [InlineData(null, "a0", null, ToolErrorCodes.InvalidArgument, "revealFrom, revealDates, revealCounter and revealPacing go with a reveal")]
     [InlineData("order", "a0", null, ToolErrorCodes.InvalidArgument, "revealFrom names the station a reveal by distance is measured from")]
     [InlineData("distance", null, "out/cave.3d", ToolErrorCodes.InvalidArgument, "revealDates names the file with the survey dates of a reveal by date")]
     [InlineData("date", null, "../outside.3d", ToolErrorCodes.PathOutsideWorkspace, "outside")]

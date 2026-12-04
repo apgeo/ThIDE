@@ -65,7 +65,8 @@ public sealed record RenderExport
     public IReadOnlyList<string> LeftOut { get; init; } = [];
 
     /// <summary>What the scene shows less of than the spec asks for
-    /// (<see cref="Plan.ScenePlanBuilder.Notices"/>); empty for the script generator, whose
-    /// script prints the same when it runs.</summary>
+    /// (<see cref="Plan.ScenePlanBuilder.Notices"/>). For the script generator, whose script
+    /// prints those when it runs, only that it is deprecated
+    /// (<see cref="SceneBuilders.GeneratorDeprecation"/>).</summary>
     public IReadOnlyList<string> Notices { get; init; } = [];
 }

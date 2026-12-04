@@ -123,6 +123,8 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
             var warnings = result.Warnings;
             if (BlenderLocator.UntestedVersionWarning(locate.Installation!.Version) is { } untested)
                 warnings = [untested, .. warnings];
+            if (choice.Builder == SceneBuilder.Generator)
+                warnings = [SceneBuilders.GeneratorDeprecation, .. warnings];
             result = Copy(result, result.JobLogPath, warnings, choice);
         }
         finally
@@ -673,6 +675,7 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
                 SingleFile = generated.Source is { SelfContained: true, EmbedMesh: true },
                 FrameCount = SceneSpecValidator.FrameCount(spec),
                 LeftOut = SceneBuilders.NotDrawnByTheGenerator(spec),
+                Notices = [SceneBuilders.GeneratorDeprecation],
             };
         }
 

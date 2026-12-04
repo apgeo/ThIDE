@@ -295,13 +295,18 @@ panou:
   la care toată peștera este acolo. Lăsați peșterii o secundă sau două la sfârșit.
 - **Marginea dezvăluirii** — cât de moale este marginea (0 înseamnă o tăietură netă) și
   **Strălucire acolo unde apare peștera**.
+- **Numără lunile (2019-03)** (după dată) — contorul arată anul și luna datei topografierii la
+  care a ajuns dezvăluirea, scrise `2019-03` în orice limbă, în loc de anul singur.
+- **Sari peste anii fără topografieri** (după dată) — fiecare dată a topografierii primește același
+  timp, așa că anii în care nu s-a topografiat nimic trec într-o clipă. Nebifat (implicit), anii
+  curg uniform pe durata dezvăluirii, și cei goi, ca la dezvăluirea după distanță.
 
 Un fișier care nu există, o dezvăluire care se termină înainte să înceapă sau care începe după
 sfârșitul clipului apar la **De corectat înainte de randare**. **Salvează** păstrează dezvăluirea
 în presetare.
 
 O dezvăluire vine și din linia de comandă (`--reveal date`, vedeți
-[mai jos](#din-linia-de-comandă)), prin uneltele MCP (`reveal`) sau stă chiar în specificația de
+[mai jos](#din-linia-de-comandă)), prin uneltele MCP (`reveal`; după dată, `revealCounter: month` și `revealPacing: perDate`) sau stă chiar în specificația de
 randare, care are două setări în plus față de panou (`glowColor` și `counter`; panoul le păstrează
 pe cele ale presetării):
 
@@ -322,6 +327,16 @@ pe cele ale presetării):
   `counterDecimals` (0 până la 6) câte zecimale are.
 - `from` (pentru `distance`) este numele stației de la care se măsoară distanțele.
 - `datesPath` (pentru `date`) numește fișierul care are datele.
+- `counterUnit` (pentru `date`): `"Year"` (implicit) sau `"Month"`, care numără anul și luna
+  (`2019-03`, la fel în orice limbă) și nu primește `counterDecimals`.
+- `pacing` (pentru `date`): `"Even"` (implicit) face ca anii să curgă uniform pe intervalul de la
+  `start` la `end`; `"PerDate"` dă fiecărei date a topografierii o parte egală din el, așa că un
+  deceniu fără topografieri trece la fel de repede ca o săptămână între două ture. Fiecare dată
+  începe propria bucată, iar contorul trece repede prin anii goi dintre ele. Cu mai multe date
+  decât cadre, datele sunt rărite uniform.
+
+O specificație, o presetare sau un storyboard care folosește `counterUnit` sau `pacing` are nevoie
+de un ThIDE cu playerul 1.16 sau mai nou; un ThIDE mai vechi refuză cheia pe care nu o cunoaște.
 
 **De unde vin datele.** Un fișier `.3d` păstrează ziua în care a fost măsurată fiecare viză; un
 fișier `.lox` nu. Pentru un model `.3d` datele sunt pur și simplu acolo. Pentru un model `.lox`,
@@ -603,7 +618,9 @@ ThIDE are două moduri de a construi scena în Blender, iar **Constructor de sce
 - **Player** — constructorul mai nou. ThIDE scrie scena ca date (un *plan de scenă*), iar un
   program fix din Blender o redă. El scrie textele în a doua etapă, randează previzualizările și
   poate continua o randare care a fost oprită.
-- **Generator de scripturi** — constructorul mai vechi, păstrat așa cum era, pentru comparație. Este folosit
+- **Generator de scripturi** — constructorul mai vechi, păstrat așa cum era, pentru comparație. Este
+  **învechit** și va fi eliminat după evaluarea din 15 decembrie 2026; panoul spune asta sub listă
+  când este ales, iar o randare sau un export făcut de el o spune în avertismentele sale. Este folosit
   doar când îl alegeți aici. Scrie câte un script Python pentru fiecare scenă. Desenează titlul,
   scara grafică, săgeata nordului și legenda adâncimii ca obiecte în scenă (unde un perete le
   poate ascunde) și nu desenează un cadru de titlu, linia de credite, subtitrările, cadrul de
@@ -672,7 +689,8 @@ therion-cli blender <model.lox|.3d> [--preset "Orbit showcase" | --spec spec.jso
                     [--title <text>] [--credits <text>] [--end-card <text> [--end-card-seconds <n>]] \
                     [--caption "<start>-<end>:<text>"]... [--annotations <file.json>]... \
                     [--reveal date|order|distance [--reveal-from <station>] \
-                     [--reveal-dates <file.3d>] [--reveal-seconds <start>-<end>]] \
+                     [--reveal-dates <file.3d>] [--reveal-seconds <start>-<end>] \
+                     [--reveal-counter year|month] [--reveal-pacing even|per-date]] \
                     [--hdri <image.hdr|.exr> [--hdri-rotation <degrees>] [--hdri-strength <n>]] \
                     [--leads <file.json>]... [--lamp-reach] \
                     [--route <from>[:<via>...]:<to> [--route-seconds <n>]]
@@ -688,7 +706,8 @@ randării, `2` la o eroare de utilizare sau de specificație.
 - `--draft` randează previzualizarea rapidă în locul randării, ca butonul **Previzualizare** al
   panoului.
 - `--builder` alege constructorul de scenă; `auto` este implicit și înseamnă playerul.
-  `generator` cere constructorul mai vechi.
+  `generator` cere constructorul mai vechi, care este **învechit** și va fi eliminat după
+  evaluarea din 15 decembrie 2026: comanda avertizează despre asta.
 - `--title`, `--credits`, `--end-card` (cu `--end-card-seconds`) și `--caption` adaugă texte la
   cele ale presetării sau ale specificației. O subtitrare este un singur argument, cu timpii în
   secunde de la începutul filmului: `--caption "2.5-6:Sala Mare"`; dați opțiunea o dată pentru
@@ -726,6 +745,9 @@ randării, `2` la o eroare de utilizare sau de specificație.
   `--reveal-dates cave.3d` numește fișierul cu datele topografierii pentru un model care nu le are;
   `--reveal-seconds 1-9.5` spune când începe dezvăluirea și când este acolo toată peștera. Peste o
   presetare care dezvăluie deja, `--reveal` schimbă după ce se dezvăluie și îi păstrează timpii.
+  După dată, `--reveal-counter month` numără anul și luna (`2019-03`), iar `--reveal-pacing
+  per-date` dă fiecărei date a topografierii același timp (`even`, implicit, face anii să curgă
+  uniform).
   Merge și cu `--bundle` și cu `--export`; scriptul generatorului de scripturi o omite, iar comanda
   spune acest lucru.
 - **O randare care a fost oprită continuă.** O randare cu texte își ține cadrele în
@@ -981,6 +1003,9 @@ citește modelul și face din ea filmul acelei peșteri. Trei vin cu ThIDE:
 | **Grand tour** | o orbită, apoi un [parcurs pe ramuri](#parcursuri-pe-ramuri) al galeriei principale și al galeriilor laterale care merită vizitate (cel mult două minute) și un cadru de final |
 | **Exploration history** | peștera apărând în ordinea în care a fost topografiată, cu un contor al anilor, apoi un zbor de-a lungul galeriei topografiate ultima, cu toată peștera la vedere |
 
+Într-un ThIDE în română, panoul le arată ca *Prezentare*, *Parcurs complet* și *Istoria
+explorării*; linia de comandă și uneltele primesc oricare dintre nume.
+
 Într-un fișier storyboard, simbolurile sunt două chei ale unei camere pe traseu:
 
 ```json
@@ -1042,7 +1067,9 @@ Panoul are două file deasupra setărilor. **Scenă** este o singură randare, c
 **Storyboard** este un film din mai multe secvențe:
 
 - **Adaugă secvență** adaugă o secvență din presetarea aleasă sus în panou, după secvența
-  selectată; **Adaugă secvențele** adaugă toate secvențele presetării compuse alese. Fiecare rând
+  selectată; **Adaugă secvențele** adaugă toate secvențele presetării compuse alese, iar **Șterge**
+  șterge presetarea compusă aleasă, dacă este a dumneavoastră (cele predefinite nu pot fi șterse;
+  filmul din filă rămâne cum este). Fiecare rând
   arată numele secvenței (tastați ca s-o redenumiți), camera ei (sau *parcurs*), secundele și cum
   începe; săgețile o mută, iar ✕ o elimină. Banda de sub listă arată secvențele de-a lungul
   filmului.
@@ -1133,7 +1160,8 @@ pistele, topografiile și rangul.
 | Regulă | Implicit | Opțiune |
 |---|---|---|
 | Lungimea minimă | cea mai mare dintre 50 m și 2 % din galeria principală | `--min-length 30` |
-| Câte | 12, cele mai bine clasate întâi | `--max-branches 8` |
+| Câte | 12, cele mai bine clasate întâi (cele numite în `--branch-order` înaintea celorlalte) | `--max-branches 8` |
+| Ordinea preferinței | numere de ramificații, cele mai dorite întâi | `--branch-order B5,B1` |
 | Rang | după raza de acțiune, apoi după lungime | |
 | Piste | o galerie laterală cu o pistă este vizitată oricât de scurtă ar fi | `--no-lead-branches` |
 | De mână | bate orice regulă: numărul unei ramuri, o stație din ea sau numele unei topografii | `--include B2`, `--exclude side2` |
@@ -1208,9 +1236,13 @@ apoi până la `s140`.
 }
 ```
 
-`priority` listează numere de ramificații, cele mai dorite întâi: peste timp, galeriile laterale
-pe care le numește sunt lăsate deoparte după celelalte, de la coada listei în sus (o privire tot
-înaintea unei vizite, iar o vizită aleasă de mână ultima). `preset` (`--preset`) este presetarea
+`priority` (`--branch-order B5,B1` în linia de comandă) listează numere de ramificații, cele mai
+dorite întâi. Când sunt destul de lungi mai multe galerii laterale decât primește `maxCount`, cele
+pe care le numește sunt alese primele, în ordinea ei, iar locurile rămase merg după rang; peste
+timp, galeriile laterale pe care le numește sunt lăsate deoparte după celelalte, de la coada listei
+în sus (o privire tot înaintea unei vizite, iar o vizită aleasă de mână ultima). Cu
+`--tour-language ro` (sau `"language": "ro"`), tabelul, rândul cu durata filmului și notele sunt
+afișate și ele în română. `preset` (`--preset`) este presetarea
 din care filmul își ia materialele, iluminarea și motorul
 de randare; ele sunt scrise în `defaults` din storyboard, unde le puteți schimba pentru toate
 secvențele deodată. `--bundle` scrie parcursul ca [pachet de

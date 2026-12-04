@@ -1133,6 +1133,10 @@ public static partial class ScenePlanValidator
                     bad(path + ".text", $"A counter's text says where its number goes: {CounterPlace}.");
                 if (counter.Decimals is < 0 or > 6)
                     bad(path + ".counter.decimals", "A counter shows from 0 to 6 decimals.");
+                if (!Enum.IsDefined(counter.Unit))
+                    bad(path + ".counter.unit", "A counter shows a 'number' or a 'month'.");
+                else if (counter.Unit == PlanCounterUnit.Month && counter.Decimals != 0)
+                    bad(path + ".counter.decimals", "A counter of months shows the year and the month, without decimals.");
                 if (counter.Min is { } min && !double.IsFinite(min))
                     bad(path + ".counter.min", "The least a counter shows must be finite.");
                 if (counter.Max is { } max && !(double.IsFinite(max) && max >= (counter.Min ?? max)))

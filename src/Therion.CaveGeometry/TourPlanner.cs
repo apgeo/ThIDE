@@ -111,6 +111,11 @@ public sealed record TourOptions
     /// <summary>How deep the tour goes: 1 visits what hangs on the trunk, 2 also what hangs on
     /// the chosen branches' own ways, and so on.</summary>
     public int Depth { get; init; } = 1;
+
+    /// <summary>Branch ids ("B3"), the one most wanted first. When more side systems are long
+    /// enough than <see cref="MaxCount"/> takes, those named here are chosen first, in the order
+    /// of the list, and the places left go by rank. Null or empty: by rank alone.</summary>
+    public IReadOnlyList<string>? Priority { get; init; }
 }
 
 /// <summary>One side system: a row of the branch table.</summary>
@@ -749,7 +754,15 @@ public static class TourPlanner
                 else if (options.WithLeads && side.Branch.Leads.Count > 0) open.Add(side);
                 else side.Branch = side.Branch with { Choice = TourChoice.Short };
             }
-            foreach (var side in open.OrderBy(s => s.Branch.Rank))
+            // Those the priority names first, in its order; then the others by rank.
+            var priority = options.Priority ?? [];
+            int Wanted(Side side)
+            {
+                for (int i = 0; i < priority.Count; i++)
+                    if (string.Equals(priority[i], side.Branch.Id, StringComparison.OrdinalIgnoreCase)) return i;
+                return priority.Count;
+            }
+            foreach (var side in open.OrderBy(Wanted).ThenBy(s => s.Branch.Rank))
             {
                 if (places <= 0)
                 {

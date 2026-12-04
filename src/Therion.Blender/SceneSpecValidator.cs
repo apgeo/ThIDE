@@ -249,6 +249,19 @@ public static class SceneSpecValidator
             bad("reveal.counterFormat", $"A counter's text says where its number goes: {Plan.ScenePlanValidator.CounterPlace}.");
         if (reveal.CounterDecimals is < 0 or > 6)
             bad("reveal.counterDecimals", "A counter shows from 0 to 6 decimals.");
+        if (!Enum.IsDefined(reveal.CounterUnit))
+            bad("reveal.counterUnit", "A counter of years shows the year or the month.");
+        else if (reveal.CounterUnit == RevealCounterUnit.Month)
+        {
+            if (reveal.By != RevealBy.Date)
+                bad("reveal.counterUnit", "A counter of months goes with a reveal by date.");
+            else if (reveal.CounterDecimals != 0)
+                bad("reveal.counterDecimals", "A counter of months shows the year and the month, without decimals.");
+        }
+        if (!Enum.IsDefined(reveal.Pacing))
+            bad("reveal.pacing", "A reveal's time runs evenly or per date.");
+        else if (reveal.Pacing == RevealPacing.PerDate && reveal.By != RevealBy.Date)
+            bad("reveal.pacing", "Time per survey date goes with a reveal by date.");
         if (!(reveal.Start >= 0) || !double.IsFinite(reveal.Start))
             bad("reveal.start", "The reveal starts at a time in seconds, not negative.");
         else if (reveal.Start >= duration)
