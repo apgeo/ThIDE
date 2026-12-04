@@ -25,7 +25,7 @@ public class Caveview3DAssetHostTests
     [InlineData("/", "Viewer", "viewer.html")]
     [InlineData("/viewer.html", "Viewer", "viewer.html")]
     [InlineData("/CaveView/js/CaveView2.min.js", "Runtime", "js/CaveView2.min.js")]
-    [InlineData("/assets/station-mark.js", "Page", "assets/station-mark.js")]
+    [InlineData("/assets/model-page.js", "Page", "assets/model-page.js")]
     public void Request_path_maps_to_the_file_it_serves(string path, string kind, string expected)
     {
         var asset = Caveview3DAssetHost.MapRequestToAsset(path);

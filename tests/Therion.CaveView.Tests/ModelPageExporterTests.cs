@@ -38,7 +38,7 @@ public class CaveViewRuntimeTests
     {
         using var s = CaveViewRuntime.Open("js/CaveView2.min.js")!;
         var js = new StreamReader(s).ReadToEnd();
-        foreach (var api in new[] { "getStationScreenPosition", "getStationSplays", "focusStation", "focusSurvey", "CaveViewToolbar" })
+        foreach (var api in new[] { "showStation", "markStation", "clearStationMark", "focusSurvey", "CaveViewToolbar" })
             Assert.Contains(api, js);
     }
 
@@ -49,7 +49,7 @@ public class CaveViewRuntimeTests
         Assert.Null(CaveViewRuntime.Open(""));
         using var s = CaveViewRuntime.Open("js\\CaveView2.min.js");
         Assert.NotNull(s);
-        using var p = CaveViewRuntime.OpenPageFile("/assets/station-mark.js");
+        using var p = CaveViewRuntime.OpenPageFile("/assets/model-page.js");
         Assert.NotNull(p);
     }
 }
@@ -81,7 +81,7 @@ public class ModelPageExporterTests
         Assert.Contains("README.txt", paths);
         Assert.Contains("assets/model-page.js", paths);
         Assert.Contains("assets/model-page.css", paths);
-        Assert.Contains("assets/station-mark.js", paths);
+        Assert.DoesNotContain("assets/station-mark.js", paths);   // the mark is the viewer's own since slx.24
         Assert.Contains($"caveview/{CaveViewRuntime.Version}/js/CaveView2.min.js", paths);
         Assert.Contains("model/Pestera-Mare.lox", paths);
         Assert.Equal(paths.Count, paths.Distinct().Count());

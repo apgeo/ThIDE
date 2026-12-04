@@ -4,7 +4,7 @@
 // elsewhere.
 //
 //   index.html                      the page; its settings are a JSON block inside it
-//   assets/                         model-page.js, model-page.css, station-mark.js
+//   assets/                         model-page.js, model-page.css
 //   caveview/<version>/             the viewer runtime (its home directory)
 //   model/<file>                    the model - or model/model.js when it is embedded
 //   README.txt                      how to publish and link to the page
