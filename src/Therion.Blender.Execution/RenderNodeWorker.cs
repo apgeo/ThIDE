@@ -6,8 +6,12 @@
 // RenderNodeProtocol's (docs/dev/render-worker-protocol.md).
 //
 // The node token goes to the server's own origin only, over HTTPS (plain HTTP to this machine
-// only), and into no log. A job that the server cancels, or whose lease is lost, stops Blender's
-// process tree; a job taken again on the same node goes on with the frames under its scratch folder.
+// only, and never through a proxy), and into no log. A bundle comes from the server's own origin
+// only: a server cannot make the node fetch from its own machine or its network. A job that the
+// server cancels, or whose lease is lost, stops Blender's process tree; a job taken again on the
+// same node goes on with the frames under its scratch folder, which is the user's alone. What the
+// node tells the server of a failure names no path of the node, and no length or address of what
+// it reached; what it prints is one line, without the control characters a bundle could bring.
 
 using System.Diagnostics;
 using System.Net;
@@ -31,13 +35,15 @@ public sealed record RenderNodeOptions
     public string NodeName { get; init; } = Environment.MachineName;
 
     /// <summary>Where the bundles are downloaded and unpacked and their frames are kept: one
-    /// folder for each job, named after its id.</summary>
+    /// folder for each job, named after its id. It must be the user's alone
+    /// (<see cref="PrivateFolders.Ensure"/>); <see cref="PrivateFolders.Of"/>("render-node") by default in the CLI.</summary>
     public required string Scratch { get; init; }
 
     /// <summary>What a bundle may hold at most; a job's own limits can only lower these.</summary>
     public RenderBundleLimits Limits { get; init; } = new();
 
-    /// <summary>The longest a job may run; a job's own limit can only shorten it.</summary>
+    /// <summary>The longest a job may run; a job's own limit can only shorten it. A limit above
+    /// <see cref="RenderWorkerOptions.LongestMaxTime"/> (30 days) is that.</summary>
     public TimeSpan MaxTime { get; init; } = TimeSpan.FromHours(72);
 
     /// <summary>Extra module folders the operator trusts; a bundle cannot add any.</summary>
@@ -57,6 +63,21 @@ public sealed record RenderNodeOptions
 
     /// <summary>The worker's version, sent with each claim.</summary>
     public string? WorkerVersion { get; init; }
+
+    /// <summary>How long a download or an upload may go without a byte moving before it is
+    /// given up (and tried again): a connection that stalls open would otherwise wait for ever
+    /// while the heartbeats keep the lease.</summary>
+    public TimeSpan StallTimeout { get; init; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long the scratch folder of a job that did not end here (a lost lease, a
+    /// failure in Blender) is kept, untouched, for the same job to come back and go on with its
+    /// frames; it is removed after.</summary>
+    public TimeSpan KeepScratch { get; init; } = TimeSpan.FromDays(14);
+
+    /// <summary>The most the scratch folders of the jobs that did not end here may hold together:
+    /// above it, the oldest are removed first (never the newest), whatever their age, so that a
+    /// server whose jobs keep failing or timing out cannot fill the disk. Zero or less is no cap.</summary>
+    public long KeepScratchBytes { get; init; } = RenderWorkerOptions.DefaultKeepScratchBytes;
 }
 
 /// <summary>The server refused the node token (401 or 403): the worker stops.</summary>
@@ -81,7 +102,8 @@ public sealed class RenderNodeWorker : IDisposable
 
     /// <param name="blender">The operator's Blender, if named.</param>
     /// <param name="log">Hears one line for each thing the worker does; never the token.</param>
-    /// <param name="handler">The HTTP handler, for tests; a handler that follows no redirect otherwise.</param>
+    /// <param name="handler">The HTTP handler, for tests; otherwise <see cref="Handler"/>: one
+    /// that follows no redirect and uses no proxy for plain HTTP or for this machine.</param>
     public RenderNodeWorker(BlenderLocator locator, BlenderRunner runner, RenderNodeOptions options,
         Func<string?>? blender = null, Action<string>? log = null, HttpMessageHandler? handler = null)
     {
@@ -99,7 +121,37 @@ public sealed class RenderNodeWorker : IDisposable
         // The endpoints are relative to the server URL, which is a folder.
         string url = options.Server.AbsoluteUri;
         _server = new Uri(url.EndsWith('/') ? url : url + "/");
-        _http = new HttpClient(handler ?? new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
+        _http = new HttpClient(handler ?? Handler(HttpClient.DefaultProxy))
+        {
+            Timeout = Timeout.InfiniteTimeSpan,
+            // The answers of the server's calls are small JSON; the bundle is streamed, not buffered.
+            MaxResponseContentBufferSize = MaxAnswerBytes,
+        };
+    }
+
+    /// <summary>The most of an answer of the server that is read into memory (a job, a heartbeat's reply).</summary>
+    public const int MaxAnswerBytes = 1024 * 1024;
+
+    /// <summary>The worker's HTTP handler: it follows no redirect, and it uses
+    /// <paramref name="proxy"/> (the environment's) for HTTPS to other machines only. A proxy
+    /// never sees a call to this machine, or a call in plain HTTP: either would hand it the node
+    /// token in the clear.</summary>
+    internal static SocketsHttpHandler Handler(IWebProxy? proxy) => new()
+    {
+        AllowAutoRedirect = false,
+        UseProxy = proxy is not null,
+        Proxy = proxy is null ? null : new NoProxyInTheClear(proxy),
+    };
+
+    /// <summary>A proxy that is bypassed for plain HTTP and for this machine.</summary>
+    internal sealed class NoProxyInTheClear(IWebProxy inner) : IWebProxy
+    {
+        public ICredentials? Credentials { get => inner.Credentials; set => inner.Credentials = value; }
+
+        public Uri? GetProxy(Uri destination) => IsBypassed(destination) ? null : inner.GetProxy(destination);
+
+        public bool IsBypassed(Uri host)
+            => host.Scheme != Uri.UriSchemeHttps || RenderNodeProtocol.IsThisMachine(host) || inner.IsBypassed(host);
     }
 
     public void Dispose() => _http.Dispose();
@@ -112,9 +164,10 @@ public sealed class RenderNodeWorker : IDisposable
     /// cancelled or the server refuses the token; with <paramref name="once"/>, makes one claim
     /// and renders what it brings. A failed claim is made again after a wait that grows.
     /// </summary>
+    /// <exception cref="UnsafeFolderException">The scratch folder is not the user's alone.</exception>
     public async Task<RenderNodeRun> RunAsync(bool once, CancellationToken ct)
     {
-        Directory.CreateDirectory(_options.Scratch);
+        PrivateFolders.Ensure(_options.Scratch);
         var locate = _locator.Locate(_blender?.Invoke());
         string[] versions = locate.IsUsable ? [locate.Installation!.Version.ToString()] : [];
         if (!locate.IsUsable) Log($"no usable Blender: {locate.Detail}");
@@ -124,6 +177,7 @@ public sealed class RenderNodeWorker : IDisposable
         {
             while (!ct.IsCancellationRequested)
             {
+                PruneScratch();
                 var clock = Stopwatch.StartNew();
                 RenderNodeJob? job;
                 try
@@ -148,10 +202,13 @@ public sealed class RenderNodeWorker : IDisposable
                     continue;
                 }
                 jobs++;
+                // Whatever the job left in the scratch is weighed against the cap before the next claim.
+                _pruned = DateTime.MinValue;
                 try { await ProcessAsync(job, ct).ConfigureAwait(false); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                catch (Exception ex) when (ex is not RenderNodeUnauthorizedException && !(ex is OperationCanceledException && ct.IsCancellationRequested))
                 {
-                    Log($"{job.JobId}: the node could not go on with the job: {Describe(ex)}");
+                    // Whatever one job does, the worker goes on to the next.
+                    Log($"{Clean(job.JobId)}: the node could not go on with the job: {Describe(ex)}");
                 }
                 if (once) break;
             }
@@ -188,6 +245,19 @@ public sealed class RenderNodeWorker : IDisposable
         return RenderNodeProtocol.Read<RenderNodeJob>(body) ?? throw new HttpRequestException("the claim was answered with something that is not a job");
     }
 
+    private DateTime _pruned;
+
+    /// <summary>Removes the scratch folders of jobs left untouched longer than
+    /// <see cref="RenderNodeOptions.KeepScratch"/>, and the oldest while they hold more than
+    /// <see cref="RenderNodeOptions.KeepScratchBytes"/>; at most once an hour, and after each job.</summary>
+    private void PruneScratch()
+    {
+        if (DateTime.UtcNow - _pruned < TimeSpan.FromHours(1)) return;
+        _pruned = DateTime.UtcNow;
+        foreach (var (name, bytes, overCap) in ScratchFolders.Prune(_options.Scratch, _options.KeepScratch, RenderNodeProtocol.IsJobId, _options.KeepScratchBytes))
+            Log(ScratchFolders.Removed(name, bytes, overCap, _options.KeepScratch, _options.KeepScratchBytes));
+    }
+
     /// <summary>The jobs whose frames this node still holds, so that the server may give them back to it.</summary>
     private IReadOnlyList<string> KeptJobs()
     {
@@ -220,6 +290,10 @@ public sealed class RenderNodeWorker : IDisposable
         }
         string scratch = JobFolder(id);
         Directory.CreateDirectory(scratch);
+        // The time limit holds the whole job: the download, the check, the render and the upload.
+        // A slow bundle host or a slow server cannot hold the node longer than the render could.
+        var maxTime = MaxTime(job.Limits);
+        lease.Deadline(maxTime);
         var beats = Task.Run(() => HeartbeatsAsync(lease));
         try
         {
@@ -251,7 +325,7 @@ public sealed class RenderNodeWorker : IDisposable
             {
                 Id = id, ZipPath = zip, Scratch = scratch, Outbox = outbox,
                 Choice = RenderBundleChoice.Of(job.Plan == RenderNodeProtocol.DraftPlan, container),
-                Limits = Limits(job.Limits), MaxTime = MaxTime(job.Limits),
+                Limits = Limits(job.Limits), MaxTime = maxTime,
             }, record, r => lease.Report(r.Progress), lease.Token).ConfigureAwait(false);
             record = outcome.Record;
             if (record.Result?.Device is { } device) _device = device;
@@ -260,8 +334,21 @@ public sealed class RenderNodeWorker : IDisposable
             if (record.State == RenderJobState.Succeeded)
             {
                 lease.Report("uploading");
-                string? problem = await UploadAsync(lease, record, outbox).ConfigureAwait(false);
+                record = Redacted(record, outbox);
+                var (problem, files) = await UploadAsync(lease, record, outbox).ConfigureAwait(false);
                 if (lease.Stopped is { } late) return await StoppedAsync(lease, late, scratch).ConfigureAwait(false);
+                if (problem is null)
+                {
+                    // The heartbeats end before the job is said to be complete: a server that
+                    // answers a heartbeat of a completed job with 409 would otherwise stop the
+                    // call that completes it. Once the server takes it, the job has succeeded.
+                    lease.StopBeats();
+                    await beats.ConfigureAwait(false);
+                    // Everything is uploaded: the time limit no longer stops the job.
+                    lease.Deadline(null);
+                    if (lease.Stopped is { } meanwhile) return await StoppedAsync(lease, meanwhile, scratch).ConfigureAwait(false);
+                    problem = await CompleteAsync(lease, record, files).ConfigureAwait(false);
+                }
                 if (problem is not null)
                 {
                     await FailAsync(lease, RenderNodeFailure.Upload, problem).ConfigureAwait(false);
@@ -280,6 +367,19 @@ public sealed class RenderNodeWorker : IDisposable
             else TryDeleteFolder(Path.Combine(scratch, "bundle"));
             return record;
         }
+        catch (OperationCanceledException) when (lease.Stopped is { } why)
+        {
+            // Stopped while it hashed or wrote a file: as any other stop.
+            return await StoppedAsync(lease, why, scratch).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is not RenderNodeUnauthorizedException and not OperationCanceledException)
+        {
+            // A fault of this node's with the job (a disk that fails, a job it cannot handle):
+            // the server hears so, and the worker goes on with the next.
+            await FailAsync(lease, RenderNodeFailure.Error, $"The node could not go on with the job: {Describe(ex)}").ConfigureAwait(false);
+            TryDeleteFolder(Path.Combine(scratch, "bundle"));
+            return null;
+        }
         finally
         {
             lease.End();
@@ -291,6 +391,7 @@ public sealed class RenderNodeWorker : IDisposable
     private string? Check(RenderNodeJob job)
     {
         if (job.Protocol != RenderNodeProtocol.Version) return $"The job is of protocol {job.Protocol}; this worker speaks {RenderNodeProtocol.Version}.";
+        if (job.Bundle is null) return "The job names no bundle.";
         if (job.Attempt < 1) return "The job's attempt is not a number from 1.";
         if (job.Plan is not (RenderNodeProtocol.FullPlan or RenderNodeProtocol.DraftPlan)) return $"The job's plan is '{Clean(job.Plan)}', not full or draft.";
         if (!RenderNodeProtocol.TryContainer(job.Container, out _))
@@ -301,6 +402,9 @@ public sealed class RenderNodeWorker : IDisposable
         if (string.IsNullOrWhiteSpace(job.Bundle.Url) || !Uri.TryCreate(_server, job.Bundle.Url, out var url))
             return "The bundle's address is not one.";
         if (!RenderNodeProtocol.IsAllowedAddress(url, out string? problem)) return $"The bundle's address cannot be used: {problem}.";
+        // A bundle from anywhere else would let the server make the node fetch what the server
+        // cannot reach (this machine's services, its network) and learn from how that went.
+        if (!RenderNodeProtocol.IsSameOrigin(_server, url)) return "The bundle's address is not on the server's own origin; a node downloads bundles from its server only.";
         return null;
     }
 
@@ -311,27 +415,54 @@ public sealed class RenderNodeWorker : IDisposable
         MaxWork = Math.Min(_options.Limits.MaxWork, limits.MaxWork ?? double.MaxValue),
     };
 
-    private TimeSpan MaxTime(RenderNodeLimits? limits) =>
-        limits?.MaxHours is { } hours && hours > 0 && TimeSpan.FromHours(hours) < _options.MaxTime ? TimeSpan.FromHours(hours) : _options.MaxTime;
+    private TimeSpan MaxTime(RenderNodeLimits? limits)
+    {
+        var most = BundleJobRunner.Longest(_options.MaxTime);
+        // Compared as hours: a server's number of hours may be beyond any TimeSpan.
+        return limits?.MaxHours is { } hours && hours > 0 && hours < most.TotalHours ? TimeSpan.FromHours(hours) : most;
+    }
 
     // ---- the lease ----
 
-    private enum Stop { LeaseLost, ServerCancelled, Unauthorized, WorkerStopped }
+    private enum Stop { LeaseLost, ServerCancelled, Unauthorized, WorkerStopped, TimedOut }
 
     /// <summary>A job's lease: until when it is the node's, how far the job got, and why it stopped.</summary>
     private sealed class Lease(RenderNodeJob job, CancellationToken worker) : IDisposable
     {
         private readonly CancellationTokenSource _stop = CancellationTokenSource.CreateLinkedTokenSource(worker);
         private readonly CancellationTokenSource _end = new();
+        private readonly CancellationTokenSource _beats = new();
         private readonly Stopwatch _renewed = Stopwatch.StartNew();
         private readonly object _lock = new();
         private RenderNodeHeartbeat _beat = new() { Attempt = job.Attempt, Phase = "claimed" };
         private Stop? _why;
+        private Timer? _deadline;
+
+        /// <summary>The time limit of the whole job, as it was set last.</summary>
+        public TimeSpan? Limit { get; private set; }
+
+        /// <summary>Stops the job as <see cref="Stop.TimedOut"/> once <paramref name="limit"/> has
+        /// passed; null disarms it.</summary>
+        public void Deadline(TimeSpan? limit)
+        {
+            lock (_lock)
+            {
+                _deadline?.Dispose();
+                _deadline = null;
+                if (limit is not { } after) return;
+                Limit = after;
+                _deadline = new Timer(_ => StopFor(Stop.TimedOut), null, after, Timeout.InfiniteTimeSpan);
+            }
+        }
 
         public RenderNodeJob Job => job;
-        public int Seconds { get; set; } = Math.Max(3, job.LeaseSeconds);
+        public int Seconds { get; set; } = RenderNodeProtocol.LeaseSeconds(job.LeaseSeconds);
         public CancellationToken Token => _stop.Token;
         public CancellationToken Ended => _end.Token;
+
+        /// <summary>Cancelled when the heartbeats are to end: when the job ends, or before it is
+        /// said to be complete.</summary>
+        public CancellationToken BeatsEnded => _beats.Token;
 
         /// <summary>Why the job stopped being rendered here; null while it goes on.</summary>
         public Stop? Stopped
@@ -371,15 +502,23 @@ public sealed class RenderNodeWorker : IDisposable
 
         public RenderNodeHeartbeat Beat { get { lock (_lock) return _beat; } }
 
+        public void StopBeats()
+        {
+            try { _beats.Cancel(); } catch (ObjectDisposedException) { }
+        }
+
         public void End()
         {
+            StopBeats();
             try { _end.Cancel(); } catch (ObjectDisposedException) { }
         }
 
         public void Dispose()
         {
+            Deadline(null);
             _stop.Dispose();
             _end.Dispose();
+            _beats.Dispose();
         }
     }
 
@@ -388,16 +527,17 @@ public sealed class RenderNodeWorker : IDisposable
     private async Task HeartbeatsAsync(Lease lease)
     {
         string path = RenderNodeProtocol.HeartbeatPath(lease.Job.JobId);
-        while (!lease.Ended.IsCancellationRequested && lease.Stopped is null)
+        while (!lease.BeatsEnded.IsCancellationRequested && lease.Stopped is null)
         {
             var interval = RenderNodeProtocol.HeartbeatInterval(lease.Seconds, lease.Job.HeartbeatSeconds);
-            try { await Task.Delay(interval, lease.Ended).ConfigureAwait(false); }
+            try { await Task.Delay(interval, lease.BeatsEnded).ConfigureAwait(false); }
             catch (OperationCanceledException) { return; }
             try
             {
-                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lease.Ended);
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(lease.BeatsEnded);
                 timeout.CancelAfter(interval);
                 using var response = await SendAsync(() => Post(path, RenderNodeProtocol.Write(lease.Beat)), timeout.Token).ConfigureAwait(false);
+                if (lease.BeatsEnded.IsCancellationRequested) return;
                 if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound or HttpStatusCode.Gone)
                 {
                     Log($"{lease.Job.JobId}: the server says the job is no longer this node's ({(int)response.StatusCode}); stopping it");
@@ -408,7 +548,7 @@ public sealed class RenderNodeWorker : IDisposable
                 {
                     lease.Renewed();
                     var reply = RenderNodeProtocol.Read<RenderNodeHeartbeatReply>(await response.Content.ReadAsStringAsync(timeout.Token).ConfigureAwait(false));
-                    if (reply?.LeaseSeconds is { } seconds && seconds >= 3) lease.Seconds = seconds;
+                    if (reply?.LeaseSeconds is { } seconds && seconds >= 3) lease.Seconds = RenderNodeProtocol.LeaseSeconds(seconds);
                     if (reply?.Action == RenderNodeProtocol.Cancel)
                     {
                         Log($"{lease.Job.JobId}: cancelled by the server");
@@ -427,7 +567,7 @@ public sealed class RenderNodeWorker : IDisposable
             }
             catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException)
             {
-                if (lease.Ended.IsCancellationRequested) return;
+                if (lease.BeatsEnded.IsCancellationRequested) return;
                 Log($"{lease.Job.JobId}: heartbeat failed: {Describe(ex)}");
             }
             if (lease.Expired)
@@ -456,6 +596,12 @@ public sealed class RenderNodeWorker : IDisposable
                 Log($"{id}: lease lost; its frames are kept");
                 TryDeleteFolder(Path.Combine(scratch, "bundle"));
                 break;
+            case Stop.TimedOut:
+                Log($"{id}: ran out of time; its frames are kept");
+                await FailAsync(lease, RenderNodeFailure.TimedOut,
+                    $"The job ran longer than the {lease.Limit?.TotalHours ?? 0:0.#} h allowed (its download, check, render and upload together); its frames are kept.").ConfigureAwait(false);
+                TryDeleteFolder(Path.Combine(scratch, "bundle"));
+                break;
             default:
                 Log($"{id}: stopped with the worker; its frames are kept");
                 break;
@@ -479,24 +625,28 @@ public sealed class RenderNodeWorker : IDisposable
         var url = new Uri(_server, bundle.Url);
         string partial = zip + ".part";
         string? last = null;
+        bool stalled = false;
         for (int tries = 1; tries <= Math.Max(1, _options.DownloadTries); tries++)
         {
             if (lease.Stopped is not null) return null;
+            using var stall = new Stall(lease.Token, _options.StallTimeout);
+            stalled = false;
             try
             {
                 TryDelete(zip);
-                using var response = await SendAsync(() => new HttpRequestMessage(HttpMethod.Get, url), lease.Token, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
+                using var response = await SendAsync(() => new HttpRequestMessage(HttpMethod.Get, url), stall.Token, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false);
                 if (response.IsSuccessStatusCode)
                 {
                     using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
                     long length = 0;
-                    await using (var source = await response.Content.ReadAsStreamAsync(lease.Token).ConfigureAwait(false))
+                    await using (var source = await response.Content.ReadAsStreamAsync(stall.Token).ConfigureAwait(false))
                     await using (var target = new FileStream(partial, FileMode.Create, FileAccess.Write))
                     {
                         var buffer = new byte[81920];
                         int read;
-                        while ((read = await source.ReadAsync(buffer, lease.Token).ConfigureAwait(false)) > 0)
+                        while ((read = await source.ReadAsync(buffer, stall.Token).ConfigureAwait(false)) > 0)
                         {
+                            stall.Moved();
                             length += read;
                             if (length > bundle.Size) break;
                             sha.AppendData(buffer, 0, read);
@@ -507,8 +657,10 @@ public sealed class RenderNodeWorker : IDisposable
                     if (length != bundle.Size || hex != bundle.Sha256)
                     {
                         TryDelete(partial);
+                        // The lengths stay here: the server knows what it sent.
+                        Log($"{job.JobId}: the bundle downloaded is {(length > bundle.Size ? "larger than" : length + " bytes, not")} the {bundle.Size} bytes the job says, or its SHA-256 is another");
                         return length != bundle.Size
-                            ? $"{RenderNodeFailure.Checksum}:The bundle downloaded is {(length > bundle.Size ? "larger than" : length + " bytes, not")} the {bundle.Size} bytes the job says."
+                            ? $"{RenderNodeFailure.Checksum}:The bundle downloaded is not the size the job says."
                             : $"{RenderNodeFailure.Checksum}:The bundle downloaded does not have the SHA-256 the job says.";
                     }
                     File.Move(partial, zip, overwrite: true);
@@ -520,7 +672,8 @@ public sealed class RenderNodeWorker : IDisposable
             }
             catch (Exception ex) when (IsPassing(ex, lease.Token))
             {
-                last = Describe(ex);
+                stalled = stall.Stalled;
+                last = stalled ? stall.Describe() : Describe(ex);
             }
             catch (OperationCanceledException) when (lease.Stopped is not null)
             {
@@ -532,7 +685,12 @@ public sealed class RenderNodeWorker : IDisposable
                 await Wait(RenderNodeProtocol.Backoff(tries, _options.FirstBackoff, _options.MaxBackoff, Random.Shared.NextDouble()), lease.Token, quiet: true).ConfigureAwait(false);
         }
         TryDelete(partial);
-        return $"The bundle could not be downloaded: {last}.";
+        // The status the server answered is its own; what the network said (an address, a
+        // reason) stays in the node's log.
+        // A stall is said as such: it names nothing of the network.
+        return last is not null && (stalled || last.StartsWith("the download was answered ", StringComparison.Ordinal))
+            ? $"The bundle could not be downloaded: {last}."
+            : "The bundle could not be downloaded: the connection failed or timed out.";
     }
 
     // ---- the result ----
@@ -551,9 +709,9 @@ public sealed class RenderNodeWorker : IDisposable
         };
     }
 
-    /// <summary>Uploads the job's outputs, its log and its status, one PUT each with its SHA-256,
-    /// and says the job is complete; null when the server took it, or why not.</summary>
-    private async Task<string?> UploadAsync(Lease lease, RenderJobRecord record, string outbox)
+    /// <summary>Uploads the job's outputs, its log and its status, one PUT each with its SHA-256;
+    /// null when the server took them all, or why not, and the files it took.</summary>
+    private async Task<(string? Problem, List<RenderNodeFile> Files)> UploadAsync(Lease lease, RenderJobRecord record, string outbox)
     {
         string id = lease.Job.JobId;
         var result = record.Result!;
@@ -573,38 +731,50 @@ public sealed class RenderNodeWorker : IDisposable
             if (RoleOf(name) is not { } role || !RenderNodeProtocol.IsFileName(name) || new FileInfo(path).LinkTarget is not null) continue;
             long size = new FileInfo(path).Length;
             if (lease.Job.Limits?.MaxResultBytes is { } max && size > max)
-                return $"{name} is {size} bytes, more than the {max} the server takes.";
+                return ($"{name} is {size} bytes, more than the {max} the server takes.", files);
             files.Add(new RenderNodeFile { Name = name, Role = role, Size = size, Sha256 = await Sha256Async(path, lease.Token).ConfigureAwait(false) });
         }
         foreach (var file in files)
         {
             string path = Path.Combine(outbox, file.Name);
-            string? problem = await CallAsync(lease, () =>
+            string? problem = await CallAsync(lease, stall =>
             {
+                Stream body = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
                 var put = new HttpRequestMessage(HttpMethod.Put, new Uri(_server, RenderNodeProtocol.FilePath(id, file.Name, lease.Job.Attempt)))
                 {
-                    Content = new StreamContent(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true)),
+                    Content = new StreamContent(stall is null ? body : new WatchedStream(body, stall), 81920),
                 };
                 put.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
                 put.Content.Headers.ContentLength = file.Size;
                 put.Headers.TryAddWithoutValidation(RenderNodeProtocol.Sha256Header, file.Sha256);
                 return put;
-            }).ConfigureAwait(false);
-            if (problem is not null) return $"{file.Name}: {problem}";
+            }, stall: true).ConfigureAwait(false);
+            if (problem is not null) return ($"{file.Name}: {problem}", files);
             Log($"{id}: uploaded {file.Name} ({file.Size} bytes)");
         }
+        return (null, files);
+    }
+
+    /// <summary>Says the job is complete, with the files uploaded; null when the server took it,
+    /// or why not. Made after the heartbeats have ended, and not stopped by the worker's stop: the
+    /// results are all there.</summary>
+    private Task<string?> CompleteAsync(Lease lease, RenderJobRecord record, List<RenderNodeFile> files)
+    {
+        var result = record.Result!;
         var complete = new RenderNodeComplete
         {
             Attempt = lease.Job.Attempt, Files = files, Device = result.Device, SecondsPerFrame = result.SecondsPerFrame,
             Seconds = result.Seconds, FrameCount = record.Progress?.FrameCount, Notices = result.Notices,
         };
-        return await CallAsync(lease, () => Post(RenderNodeProtocol.CompletePath(id), RenderNodeProtocol.Write(complete))).ConfigureAwait(false);
+        return CallAsync(lease, () => Post(RenderNodeProtocol.CompletePath(lease.Job.JobId), RenderNodeProtocol.Write(complete)), ignoreStop: true);
     }
 
     /// <summary>Tells the server the job failed. Retried while the lease holds; <paramref name="lenient"/>
     /// for a job the server already ended (an answer of 409 is then as good as a yes).</summary>
     private async Task FailAsync(Lease lease, string reason, string message, bool lenient = false)
     {
+        // The node's own paths (its scratch, its user's home) are not the server's business.
+        message = PortableNames.Printable(Redact(message), MaxMessageLength);
         Log($"{lease.Job.JobId}: failed ({reason}): {message}");
         var fail = new RenderNodeFail { Attempt = Math.Max(1, lease.Job.Attempt), Reason = reason, Message = message, Retryable = RenderNodeFailure.IsRetryable(reason) };
         string? problem = await CallAsync(lease, () => Post(RenderNodeProtocol.FailPath(lease.Job.JobId), RenderNodeProtocol.Write(fail)), ignoreStop: true).ConfigureAwait(false);
@@ -616,15 +786,21 @@ public sealed class RenderNodeWorker : IDisposable
     /// network or the server fails it, for as long as the job is the node's. Null when the server
     /// took it; why not otherwise. Calls are idempotent: the same call made twice does the same.
     /// </summary>
-    private async Task<string?> CallAsync(Lease lease, Func<HttpRequestMessage> make, bool ignoreStop = false)
+    /// <param name="stall">The request's body is a file: a body that stops moving for
+    /// <see cref="RenderNodeOptions.StallTimeout"/> ends the try (and another is made).</param>
+    private Task<string?> CallAsync(Lease lease, Func<HttpRequestMessage> make, bool ignoreStop = false)
+        => CallAsync(lease, _ => make(), ignoreStop, stall: false);
+
+    private async Task<string?> CallAsync(Lease lease, Func<Stall?, HttpRequestMessage> make, bool ignoreStop = false, bool stall = false)
     {
         var token = ignoreStop ? lease.Ended : lease.Token;
         for (int failures = 1; ; failures++)
         {
             string problem;
+            using var guard = stall ? new Stall(token, _options.StallTimeout) : null;
             try
             {
-                using var response = await SendAsync(make, ignoreStop ? CancellationToken.None : token).ConfigureAwait(false);
+                using var response = await SendAsync(() => make(guard), guard?.Token ?? (ignoreStop ? CancellationToken.None : token)).ConfigureAwait(false);
                 if (response.IsSuccessStatusCode) return null;
                 problem = $"answered {(int)response.StatusCode}";
                 if (response.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.NotFound or HttpStatusCode.Gone)
@@ -641,7 +817,7 @@ public sealed class RenderNodeWorker : IDisposable
             }
             catch (Exception ex) when (IsPassing(ex, token))
             {
-                problem = Describe(ex);
+                problem = guard is { Stalled: true } ? guard.Describe() : Describe(ex);
             }
             catch (OperationCanceledException)
             {
@@ -654,6 +830,79 @@ public sealed class RenderNodeWorker : IDisposable
     }
 
     // ---- HTTP ----
+
+    /// <summary>Ends a transfer that moves no byte for a while: a token that is cancelled when
+    /// <see cref="Moved"/> has not been called for the time given, or with the one it is linked to.</summary>
+    private sealed class Stall : IDisposable
+    {
+        private readonly CancellationTokenSource _source;
+        private readonly TimeSpan _after;
+        private readonly CancellationToken _outer;
+
+        public Stall(CancellationToken outer, TimeSpan after)
+        {
+            _outer = outer;
+            _after = after > TimeSpan.Zero ? after : Timeout.InfiniteTimeSpan;
+            _source = CancellationTokenSource.CreateLinkedTokenSource(outer);
+            Moved();
+        }
+
+        public CancellationToken Token => _source.Token;
+
+        /// <summary>It stalled: the token was cancelled by the wait, not by the one it is linked to.</summary>
+        public bool Stalled => _source.IsCancellationRequested && !_outer.IsCancellationRequested;
+
+        public string Describe() => $"nothing moved for {_after.TotalSeconds:0} s";
+
+        /// <summary>Bytes moved: the wait starts again.</summary>
+        public void Moved()
+        {
+            try { _source.CancelAfter(_after); } catch (ObjectDisposedException) { }
+        }
+
+        /// <summary>Done moving (the whole body is sent): the answer may take its time.</summary>
+        public void Done()
+        {
+            try { _source.CancelAfter(Timeout.InfiniteTimeSpan); } catch (ObjectDisposedException) { }
+        }
+
+        public void Dispose() => _source.Dispose();
+    }
+
+    /// <summary>A stream read through, that tells a <see cref="Stall"/> of each read.</summary>
+    private sealed class WatchedStream(Stream inner, Stall stall) : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => inner.CanSeek;
+        public override bool CanWrite => false;
+        public override long Length => inner.Length;
+        public override long Position { get => inner.Position; set => inner.Position = value; }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => inner.Seek(offset, origin);
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        public override int Read(byte[] buffer, int offset, int count) => Said(inner.Read(buffer, offset, count));
+
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+            => Said(await inner.ReadAsync(buffer, ct).ConfigureAwait(false));
+
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct)
+            => ReadAsync(buffer.AsMemory(offset, count), ct).AsTask();
+
+        private int Said(int read)
+        {
+            if (read > 0) stall.Moved();
+            else stall.Done();
+            return read;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) inner.Dispose();
+            base.Dispose(disposing);
+        }
+    }
 
     private HttpRequestMessage Post(string path, string json) => new(HttpMethod.Post, new Uri(_server, path))
     {
@@ -684,7 +933,7 @@ public sealed class RenderNodeWorker : IDisposable
     private static bool IsPassing(Exception ex, CancellationToken ct) => ex switch
     {
         HttpRequestException { StatusCode: { } status } => IsPassing(status),
-        HttpRequestException or IOException => true,
+        HttpRequestException or IOException or TimeoutException => true,
         OperationCanceledException => !ct.IsCancellationRequested,  // a timeout of the call itself
         _ => false,
     };
@@ -704,8 +953,53 @@ public sealed class RenderNodeWorker : IDisposable
         catch (OperationCanceledException) when (quiet) { }
     }
 
-    /// <summary>One line for the log, the token never in it.</summary>
-    private void Log(string line) => _log?.Invoke(line.Replace(_options.Token, "***", StringComparison.Ordinal));
+    /// <summary>One line for the log, the token never in it, and none of the control characters
+    /// text from a bundle or a server may hold (they could rewrite the operator's terminal or
+    /// forge a line of the log).</summary>
+    private void Log(string line) => _log?.Invoke(PortableNames.Printable(line.Replace(_options.Token, "***", StringComparison.Ordinal), 4000));
+
+    /// <summary>The longest failure message sent to the server.</summary>
+    private const int MaxMessageLength = 2000;
+
+    /// <summary><paramref name="text"/> with the node's own paths in it replaced: the scratch
+    /// folder by <c>&lt;scratch&gt;</c>, the user's home by <c>~</c>.</summary>
+    internal string Redact(string text)
+    {
+        var options = System.Text.RegularExpressions.RegexOptions.CultureInvariant
+                      | (OperatingSystem.IsWindows() ? System.Text.RegularExpressions.RegexOptions.IgnoreCase : 0);
+        // A path where it ends: /home/ann is not the start of /home/anna.
+        foreach (var (path, shown) in Redactions())
+            text = System.Text.RegularExpressions.Regex.Replace(text, System.Text.RegularExpressions.Regex.Escape(path) + @"(?=$|[\\/\s'"":;,)\]])", shown, options);
+        return text;
+    }
+
+    private IEnumerable<(string Path, string Shown)> Redactions()
+    {
+        string scratch = Path.GetFullPath(_options.Scratch).TrimEnd(Path.DirectorySeparatorChar);
+        yield return (scratch, "<scratch>");
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd(Path.DirectorySeparatorChar);
+        if (home.Length > 1) yield return (home, "~");
+    }
+
+    /// <summary>What of a job's record and log goes to the server, with the node's paths replaced
+    /// (<see cref="Redact"/>): its error and notices, and its log in the outbox, rewritten.</summary>
+    private RenderJobRecord Redacted(RenderJobRecord record, string outbox)
+    {
+        string log = Path.Combine(outbox, record.Id + RenderWorker.LogSuffix);
+        if (File.Exists(log))
+        {
+            string redacted = log + ".redacted";
+            using (var reader = new StreamReader(log, Encoding.UTF8))
+            using (var writer = new StreamWriter(redacted, append: false, new UTF8Encoding(false)))
+                for (string? line; (line = reader.ReadLine()) is not null;) writer.WriteLine(Redact(line));
+            File.Move(redacted, log, overwrite: true);
+        }
+        if (record.Result is not { } result) return record;
+        return record with
+        {
+            Result = result with { Error = result.Error is { } error ? Redact(error) : null, Notices = result.Notices.Select(Redact).ToList() },
+        };
+    }
 
     /// <summary>Text from the server on one line, shortened.</summary>
     private static string Clean(string? text)
@@ -732,19 +1026,19 @@ public static class RenderNodeToken
 {
     /// <summary>
     /// The token in <paramref name="path"/>: its first line, trimmed. Refused (with why) when the
-    /// file is missing, is a link, others may read or write it (on Unix: no permission for
-    /// "others"), or the token is empty or holds a space or a control character.
+    /// file is missing, is a link, or someone else may read or change it
+    /// (<see cref="PrivateFolders.SecretFileProblem"/>: on Linux and macOS the user's own file
+    /// with no permission for its group or for others, in a folder not everyone may write; on
+    /// Windows a file whose access list lets none but the user, the system and the administrators
+    /// in), or the token is empty or holds a space or a control character.
     /// </summary>
     public static bool TryRead(string path, out string token, out string? problem)
     {
         token = "";
-        problem = null;
+        problem = PrivateFolders.SecretFileProblem(path, "the token file");
+        if (problem is not null) return false;
         var info = new FileInfo(path);
-        if (!info.Exists) problem = "the token file is not there";
-        else if (info.LinkTarget is not null) problem = "the token file is a link";
-        else if (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(path) & (UnixFileMode.OtherRead | UnixFileMode.OtherWrite)) != 0)
-            problem = "others may read the token file; make it readable by its owner only (chmod 600)";
-        else if (info.Length > 4096) problem = "the token file is larger than a token";
+        if (info.Length > 4096) problem = "the token file is larger than a token";
         else
         {
             string first = File.ReadLines(path).FirstOrDefault()?.Trim() ?? "";

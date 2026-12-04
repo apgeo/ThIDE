@@ -120,4 +120,25 @@ public class Caveview3DAssetHostTests
         }
         finally { File.Delete(a); File.Delete(b); }
     }
+
+    [Fact]
+    public void TheModelsAreStaged_InAFolderOfTheUsersOwn_NotInTheSharedTempFolder()
+    {
+        using var host = new Caveview3DAssetHost(logger: null, modelDir: null, assetExists: null, assetOpen: null);
+        string root = Therion.Blender.Execution.PrivateFolders.Of(Caveview3DAssetHost.ModelRootName);
+        Assert.Equal(root, Path.GetDirectoryName(host.ModelDirectory));
+        // The tool probes and the viewer keep to one root, the render folders' own.
+        Assert.Equal(Therion.Blender.Execution.PrivateFolders.Root, Therion.Build.ExternalToolLocator.UserCacheRoot());
+
+        var lox = Path.Combine(Path.GetTempPath(), System.Guid.NewGuid().ToString("N") + ".lox");
+        File.WriteAllText(lox, "model");
+        try
+        {
+            Assert.NotNull(host.StageModel(lox));
+            if (!OperatingSystem.IsWindows())
+                Assert.Equal(UnixFileMode.None, File.GetUnixFileMode(root) & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite
+                                                                                | UnixFileMode.GroupRead | UnixFileMode.OtherRead));
+        }
+        finally { File.Delete(lox); }
+    }
 }

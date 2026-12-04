@@ -29,11 +29,22 @@ switch (args[0])
     case "deps":          return await RequireArgAsync(args, a => Deps(a, args));
     case "gis":           return await RequireArgAsync(args, a => Gis(a, args));
     case "structural":    return RequireArg(args, a => Structural(a, args));
-    case "blender":       return await Therion.Cli.BlenderVerb.RunAsync(args, Console.Out, Console.Error);
+    case "blender":
+    {
+        // Ctrl+C and SIGTERM (a service manager, `kill`) stop the render and Blender with it.
+        using var cancel = new CancellationTokenSource();
+        using var stop = StopOnSignals(cancel);
+        try { return await Therion.Cli.BlenderVerb.RunAsync(args, Console.Out, Console.Error, cancel.Token); }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        {
+            Console.Error.WriteLine("stopped");
+            return 130;
+        }
+    }
     case "render-worker":
     {
         using var cancel = new CancellationTokenSource();
-        Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
+        using var stop = StopOnSignals(cancel);
         return await Therion.Cli.RenderWorkerVerb.RunAsync(args, Console.Out, Console.Error, cancel.Token);
     }
     case "new":           return Therion.Cli.NewVerb.Run(args, Console.Out, Console.Error);
@@ -57,6 +68,19 @@ switch (args[0])
         return 2;
 }
 
+// Ctrl+C, and SIGTERM where there are signals, cancel instead of ending the process at once, so
+// that what the command started (Blender) is stopped with it.
+static IDisposable StopOnSignals(CancellationTokenSource cancel)
+{
+    Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
+    if (OperatingSystem.IsWindows()) return cancel;
+    return System.Runtime.InteropServices.PosixSignalRegistration.Create(System.Runtime.InteropServices.PosixSignal.SIGTERM, context =>
+    {
+        context.Cancel = true;
+        cancel.Cancel();
+    });
+}
+
 static void PrintHelp()
 {
     Console.WriteLine("therion-cli — Therion project tools");
@@ -72,7 +96,7 @@ static void PrintHelp()
     Console.WriteLine("  therion-cli gis <file|thconfig> [--format kml|geojson|gpx|csv] [--out <path>]");
     Console.WriteLine("  therion-cli structural <file.th> [--keyword geo] [--declination <deg>|survey] [--format table|csv]");
     Console.WriteLine("                                         Fit geological planes (strike/dip) from 'geo' shots.");
-    Console.WriteLine("  therion-cli blender <model.lox|.3d> [--preset \"<name>\" | --spec <spec.json>] [--out <dir>] [--export <dir>] [--blender <path>]");
+    Console.WriteLine("  therion-cli blender <model.lox|.3d> [--preset \"<name>\" | --spec <spec.json>] [--out <dir>] [--export <dir> [--one-file]] [--blender <path>]");
     Console.WriteLine("                     [--draft] [--builder auto|player|generator] [--keep-frames] [--compose-only] [--frames <dir>]");
     Console.WriteLine("                     [--title <text>] [--credits <text>] [--end-card <text> [--end-card-seconds <n>]] [--caption \"<start>-<end>:<text>\"]…");
     Console.WriteLine("                     [--annotations <file.json>]… [--reveal date|order|distance [--reveal-from <station>] [--reveal-dates <file.3d>]");
@@ -82,6 +106,10 @@ static void PrintHelp()
     Console.WriteLine("                                         preview instead. A render with texts over the picture takes two stages: its frames, then the");
     Console.WriteLine("                                         movie; run again after it was stopped, it goes on. --compose-only writes the movie again from");
     Console.WriteLine("                                         the frames (kept with --keep-frames) after a text changed.");
+    Console.WriteLine("                                         --export writes the scene a render shows for Blender to render elsewhere, as the panel's");
+    Console.WriteLine("                                         Export script… does: the player's folder (scene plan, player, meshes, run scripts), or one");
+    Console.WriteLine("                                         render.py that carries it all with --one-file; --builder generator writes the script");
+    Console.WriteLine("                                         generator's render.py with its mesh instead.");
     Console.WriteLine("                                         --annotations adds labels, callouts, markers and photos from a JSON list, each at a station");
     Console.WriteLine("                                         or a point, for a time or while the camera is near; it goes with --bundle too.");
     Console.WriteLine("                                         --reveal shows the cave part by part while the clip runs: by the dates of its survey (with a");
@@ -134,13 +162,15 @@ static void PrintHelp()
     Console.WriteLine("                                         movie from them after with --compose-only. --estimate prints frames, time, disk and memory");
     Console.WriteLine("                                         of the render without rendering it.");
     Console.WriteLine("  therion-cli render-worker --inbox <dir> --outbox <dir> [--scratch <dir>] [--once] [--blender <path>] [--modules <dir>]…");
-    Console.WriteLine("                     [--max-hours <n>] [--max-triangles <n>] [--max-bundle-gb <n>] [--poll <seconds>]");
+    Console.WriteLine("                     [--max-hours <n>] [--max-triangles <n>] [--max-bundle-gb <n>] [--scratch-gb <n>] [--poll <seconds>]");
     Console.WriteLine("                                         Render the render bundles (.zip) that arrive in the inbox, one at a time, oldest first:");
     Console.WriteLine("                                         <job>.status.json in the outbox says how far each is; the movie, its subtitles and");
     Console.WriteLine("                                         <job>.log land there. <job>.cancel in the inbox stops a job; it goes on with its frames");
     Console.WriteLine("                                         when the cancel file is gone. A bundle's own player and scripts are never run.");
+    Console.WriteLine("                                         --scratch-gb caps the frames kept of jobs that did not end (20 GiB; 0: no cap).");
     Console.WriteLine("  therion-cli render-worker --server <url> --token-file <file> [--node-name <name>] [--scratch <dir>] [--once]");
     Console.WriteLine("                     [--poll-seconds <n>] [--blender <path>] [--modules <dir>]… [--max-hours <n>] [--max-triangles <n>] [--max-bundle-gb <n>]");
+    Console.WriteLine("                     [--scratch-gb <n>]");
     Console.WriteLine("                                         Take render jobs from a server (HTTPS; plain HTTP to this machine only): claim one,");
     Console.WriteLine("                                         download its bundle, render it, upload the movie, its subtitles and log. The token file");
     Console.WriteLine("                                         must be readable by its owner only. Exit 3 when the server refuses the token.");

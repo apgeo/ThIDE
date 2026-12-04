@@ -23,14 +23,16 @@ namespace Therion.Blender.Tests;
 public sealed class RenderNodeTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), $"thide-node-{Guid.NewGuid():N}");
-    private readonly FakeRenderServer _server = new();
+    // Made only by the tests that talk to it: each server is one more chance for its port to be taken.
+    private readonly Lazy<FakeRenderServer> _lazyServer = new(() => new FakeRenderServer());
+    private FakeRenderServer _server => _lazyServer.Value;
     private readonly List<string> _log = [];
 
     public RenderNodeTests() => Directory.CreateDirectory(_dir);
 
     public void Dispose()
     {
-        _server.Dispose();
+        if (_lazyServer.IsValueCreated) _server.Dispose();
         try { Directory.Delete(_dir, recursive: true); } catch { /* best effort */ }
     }
 
@@ -61,7 +63,7 @@ public sealed class RenderNodeTests : IDisposable
         RenderNodeHeartbeatReply => "heartbeatReply", RenderNodeComplete => "complete", _ => "fail",
     };
 
-    private static string SchemaOf(string def)
+    internal static string SchemaOf(string def)
     {
         var schema = JsonNode.Parse(RenderNodeProtocol.Schema)!.AsObject();
         schema["$ref"] = "#/$defs/" + def;
@@ -243,7 +245,11 @@ public sealed class RenderNodeTests : IDisposable
     // ---- a fake Blender ----
 
     /// <summary>Plays a plan as far as the runner can tell: says each frame, writes a frame file for
-    /// each into the frames folder, and the output the plan names. Slow ones take 100 ms a frame.</summary>
+    /// each into the frames folder, and the output the plan names. Slow ones take 100 ms a frame.
+    /// As the player, the first of two stages (<c>--stage frames</c>) writes no movie: one written
+    /// there would be in the output folder when the second stage starts, and a second one of the
+    /// same size within the same tick of the file system's clock (Windows: often) would look to
+    /// the runner as that earlier render's, unchanged, and the render as one that wrote nothing.</summary>
     private sealed class FakeBlender(int frames = 8, int delayMs = 0) : IBlenderProcessLauncher
     {
         public int Started;
@@ -260,11 +266,14 @@ public sealed class RenderNodeTests : IDisposable
             FramesThereAtStart = Directory.GetFiles(framesDir).Length;
             var output = JsonNode.Parse(File.ReadAllText(plan))!["output"]!;
             Container = (string?)output["container"] ?? "mp4";
-            string target = Path.Combine(cwd, (string?)output["directory"] ?? ".", (string)output["baseName"]! + "." + Container);
+            int stage = args.ToList().IndexOf("--stage");
+            string? target = stage >= 0 && args[stage + 1] == "frames"
+                ? null
+                : Path.Combine(cwd, (string?)output["directory"] ?? ".", (string)output["baseName"]! + "." + Container);
             return new Process(this, frames, delayMs, framesDir, target);
         }
 
-        private sealed class Process(FakeBlender owner, int frames, int delayMs, string framesDir, string target) : IBlenderProcess
+        private sealed class Process(FakeBlender owner, int frames, int delayMs, string framesDir, string? target) : IBlenderProcess
         {
             public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken ct)
             {
@@ -277,8 +286,11 @@ public sealed class RenderNodeTests : IDisposable
                     File.WriteAllBytes(Path.Combine(framesDir, $"frame_{i:0000}.png"), [1]);
                     yield return $"THIDE:frame={i}/{frames}";
                 }
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                File.WriteAllBytes(target, new byte[256]);
+                if (target is not null)
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+                    File.WriteAllBytes(target, new byte[256]);
+                }
                 yield return "THIDE:done=1";
             }
 
@@ -385,13 +397,18 @@ public sealed class RenderNodeTests : IDisposable
     }
 
     [Fact]
-    public async Task ABundleOnAnotherOrigin_IsDownloadedWithoutTheToken()
+    public async Task ABundleOnAnotherOrigin_IsNotDownloaded_AndTheJobFails()
     {
+        // localhost is another origin than 127.0.0.1, though the same server here.
         _server.Offer("102", Bundle(), host: "localhost");
-        using var worker = Worker(new FakeBlender());
+        var blender = new FakeBlender();
+        using var worker = Worker(blender);
         await worker.RunAsync(once: true, CancellationToken.None);
-        Assert.Single(_server.Completed);
-        Assert.Contains(_server.Requests, r => r is { Request: "GET /bundles/102.zip", Token: false });
+        var (_, fail) = Assert.Single(_server.Failed);
+        Assert.Equal(RenderNodeFailure.BadJob, fail.Reason);
+        Assert.Contains("not on the server's own origin", fail.Message);
+        Assert.DoesNotContain(_server.Requests, r => r.Request.StartsWith("GET ", StringComparison.Ordinal));
+        Assert.Equal(0, blender.Started);
     }
 
     [Fact]
@@ -563,5 +580,185 @@ public sealed class RenderNodeTests : IDisposable
         var (_, complete) = Assert.Single(_server.Completed);
         Assert.Contains(complete.Files, f => f.Name == "108.webm");
         Assert.Equal("webm", blender.Container);
+    }
+
+    // ---- a slow complete, huge limits, a bad claim, a stalled download ----
+
+    /// <summary>Holds the answer to `complete` (a server that checks big files, a slow link), and
+    /// can put a body of its own in place of the claim's answer.</summary>
+    private sealed class Tweak : DelegatingHandler
+    {
+        public TimeSpan HoldComplete = TimeSpan.Zero;
+        public bool StallBundle;
+        /// <summary>The bundle comes a byte at a time, never stalling and never ending.</summary>
+        public bool TrickleBundle;
+        public string? ClaimBody;
+        public Tweak() : base(new SocketsHttpHandler { AllowAutoRedirect = false }) { }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            if (ClaimBody is { } body && request.RequestUri!.AbsolutePath.EndsWith("/claim", StringComparison.Ordinal))
+            {
+                ClaimBody = null;
+                return new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+            }
+            var response = await base.SendAsync(request, ct);
+            if (StallBundle && request.RequestUri!.AbsolutePath.StartsWith("/bundles/", StringComparison.Ordinal))
+                response.Content = new StreamContent(new StallingStream());
+            if (TrickleBundle && request.RequestUri!.AbsolutePath.StartsWith("/bundles/", StringComparison.Ordinal))
+                response.Content = new StreamContent(new TricklingStream());
+            if (request.RequestUri!.AbsolutePath.EndsWith("/complete", StringComparison.Ordinal)) await Task.Delay(HoldComplete, ct);
+            return response;
+        }
+    }
+
+    private RenderNodeWorker Worker(FakeBlender blender, Tweak tweak, TimeSpan? maxTime = null) => new(
+        new BlenderLocator(new FakeProbe()), new BlenderRunner(blender), new RenderNodeOptions
+        {
+            Server = _server.Url, Token = _server.Token, NodeName = "test-node", Scratch = Path.Combine(_dir, "scratch"),
+            Poll = TimeSpan.FromMilliseconds(100), FirstBackoff = TimeSpan.FromMilliseconds(50), MaxBackoff = TimeSpan.FromMilliseconds(200),
+            DownloadTries = 3, MaxTime = maxTime ?? TimeSpan.FromHours(72), StallTimeout = TimeSpan.FromSeconds(1),
+        },
+        () => typeof(RenderNodeTests).Assembly.Location, line => { lock (_log) _log.Add(line); }, tweak);
+
+    [Fact]
+    public async Task AHeartbeatThatMeetsTheCompletedJob_DoesNotTurnItsSuccessIntoALostLease()
+    {
+        _server.Offer("201", Bundle(), lease: 3);
+        // A server answers 409 to a heartbeat of a job that is no longer running: it has completed.
+        _server.Heartbeat = _ => (_server.Completed.IsEmpty ? 200 : 409, RenderNodeProtocol.Continue);
+        using var worker = Worker(new FakeBlender(frames: 4), new Tweak { HoldComplete = TimeSpan.FromSeconds(2.5) });
+        await worker.RunAsync(once: true, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
+        lock (_log) Assert.True(_server.Completed.Count == 1, "the job did not complete; the worker said:\n" + string.Join("\n", _log));
+        lock (_log) Assert.DoesNotContain(_log, l => l.Contains("lease lost", StringComparison.Ordinal));
+        Assert.False(Directory.Exists(worker.JobFolder("201")), "a job that succeeded leaves its scratch folder behind");
+    }
+
+    [Fact]
+    public async Task AJobWhoseTimeLimitIsHuge_DoesNotStopTheWorker()
+    {
+        _server.Offer("202", Bundle(), limits: new RenderNodeLimits { MaxHours = 1e12 });
+        using var worker = Worker(new FakeBlender(frames: 2), new Tweak());
+        var ex = await Record.ExceptionAsync(() => worker.RunAsync(once: true, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Null(ex);
+    }
+
+    [Fact]
+    public async Task AWorkerWithALongTimeLimit_RendersItsJob()
+    {
+        _server.Offer("203", Bundle());
+        using var worker = Worker(new FakeBlender(frames: 2), new Tweak(), maxTime: TimeSpan.FromDays(60));
+        var ex = await Record.ExceptionAsync(() => worker.RunAsync(once: true, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Null(ex);
+        lock (_log) Assert.True(_server.Completed.Count == 1, "the job did not complete; the worker said:\n" + string.Join("\n", _log));
+    }
+
+    [Fact]
+    public async Task AClaimAnsweredWithANullBundle_IsNotTakenAndDoesNotStopTheWorker()
+    {
+        var tweak = new Tweak { ClaimBody = "{\"protocol\":1,\"jobId\":\"204\",\"attempt\":1,\"leaseSeconds\":6,\"plan\":\"full\",\"bundle\":null}" };
+        using var worker = Worker(new FakeBlender(frames: 2), tweak);
+        var ex = await Record.ExceptionAsync(() => worker.RunAsync(once: true, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Null(ex);
+        var (job, fail) = Assert.Single(_server.Failed);
+        Assert.Equal(("204", RenderNodeFailure.BadJob), (job, fail.Reason));
+    }
+
+    /// <summary>A body whose first bytes come and then nothing more, with the connection open.</summary>
+    private sealed class StallingStream : Stream
+    {
+        private bool _sent;
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => 0; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            if (!_sent) { _sent = true; buffer.Span[0] = 0x50; return 1; }
+            await Task.Delay(Timeout.Infinite, ct);
+            return 0;
+        }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    /// <summary>A body that brings a byte every 200 ms, for ever: never still long enough to stall.</summary>
+    private sealed class TricklingStream : Stream
+    {
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => 0; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default)
+        {
+            await Task.Delay(200, ct);
+            buffer.Span[0] = 0x50;
+            return 1;
+        }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASlowDownload_CountsAgainstTheJobsTimeLimit(bool limitOfTheJob)
+    {
+        // A bundle host that keeps sending, slowly, never stalls; the time limit still ends the job.
+        var limit = TimeSpan.FromSeconds(3);
+        _server.Offer("207", Bundle(), lease: 6, limits: limitOfTheJob ? new RenderNodeLimits { MaxHours = limit.TotalHours } : null);
+        using var worker = Worker(new FakeBlender(frames: 2), new Tweak { TrickleBundle = true }, maxTime: limitOfTheJob ? null : limit);
+        var run = worker.RunAsync(once: true, CancellationToken.None);
+        var ended = await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(20)));
+        Assert.True(ended == run, $"still downloading after 20 s, the last heartbeat '{_server.Beats.LastOrDefault()?.Phase}'");
+        var (job, fail) = Assert.Single(_server.Failed);
+        Assert.Equal(("207", RenderNodeFailure.TimedOut), (job, fail.Reason));
+        Assert.Contains("download, check, render and upload", fail.Message);
+        Assert.False(fail.Retryable);
+        lock (_log) Assert.Contains(_log, l => l == "207: ran out of time; its frames are kept");
+    }
+
+    [Fact]
+    public async Task ADownloadThatStalls_EndsTheJob_ThoughTheHeartbeatsGetThrough()
+    {
+        _server.Offer("205", Bundle(), lease: 3);
+        using var worker = Worker(new FakeBlender(frames: 2), new Tweak { StallBundle = true });
+        var run = worker.RunAsync(once: true, CancellationToken.None);
+        var ended = await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(12)));
+        Assert.True(ended == run, $"still downloading after 12 s, {_server.Beats.Count} heartbeats answered 200, the last '{_server.Beats.LastOrDefault()?.Phase}'");
+        var (_, fail) = Assert.Single(_server.Failed);
+        Assert.Equal(RenderNodeFailure.Download, fail.Reason);
+        Assert.Contains("nothing moved", fail.Message);
+    }
+
+    [Fact]
+    public async Task ABundleWhosePlanHasNullForASection_IsRefused_NotRetried()
+    {
+        string zip = Bundle();
+        using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Update))
+        {
+            var entry = archive.Entries.Single(e => e.FullName.EndsWith("/" + Plan.ScenePlanSerializer.FileName, StringComparison.Ordinal) && e.FullName.Count(c => c == '/') == 1);
+            string name = entry.FullName;
+            System.Text.Json.Nodes.JsonObject plan;
+            using (var reader = new StreamReader(entry.Open())) plan = System.Text.Json.Nodes.JsonNode.Parse(reader.ReadToEnd())!.AsObject();
+            entry.Delete();
+            plan["look"] = null;
+            using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
+            writer.Write(plan.ToJsonString());
+        }
+        _server.Offer("206", zip);
+        using var worker = Worker(new FakeBlender(frames: 2), new Tweak());
+        await worker.RunAsync(once: true, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
+        var (_, fail) = Assert.Single(_server.Failed);
+        Assert.Equal(RenderNodeFailure.Refused, fail.Reason);
+        Assert.False(fail.Retryable);
     }
 }

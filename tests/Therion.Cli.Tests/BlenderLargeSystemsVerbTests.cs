@@ -61,6 +61,8 @@ public sealed class BlenderLargeSystemsVerbTests : IDisposable
     [InlineData("render-worker --inbox in", "needs --inbox <dir> and --outbox <dir>")]
     [InlineData("render-worker --inbox nowhere --outbox out", "the inbox is not a folder")]
     [InlineData("render-worker --inbox . --outbox out --max-hours 0", "--max-hours takes a number above 0")]
+    [InlineData("render-worker --inbox . --outbox out --scratch-gb -1", "--scratch-gb takes a number from 0 (no cap)")]
+    [InlineData("render-worker --inbox . --outbox out --scratch-gb lots", "--scratch-gb takes a number from 0 (no cap)")]
     public async Task TheWorker_RefusesWhatItCannotRunOn(string args, string message)
     {
         var (code, _, error) = await Run(args.Split(' '));
@@ -77,6 +79,26 @@ public sealed class BlenderLargeSystemsVerbTests : IDisposable
             "--scratch", Path.Combine(_dir, "scratch"));
         Assert.Equal(0, code);
         Assert.Equal("0 job(s)", output.Trim());
+    }
+
+    [Theory]
+    [InlineData("folder")]
+    [InlineData("server")]
+    public async Task TheWorker_RefusesAScratchFolderOthersMayWrite(string mode)
+    {
+        if (OperatingSystem.IsWindows()) return;
+        // As another user would leave a scratch folder in a shared temp folder: open to all.
+        string scratch = Directory.CreateDirectory(Path.Combine(_dir, "open-scratch")).FullName;
+        File.SetUnixFileMode(scratch, (UnixFileMode)0x1FF);
+        string inbox = Directory.CreateDirectory(Path.Combine(_dir, "in")).FullName;
+        using var server = new Therion.Blender.Tests.FakeRenderServer();
+        string[] args = mode == "folder"
+            ? ["render-worker", "--inbox", inbox, "--outbox", Path.Combine(_dir, "out"), "--once", "--scratch", scratch]
+            : ["render-worker", "--server", server.Url.ToString(), "--token-file", Token("t0ken"), "--once", "--scratch", scratch, "--blender", "/nowhere/blender"];
+        var (code, _, error) = await Run(args);
+        Assert.Equal(2, code);
+        Assert.Contains("the scratch folder cannot be used: Others may write the folder", error);
+        Assert.Empty(server.Requests);
     }
 
     [Theory]

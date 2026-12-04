@@ -28,6 +28,16 @@ public sealed record RenderJob(
     /// a render in two stages does not find the disk full after its long first one.</summary>
     public long ExtraBytes { get; init; }
 
+    /// <summary>What the stages after this job write, each in its own folder (the frames of the
+    /// later shots of a film, the movie made from the frames on another disk): the preflight adds
+    /// them to what lands on the same volume as this job's outputs, and checks the others apart.</summary>
+    public IReadOnlyList<DiskNeed> DiskNeeds { get; init; } = [];
+
+    /// <summary>The frames of the scene this job renders when it renders a range of them alone
+    /// (its <see cref="FrameCount"/> is the range's): only the frames of the range are its outputs.
+    /// Null for all of them.</summary>
+    public FrameRange? Range { get; init; }
+
     /// <summary>The name of the log file in <see cref="WorkingDirectory"/>.</summary>
     public string LogFileName { get; init; } = "job.log";
 }
@@ -98,16 +108,17 @@ public sealed class BlenderRunner
         var stopwatch = Stopwatch.StartNew();
 
         // Disk preflight: fail fast rather than mid-render (skipped when free space is unknown).
+        // What the job writes lands where its outputs go (the caller's output directory when it
+        // differs from the job folder); what the stages after it write lands where they say.
         long estimate = DiskPreflight.EstimateBytes(job.FrameCount, job.Output.Width, job.Output.Height, job.Output.Kind)
                         + Math.Max(0L, job.ExtraBytes);
-        // Probe where the outputs land — the caller's output directory when it differs from the job folder.
         string outputVolume = string.IsNullOrWhiteSpace(job.Output.OutputDirectory) ? job.WorkingDirectory : job.Output.OutputDirectory;
-        if (_freeSpaceProbe(outputVolume) is { } free && !DiskPreflight.IsSufficient(estimate, free))
+        if (DiskPreflight.Check([new DiskNeed(outputVolume, estimate), .. job.DiskNeeds], _freeSpaceProbe) is { } diskProblem)
             return new RenderResult
             {
                 Succeeded = false,
                 FailureKind = RenderFailureKind.DiskSpace,
-                ErrorMessage = $"Not enough free disk space: the render needs about {estimate / 1_000_000} MB, but only {free / 1_000_000} MB is free.",
+                ErrorMessage = diskProblem,
                 Duration = stopwatch.Elapsed,
             };
 
@@ -115,9 +126,23 @@ public sealed class BlenderRunner
         string jobLogPath = Path.Combine(job.WorkingDirectory, job.LogFileName);
         // --python-exit-code: an UNcaught Python exception (e.g. a Blender API rename the
         // script's probes missed) otherwise exits 0 and looks like a silent no-output run.
-        string[] args = ["-b", "--factory-startup", "--python-exit-code", "64", "--python", job.ScriptPath];
+        // --disable-autoexec: no script a Blender file carries runs, whatever the preferences say.
+        string[] args = ["-b", "--factory-startup", "--disable-autoexec", "--python-exit-code", "64", "--python", job.ScriptPath];
         if (job.ScriptArguments.Count > 0) args = [.. args, "--", .. job.ScriptArguments];
         var parser = new RenderProgressParser(job.FrameCount);
+
+        // A render cancelled before it starts starts no Blender.
+        if (ct.IsCancellationRequested)
+            return new RenderResult
+            {
+                Succeeded = false,
+                FailureKind = RenderFailureKind.Cancelled,
+                ErrorMessage = "The render was cancelled.",
+                Duration = stopwatch.Elapsed,
+            };
+        // What the output folder holds before Blender starts: a movie or a still that is there
+        // unchanged after it is an earlier render's, not this one's.
+        var before = OutputCollector.Snapshot(job.Output);
 
         IBlenderProcess process;
         try
@@ -142,7 +167,11 @@ public sealed class BlenderRunner
         }
 
         bool cancelled = false;
+        // Set once Blender's output has ended: until then, whatever leaves this method (a cancel,
+        // a progress listener that throws) leaves Blender to be killed, never running unseen.
+        bool exited = false;
         var tail = new Queue<string>(TailLines);
+        var log = new JobLog(jobLogPath);
         int exitCode = -1;
         try
         {
@@ -151,22 +180,19 @@ public sealed class BlenderRunner
                 cancelled = true;
                 process.KillTree();
             });
-            await using (var log = CreateLog(jobLogPath))
+            try
             {
-                try
+                await foreach (var line in process.ReadLinesAsync(ct).ConfigureAwait(false))
                 {
-                    await foreach (var line in process.ReadLinesAsync(ct).ConfigureAwait(false))
-                    {
-                        if (log is not null) await log.WriteLineAsync(line).ConfigureAwait(false);
-                        KeepTail(tail, line);
-                        if (parser.Consume(line) is { } tick) progress?.Report(tick);
-                    }
+                    await log.WriteLineAsync(line).ConfigureAwait(false);
+                    KeepTail(tail, line);
+                    if (parser.Consume(line) is { } tick) progress?.Report(tick);
                 }
-                catch (OperationCanceledException)
-                {
-                    cancelled = true;
-                }
-                if (log is not null) await log.FlushAsync().ConfigureAwait(false);
+                exited = true;
+            }
+            catch (OperationCanceledException)
+            {
+                cancelled = true;
             }
             if (cancelled || ct.IsCancellationRequested)
             {
@@ -177,18 +203,29 @@ public sealed class BlenderRunner
         }
         finally
         {
+            if (!exited)
+            {
+                process.KillTree();
+                await process.WaitForExitAsync(KillWait).ConfigureAwait(false);
+            }
+            await log.DisposeAsync().ConfigureAwait(false);
             process.Dispose();
         }
 
         stopwatch.Stop();
-        return Classify(parser, cancelled || ct.IsCancellationRequested, exitCode, tail, jobLogPath, job, stopwatch.Elapsed, progress);
+        // A cancel that comes after Blender said it was done and exited cleanly is too late: the
+        // render is made.
+        bool late = parser.Done && exitCode == 0 && !parser.Cancelled;
+        return Classify(parser, (cancelled || ct.IsCancellationRequested) && !late, exitCode, tail, jobLogPath, job, stopwatch.Elapsed, progress, before, log.Problem);
     }
 
     private static RenderResult Classify(
         RenderProgressParser parser, bool cancelled, int exitCode, Queue<string> tail,
-        string jobLogPath, RenderJob job, TimeSpan duration, IProgress<RenderProgress>? progress)
+        string jobLogPath, RenderJob job, TimeSpan duration, IProgress<RenderProgress>? progress,
+        IReadOnlyDictionary<string, (long, DateTime)> before, string? logProblem)
     {
         var warnings = new List<string>(parser.Warnings);
+        if (logProblem is not null) warnings.Add(logProblem);
         int frames = parser.FrameCount ?? job.FrameCount;
         var outputs = ImmutableArray<string>.Empty;
 
@@ -224,7 +261,7 @@ public sealed class BlenderRunner
         {
             // Render finished — read back and verify the output files (BA-B11).
             progress?.Report(new RenderProgress(RenderPhase.CollectingOutputs, "Collecting outputs", Device: parser.Device));
-            var collection = OutputCollector.Collect(job.Output, frames);
+            var collection = OutputCollector.Collect(job.Output, frames, before, job.Range);
             if (!collection.HasOutputs)
             {
                 kind = RenderFailureKind.NoOutput;
@@ -258,10 +295,63 @@ public sealed class BlenderRunner
         };
     }
 
-    private static StreamWriter? CreateLog(string path)
+    /// <summary>Blender's output, teed to the job's log. A log that cannot be written (a full
+    /// disk) is not worth stopping a render for: what is lost of it is said in a warning.</summary>
+    private sealed class JobLog : IAsyncDisposable
     {
-        try { return new StreamWriter(path, append: false) { AutoFlush = false }; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+        private readonly string _path;
+        private StreamWriter? _writer;
+        private string? _problem;
+
+        public JobLog(string path)
+        {
+            _path = path;
+            _writer = Open(path, out _problem);
+        }
+
+        /// <summary>Why the log is not whole; null when it is.</summary>
+        public string? Problem => _problem;
+
+        private static StreamWriter? Open(string path, out string? problem)
+        {
+            problem = null;
+            try { return new StreamWriter(path, append: false) { AutoFlush = false }; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                problem = $"Blender's output could not be written to {path}: {ex.Message}";
+                return null;
+            }
+        }
+
+        public async Task WriteLineAsync(string line)
+        {
+            if (_writer is null) return;
+            try { await _writer.WriteLineAsync(line).ConfigureAwait(false); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Lost(ex); }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            if (_writer is null) return;
+            try { await _writer.FlushAsync().ConfigureAwait(false); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Lost(ex); }
+            finally { Close(); }
+        }
+
+        private void Lost(Exception ex)
+        {
+            _problem ??= $"Blender's output could not all be written to {_path}: {ex.Message}";
+            Close();
+        }
+
+        private void Close()
+        {
+            var writer = _writer;
+            _writer = null;
+            // What the writer still holds cannot be written either.
+            try { writer?.Dispose(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
     }
 
     private static void KeepTail(Queue<string> tail, string line)
@@ -271,11 +361,17 @@ public sealed class BlenderRunner
     }
 }
 
-/// <summary>Real <see cref="IBlenderProcessLauncher"/> over System.Diagnostics.Process.</summary>
+/// <summary>Real <see cref="IBlenderProcessLauncher"/> over System.Diagnostics.Process. The Blender
+/// it starts gets only the environment <see cref="BlenderEnvironment"/> lets through, and is tied to this process: on Windows it is in a Job Object that ends it (and what it
+/// started) when this process ends, however it ends; on Linux it gets a parent-death signal when
+/// setpriv is there to give it one. Disposing the process ends one that is still running.</summary>
 public sealed class RealBlenderProcessLauncher : IBlenderProcessLauncher
 {
     public IBlenderProcess Start(string executablePath, IReadOnlyList<string> arguments, string workingDirectory)
     {
+        // A batch file's arguments would reach cmd.exe unescaped.
+        if (BlenderLocator.IsBatchFile(executablePath))
+            throw new InvalidOperationException($"{executablePath} is a batch file; Blender is started as blender.exe itself.");
         var psi = new ProcessStartInfo(executablePath)
         {
             RedirectStandardOutput = true,
@@ -285,7 +381,10 @@ public sealed class RealBlenderProcessLauncher : IBlenderProcessLauncher
             WorkingDirectory = workingDirectory,
         };
         foreach (var arg in arguments) psi.ArgumentList.Add(arg);
+        // Only what Blender and its drivers need of this process's environment (BlenderEnvironment).
+        BlenderEnvironment.Restrict(psi.Environment);
         psi.Environment["PYTHONIOENCODING"] = "utf-8"; // non-ASCII station names (R-08)
+        BlenderProcessTie.TieToParent(psi);
 
         var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
         return new RealBlenderProcess(process);
@@ -294,6 +393,7 @@ public sealed class RealBlenderProcessLauncher : IBlenderProcessLauncher
     private sealed class RealBlenderProcess : IBlenderProcess
     {
         private readonly Process _process;
+        private readonly IDisposable? _job;
         private readonly Channel<string> _lines = Channel.CreateUnbounded<string>(
             new UnboundedChannelOptions { SingleReader = true });
         private int _openStreams = 2; // stdout + stderr
@@ -303,7 +403,8 @@ public sealed class RealBlenderProcessLauncher : IBlenderProcessLauncher
             _process = process;
             _process.OutputDataReceived += OnData;
             _process.ErrorDataReceived += OnData;
-            _process.Start();
+            BlenderProcessTie.Start(_process);
+            _job = BlenderProcessTie.Job(_process);
             _process.BeginOutputReadLine();
             _process.BeginErrorReadLine();
         }
@@ -344,6 +445,11 @@ public sealed class RealBlenderProcessLauncher : IBlenderProcessLauncher
             catch (InvalidOperationException) { /* never started or already disposed */ }
         }
 
-        public void Dispose() => _process.Dispose();
+        public void Dispose()
+        {
+            KillTree();
+            _job?.Dispose();
+            _process.Dispose();
+        }
     }
 }

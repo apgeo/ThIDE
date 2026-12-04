@@ -116,6 +116,27 @@ public sealed class LargeSystemsBlenderTests(ITestOutputHelper output)
         }
     }
 
+    [BlenderFact]
+    public async Task ABundleOfALargeCave_InParts_RevealedByDate_RendersWithItsCounter()
+    {
+        string root = PlayerRunner.NewCase("parts-dated-bundle");
+        string model = Path.Combine(root, "cave.3d");
+        File.WriteAllBytes(model, RevealFixtures.As3d(LargeSystemsTests.LargeDated()));
+        var source = new ResolvedModelSource { Path = model, Format = CaveSourceFormat.Survex3d, Kind = ModelSourceKind.ExternalFile };
+        var spec = Orbit(3, 96, 64) with { Reveal = new RevealSpec { By = RevealBy.Date } };
+        var content = RenderBundleWriter.FromModel(source, spec, Path.Combine(root, "work"), draft: true, parts: null);
+        Assert.True(content.Plan.Models.Count(m => m.Role == ScenePlanBuilder.WallsRole) > 5);
+        Assert.Contains(content.Draft!.Texts!.Items, i => i.Counter?.Target?.Role == ScenePlanBuilder.WallsRole);
+
+        string folder = Path.Combine(root, "bundle");
+        RenderBundleWriter.WriteFolder(content, folder);
+        var (exitCode, log) = await PlayerRunner.RunAsync(Path.Combine(folder, "render.py"),
+            "--plan", Path.Combine(folder, RenderBundleWriter.DraftPlanFileName), "--stage", "all");
+        Assert.True(exitCode == 0, $"exit code {exitCode}: {PlayerRunner.Reported(log, "error").FirstOrDefault()}\n  logs: {root}");
+        Assert.Equal(["1"], PlayerRunner.Reported(log, "done"));
+        Assert.Equal(3, Directory.GetFiles(Path.Combine(folder, RenderBundleWriter.OutputDirectory), "*.png").Length);
+    }
+
     // ---- frame ranges ----
 
     /// <summary>The medium cave with its leads as markers that grow with their distance from the
@@ -140,6 +161,9 @@ public sealed class LargeSystemsBlenderTests(ITestOutputHelper output)
         {
             Assert.True(exitCode == 0, PlayerRunner.Reported(log, "error").FirstOrDefault());
             Assert.Single(PlayerRunner.Reported(log, "frame-range"));
+            // A range reports its own frames: 4 of them, the place in the range.
+            Assert.Equal(["4"], PlayerRunner.Reported(log, "frames"));
+            Assert.Equal(["1/4", "2/4", "3/4", "4/4"], PlayerRunner.Reported(log, "frame"));
         }
 
         int identical = 0;
@@ -191,6 +215,10 @@ public sealed class LargeSystemsBlenderTests(ITestOutputHelper output)
                 new RenderOptions { Draft = true, FramesDirectory = frames, FrameRange = range });
             Assert.True(result.Succeeded, $"{result.FailureKind}: {result.ErrorMessage}");
             Assert.Equal(frames, result.FramesDirectory);
+            // The range's own frames, whatever the other range left in the folder.
+            Assert.Equal(3, result.FrameCount);
+            Assert.Equal(Enumerable.Range(range.First, 3).Select(n => $"frame_{n:0000}.png"), result.OutputPaths.Select(Path.GetFileName));
+            Assert.DoesNotContain(result.Warnings, w => w.Contains("Expected", StringComparison.Ordinal));
             Assert.False(File.Exists(Path.Combine(root, "ranged-draft.mp4")));
         }
         var movie = await service.RenderAsync(spec with { Output = spec.Output with { OutputDirectory = root } }, source,

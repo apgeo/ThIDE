@@ -107,7 +107,7 @@ public class BlenderPanelTests
     }
 
     [UiFact]
-    public async Task A_failed_render_keeps_its_log_in_the_temp_folder_the_test_gave_the_app()
+    public async Task A_failed_render_keeps_its_log_in_the_cache_folder_the_test_gave_the_app()
     {
         if (!OnPath("therion")) return;
         var dir = await BuiltDemoCaveAsync();
@@ -122,10 +122,10 @@ public class BlenderPanelTests
         await app.InvokeAsync("#Blender.Render");
         await app.WaitAsync("role:Text;name:Render failed.", timeoutMs: 60_000);
 
-        // The app's own account of the job. Its folder is kept, for the log, and is under the temp
-        // folder this app was given: not under the machine's, where a ThIDE the developer has open
-        // keeps its jobs (and clears out old ones).
-        var jobRoot = Path.Combine(app.TempDirectory, "ThIDE", "blender-jobs");
+        // The app's own account of the job. Its folder is kept, for the log, and is under the cache
+        // folder this app was given: not under the user's, where a ThIDE the developer has open
+        // keeps its jobs (and clears out old ones), and not in the temp folder every user shares.
+        var jobRoot = Path.Combine(app.CacheDirectory, "ThIDE", "blender-jobs");
         var jobs = (await app.GetAsync("#Blender.Builder", "DataContext.Blender.Jobs"))
             .GetProperty("properties").GetProperty("DataContext.Blender.Jobs").GetString()!;
         var log = System.Text.RegularExpressions.Regex.Match(jobs, @"JobLogPath = (.+?), Duration = ").Groups[1].Value;
@@ -536,11 +536,16 @@ public class BlenderPanelTests
         await app.MenuAsync("Tools > Blender Animation…");
         await app.WaitAsync("#Blender.Render");
         await app.SetTextAsync("#Blender.RenderDirectory", Path.Combine(dir, "renders"));
+        await app.SetTextAsync("#Blender.Title", "Invented scene");
 
         // The scene's own buttons give way to the film's.
         await app.InvokeAsync("#Blender.Tab.Storyboard", "select");
         await app.WaitAsync("#Blender.AddComposite");
         Assert.False(await app.ExistsAsync("#Blender.Render;state:showing"));
+        // With no shot selected, what a shot holds cannot be edited; the film's settings can.
+        await app.WaitAsync("#Blender.ChooseShotHint;state:showing");
+        Assert.False(await app.ExistsAsync("#Blender.Samples;state:enabled"));
+        Assert.True(await app.ExistsAsync("#Blender.Width;state:enabled"));
         await app.InvokeAsync("#Blender.AddComposite");
         await app.WaitAsync("#Blender.Shot.3.Name");
         Assert.Equal(["Outside", "Main passage", "Way out"],
@@ -551,6 +556,8 @@ public class BlenderPanelTests
         await app.InvokeAsync("#Blender.Shot.3.Select");
         await app.WaitAsync("#Blender.DraftShot;state:enabled");
         Assert.Contains("Helix", await app.TextOfAsync("#Blender.CameraTemplate"), StringComparison.Ordinal);
+        await app.WaitAsync("#Blender.Samples;state:enabled");
+        Assert.NotEqual("Invented scene", await app.TextOfAsync("#Blender.Title"));
 
         await app.InvokeAsync("#Blender.Shot.3.Up");
         await app.WaitAsync("#Blender.Shot.2.Name");
@@ -564,6 +571,9 @@ public class BlenderPanelTests
 
         await app.InvokeAsync("#Blender.Tab.Scene", "select");
         await app.WaitAsync("#Blender.Render;state:showing");
+        // The scene is as it was left: the film did not change it.
+        Assert.Equal("Invented scene", await app.TextOfAsync("#Blender.Title"));
+        Assert.True(await app.ExistsAsync("#Blender.Samples;state:enabled"));
     }
 
     [UiFact]

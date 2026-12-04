@@ -1,5 +1,227 @@
 # Therion.Blender — changes for consumers
 
+## 2026-12-03 — player 1.15: a range reports its own frames; a safer frames lock
+
+The plan stays **version 1**; this is player **1.15**.
+
+### Breaking changes
+- None in the API. **`render-node.schema.json`**: a `jobId` that Windows keeps for a device (`CON`,
+  `PRN`, `AUX`, `NUL`, `COM0`–`COM9`, `LPT0`–`LPT9`, with or without an extension, in any case) or
+  that ends in a dot no longer matches the schema, as `RenderNodeProtocol.IsJobId` already
+  refused it. A server whose job ids are numbers or GUIDs is not affected.
+
+### Player 1.15
+- **A range reports its own frames.** With `--frame-range A-B`, `THIDE:frames=` is the range's
+  count and `THIDE:frame=k/N` the place in the range (it was the scene's count and the frame's
+  number in the scene), so progress and the time left are those of the range.
+- **The frames lock is taken safely when it is stale.** A Blender that finds `frames.lock` older
+  than two minutes (left by a Blender that was killed) moves it to a name of its own and looks at
+  it again: one it finds fresh after all (another Blender took the stale one and made its own a
+  moment before) is put back. Before, two Blenders that found one stale lock at once could both
+  go on, each removing the other's.
+- **The note of the frames names the frames' version**, `FRAMES_VERSION` (1.14), not the player's:
+  frames that player 1.14 rendered are kept by 1.15, which renders them the same, so a render that
+  an update cut short goes on from its frames. It changes only when what a frame shows changes.
+
+## 2026-11-27 — the whole options in a job record; a second stage ends with the first
+
+The plan stays **version 1**.
+
+### Breaking changes
+- None.
+
+### Additive API
+- **`RenderJobRequest.Options`** (`RenderOptions?`): the render's options, whole, so that a job
+  started again after a restart is rendered as it was asked for. Null in a record written before;
+  `Draft`, `KeepFrames` and `FramesDirectory` stay and are still written.
+
+### Player
+- A Blender the player starts for a second stage (`another_blender`) is tied to the first on
+  Linux (a parent-death signal), so that killing the first leaves no Blender rendering on its own.
+  It does not change what the player renders, so it alone does not raise `PLAYER_VERSION`.
+
+## 2026-11-27 — a bundle from elsewhere is held as Blender reads it
+
+The plan stays **version 1**. The player keeps its version (1.14): it has one more option
+(`--confine`) and no longer puts its own folder on Python's module path; no picture changes.
+
+### Breaking changes (for bundles that broke the rules only)
+- **`RenderBundleReader.Unpack`** refuses a plan whose `output.directory` (the scene's, the movie's
+  or a shot's) is not inside the bundle, and writes every plan's output into
+  `RenderBundleWriter.OutputDirectory` (`out`) whatever folder inside the bundle it names; the
+  subtitles that lie beside the named output go there with it. Bundles that `RenderBundleWriter`
+  writes are unchanged (their output is `out` already).
+- It refuses a GLB model that names any file by URI (images and buffers, `data:` URIs included),
+  whose images are not PNG or JPEG inside it, that uses an extension other than `KHR_materials_*`,
+  `KHR_texture_transform`, `KHR_lights_punctual` or `KHR_mesh_quantization`, whose accessors read
+  past their data, or whose nodes are not a tree. ThIDE's own GLBs (`GlbWriter`) pass.
+- Triangles are counted from the meshes' data: a PLY's faces whatever its header's length (a face of
+  n corners counts n − 2), a GLB's accessors for every node that shows a mesh. A mesh whose
+  triangles cannot be counted is refused; before, a GLB counted 0 and a PLY whose `element face`
+  came after its 200th header line counted 0.
+- A shot's plan must be named `scene-plan.<id>.json` or `scene-plan.<id>.draft.json`
+  (`RenderBundleReader.IsSegmentPlanName`), as `MoviePlan.SegmentFileName` names them.
+- Entries are refused when their name is not the same file on every system (a device name of
+  Windows such as `con.png`, a trailing dot or space, `<>:"|?*`, a control character), when two
+  differ only by their case, and when one holds other than its size and CRC-32 say (before, a
+  longer entry was cut at its stated size). Entries are counted before the zip is opened.
+- The images of textured materials must be PNG or JPEG by their content (`PlanImage.Identify`);
+  photos and the world's image are checked as before, now as `refused` rather than an error.
+- **`RenderNodeProtocol.IsAllowedAddress`** takes plain HTTP to `localhost`, `127.0.0.0/8` and `::1`
+  as written only: `http://loopback/` (which .NET reads as `localhost`) is refused.
+- **`RenderNodeProtocol.IsJobId`** refuses device names of Windows (`NUL`, `CON`, `COM1.x`…) and an
+  id that ends in a dot.
+
+### Additive API
+- `RenderBundleReader.Triangles(path)`: the triangles of a PLY or GLB counted from its data.
+- `RenderBundleReader.IsSegmentPlanName(name)`.
+- `PortableNames.IsPortable`, `IsPortablePath` and `Printable` (text from elsewhere on one line,
+  its control characters as `\uXXXX`).
+- `RenderNodeProtocol.IsThisMachine(uri)`, `LeaseSeconds(seconds)` and `MaxLeaseSeconds` (a day):
+  `HeartbeatInterval` takes a lease of at most a day.
+- `PlanImage.Identify(stream)`.
+
+### Behaviour
+- `RenderBundleReader.PlyFaces` reads a header of any length (up to 1 MiB) and still only declares;
+  the limit of a bundle is held on `Triangles`.
+- The player: `render.py` loads `thide_player` from its own folder without putting that folder on
+  `sys.path`, so a file beside it is never imported in place of a standard module. `--confine`
+  makes every path of the plan (its output's too) lie in the plan's folder, and refuses a GLB that
+  names a file; the second stage and the shots' stages are started with it, and with
+  `--disable-autoexec`.
+- `AnnotationPlanner.Files` gives a photo whose name is a device name of Windows another name.
+- A bundle's README says, in English and Romanian, that its scripts run the bundle's own code, and
+  that the render worker renders a bundle without running it.
+
+### Documentation
+- `docs/dev/render-worker-protocol.md`: what a bundle may hold, and what it tells whoever renders
+  it (`frame.origin`, `crs`, a centreline's leg positions and dates; the plan is unchanged). The
+  doc comment of `RevealField.FromLegs` says that every leg passed may be shown.
+
+## 2026-11-27 — fixes in the core: a counter over walls in parts, routes, tours, names
+
+The plan stays **version 1** and this is player **1.14**. No plan key is new or changed; the player
+refuses some hand-written plans it used to read wrongly (below).
+
+### Breaking changes
+- None in the API. Checks refuse a little more (see *Validation*): a base name with `:`, `?`, `*`,
+  `<`, `>`, `|`, `"` or a control character, or a Windows device name (`CON`, `nul.x`), and a job
+  id, result file name, SHA-256, module name or role with a line break after it.
+
+### Fixed
+- **A reveal by date of a large cave can be rendered and bundled.** With the walls in parts
+  (`SourceSpec.Parts`, which `RenderOptions.Parts` gives a large cave by default), the reveal is
+  keyed by the role `walls`, but its counter (on by default for a reveal by date) still named the
+  model `CaveModel`: the plan failed its own check and `PlayerWriter` and the bundle writer
+  threw. The counter now names what the reveal reveals. **New:** `RevealPlanner.Plan(spec, meta,
+  frameCount, PlanChangeTarget target)` (the `string modelId` overload stays and names the id).
+  A bundle written before this fix for such a cave was never written (it threw), so there is
+  nothing to rewrite.
+- **A route timed `Natural` sets the clip's length in `ScenePlanBuilder.FromSpec`** (and
+  `Notices`), so the render service, its export and `RenderBundleWriter.FromModel` give the length
+  the CLI gives. Before, only the CLI and the storyboard's lowering measured the route; elsewhere
+  it was fitted to the spec's duration. Calling `CameraRoutes.WithNaturalDuration` before, as the
+  CLI does, still works and gives the same plan.
+- **`StoryboardExpander.InlinePresets`** keeps a user's route preset timed `Natural` as it is: the
+  shot gets no `seconds` from the preset (which would have fitted the route to the preset's
+  duration), so a queued render that is restarted gives the same film.
+- **`StoryboardExpander.Expand`**: every shot of a tour keeps the tour shot's own `annotations` (or
+  the storyboard's defaults) beside the tour's lead markers; before, a tour shot's annotations were
+  dropped, and the lead markers took the place of the defaults. The tour's first shot keeps the
+  tour shot's texts (or its labels' overlays) and adds the tour's corner line and corner captions
+  to them; before, the tour's corner texts replaced them. The passage surveyed last (`"from":
+  "newest"`) is flown from its end nearer any entrance, not only the first, and its stations are
+  named by the route's own lookup (`CameraRoutes.NamesOf`).
+- A held reveal (`ShotReveal.Hold`) starts from the value the player shows on the last frame of
+  the shot before, by the player's rule: `smooth` keys eased, and the second of the keys on one
+  frame. Today's reveals have two linear keys, so no film changes.
+
+### Validation
+- **The base name** (`SceneSpecValidator`, `ScenePlanValidator`, `MoviePlanValidator`) is checked
+  by one rule on every platform: no character Windows refuses (`< > : " / \ | ? *`) or control
+  character, and no Windows device name. Before, a plan checked on Linux took `a:b` and failed on
+  a Windows node. `RenderBundleWriter.FolderName` keeps the same rule.
+- **Names end where the string ends.** `RenderNodeProtocol.IsJobId`, `IsFileName`, `IsSha256`,
+  the module names and roles of `ScenePlanValidator` and the roles of `SceneSpecValidator` no
+  longer take a line break after the name (.NET's `$` matched before a final `\n`).
+  `RenderNodeProtocol.Validate` holds the schema's patterns to ECMA-262's end of input, as the
+  schema means them. The schema itself is unchanged.
+- **Times far from the clip.** `ScenePlanValidator.FrameAt` holds a time too far for a frame
+  number to `int.MaxValue` (or `int.MinValue`) on every runtime, so a camera pose 10⁸ s in is
+  "after the last frame" instead of overflowing to a negative frame; change keys far after the
+  clip keep their order.
+- **A counter's own keys** (`counter.keys`) are checked by frame, as a change's keys are and as the
+  player keys them: a later key on the same frame is `constant`, three at most. Before, `[{t: 0},
+  {t: 0.01}]` at 30 fps passed in C# and stopped the player.
+- `TourBuilder` names the cap of `TourSeconds` and `BranchSeconds`: "more than 0 and at most 86400
+  seconds".
+
+### Player 1.14
+- A counter's `target` is matched to a change by its id and role, as C# matches it:
+  `{"id": "m", "role": null}` names the change of `{"id": "m"}`.
+- A plan with `NaN`, `Infinity` or a number too large for a float (`1e999`) is refused when it is
+  read ("the plan is not valid JSON"); before, it failed later with a less helpful message.
+- A module name with a line break after it is not a module name.
+- A dip of one frame is the colour on the first frame of the shot it leads to only, as the
+  movie's timing has it (the comment said otherwise; the picture is unchanged).
+
+## 2026-11-27 — a cut-away of the terrain over the cave
+
+The plan stays **version 1** and this is player **1.13**. Everything here is a new, optional key,
+so every plan of yesterday plays as it did. A plan that uses one needs a player 1.13 (an older
+player refuses the key by name, as it refuses every key it does not know).
+
+### Breaking changes
+- None. `SurfaceSpec` has one more key, `cutaway`, written only when set, so the JSON (and the
+  hash) of a spec without it is what it was.
+
+### The spec
+- **`SurfaceSpec.Cutaway`** (`surface.cutaway`, null by default): **`CutawaySpec`** with `Shape`
+  (**`CutawayShape`**: `Footprint`, the default — every place within `Margin` of the centreline,
+  seen from above; `Circle` — a disc that holds the whole cave and `Margin` more), `Margin`
+  (15 m), `Edge` (the soft edge, 4 m), `Rim` (how dark the rim on the ground is, 0–1, 0.6),
+  `OpenAt` and `OpenSeconds` (when the hole starts to open and how long it takes, eased; both 0:
+  open throughout). `SceneSpecValidator` checks the numbers (`MaxCutawayMargin`). Drawn by the
+  player only; the script generator draws the terrain without it.
+- The storyboard schema describes `defaults.surface` (`mode`, `opacity`, `cutaway`) where it
+  said only "an object". Every shot of a film opens the hole again, in its own time.
+
+### The plan
+- **`PlanTexturedMaterial.Cutaway`** (`texturedMaterials[].cutaway`): **`PlanCutaway`** with
+  `Lines` (polylines in the plan's frame, each of one point or more; Z is not used; at most
+  `MaxPoints` = 100,000 points), `Radius` (metres; the hole is every place within it of the lines,
+  across the ground), `Edge` (the soft edge, inside the radius), `Open` (0–1, how much of the
+  radius is open; default 1) and `Rim` (**`PlanCutawayRim`**: `Color`, `Width`, `Strength`; null is
+  none).
+- **`PlanChange.Cutaway`** (`changes[].cutaway`, number keys 0–1): how open the cut-away of a
+  model's textured material is; the hole grows out from its lines. Only of a model whose textured
+  material has a cut-away (`ScenePlanValidator`, and the player by name).
+- **`CutawayPlanner`** (`Plan/`): `Plan(spec, framing)` — the footprint follows every leg of the
+  centreline graph, joined into runs between ends and junctions (and round loops) and thinned to
+  within `Tolerance` (0.25 m), or the longest path without a graph, or a circle without either
+  (`HasFootprint`); `Change(spec, target)` — the opening; `Footprint(framing)` — the lines alone,
+  for whoever writes a plan of their own; `RimColor`, `MinRimWidth`.
+- `ScenePlanBuilder.FromSpec` gives the terrain's material its cut-away and adds the opening to
+  the changes; `Notices` says when a footprint is a circle for want of a centreline.
+
+### The player
+- `textured_materials` works out, once, how far every place near the lines is from them on a grid
+  (a pixel a quarter of the edge, at most 2048 a side), keeps it in a float image packed into the
+  scene (`ThideCutawayField:<material>`; a saved scene carries it), and multiplies the material's
+  alpha by a smooth step from the radius open less the edge to the radius open, read from the
+  world position: the same in Cycles and EEVEE, in Blender 4.2, 4.5 and 5.0. The rim mixes its
+  colour over the base colour, growing in as the hole opens. The mesh is not changed. The object's
+  number `thide_cutaway` is how open it is; `changes` keys it.
+- The draft (solid view) takes away the faces in the hole with a modifier
+  (`ThideCutawayDraft`, over a vertex attribute `thide_cutaway_distance`), following the same
+  number, and warns that the soft edge and the rim are not drawn. A see-through terrain is still
+  left out of the draft.
+
+### The panel
+- **Terrain cut-away** (*Off*, *Footprint*, *Circle*), **Cut-away margin (metres)** and **Cut-away
+  opens over (seconds)**, under the terrain's opacity; what the panel does not show (edge, rim, the time
+  it starts to open) is kept.
+
 ## 2026-11-27 — render node protocol: receiver check and reason constants
 
 The plan stays **version 1**; the player does not change.
