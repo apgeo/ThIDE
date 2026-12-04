@@ -317,6 +317,48 @@ public class PlayerWriterTests : IDisposable
     }
 
     [Fact]
+    public void AStaleFramesLock_IsTaken_ButAFreshOneAnotherRenderMade_IsPutBack_WhenPythonIsAvailable()
+    {
+        string? python = FindPython();
+        if (python is null) return;
+
+        // Two Blenders that find one stale lock at once: the first takes it and makes its own;
+        // the second, which judged the old one stale, must leave the new one where it is.
+        string folder = Path.Combine(_dir, "job");
+        PlayerWriter.WriteJob(OneModelPlan, folder, new Dictionary<string, string> { ["model.ply"] = MeshFile() });
+        string frames = Path.Combine(_dir, "frames");
+        Directory.CreateDirectory(frames);
+        string check = Path.Combine(_dir, "lock.py");
+        File.WriteAllText(check, """
+            import os, sys, time
+
+            sys.dont_write_bytecode = True
+            sys.path.insert(0, sys.argv[1])
+            from thide_player.api import Frames
+
+            frames = Frames(sys.argv[2], lambda: {})
+            lock = os.path.join(sys.argv[2], Frames.LOCK)
+            open(lock, "w").close()
+            old = time.time() - 2 * Frames.STALE_LOCK_SECONDS
+            os.utime(lock, (old, old))
+            frames._steal(lock)
+            print("stale", os.path.exists(lock))
+            open(lock, "w").close()
+            frames._steal(lock)
+            print("fresh", os.path.exists(lock))
+            os.remove(lock)
+            with frames._locked():
+                print("held", os.path.exists(lock))
+            print("left", sorted(os.listdir(sys.argv[2])))
+            """.Replace("            ", ""));
+
+        var (exitCode, output) = Run(python, check, folder, frames);
+
+        Assert.True(exitCode == 0, output);
+        Assert.Equal(["stale False", "fresh True", "held True", "left []"], output.ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    [Fact]
     public void TheRegistry_LoadsAModuleFromAnExtraFolder_AndRefusesWhatItShould_WhenPythonIsAvailable()
     {
         string? python = FindPython();

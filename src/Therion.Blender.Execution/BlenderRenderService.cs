@@ -231,6 +231,7 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
                 ? Path.Combine(outputDir, movie.Output.BaseName + "-frames")
                 : Path.Combine(jobDir, PlanOutputs.FramesFolderName)));
         var stages = new List<RenderResult>();
+        long movieBytes = DiskPreflight.EstimateBytes(movie.OutputFrameCount, output.Width, output.Height, output.Kind);
         if (!options.ComposeOnly)
         {
             int total = movie.Segments.Sum(s => s.FrameCount), before = 0;
@@ -254,8 +255,8 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
                     new RenderJob(job.ScriptPath, jobDir, segment.FrameCount, PlanOutputs.FramesOf(film.Segments[i], frames))
                     {
                         ScriptArguments = ["--plan", Path.Combine(jobDir, segment.Plan), "--stage", "frames", "--frames", frames],
-                        // The first one's preflight counts the film that is made from the frames.
-                        ExtraBytes = i == 0 ? DiskPreflight.EstimateBytes(movie.OutputFrameCount, output.Width, output.Height, output.Kind) : 0,
+                        // Each shot's preflight counts the shots after it and the film made from them all.
+                        DiskNeeds = PlanOutputs.AfterShot(film.Segments, i, framesDir, movieBytes, output.OutputDirectory),
                         LogFileName = SegmentLogName(segment.Id),
                     },
                     part, ct).ConfigureAwait(false);
@@ -402,8 +403,9 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
 
     /// <summary>
     /// The player's path: convert, lower the spec to a scene plan, write the plan and the player
-    /// into the job folder, and play it. A plan with texts, and any render whose frames are asked
-    /// for, takes two stages: the frames into the frames folder, then the output from them.
+    /// into the job folder, and play it. A plan with texts, any render whose frames are asked for,
+    /// and a movie whose frames are given a folder take two stages: the frames into the frames
+    /// folder, then the output from them.
     /// </summary>
     private async Task<RenderResult> RenderWithPlayerAsync(
         SceneSpec spec, RenderSource source, RenderOptions options, BlenderInstallation blender, string jobDir, string outputDir,
@@ -415,11 +417,15 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
         var estimate = Estimate([plan], plan.OutputFrameCount, jobDir);
         progress?.Report(new RenderProgress(RenderPhase.GeneratingScript, "Estimate: " + estimate.Describe()));
         notices = [.. notices, .. TriangleWarning(estimate)];
-        var paced = progress is null ? null : new Paced(progress, options.FrameRange?.Last ?? PlanOutputs.StageFrameCount(plan));
+        // A range reports its own frames (the player's frame=k/N is the place in the range).
+        var paced = progress is null ? null : new Paced(progress, options.FrameRange?.Count ?? PlanOutputs.StageFrameCount(plan));
         if (options.FrameRange is { } range)
             return await RenderRangeAsync(plan, playerJob, range, options.FramesDirectory!, blender, jobDir, notices, paced, ct).ConfigureAwait(false);
 
-        bool twoStages = plan.HasTexts || options.KeepFrames || options.ComposeOnly;
+        // A movie whose frames are given a folder (a queue that goes on with them after a
+        // restart) takes two stages too: in one, the frames would not be kept to go on with.
+        bool twoStages = plan.HasTexts || options.KeepFrames || options.ComposeOnly
+                         || (options.FramesDirectory is not null && !options.Draft && plan.Output.Kind == PlanOutputKind.Video);
         RenderResult result;
         string? framesDir = null;
         if (!twoStages)
@@ -444,7 +450,7 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
                     new RenderJob(playerJob.ScriptPath, jobDir, PlanOutputs.StageFrameCount(plan), PlanOutputs.FramesOf(plan, framesDir))
                     {
                         ScriptArguments = ["--stage", "frames", "--frames", framesDir],
-                        ExtraBytes = outputBytes,
+                        DiskNeeds = [new DiskNeed(output.OutputDirectory, outputBytes)],
                         LogFileName = FramesLogName,
                     },
                     paced, ct).ConfigureAwait(false);
@@ -506,6 +512,7 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
             {
                 ScriptArguments = ["--stage", "frames", "--frames", framesDir, "--frame-range", range.ToString()],
                 LogFileName = FramesLogName,
+                Range = range,
             },
             progress, ct).ConfigureAwait(false);
         return new RenderResult
@@ -552,7 +559,7 @@ public sealed class BlenderRenderService : IBlenderRenderService, IRenderEstimat
 
     /// <summary>The two stages of one render as one result: the second's verdict and outputs,
     /// the first's device, the time and the warnings of both.</summary>
-    private static RenderResult Merge(RenderResult frames, RenderResult composed) => new()
+    internal static RenderResult Merge(RenderResult frames, RenderResult composed) => new()
     {
         Succeeded = composed.Succeeded,
         FailureKind = composed.FailureKind,

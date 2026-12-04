@@ -27,7 +27,13 @@ public sealed class BlenderLocator
 
     private readonly IBlenderProbe _probe;
     private readonly Func<IEnumerable<string>> _candidateProvider;
-    private readonly Dictionary<string, BlenderVersion?> _cache = new(StringComparer.OrdinalIgnoreCase);
+    // A version found, by the path and the time the file was written: a Blender upgraded in place
+    // is probed again. A probe that failed is kept for a minute only (a first start that was slow,
+    // a disk that was not there yet), then tried again. Shared by whoever renders.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(string Path, DateTime WrittenUtc), (BlenderVersion? Version, DateTime ProbedUtc)> _cache = new();
+
+    /// <summary>How long a probe that found no version is believed.</summary>
+    internal TimeSpan FailedProbeKept { get; set; } = TimeSpan.FromMinutes(1);
 
     /// <param name="probe">Version prober (real runs the exe; fake for tests).</param>
     /// <param name="candidateProvider">Conventional candidate paths; defaults to the per-OS
@@ -52,6 +58,9 @@ public sealed class BlenderLocator
         // gate (bpy.app.version < 4.2) is the real guard, so we don't reject a path they chose.
         if (!string.IsNullOrWhiteSpace(overridePath))
         {
+            if (IsBatchFile(overridePath))
+                return new BlenderLocateResult(BlenderLocateStatus.NotFound, null,
+                    $"{overridePath} is a batch file: Windows passes its arguments through cmd.exe, which would read characters of a plan's file names as commands. Name blender.exe itself.");
             if (ProbeCached(overridePath) is { } probed)
                 return probed >= MinimumVersion
                     ? new BlenderLocateResult(BlenderLocateStatus.Found, new BlenderInstallation(overridePath, probed))
@@ -89,11 +98,23 @@ public sealed class BlenderLocator
             BlenderLocateStatus.NotFound, null, "No Blender executable was found. Set its path in Preferences ▸ External tools.");
     }
 
+    /// <summary>Whether <paramref name="path"/> is a Windows batch file (<c>.cmd</c>, <c>.bat</c>),
+    /// which is never started as Blender: Windows hands its arguments to cmd.exe, which takes
+    /// <c>&amp;</c>, <c>^</c> and <c>%</c> in them as its own.</summary>
+    public static bool IsBatchFile(string path)
+        => OperatingSystem.IsWindows()
+           && (path.TrimEnd(' ', '.').EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) || path.TrimEnd(' ', '.').EndsWith(".bat", StringComparison.OrdinalIgnoreCase));
+
     private BlenderVersion? ProbeCached(string path)
     {
-        if (_cache.TryGetValue(path, out var cached)) return cached;
+        DateTime written;
+        try { written = File.GetLastWriteTimeUtc(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException) { written = default; }
+        var key = (OperatingSystem.IsWindows() ? path.ToUpperInvariant() : path, written);
+        if (_cache.TryGetValue(key, out var cached) && (cached.Version is not null || DateTime.UtcNow - cached.ProbedUtc < FailedProbeKept))
+            return cached.Version;
         var version = _probe.Probe(path);
-        _cache[path] = version;
+        _cache[key] = (version, DateTime.UtcNow);
         return version;
     }
 

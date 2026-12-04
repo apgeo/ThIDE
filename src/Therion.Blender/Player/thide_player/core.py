@@ -36,6 +36,9 @@ Options, after "--" on Blender's command line:
     --no-persistent-data
                       do not keep the scene's render data from one frame to the next (Cycles keeps
                       it by default in a render of several frames: faster, a little more memory)
+    --confine         every path of the plan, its output's too, must lie in the plan's folder: the
+                      plan came from elsewhere (a render worker's bundle), and nothing it names
+                      may be read or written outside the folder it was unpacked into
 """
 
 import argparse
@@ -48,7 +51,7 @@ import traceback
 
 import bpy
 
-from . import PLAN_VERSION, PLAYER_VERSION, api
+from . import FRAMES_VERSION, PLAN_VERSION, PLAYER_VERSION, api
 from .registry import Registry
 
 PLAN_FILE = "scene-plan.json"
@@ -88,7 +91,9 @@ def fail(message):
 
 
 def play(plan_dir, plan_text=None, files=None, script=None):
+    tie_to_parent()
     args = arguments()
+    api.Context.confined = args.confine
     api.report("player", PLAYER_VERSION)
     api.report("blender", ".".join(str(v) for v in bpy.app.version))
     if bpy.app.version < (4, 2, 0):
@@ -175,13 +180,26 @@ def text_of(plan_path):
 
 
 def plan_of(plan_text):
-    """The plan of a text, checked as far as the core relies on it."""
+    """The plan of a text, checked as far as the core relies on it. JSON has no NaN and no
+    infinity: Python's reader takes NaN, Infinity and a number too large for a float (1e999) as
+    one, and the plan is refused here instead of somewhere in Blender."""
     try:
-        plan = json.loads(plan_text)
+        plan = json.loads(plan_text, parse_constant=not_a_json_number, parse_float=finite_float)
     except ValueError as error:
         raise api.PlanError("the plan is not valid JSON: %s" % error)
     check(plan)
     return plan
+
+
+def not_a_json_number(name):
+    raise ValueError("%s is not a JSON number" % name)
+
+
+def finite_float(text):
+    value = float(text)
+    if value != value or value in (float("inf"), float("-inf")):
+        raise ValueError("%s is too large a number" % text)
+    return value
 
 
 def frames_of(plan, modules, ctx, frames_dir, inputs):
@@ -281,7 +299,7 @@ def compose_in_a_blender_of_its_own(script, args, frames_dir):
 def another_blender(script, args, plan_path, stage, frames_dir, keep_frames=False):
     """Plays one stage of a plan in a Blender of its own, started as this one was, and returns
     its exit code. plan_path None is the plan beside the script."""
-    command = [bpy.app.binary_path, "-b", "--factory-startup", "--python-exit-code", str(EXIT_FAILED),
+    command = [bpy.app.binary_path, "-b", "--factory-startup", "--disable-autoexec", "--python-exit-code", str(EXIT_FAILED),
                "--python", script, "--", "--stage", stage, "--frames", frames_dir]
     if plan_path:
         command += ["--plan", os.path.abspath(plan_path)]
@@ -291,12 +309,37 @@ def another_blender(script, args, plan_path, stage, frames_dir, keep_frames=Fals
         command.append("--keep-frames")
     if getattr(args, "no_persistent_data", False):
         command.append("--no-persistent-data")
+    if getattr(args, "confine", False):
+        command.append("--confine")
     sys.stdout.flush()
     sys.stderr.flush()
+    env = dict(os.environ)
+    env[PARENT_VARIABLE] = str(os.getpid())
     try:
-        return subprocess.call(command)
+        return subprocess.call(command, env=env)
     except OSError as error:
         raise api.PlanError("the %s stage could not be started: %s" % ("second" if stage == "compose" else "first", error))
+
+
+PARENT_VARIABLE = "THIDE_PLAYER_PARENT"
+
+
+def tie_to_parent():
+    """A stage started by another Blender (another_blender) ends with it. Whoever started the
+    first Blender ties that one to itself; this ties the second to the first, so that killing the
+    first (a crash of ThIDE, a worker that is killed) leaves no Blender rendering on its own. On
+    Linux only (prctl); elsewhere the caller's tie (a Windows job) holds both."""
+    parent = os.environ.pop(PARENT_VARIABLE, None)
+    if parent is None or not sys.platform.startswith("linux"):
+        return
+    try:
+        import ctypes
+        import signal
+        ctypes.CDLL(None, use_errno=True).prctl(1, int(signal.SIGKILL))  # PR_SET_PDEATHSIG
+    except (OSError, AttributeError, ValueError):
+        return
+    if str(os.getppid()) != parent:
+        os._exit(EXIT_FAILED)  # the first Blender ended before the tie was made
 
 
 def rendered_from(plan, modules, ctx, inputs):
@@ -318,7 +361,7 @@ def rendered_from(plan, modules, ctx, inputs):
     return {
         "scene": hashlib.sha256(text.encode("ascii")).hexdigest(),
         "files": {name: ctx.digest_of(name) for name in sorted(inputs)},
-        "player": PLAYER_VERSION,
+        "player": FRAMES_VERSION,
         "blender": bpy.app.version_string,
     }
 
@@ -345,6 +388,7 @@ def arguments():
     parser.add_argument("--keep-frames", action="store_true")
     parser.add_argument("--frame-range")
     parser.add_argument("--no-persistent-data", action="store_true")
+    parser.add_argument("--confine", action="store_true")
     # Other scripts of the same Blender run may have options of their own after the "--".
     return parser.parse_known_args(argv)[0]
 

@@ -31,8 +31,9 @@ public static partial class BlenderVerb
     /// Runs the verb. <paramref name="args"/> is the full CLI argv (args[0] == "blender").
     /// Produced file paths go to <paramref name="stdout"/>; progress/errors to
     /// <paramref name="stderr"/>. Returns 0 (ok) / 1 (render failure) / 2 (usage/spec error).
+    /// <paramref name="ct"/> stops a render, and Blender with it.
     /// </summary>
-    public static async Task<int> RunAsync(IReadOnlyList<string> args, TextWriter stdout, TextWriter stderr)
+    public static async Task<int> RunAsync(IReadOnlyList<string> args, TextWriter stdout, TextWriter stderr, CancellationToken ct = default)
     {
         if (args.Count < 2 || args[1].StartsWith("--", StringComparison.Ordinal))
         {
@@ -56,6 +57,24 @@ public static partial class BlenderVerb
             return 2;
         }
 
+        // Options that only say something beside another: refused alone rather than dropped.
+        bool bundled = Option(args, "--bundle") is not null, exported = Option(args, "--export") is not null;
+        if (Flag(args, "--readme-language") && !bundled && !exported)
+        {
+            stderr.WriteLine("error: --readme-language is the language of a bundle's README: it goes with --bundle or --export.");
+            return 2;
+        }
+        if (Flag(args, "--estimate") && (bundled || exported))
+        {
+            stderr.WriteLine("error: --estimate estimates a render: it does not go with --bundle or --export.");
+            return 2;
+        }
+        if (Flag(args, "--one-file") && !exported)
+        {
+            stderr.WriteLine("error: --one-file writes an export as one script: it goes with --export.");
+            return 2;
+        }
+
         // A film of several shots (--storyboard), unless one shot of it is asked for (--shot):
         // that one is a render spec like any other from here on.
         if (!TryReadStoryboard(args, stderr, out var storyboard, out int? shot)) return 2;
@@ -64,7 +83,7 @@ public static partial class BlenderVerb
         if (written) return 0;
         if (tour is not null) storyboard = tour.Storyboard;
         if (storyboard is not null && shot is null)
-            return await StoryboardAsync(args, source, format, storyboard, stdout, stderr, tour).ConfigureAwait(false);
+            return await StoryboardAsync(args, source, format, storyboard, stdout, stderr, tour, ct).ConfigureAwait(false);
 
         if (!TryBuildSpec(args, stderr, storyboard, shot, out var spec)) return 2;
         if (!TryTimeRoute(source, stderr, ref spec)) return 2;
@@ -78,13 +97,19 @@ public static partial class BlenderVerb
             stderr.WriteLine("error: --render and --render-plan go with --bundle <file.zip|folder>.");
             return 2;
         }
-        // How a render is made: these are for the render itself, not for a bundle or an export.
+        // How a render is made: these are for the render itself, not for a bundle or an export;
+        // the builder is also the export's.
         bool keepFrames = Flag(args, "--keep-frames"), composeOnly = Flag(args, "--compose-only");
         string? builderName = Option(args, "--builder"), framesDir = Option(args, "--frames");
-        bool staged = keepFrames || composeOnly || builderName is not null || framesDir is not null;
+        bool staged = keepFrames || composeOnly || framesDir is not null;
         if (staged && (bundle is not null || Option(args, "--export") is not null))
         {
-            stderr.WriteLine("error: --builder, --keep-frames, --compose-only and --frames go with a render, not with --bundle or --export.");
+            stderr.WriteLine("error: --keep-frames, --compose-only and --frames go with a render, not with --bundle or --export.");
+            return 2;
+        }
+        if (builderName is not null && bundle is not null)
+        {
+            stderr.WriteLine("error: --builder goes with a render or with --export; a bundle is the player's.");
             return 2;
         }
         if (draft && bundle is null && Option(args, "--export") is not null)
@@ -132,7 +157,7 @@ public static partial class BlenderVerb
             }
             return await BundleAsync(
                     work => RenderBundleWriter.FromModel(model, spec, work, draft, leads: leads, parts: BlenderRenderService.PartsOf(parts)), bundle, draft, language, plans,
-                    Option(args, "--out"), Option(args, "--blender"), stdout, stderr)
+                    Option(args, "--out"), Option(args, "--blender"), stdout, stderr, ct)
                 .ConfigureAwait(false);
         }
 
@@ -151,12 +176,25 @@ public static partial class BlenderVerb
         {
             if (Option(args, "--export") is { } exportDir)
             {
-                var scriptPath = await service.ExportScriptAsync(spec, renderSource, exportDir, progress).ConfigureAwait(false);
-                // An exported script is the script generator's: what only the player draws is not in it.
-                if (SceneBuilders.NotDrawnByTheGenerator(spec) is { Count: > 0 } notDrawn)
-                    stderr.WriteLine($"warning: the exported script does not show {string.Join(", ", notDrawn)}");
-                stdout.WriteLine(scriptPath);
-                stderr.WriteLine($"exported script + assets to {exportDir}");
+                // What Export script… writes in the panel: the scene a render shows, by the builder
+                // it uses (the player's folder, or with --one-file one script that carries it), or
+                // the script generator's script with --builder generator.
+                string readme = Option(args, "--readme-language") ?? "en";
+                if (!RenderBundleWriter.ReadmeLanguages.Contains(readme, StringComparer.Ordinal))
+                {
+                    stderr.WriteLine($"error: --readme-language takes one of: {string.Join(", ", RenderBundleWriter.ReadmeLanguages)}.");
+                    return 2;
+                }
+                var export = await service.ExportAsync(
+                        spec, renderSource, exportDir, new ExportOptions { Builder = builder, SingleFile = Flag(args, "--one-file"), Language = readme }, progress, ct)
+                    .ConfigureAwait(false);
+                foreach (string notice in export.Notices) stderr.WriteLine($"warning: {notice}");
+                if (export.LeftOut.Count > 0)
+                    stderr.WriteLine($"warning: the exported script does not show {string.Join(", ", export.LeftOut)}");
+                stdout.WriteLine(export.ScriptPath);
+                string what = export.Builder == SceneBuilder.Generator ? "the script generator's script + assets"
+                    : export.SingleFile ? "one script with the whole scene" : "the player's folder";
+                stderr.WriteLine($"exported {what} to {exportDir}");
                 return 0;
             }
 
@@ -174,12 +212,12 @@ public static partial class BlenderVerb
             };
             if (Flag(args, "--estimate"))
             {
-                var estimate = await service.EstimateAsync(spec, renderSource, options).ConfigureAwait(false);
+                var estimate = await service.EstimateAsync(spec, renderSource, options, ct).ConfigureAwait(false);
                 stdout.WriteLine(estimate.Describe());
                 if (estimate.TooManyTriangles) stderr.WriteLine($"warning: more than {RenderEstimate.WarnTriangles / 1_000_000} million triangles in one scene");
                 return 0;
             }
-            var result = await service.RenderAsync(spec, renderSource, options, progress).ConfigureAwait(false);
+            var result = await service.RenderAsync(spec, renderSource, options, progress, ct).ConfigureAwait(false);
             foreach (string warning in result.Warnings) stderr.WriteLine($"warning: {warning}");
             if (result.Builder == SceneBuilder.Generator && result.NotCarried.Count > 0)
                 stderr.WriteLine($"built by the script generator: the player does not carry {string.Join(", ", result.NotCarried)}");
@@ -271,7 +309,7 @@ public static partial class BlenderVerb
     private static async Task<int> BundleAsync(
         Func<string, RenderBundleContent> make, string bundle, bool draft, string language,
         RenderPlans plans, string? outDir,
-        string? blenderOverride, TextWriter stdout, TextWriter stderr)
+        string? blenderOverride, TextWriter stdout, TextWriter stderr, CancellationToken ct = default)
     {
         bool zip = bundle.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
         string work = TempFolder("thide-bundle-");
@@ -353,7 +391,7 @@ public static partial class BlenderVerb
                 ScriptArguments = ["--plan", Path.Combine(folder, file)],
                 ExtraBytes = frameBytes,
             };
-            var result = await new BlenderRunner(new RealBlenderProcessLauncher()).RunAsync(blender, job, progress).ConfigureAwait(false);
+            var result = await new BlenderRunner(new RealBlenderProcessLauncher()).RunAsync(blender, job, progress, ct).ConfigureAwait(false);
             if (!result.Succeeded)
             {
                 stderr.WriteLine($"error: render of {file} failed ({result.FailureKind}): {result.ErrorMessage}");
@@ -404,7 +442,7 @@ public static partial class BlenderVerb
     private static readonly string[] SceneOptions =
     [
         "--title", "--credits", "--end-card", "--end-card-seconds", "--caption", "--annotations", "--reveal", "--reveal-from",
-        "--reveal-dates", "--reveal-seconds", "--hdri", "--hdri-rotation", "--hdri-strength", "--lamp-reach",
+        "--reveal-dates", "--reveal-seconds", "--hdri", "--hdri-rotation", "--hdri-strength", "--lamp-reach", "--route", "--route-seconds",
     ];
 
     /// <summary>
@@ -539,7 +577,7 @@ public static partial class BlenderVerb
     /// </summary>
     private static async Task<int> StoryboardAsync(
         IReadOnlyList<string> args, string source, CaveSourceFormat format, Storyboard storyboard, TextWriter stdout, TextWriter stderr,
-        Tour? tour = null)
+        Tour? tour = null, CancellationToken ct = default)
     {
         if (SceneOptions.FirstOrDefault(o => Flag(args, o)) is { } said)
         {
@@ -607,7 +645,7 @@ public static partial class BlenderVerb
                         return tour is null ? content : content with { ReadmeSections = [.. content.ReadmeSections, TourReadme(tour, language)] };
                     },
                     bundle, draft, language, plans,
-                    Option(args, "--out"), Option(args, "--blender"), stdout, stderr)
+                    Option(args, "--out"), Option(args, "--blender"), stdout, stderr, ct)
                 .ConfigureAwait(false);
         }
 
@@ -631,12 +669,12 @@ public static partial class BlenderVerb
         {
             if (Flag(args, "--estimate"))
             {
-                var estimate = await service.EstimateStoryboardAsync(storyboard, new RenderSource(model, leads), options).ConfigureAwait(false);
+                var estimate = await service.EstimateStoryboardAsync(storyboard, new RenderSource(model, leads), options, ct).ConfigureAwait(false);
                 stdout.WriteLine(estimate.Describe());
                 if (estimate.TooManyTriangles) stderr.WriteLine($"warning: more than {RenderEstimate.WarnTriangles / 1_000_000} million triangles in one scene");
                 return 0;
             }
-            var result = await service.RenderStoryboardAsync(storyboard, new RenderSource(model, leads), options, progress).ConfigureAwait(false);
+            var result = await service.RenderStoryboardAsync(storyboard, new RenderSource(model, leads), options, progress, ct).ConfigureAwait(false);
             foreach (string warning in result.Warnings) stderr.WriteLine($"warning: {warning}");
             if (result.Succeeded)
             {

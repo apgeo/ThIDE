@@ -136,4 +136,16 @@ public class OutputCollectorTests : IDisposable
     {
         Assert.Equal(expected, OutputCollector.ContainerExtension(container));
     }
+
+    [Fact]
+    public void ARangesFrames_AreItsOwn_NotThoseOfTheOtherRangesInTheFolder()
+    {
+        // Frames 1–6 in one folder; this render made 4–6, another range 1–3, both just now.
+        for (int n = 1; n <= 6; n++) Write($"frame_{n:0000}.png");
+        var result = OutputCollector.Collect(Output(OutputKind.FrameSequence, "frame_"), frameCount: 3, before: null, range: new FrameRange(4, 6));
+        Assert.True(result.Verified, result.Problem);
+        Assert.Equal(["frame_0004.png", "frame_0005.png", "frame_0006.png"], result.Files.Select(f => Path.GetFileName(f.Path)));
+        // Without the range, the frames of the other range are counted too.
+        Assert.Equal(6, OutputCollector.Collect(Output(OutputKind.FrameSequence, "frame_"), frameCount: 3, before: null).Files.Count);
+    }
 }
