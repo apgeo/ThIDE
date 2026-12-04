@@ -8,6 +8,38 @@ namespace Therion.MeshSurvey.Tests;
 
 public class GuideTests
 {
+    /// <summary>Every station is reachable from the start along legs (one part of the model).</summary>
+    internal static void AssertConnected(DerivedSurvey s)
+    {
+        var seen = new HashSet<int> { s.StartStation };
+        var stack = new Stack<int>();
+        stack.Push(s.StartStation);
+        while (stack.Count > 0)
+        {
+            int v = stack.Pop();
+            foreach (var l in s.Legs)
+            {
+                int o = l.From == v ? l.To : l.To == v ? l.From : -1;
+                if (o >= 0 && seen.Add(o)) stack.Push(o);
+            }
+        }
+        Assert.True(seen.Count == s.Stations.Count, $"{s.Stations.Count - seen.Count} stations are not tied to the start");
+    }
+
+    [Fact]
+    public void A_given_leg_past_a_junction_keeps_the_survey_in_one_piece()
+    {
+        var guide = new SurveyGuide
+        {
+            Start = P("a", 2, 0, 0),
+            Points = [P("b", 10, 0, 0), P("c", 22, -5.45, -1.09)],
+            Legs = [new GuideLeg { From = "a", To = "b" }, new GuideLeg { From = "b", To = "c", Force = true }],
+        };
+        var s = PlanTests.Plan("y", PlanTests.Base with { Coverage = new CoverageOptions { Target = 0.99 } }, guide);
+        AssertConnected(s);
+        Assert.Contains(s.Legs, l => l.Role == LegRole.Lateral);
+    }
+
     private static GuidePoint P(string name, double x, double y, double z, GuideSnap snap = GuideSnap.None) =>
         new() { Name = name, Position = new CaveVector3(x, y, z), Snap = snap };
 
@@ -53,6 +85,7 @@ public class GuideTests
         Assert.DoesNotContain(s.Stations, st => st.GuideName is null && st.Position.X is > 4.5 and < 11.5);
         Assert.Contains(s.Stations, st => st.Position.X > 20);
         Assert.Single(s.Report.Plan.GuideLegs);
+        AssertConnected(s);
     }
 
     [Fact]

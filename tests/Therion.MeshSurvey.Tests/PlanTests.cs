@@ -61,6 +61,7 @@ public class PlanTests
         Assert.InRange(s.Length, 27, 34);
         Assert.Equal(StationRole.Start, s.Stations[s.StartStation].Role);
         Assert.All(s.Stations, st => Assert.NotNull(st.Lrud));
+        GuideTests.AssertConnected(s);
     }
 
     [Theory]
@@ -114,6 +115,7 @@ public class PlanTests
         var s = Plan("y", Base with { Coverage = new CoverageOptions { Target = 0.95 } });
         Assert.Contains(s.Legs, l => l.Role == LegRole.Lateral);
         Assert.True(s.Report.Plan.CoverageReached > 0.8);
+        GuideTests.AssertConnected(s);
         var low = Plan("y", Base with { Coverage = new CoverageOptions { Target = 0.05 } });
         Assert.True(low.Report.Plan.Laterals <= s.Report.Plan.Laterals);
         Assert.Equal(StopReason.TargetReached, low.Report.Plan.StopReason);
@@ -143,6 +145,7 @@ public class PlanTests
     public void A_chamber_gets_a_hub_station()
     {
         var s = Plan("chamber");
+        GuideTests.AssertConnected(s);
         var (session, cave) = Prepare("chamber");
         Assert.Single(cave.Skeleton.Report.Chambers);
         var centroid = session.Model.ToModel(cave.Skeleton.Report.Chambers[0].Centroid);

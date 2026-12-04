@@ -474,8 +474,24 @@ internal sealed class SurveyPlanner
             var to = forward ? edge.B : edge.A;
             if (_guideEdges.Contains(edge.Id))
             {
-                current = NodeStationOrAdd(to, stationRole, level, branch);
-                order.Add(current);
+                // The user's own legs survey this stretch. Their stations carry on the path; a junction
+                // the user's leg passes by gets a station only so that galleries can leave from it, tied
+                // to the last station with a leg of its own (it is not on the user's leg).
+                if (_nodeStation.TryGetValue(to, out int given) && !_stations[given].Removed)
+                {
+                    current = given;
+                    order.Add(current);
+                }
+                else if (to.Degree >= 3)
+                {
+                    int junction = NodeStationOrAdd(to, stationRole, level, branch);
+                    var check = _session.CheckLegInternal(_stations[current].Position, _stations[junction].Position, LegCheckOptions.From(legs) with { MinLength = 0 });
+                    _legs.Add(new Leg { From = current, To = junction, Role = role, Level = level, Branch = branch, Check = check });
+                    length += check.Length;
+                    added.Add(junction);
+                    current = junction;
+                    order.Add(current);
+                }
                 at = to;
                 continue;
             }

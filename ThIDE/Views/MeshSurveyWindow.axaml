@@ -9,7 +9,7 @@
         AutomationProperties.AutomationId="MeshSurvey.Window"
         WindowStartupLocation="CenterOwner" CanResize="True">
     <Window.Styles>
-        <Style Selector="Grid.fields > TextBlock"><Setter Property="VerticalAlignment" Value="Center" /></Style>
+        <Style Selector="Grid.fields > TextBlock"><Setter Property="VerticalAlignment" Value="Center" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
         <Style Selector="Grid.fields > :is(Control)"><Setter Property="Margin" Value="0,0,12,0" /></Style>
         <Style Selector="TextBlock.hint"><Setter Property="Foreground" Value="Gray" /><Setter Property="FontSize" Value="11" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
         <Style Selector="Expander"><Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" /></Style>
@@ -61,7 +61,7 @@
                         <TextBlock Classes="hint" Text="{l:Loc MeshSurvey_FormatsHint}" />
 
                         <TextBlock Text="{l:Loc MeshSurvey_Input}" FontWeight="SemiBold" />
-                        <Grid Classes="fields" ColumnDefinitions="170,*,170,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+                        <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto" RowSpacing="8">
                             <TextBlock Text="{l:Loc MeshSurvey_Input_Units}" />
                             <ComboBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.Units" AutomationProperties.Name="{l:Loc MeshSurvey_Input_Units}" HorizontalAlignment="Stretch"
                                       ItemsSource="{Binding UnitChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Units, Mode=TwoWay}" />
@@ -90,14 +90,14 @@
             <TabItem Header="{l:Loc MeshSurvey_Tab_Settings}" AutomationProperties.AutomationId="MeshSurvey.Tab.Settings">
                 <ScrollViewer>
                     <StackPanel Spacing="6" Margin="0,8,0,0">
-                        <Grid Classes="fields" ColumnDefinitions="170,*" Margin="0,0,0,4">
+                        <Grid Classes="fields" ColumnDefinitions="200,*" Margin="0,0,0,4">
                             <TextBlock Text="{l:Loc MeshSurvey_Preset}" />
                             <ComboBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.Preset" AutomationProperties.Name="{l:Loc MeshSurvey_Preset}" HorizontalAlignment="Stretch"
                                       ItemsSource="{Binding Presets}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding SelectedPreset, Mode=TwoWay}" />
                         </Grid>
 
                         <Expander Header="{l:Loc MeshSurvey_Legs}" IsExpanded="True" AutomationProperties.AutomationId="MeshSurvey.Group.Legs">
-                            <Grid Classes="fields" ColumnDefinitions="170,*,170,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                            <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
                                 <TextBlock Text="{l:Loc MeshSurvey_Legs_Preferred}" />
                                 <TextBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.LegPreferred" AutomationProperties.Name="{l:Loc MeshSurvey_Legs_Preferred}" Text="{Binding LegPreferred, Mode=TwoWay}" />
                                 <TextBlock Grid.Column="2" Text="{l:Loc MeshSurvey_Legs_Strategy}" />
@@ -115,7 +115,7 @@
                         </Expander>
 
                         <Expander Header="{l:Loc MeshSurvey_Anchor}" AutomationProperties.AutomationId="MeshSurvey.Group.Stations">
-                            <Grid Classes="fields" ColumnDefinitions="170,*,170,*">
+                            <Grid Classes="fields" ColumnDefinitions="200,*,200,*">
                                 <TextBlock Text="{l:Loc MeshSurvey_Anchor_Mode}" />
                                 <ComboBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.Anchor" AutomationProperties.Name="{l:Loc MeshSurvey_Anchor_Mode}" HorizontalAlignment="Stretch"
                                           ItemsSource="{Binding AnchorModes}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding AnchorMode, Mode=TwoWay}" />
@@ -125,7 +125,7 @@
                         </Expander>
 
                         <Expander Header="{l:Loc MeshSurvey_Laterals}" AutomationProperties.AutomationId="MeshSurvey.Group.Laterals">
-                            <Grid Classes="fields" ColumnDefinitions="170,*,170,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
+                            <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
                                 <TextBlock Text="{l:Loc MeshSurvey_Laterals_Depth}" />
                                 <ComboBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.LateralDepth" AutomationProperties.Name="{l:Loc MeshSurvey_Laterals_Depth}" HorizontalAlignment="Stretch"
                                           ItemsSource="{Binding DepthChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding LateralDepth, Mode=TwoWay}" />
@@ -145,7 +145,7 @@
                         </Expander>
 
                         <Expander Header="{l:Loc MeshSurvey_Coverage}" AutomationProperties.AutomationId="MeshSurvey.Group.Coverage">
-                            <Grid Classes="fields" ColumnDefinitions="170,*,70,170,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+                            <Grid Classes="fields" ColumnDefinitions="200,*,70,200,*" RowDefinitions="Auto,Auto" RowSpacing="8">
                                 <TextBlock Text="{l:Loc MeshSurvey_Coverage_Target}" />
                                 <Slider Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.CoverageSlider" AutomationProperties.Name="{l:Loc MeshSurvey_Coverage_Target}" Minimum="0" Maximum="100" Value="{Binding CoverageTargetPercent, Mode=TwoWay}" />
                                 <TextBox Grid.Column="2" AutomationProperties.AutomationId="MeshSurvey.CoverageTarget" AutomationProperties.Name="{l:Loc MeshSurvey_Coverage_Target}" Text="{Binding CoverageTargetText, Mode=TwoWay}" />
@@ -157,7 +157,7 @@
                         </Expander>
 
                         <Expander Header="{l:Loc MeshSurvey_Splays}" AutomationProperties.AutomationId="MeshSurvey.Group.Splays">
-                            <Grid Classes="fields" ColumnDefinitions="170,*,170,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+                            <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto" RowSpacing="8">
                                 <TextBlock Text="{l:Loc MeshSurvey_Splays_Mode}" />
                                 <ComboBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.SplayMode" AutomationProperties.Name="{l:Loc MeshSurvey_Splays_Mode}" HorizontalAlignment="Stretch"
                                           ItemsSource="{Binding SplayModes}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding SplayMode, Mode=TwoWay}" />
@@ -168,7 +168,7 @@
                         </Expander>
 
                         <Expander Header="{l:Loc MeshSurvey_Void}" AutomationProperties.AutomationId="MeshSurvey.Group.Void">
-                            <Grid Classes="fields" ColumnDefinitions="170,*,170,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+                            <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto" RowSpacing="8">
                                 <TextBlock Text="{l:Loc MeshSurvey_Void_Voxel}" />
                                 <TextBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.VoxelSize" AutomationProperties.Name="{l:Loc MeshSurvey_Void_Voxel}" Text="{Binding VoxelSize, Mode=TwoWay}" />
                                 <TextBlock Grid.Column="2" Text="{l:Loc MeshSurvey_Void_PassageWidth}" />
@@ -182,7 +182,7 @@
                         </Expander>
 
                         <Expander Header="{l:Loc MeshSurvey_Output}" AutomationProperties.AutomationId="MeshSurvey.Group.Output">
-                            <Grid Classes="fields" ColumnDefinitions="170,*,170,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+                            <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto" RowSpacing="8">
                                 <TextBlock Text="{l:Loc MeshSurvey_Output_Naming}" />
                                 <ComboBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.Naming" AutomationProperties.Name="{l:Loc MeshSurvey_Output_Naming}" HorizontalAlignment="Stretch"
                                           ItemsSource="{Binding NamingChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Naming, Mode=TwoWay}" />
@@ -202,17 +202,17 @@
                     <StackPanel Spacing="8" Margin="0,8,0,0">
                         <TextBlock Classes="hint" Text="{l:Loc MeshSurvey_Guide_Intro}" />
 
-                        <Grid Classes="fields" ColumnDefinitions="170,*,170,*,170,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+                        <Grid Classes="fields" ColumnDefinitions="200,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
                             <TextBlock Text="{l:Loc MeshSurvey_Guide_Mode}" />
-                            <ComboBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.GuideMode" AutomationProperties.Name="{l:Loc MeshSurvey_Guide_Mode}" HorizontalAlignment="Stretch"
+                            <ComboBox Grid.Column="1" MinWidth="300" AutomationProperties.AutomationId="MeshSurvey.GuideMode" AutomationProperties.Name="{l:Loc MeshSurvey_Guide_Mode}"
                                       ItemsSource="{Binding GuideModes}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding GuideMode, Mode=TwoWay}" />
-                            <TextBlock Grid.Column="2" Text="{l:Loc MeshSurvey_Guide_Blocked}" />
-                            <ComboBox Grid.Column="3" AutomationProperties.AutomationId="MeshSurvey.OnBlocked" AutomationProperties.Name="{l:Loc MeshSurvey_Guide_Blocked}" HorizontalAlignment="Stretch"
+                            <TextBlock Grid.Row="1" Text="{l:Loc MeshSurvey_Guide_Blocked}" />
+                            <ComboBox Grid.Row="1" Grid.Column="1" MinWidth="300" AutomationProperties.AutomationId="MeshSurvey.OnBlocked" AutomationProperties.Name="{l:Loc MeshSurvey_Guide_Blocked}"
                                       ItemsSource="{Binding BlockedPolicies}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding OnBlocked, Mode=TwoWay}" />
-                            <TextBlock Grid.Column="4" Text="{l:Loc MeshSurvey_Guide_Frame}" />
-                            <ComboBox Grid.Column="5" AutomationProperties.AutomationId="MeshSurvey.GuideFrame" AutomationProperties.Name="{l:Loc MeshSurvey_Guide_Frame}" HorizontalAlignment="Stretch"
+                            <TextBlock Grid.Row="2" Text="{l:Loc MeshSurvey_Guide_Frame}" />
+                            <ComboBox Grid.Row="2" Grid.Column="1" MinWidth="300" AutomationProperties.AutomationId="MeshSurvey.GuideFrame" AutomationProperties.Name="{l:Loc MeshSurvey_Guide_Frame}"
                                       ItemsSource="{Binding FrameChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding GuideFrame, Mode=TwoWay}" />
-                            <StackPanel Grid.Row="1" Grid.ColumnSpan="6" Orientation="Horizontal" Spacing="8">
+                            <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
                                 <Button AutomationProperties.AutomationId="MeshSurvey.LoadGuide" Content="{l:Loc MeshSurvey_Guide_Load}" Command="{Binding LoadGuideFileCommand}" />
                                 <Button AutomationProperties.AutomationId="MeshSurvey.SaveGuide" Content="{l:Loc MeshSurvey_Guide_Save}" Command="{Binding SaveGuideFileCommand}" />
                             </StackPanel>
@@ -221,6 +221,13 @@
                         <!-- Start point -->
                         <TextBlock Text="{l:Loc MeshSurvey_Guide_Start}" FontWeight="SemiBold" />
                         <CheckBox AutomationProperties.AutomationId="MeshSurvey.StartAuto" Content="{l:Loc MeshSurvey_Guide_StartAuto}" IsChecked="{Binding StartAutomatic}" />
+                        <Grid ColumnDefinitions="110,90,90,90,130" ColumnSpacing="6">
+                            <TextBlock Classes="hint" Text="{l:Loc MeshSurvey_Guide_Name}" />
+                            <TextBlock Grid.Column="1" Classes="hint" Text="X (m)" />
+                            <TextBlock Grid.Column="2" Classes="hint" Text="Y (m)" />
+                            <TextBlock Grid.Column="3" Classes="hint" Text="Z (m)" />
+                            <TextBlock Grid.Column="4" Classes="hint" Text="{l:Loc MeshSurvey_Guide_Snap}" />
+                        </Grid>
                         <Grid ColumnDefinitions="110,90,90,90,130" ColumnSpacing="6" IsEnabled="{Binding !StartAutomatic}" DataContext="{Binding StartPoint}">
                             <TextBox AutomationProperties.AutomationId="MeshSurvey.Start.Name" AutomationProperties.Name="{l:Loc MeshSurvey_Guide_Name}" PlaceholderText="{l:Loc MeshSurvey_Guide_Name}" Text="{Binding Name, Mode=TwoWay}" />
                             <TextBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.Start.X" AutomationProperties.Name="X" PlaceholderText="X" Text="{Binding X, Mode=TwoWay}" />
@@ -235,6 +242,13 @@
                             <TextBlock Text="{l:Loc MeshSurvey_Guide_Points}" FontWeight="SemiBold" VerticalAlignment="Center" />
                             <Button AutomationProperties.AutomationId="MeshSurvey.AddPoint" Content="{l:Loc MeshSurvey_Guide_AddPoint}" Command="{Binding AddPointCommand}" />
                         </StackPanel>
+                        <Grid ColumnDefinitions="110,90,90,90,130" ColumnSpacing="6">
+                            <TextBlock Classes="hint" Text="{l:Loc MeshSurvey_Guide_Name}" />
+                            <TextBlock Grid.Column="1" Classes="hint" Text="X (m)" />
+                            <TextBlock Grid.Column="2" Classes="hint" Text="Y (m)" />
+                            <TextBlock Grid.Column="3" Classes="hint" Text="Z (m)" />
+                            <TextBlock Grid.Column="4" Classes="hint" Text="{l:Loc MeshSurvey_Guide_Snap}" />
+                        </Grid>
                         <ItemsControl ItemsSource="{Binding Points}" AutomationProperties.AutomationId="MeshSurvey.PointList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
