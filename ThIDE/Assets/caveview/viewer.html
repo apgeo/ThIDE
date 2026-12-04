@@ -235,7 +235,9 @@
         on = !!on;
         try {
             switch (String(feature || "").toLowerCase()) {
-                case "walls":      viewer.walls = on; break;
+                // Walls are both the LRUD walls and the scraps (Therion's wall meshes, or the model a
+                // derived survey was made from), which CaveView hides by default.
+                case "walls":      viewer.walls = on; try { viewer.scraps = on; } catch (e2) { /* no scraps */ } break;
                 case "splays":     viewer.splays = on; break;
                 case "surface":    viewer.surfaceLegs = on; break;
                 case "stations":   viewer.stations = on; break;
@@ -321,7 +323,8 @@
                     box: true,
                     HUD: !false,        // ThIDE supplies its own toolbar
                     entrances: true,
-                    walls: !false
+                    walls: !false,
+                    scraps: !false
                 }
             });
 

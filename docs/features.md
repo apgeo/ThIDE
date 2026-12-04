@@ -45,6 +45,7 @@
 
 ## Import / export & GIS
 - **Import:** Survex (`.svx`), Compass (`.dat`), DEM (ESRI ASCII → `surface`), and GPX waypoints (→ `fix`).
+- **Survey derived from a 3-D model** (STL, PLY, OBJ, glb, XYZ — a scan or mesh with no survey): a mainline, side galleries up to a coverage target, legs near a preferred length checked never to cut through rock, LRUD and splays; optional start point and some or all legs given by you, each checked against the model. The file says it is derived, not measured. Tools → Derive Survey from 3-D Model…, `therion-cli mesh-survey`, MCP `mesh_survey_*`. See [user guide 25](user-guide/25-survey-from-3d-model.md).
 - **Export:** entrances and fixed points to **KML / GeoJSON / GPX / CSV**.
 - **The whole project as one `.th`** (**Tools ▸ Export as a Single .th File…**, `therion-cli flatten`): one survey with one centreline, equated stations merged, names kept, prefixed or numbered, each shot's magnetic declination (stated, or IGRF of its date) in its compass reading, splays thinned by share or per station, and optionally the fixed points, entrances, station comments, dates and team so the file stands alone.
 - **Scaffold a project** around a bare (e.g. TopoDroid) survey `.th`: folder tree, wrapper survey, optional georeference and layout, and a thconfig with the chosen exports.
