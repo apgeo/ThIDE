@@ -172,7 +172,7 @@ public static class MeshSurveyVerb
         {
             stdout.WriteLine($"surface      {F(r.SurfaceArea, 1)} m²; enclosed volume ≈ {F(r.EnclosedVolume, 1)} m³");
             stdout.WriteLine($"holes        {r.Holes}{(r.Holes > 0 ? $" (largest {F(r.LargestHoleArea, 2)} m², the likely entrance)" : "")}");
-            stdout.WriteLine($"loops        {(r.ClosedSurfaceLoops is { } l ? l.ToString(C) : "unknown until the void is built (the mesh has holes)")}");
+            stdout.WriteLine($"loops        {(r.ClosedSurfaceLoops is { } l ? l.ToString(C) : (r.Holes > 0 ? "unknown until the void is built (the mesh has holes)" : "unknown until the void is built (some edges are shared by more than two triangles)"))}");
             stdout.WriteLine($"welding      {n.VerticesIn:N0} → {n.VerticesAfterWeld:N0} vertices; {n.DegenerateTrianglesDropped:N0} degenerate triangles dropped; {n.TrianglesFlipped:N0} flipped");
         }
         stdout.WriteLine($"void         voxel {F(r.VoxelSize, 3)} m, ≈ {r.EstimatedVoxels:N0} voxels, ≈ {r.EstimatedBytes / (1024.0 * 1024):N0} MiB");
