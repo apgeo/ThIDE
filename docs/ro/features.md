@@ -46,7 +46,7 @@
 ## Import / export și GIS
 - **Import:** Survex (`.svx`), Compass (`.dat`), DEM (ESRI ASCII → `surface`) și puncte GPX (→ `fix`).
 - **Export:** intrări și puncte fixe în **KML / GeoJSON / GPX / CSV**.
-- **Tot proiectul ca un singur `.th`** (**Unelte** ▸ **Exportă ca un singur fișier .th…**, `therion-cli flatten`): o singură topografie cu o singură poligonală, stațiile echivalate unite, numele păstrate, cu prefix sau numerotate, declinația magnetică a fiecărei vize (cea declarată sau cea IGRF a datei ei) în citirea busolei, radialele rărite după procent sau pe stație și, opțional, punctele fixe, intrările, comentariile stațiilor, datele și echipa, ca fișierul să stea singur.
+- **Tot proiectul ca un singur `.th`** (**Unelte** ▸ **Exportă ca un singur fișier .th…**, `therion-cli flatten`): o singură topografie cu o singură drumuire, stațiile echivalate unite, numele păstrate, cu prefix sau numerotate, declinația magnetică a fiecărei vize (cea declarată sau cea IGRF a datei ei) în citirea busolei, radierile rărite după procent sau pe stație și, opțional, punctele fixe, intrările, comentariile stațiilor, datele și echipa, ca fișierul să stea singur.
 - **Generarea unui proiect** în jurul unui fișier de topografie `.th` izolat (de exemplu, exportat din TopoDroid): arborele de dosare, topografia de legătură, georeferențierea și blocul `layout`, ambele opționale, plus un thconfig cu exporturile alese.
 - Generarea de fișiere `.th2` (schiță nouă; schiță din imagine / `.xvi`) și transformări de coordonate (WGS84 ↔ UTM, lat-long).
 
