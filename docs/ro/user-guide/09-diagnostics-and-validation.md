@@ -72,7 +72,7 @@ observați întârzieri și bazați-vă pe validarea la salvare.
 
 Acolo unde ThIDE poate propune o reparație, **Remediere rapidă** (**Ctrl+.**) o oferă (și din paleta de
 comenzi). Când nu există nimic de remediat la poziția cursorului, vă anunță. O reparație care ar elimina
-date nu este oferită niciodată singură și spune ce se pierde: pentru un tronson de lungime zero (`TH_SEM_012`) prima
+date nu este oferită niciodată singură și spune ce se pierde: pentru o viză de lungime zero (`TH_SEM_012`) prima
 propunere este un `equate` între cele două stații, iar *Transformă linia în comentariu* indică stația pe
 care ar deconecta-o. O cale `export … -output` scrisă cu `\` (`TH0059`) se corectează înlocuind
 separatoarele cu `/`.
@@ -106,7 +106,7 @@ aplicați, fișierele care nu sunt deschise sunt scrise pe disc — o singură c
 modificarea din mai multe fișiere** (care poartă numele uneltei) le readuce pe toate la loc. Un fișier
 deschis, cu modificări nesalvate, primește schimbarea în editorul său și rămâne nesalvat.
 
-- **Adaugă scrap-urile nereferite în hărți…** — listează schițele desenate pe care nicio hartă nu le
+- **Adaugă schițele nereferențiate în hărți…** — listează schițele desenate pe care nicio hartă nu le
   include (deci lipsesc din toate hărțile exportate), propune o hartă pentru fiecare (una din fișierul care
   include schița prin `input`, altfel cea cu numele cel mai apropiat) și le adaugă după ultimul membru al
   hărții, sub forma `scrap@survey` când este nevoie.

@@ -37,13 +37,13 @@ oricărei părți, iar blocul se actualizează.
   oricare dintre ele în dialog.
 - **Un tabel fără stații** (date descărcate direct din instrument) primește stații numerotate
   crescător începând cu *Prima stație*, pentru care se sugerează ultima stație dinaintea cursorului.
-  Trei vize aproape identice la rând (obiceiul DistoX) devin un singur tronson, cu valorile mediate, iar
-  vizele singure devin radiale din stația curentă; setați *Vize pe segment* la 0 pentru ca fiecare viză să devină tronson.
+  Trei măsurători aproape identice la rând (obiceiul DistoX) devin o singură viză, cu valorile mediate, iar
+  măsurătorile singure devin radieri din stația curentă; setați *Măsurători pe viză* la 0 pentru ca fiecare măsurătoare să devină viză.
 - **Verificări** — lungimi negative sau foarte mari, azimut sau înclinare în afara domeniului, un
-  tronson de la o stație la ea însăși, celule care nu sunt numere: fiecare problemă este listată cu linia ei.
-  Un rând căruia îi lipsește o valoare este citit ca radială doar într-un tabel în care niciun rând nu
-  are lungimea completă (PocketTopo); în orice alt tabel este raportat ca tronson cu o valoare lipsă
-  și este omis. Marcați radialele cu `-` în coloana *to*.
+  viză de la o stație la ea însăși, celule care nu sunt numere: fiecare problemă este listată cu linia ei.
+  Un rând căruia îi lipsește o valoare este citit ca radiere doar într-un tabel în care niciun rând nu
+  are lungimea completă (PocketTopo); în orice alt tabel este raportat ca viză cu o valoare lipsă
+  și este omis. Marcați radierile cu `-` în coloana *to*.
 - **Unde ajunge** — dialogul afișează, deasupra blocului, locul inserării (*Se inserează în: fișier,
   centreline de la linia N*). Cu cursorul (sau selecția) într-un `centreline`, blocul merge acolo; în altă parte
   dintr-o topografie, merge în ultimul `centreline` al topografiei respective, înainte de
@@ -111,7 +111,7 @@ Foarte util pentru a partaja pozițiile intrărilor, a le reprezenta pe o hartă
 **Unelte → Exportă tabel de date** produce exporturi tabelare:
 
 - **Tabel stații** — fiecare stație și datele ei.
-- **Tabel radieri** — fiecare tronson/radială.
+- **Tabel vize** — fiecare viză/radiere.
 - **Intrări / puncte fixe** — aceleași puncte ca mai sus, sub formă de tabel.
 
 (Puteți folosi și **Export CSV…** direct din majoritatea grilelor din Navigatorul de obiecte și din

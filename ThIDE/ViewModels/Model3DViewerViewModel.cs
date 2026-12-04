@@ -732,7 +732,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
             var full = ResolveOutput(thconfigDir, ex.Output!);
             if (!seen.Add(full)) continue;
             bool exists = SafeExists(fileExists, full);
-            list.Add(new Model3DOption(Path.GetFileName(full) + (exists ? string.Empty : "  — not built"), full, exists));
+            list.Add(new Model3DOption(Path.GetFileName(full) + (exists ? string.Empty : "  " + Tr.Get("M3D_NotBuilt")), full, exists));
         }
 
         foreach (var f in detectedFiles)

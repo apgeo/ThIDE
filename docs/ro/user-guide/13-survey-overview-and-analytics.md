@@ -20,11 +20,11 @@ coordonator.
 |---|---|
 | **Tablou de bord** | Carduri de ansamblu: configurația de intrare, numărul de fișiere, **lungimea totală**, **adâncimea**, **ultima compilare** (cu numele thconfig-ului); **Acțiuni rapide** (Compilează, Deschide dosarul de ieșire). |
 | **Topografii** | Fiecare topografie, cu lungimea și totalurile cumulate. |
-| **Statistici** | Defalcarea lungimii (suprafață / subteran / duplicat / radiale), denivelarea, cu **cea mai înaltă și cea mai joasă stație**, extinderea orizontală, punctele fixe. |
+| **Statistici** | Defalcarea lungimii (suprafață / subteran / duplicat / radieri), denivelarea, cu **cea mai înaltă și cea mai joasă stație**, extinderea orizontală, punctele fixe. |
 | **Grafice** | **Lungime pe topografie** (primele 30) și **lungime pe dată**. |
 | **Echipă** | Membrii echipei și contribuția lor; **Ieșiri (după dată)**; copiere ca CSV. |
 | **Intrări** | Intrările / punctele fixe, cu coordonate. |
-| **Calitate** | Verificări ale calității datelor, prezentate ca listă. Ele numără **tronsoanele**, nu radialele (radialele au propriul rând), și oferă *Arată-le în Object Browser*. |
+| **Calitate** | Verificări ale calității datelor, prezentate ca listă. Ele numără **vizele**, nu radierile (radierile au propriul rând), și oferă *Arată-le în Object Browser*. |
 | **Audit** | Goluri structurale, calculate la cerere — vedeți mai jos. |
 | **Piste** | Registrul pistelor de explorare — consultați [Piste de explorare, TODO-uri și metadate](14-leads-notes-and-metadata.md). |
 | **Sarcini (todo)** | Comentariile TODO/FIXME/QM adunate la un loc — aceeași pagină. |
@@ -34,7 +34,7 @@ coordonator.
 ## Interpretarea cifrelor
 
 - **Defalcarea lungimii** separă galeriile reale ale peșterii de vizele de **suprafață**, **duplicate** și
-  **radiale**, astfel încât „lungimea peșterii” să însemne ceea ce vă așteptați.
+  **radieri**, astfel încât „lungimea peșterii” să însemne ceea ce vă așteptați.
 - **Denivelarea** numește **cea mai înaltă și cea mai joasă stație**, nu doar valoarea — util când
   descrieți adâncimea unei peșteri.
 - **Lungimea pe dată** și **Ieșiri** transformă liniile `date`/`team` într-o cronologie a topografierii.

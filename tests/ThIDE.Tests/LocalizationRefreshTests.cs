@@ -55,7 +55,7 @@ public sealed class LocalizationRefreshTests
             LocProxy.Instance.Invalidate();
 
             Assert.Equal(RoValue("Status_Length"), status.Text);
-            Assert.Equal("Aspect", layout.Header);
+            Assert.Equal("Aranjament", layout.Header);
             Assert.StartsWith(RoValue("Tb_Compile"), compile.Text);
         });
     }

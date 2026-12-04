@@ -25,7 +25,7 @@ interfața Blender.
 **Unelte → Animație Blender…** deschide panoul în zona centrală. Tot ce setați acolo descrie o
 singură *lucrare de randare*; nimic nu rulează până nu apăsați un buton care pornește o lucrare:
 **Randează**, **Previzualizare**, **Exportă scriptul…** sau **Deschide în Blender…**, iar în fila
-Storyboard **Schiță a tuturor**, **Schiță a secvenței**, **Estimare**, **Randează filmul** sau
+Storyboard **Variante de probă pentru toate**, **Variantă de probă a secvenței**, **Estimare**, **Randează filmul** sau
 **Arată galeriile**. Fiecare găsește întâi modelul, iar modelul proiectului este exportat cu Therion
 când compilarea lui este depășită (și pentru **Estimare** și **Arată galeriile**); **Renunță**
 oprește acest lucru.
@@ -41,7 +41,7 @@ oprește acest lucru.
    compilați mai întâi proiectul (**Compilare → Compilează**) sau folosiți un fișier extern.
 
    > Un model `.lox` (Therion *loch*) conține **pereți**, deci se randează ca galerie solidă. Un
-   > model `.3d` (Survex) conține doar poligonala, deci ThIDE generează tuburi din datele LRUD.
+   > model `.3d` (Survex) conține doar drumuirea, deci ThIDE generează tuburi din datele LRUD.
 
 2. **Alegeți o presetare** (recomandat). Banda de presetări oferă o galerie:
    - **Prezentare orbitală (Orbit showcase)** — o rotire completă, ca pe un platou, cu iluminare de
@@ -95,13 +95,13 @@ oprește acest lucru.
    - **Adnotări** — etichete, note cu linie, marcaje și fotografii proprii, încărcate dintr-un
      fișier: vedeți [Adnotări](#adnotări-etichete-note-cu-linie-marcaje-și-fotografii).
    - **Texte peste imagine** — **Titlu** și **Subtitlu**, **Linie de credite**, **Cadru de
-     final**, **Scară grafică**, **Săgeata nordului**, **Legenda adâncimii**, trecerile din și în
+     final**, **Scară grafică**, **Săgeata nordului**, **Legenda adâncimii**, estompările din și în
      negru și **Subtitrări**, fiecare în timpul ei: vedeți
      [Textele din panou](#textele-din-panou).
    - **Constructor de scenă (avansat)** — ce construiește scena în Blender, la randare, la export
      și la deschiderea în Blender; lăsați-l pe *Auto*. Vedeți
      [Doi constructori de scenă](#doi-constructori-de-scenă).
-   - **Folder randare** — unde se salvează videoclipul, cadrele sau imaginea; implicit
+   - **Dosar randare** — unde se salvează videoclipul, cadrele sau imaginea; implicit
      *Documents/ThIDE/Renders* (*ThIDE/Renders* din dosarul personal, acolo unde nu există un dosar
      Documents). Lăsați-l gol pentru a le păstra în dosarul de lucrări al ThIDE, din dosarul
      dumneavoastră de cache: `~/.cache/ThIDE/blender-jobs` pe Linux,
@@ -111,18 +111,18 @@ oprește acest lucru.
    Dacă ceva nu este în regulă (o rezoluție video neobișnuită, zero cadre, …) apare la **De
    corectat înainte de randare**, iar butonul **Randează** rămâne dezactivat, cu motivul afișat.
 
-4. **Previzualizați** (opțional, dar merită). Butonul **Previzualizare** randează o schiță rapidă
-   a aceleiași scene: la jumătate din mărime, în vizualizarea solidă a Blender (fără lumini, fără
+4. **Previzualizați** (opțional, dar merită). Butonul **Previzualizare** randează o variantă de probă
+   rapidă a aceleiași scene: la jumătate din mărime, în vizualizarea solidă a Blender (fără lumini, fără
    umbre), o fracțiune de secundă pe cadru acolo unde randarea adevărată poate dura un minut.
    Folosiți-o pentru a verifica mișcarea camerei, încadrarea și textele înainte de randarea lungă.
-   Schița se salvează lângă randare, cu `-draft` adăugat la nume. Un teren transparent nu apare
-   într-o schiță, iar schița semnalează acest lucru; la un teren opac cu decupaj, golul e tăiat
+   Varianta de probă se salvează lângă randare, cu `-draft` adăugat la nume. Un teren transparent nu apare
+   într-o variantă de probă, iar aceasta semnalează acest lucru; la un teren opac cu decupaj, golul e tăiat
    pe fețele terenului, fără marginea estompată și fără bordură.
 
 5. **Randați.** Progresul arată etapa și, cât timp randează Blender, numărul de cadre (sau un
    indicator rotativ pentru etapele fără procentaj). Randările lungi sunt normale; **Renunță**
    oprește Blender în mod curat. La final primiți o notificare, căile rezultatelor apar, iar
-   **Deschide folderul** / **Deschide jurnalul** le afișează. Un film cu texte peste imagine se
+   **Deschide dosarul** / **Deschide jurnalul** le afișează. Un film cu texte peste imagine se
    face în două etape, iar panoul o arată pe a doua ca *Se compune filmul*.
 
 ## Texte peste imagine
@@ -142,7 +142,7 @@ nu le poate ascunde: un titlu rămâne lizibil și în cea mai îngustă galerie
 | Linie de colț | stânga sus | rămâne tot timpul; textele de colț temporizate apar sub ea |
 | Subtitrări | jos, la mijloc | fiecare în timpul ei, pe un fundal întunecat, câte una: o subtitrare care începe cât alta încă se vede o înlocuiește |
 | Cadru de final | toată imaginea | un text pe negru, timp de secundele lui *după* ultimul cadru al scenei: filmul este cu atât mai lung. Poate lăsa acel cadru să se vadă sau poate veni peste sfârșitul scenei (mai jos) |
-| Treceri | toată imaginea | filmul poate ieși din negru la început și intra în negru la sfârșit |
+| Estompări | toată imaginea | filmul poate ieși treptat din negru la început și se poate estompa în negru la sfârșit |
 
 Literele sunt cele ale fontului propriu al Blender (cu diacriticele românești ș, ț, ă, î, â), albe
 cu un contur întunecat, și au mărimea dată de înălțimea imaginii, așa că un film se citește la fel
@@ -166,8 +166,8 @@ La **Texte peste imagine**, panoul are textele din tabelul de mai sus:
   de alături.
 - **Scară grafică**, **Săgeata nordului**, **Legenda adâncimii** — bifați-le pe cele pe care
   trebuie să le aibă imaginea.
-- **Ieșire din negru** și **Intrare în negru** — cât durează ca filmul să iasă din negru la
-  început și să intre în negru la sfârșit, în secunde; 0 înseamnă fără trecere.
+- **Estompare din negru** și **Estompare în negru** — cât durează ca filmul să iasă din negru la
+  început și să intre în negru la sfârșit, în secunde; 0 înseamnă fără estompare.
 - **Subtitrări** — linii în partea de jos a imaginii, fiecare în timpul ei. **Adaugă subtitrare**
   adaugă un rând după ultimul, lung de trei secunde: scrieți-i **textul** și puneți secundele
   **de la** care și **până la** care se vede, numărate de la începutul filmului. **✕** de la
@@ -187,18 +187,18 @@ fișier `.lox` (`-title` al celui mai din exterior `survey` al dumneavoastră). 
 folosesc pentru titlurile lor, de aceea câmpul Titlu arată `{cave}` până scrieți altceva. Un text
 care nu este altceva decât numele este lăsat deoparte când modelul nu are nume.
 
-**Două numere ale modelului.** `{length}` ține locul lungimii poligonalei modelului, iar
+**Două numere ale modelului.** `{length}` ține locul lungimii drumuirii modelului, iar
 `{depth}` al denivelării lui, fiecare în metri întregi, cu unitatea („1234 m”, „87 m”).
-Sunt ceea ce conține modelul însuși: `{length}` este suma tronsoanelor lui, fără cele pe care le
-semnalează ca fiind de suprafață, radiale sau duplicate, iar `{depth}` este înălțimea de la
+Sunt ceea ce conține modelul însuși: `{length}` este suma vizelor lui, fără cele pe care le
+semnalează ca fiind de suprafață, radieri sau duplicate, iar `{depth}` este înălțimea de la
 stația cea mai de jos la cea mai de sus. Acestea nu sunt întotdeauna dezvoltarea și denivelarea
-dintr-un raport (un model poate conține doar o parte a peșterii sau tronsoane de suprafață nesemnalate);
+dintr-un raport (un model poate conține doar o parte a peșterii sau vize de suprafață nesemnalate);
 scrieți numerele de mână acolo unde trebuie să fie cele oficiale. Un text care nu este altceva decât
 un număr pe care modelul nu îl dă este lăsat deoparte.
 
 **Texte în presetări.** O presetare păstrează textele împreună cu toate celelalte. **Salvează**
 stochează titlul și subtitlul lui, linia de credite, cadrul de final, scara grafică, săgeata
-nordului, legenda adâncimii, trecerile și subtitrările așa cum sunt în panou, iar alegerea
+nordului, legenda adâncimii, estompările și subtitrările așa cum sunt în panou, iar alegerea
 presetării le aduce înapoi mai târziu, subtitrările ca rânduri pe care le puteți modifica.
 Folosiți `{cave}` într-o presetare pe care vreți să o folosiți pentru mai multe peșteri.
 
@@ -275,15 +275,15 @@ parte cu parte cât rulează clipul, într-o ordine dată chiar de topografie:
 
 | Dezvăluire | Peștera apare… | Are nevoie de |
 |---|---|---|
-| `distance` (după distanță) | de la intrări spre interior, fiecare loc în momentul în care dezvăluirea a înaintat de-a lungul galeriilor până la distanța la care se află el | nimic: orice model o are. O peșteră fără intrare marcată pornește de la prima stație a primului tronson; `from` numește altă stație de pornire |
-| `order` (după ordine) | tronson cu tronson, în ordinea în care le are topografia, fiecare tronson crescând dinspre capătul care este deja acolo | nimic |
+| `distance` (după distanță) | de la intrări spre interior, fiecare loc în momentul în care dezvăluirea a înaintat de-a lungul galeriilor până la distanța la care se află el | nimic: orice model o are. O peșteră fără intrare marcată pornește de la prima stație a primei vize; `from` numește altă stație de pornire |
+| `order` (după ordine) | viză cu viză, în ordinea în care le are topografia, fiecare viză crescând dinspre capătul care este deja acolo | nimic |
 | `date` (după dată) | în ordinea **datelor topografierii**: istoria explorării, cu un **contor al anilor** într-un colț al imaginii | datele topografierii |
 
 Presetarea **Map reveal** dezvăluie după distanță. Orice altă presetare primește o dezvăluire în
 panou:
 
 - **Dezvăluie peștera după** — *Fără* (toată peștera de la primul cadru), *După distanță*, *În
-  ordinea ridicării* sau *După dată*. Câmpurile de sub el apar după ce
+  ordinea topografierii* sau *După dată*. Câmpurile de sub el apar după ce
   alegeți o dezvăluire.
 - **De la stația** (după distanță) — stația de la care se măsoară distanțele; gol, se măsoară de
   la intrări.
@@ -318,22 +318,22 @@ pe cele ale presetării):
 - `counter` (pentru `date`) scrie deasupra scării grafice anul la care a ajuns dezvăluirea.
   **Map reveal** îl are pornit: treceți presetarea pe `date` și ea numără anii. Cu
   `"counterFormat": "{} m"`, și o dezvăluire după `distance` are un contor, al metrilor de la
-  intrare, iar una după `order` numără tronsoanele; `{}` este locul numărului, iar
+  intrare, iar una după `order` numără vizele; `{}` este locul numărului, iar
   `counterDecimals` (0 până la 6) câte zecimale are.
 - `from` (pentru `distance`) este numele stației de la care se măsoară distanțele.
 - `datesPath` (pentru `date`) numește fișierul care are datele.
 
-**De unde vin datele.** Un fișier `.3d` păstrează ziua în care a fost măsurat fiecare tronson; un
+**De unde vin datele.** Un fișier `.3d` păstrează ziua în care a fost măsurată fiecare viză; un
 fișier `.lox` nu. Pentru un model `.3d` datele sunt pur și simplu acolo. Pentru un model `.lox`,
 care este cel cu pereții adevărați, ThIDE ia datele din fișierul `.3d` al aceleiași peșteri: un
 `.3d` cu același nume aflat lângă `.lox` sau cel pe care îl numiți (`--reveal-dates cave.3d`,
 `datesPath`). Tronsoanele celor două fișiere sunt potrivite după locul stațiilor lor, așa că amândouă
 trebuie să provină din aceleași date topografice.
 
-- Un tronson fără dată este arătat de la începutul dezvăluirii; randarea spune câte sunt.
+- O viză fără dată este arătată de la începutul dezvăluirii; randarea spune câte sunt.
 - Un model fără nicio dată este randat întreg, iar randarea spune de ce.
 - O peșteră topografiată în trei expediții apare în trei pași. Cu pereți topografiați (un `.lox`),
-  fiecare bucată de perete apare odată cu tronsonul de care este cel mai aproape.
+  fiecare bucată de perete apare odată cu viza de care este cel mai aproape.
 
 **Ce trebuie știut.**
 
@@ -474,12 +474,12 @@ teren**:
 
 - *Fără* (implicit): fără gol.
 - *Contur*: conturul peșterii văzut de sus — orice loc aflat la cel mult **Marginea
-  decupajului** de poligonală. Terenul din jurul peșterii rămâne, iar golul urmează fiecare
+  decupajului** față de drumuire. Terenul din jurul peșterii rămâne, iar golul urmează fiecare
   galerie.
 - *Cerc*: un gol rotund care cuprinde toată peștera, plus marginea.
 
 **Marginea decupajului (metri)** spune cât de departe trece golul de peșteră (implicit 15 m): de la
-poligonală pentru *Contur*, deci alegeți-o mai mare decât cea mai largă galerie; dincolo de
+drumuire pentru *Contur*, deci alegeți-o mai mare decât cea mai largă galerie; dincolo de
 peșteră pentru *Cerc*. **Deschiderea decupajului (secunde)** face ca golul să se deschidă în timpul
 clipului, crescând dinspre peșteră în afară, în atâtea secunde de la început; la 0 e deschis din
 primul cadru.
@@ -488,7 +488,7 @@ Golul are o **margine estompată** (implicit 4 m) și o **bordură mai întuneca
 lui, ca deschiderea să se citească drept o tăietură, nu drept o pată. Terenul în sine nu se
 schimbă: materialul lui lasă peștera să se vadă, la fel în Cycles și în EEVEE. Arată cel mai bine
 cu **Opacitatea terenului** la 100 %: terenul ascunde atunci totul în afară de ce arată golul. O
-peșteră fără poligonală primește un cerc, iar randarea o spune. O previzualizare taie golul pe
+peșteră fără drumuire primește un cerc, iar randarea o spune. O previzualizare taie golul pe
 fețele terenului, fără marginea estompată și fără bordură.
 
 Într-o specificație de randare sau într-un storyboard, decupajul este `surface.cutaway`:
@@ -607,7 +607,7 @@ ThIDE are două moduri de a construi scena în Blender, iar **Constructor de sce
   doar când îl alegeți aici. Scrie câte un script Python pentru fiecare scenă. Desenează titlul,
   scara grafică, săgeata nordului și legenda adâncimii ca obiecte în scenă (unde un perete le
   poate ascunde) și nu desenează un cadru de titlu, linia de credite, subtitrările, cadrul de
-  final, trecerile, [adnotările](#adnotări-etichete-note-cu-linie-marcaje-și-fotografii) sau o
+  final, estompările, [adnotările](#adnotări-etichete-note-cu-linie-marcaje-și-fotografii) sau o
   [dezvăluire](#dezvăluirea-peșterii-parte-cu-parte) și nu rotește o
   [imagine HDRI](#iluminarea-cu-o-imagine-hdri). Rezultatul spune ce a lăsat deoparte.
 
@@ -617,7 +617,7 @@ arată aceeași scenă.
 
 ## Alte moduri de rulare
 
-- **Exportă scriptul…** — în loc să randeze, ThIDE scrie în **Folder export** scena pe care ar
+- **Exportă scriptul…** — în loc să randeze, ThIDE scrie în **Dosar export** scena pe care ar
   arăta-o **Randează**, ca să o randați mai târziu, pe alt calculator, sau să o arhivați și să o
   distribuiți. Este același dosar pe care îl conține un
   [pachet de randare](#un-pachet-de-randare-pentru-randarea-pe-alt-calculator):
@@ -649,7 +649,7 @@ arată aceeași scenă.
   script cu `--one-file` și scriptul generatorului cu `--builder generator` (vedeți mai jos).
 - **Deschide în Blender…** — deschide scena pe care ar arăta-o **Randează** în fereastra Blender,
   văzută prin camera ei, ca să vă uitați în jur sau să o modificați manual. Nu se randează nimic;
-  o randare pe care o porniți de acolo scrie în **Folder randare**. Scena este construită de
+  o randare pe care o porniți de acolo scrie în **Dosar randare**. Scena este construită de
   player, așa că totul este acolo: peștera, etichetele, adnotările, dezvăluirea, lumina.
   **Textele de peste imagine nu sunt**: ele sunt scrise peste cadrele terminate, în a doua
   etapă, iar fereastra Blender arată scena dinainte de aceasta. Panoul spune acest lucru când
@@ -780,7 +780,7 @@ oricine altcineva fără să ruleze nimic din codul lui. Fișierul `README.txt` 
 el acest lucru.
 
 **Un pachet spune unde se află peștera.** Fiecare plan conține poziția peșterii în sistemul de
-coordonate al topografiei ei (`frame.origin`, `crs`), iar un plan care desenează linia poligonală
+coordonate al topografiei ei (`frame.origin`, `crs`), iar un plan care desenează linia drumuirii
 conține pozițiile vizelor ei, cu datele topografierii atunci când dezvăluirea se face după dată.
 Oricine are pachetul le poate citi: gândiți-vă la asta înainte de a trimite pachetul unei peșteri
 a cărei poziție nu este publică.
@@ -839,7 +839,7 @@ scenele făcute de ThIDE:
   mărimea ei în metri. O adnotare poate ține de un model (`"model"`): merge atunci acolo unde merge
   punctul ei din model, cât timp modelul este întins sau mutat. Când este prezentă se spune
   printr-o schimbare a ei, după `id`: cheile ei `visible`, cu un `fade`.
-- La `lines`, linii prin puncte date, desenate ca tuburi subțiri: tronsoanele unei topografii, un
+- La `lines`, linii prin puncte date, desenate ca tuburi subțiri: vizele unei topografii, un
   traseu.
 - O rampă de culori pe înălțime poate fi măsurată în modelul însuși (`"space": "model"`), așa că
   culorile rămân pe rocă atunci când un model este întins sau mutat.
@@ -858,7 +858,7 @@ fețelor; o fotografie este acolo un mozaic al culorilor ei. Schema care descrie
 
 O randare este o singură mișcare a camerei, cu un singur aspect. Un **storyboard** este un film
 făcut din mai multe: o listă de **secvențe**, fiecare o mișcare a camerei cu aspectul ei, legate
-prin tăieturi, treceri printr-o culoare și suprapuneri, cu texte peste o secvență sau peste tot
+prin tăieturi, estompări printr-o culoare și suprapuneri, cu texte peste o secvență sau peste tot
 filmul. Este un fișier JSON (`*.storyboard.json`) pe care îl scrieți sau îl modificați în orice
 editor de text și îl randați din linia de comandă:
 
@@ -914,22 +914,22 @@ zbura pe un traseu (vedeți [Zborul pe un traseu între
 stații](#zborul-pe-un-traseu-între-stații)): cu `"timing": "Natural"` și fără `seconds`, secvența
 durează cât îi ia traseului, iar cu `seconds` traseul este potrivit la acea durată.
 
-**Cum începe o secvență** (`in`): cu o tăietură, dacă nu spune nimic; cu o trecere printr-o
-culoare (`Dip`), în care imaginea trece într-o culoare (`color`, implicit negru) pe ultimele
+**Cum începe o secvență** (`in`): cu o tăietură, dacă nu spune nimic; cu o estompare printr-o
+culoare (`Dip`), în care imaginea se estompează într-o culoare (`color`, implicit negru) pe ultimele
 cadre ale secvenței dinainte și iese din ea pe primele cadre ale acesteia; sau cu o suprapunere
 (`Dissolve`), în care imaginea trece treptat de la o secvență la cealaltă. O suprapunere de o
 secundă pornește secvența cu o secundă înainte de sfârșitul celeilalte, iar amândouă sunt randate
 pentru acea secundă, așa că filmul este cu atât mai scurt decât secvențele lui adunate. `seconds`
-spune cât durează trecerea (ambele jumătăți) sau suprapunerea; durata nu poate depăși
-secvențele pe care le leagă. Prima secvență începe filmul; ieșirea din negru este unul dintre
+spune cât durează estomparea (ambele jumătăți) sau suprapunerea; durata nu poate depăși
+secvențele pe care le leagă. Prima secvență începe filmul; estomparea din negru este unul dintre
 textele filmului.
 
 **Texte.** Textele storyboardului (`texts`) sunt scrise peste tot filmul, cu timpii socotiți de la
 începutul filmului: un titlu sau un cadru de titlu, credite, un text de colț, subtitrări, cadrul
-de final după ultima secvență, ieșirea din negru și trecerea în negru. Textele unei secvențe
+de final după ultima secvență, estomparea din negru și estomparea în negru. Textele unei secvențe
 (`texts`) sunt scrise peste acea secvență, cu timpii socotiți de la începutul ei: un titlu,
 subtitrări, un text de colț, precum și scara grafică și săgeata nordului, care sunt măsurate prin
-camera acelei secvențe și sunt ascunse cât durează o trecere sau o suprapunere. O secvență fără
+camera acelei secvențe și sunt ascunse cât durează o estompare sau o suprapunere. O secvență fără
 `texts` le are pe cele implicite (`defaults.labels.overlays`): în exemplu, prima, a treia și a
 patra secvență au scară grafică și săgeata nordului, iar a doua, care are propriile `texts`, are
 un text de colț și săgeata nordului. Subtitrările filmului și ale secvențelor sunt scrise lângă
@@ -953,7 +953,7 @@ trecere, care leagă secvențele și scrie textele.
   secvență este randată din nou. Dacă schimbați un text al filmului sau felul în care se leagă
   două secvențe, nu se mai randează nimic: filmul este scris din cadrele existente.
 - `--draft` face o previzualizare a fiecărei secvențe (vizualizarea solidă din Blender, la
-  jumătate din mărime): o schiță animată a întregului film, într-o fracțiune din timp, pentru a
+  jumătate din mărime): o variantă de probă animată a întregului film, într-o fracțiune din timp, pentru a
   verifica mișcările, duratele și legăturile înainte de randarea lungă.
 - `--shot 3` randează doar a treia secvență, ca pe orice scenă, cu textele ei; opțiunile care
   adaugă ceva unei scene (`--title`, `--caption`, `--reveal`, …) merg împreună cu ea.
@@ -1023,7 +1023,7 @@ compusă).
 ```
 
 **Din linia de comandă**, `--composite` face dintr-o presetare compusă filmul modelului și îl
-randează, îl schițează sau îl pune într-un pachet, așa cum face `--storyboard` cu un storyboard.
+randează, face din el o variantă de probă sau îl pune într-un pachet, așa cum face `--storyboard` cu un storyboard.
 Primește o presetare compusă inclusă după nume (oricum ar fi scris cu majuscule) sau fișierul
 uneia: cele salvate din panou sunt în dosarul presetărilor dumneavoastră
 (`%AppData%\ThIDE\blender-presets` pe Windows, `~/.config/ThIDE/blender-presets` pe Linux).
@@ -1051,9 +1051,9 @@ Panoul are două file deasupra setărilor. **Scenă** este o singură randare, c
   dezvăluirea, etichetele, adnotările, titlul, creditele, subtitrările, scara grafică, săgeata
   nordului și legenda adâncimii) se scrie în ea. O secvență care nu se poate randa așa cum este
   (fără durată, de exemplu) își arată tot setările ei, ca să fie corectată. **Începe cu** alege o
-  tăietură, o trecere prin negru sau o suprapunere și secundele ei.
+  tăietură, o estompare prin negru sau o suprapunere și secundele ei.
 - Ce nu ține de nicio secvență este al filmului și se editează acolo, fie că este selectată o
-  secvență, fie că nu: **Teren** cu opacitatea și decupajul lui, **Ieșire din negru** și **Intrare în negru**,
+  secvență, fie că nu: **Teren** cu opacitatea și decupajul lui, **Estompare din negru** și **Estompare în negru**,
   cadrele pe secundă și setările de ieșire (felul, mărimea, numele fișierului); cadrul de final
   este al filmului, mai jos. Fără o secvență selectată, setările arată presetarea din care s-ar
   adăuga o secvență și se pot schimba doar cele ale filmului.
@@ -1064,7 +1064,7 @@ Panoul are două file deasupra setărilor. **Scenă** este o singură randare, c
   final** (cu un subtitlu și secundele lui; gol înseamnă niciunul) și **Limba textelor**: limba în
   care un parcurs își scrie textele din colț și notele pistelor. *Ca interfața* urmează limba ThIDE
   (engleza, când un film nu poate fi scris în ea). O presetare compusă își aduce titlul, cadrul de
-  final, limba, terenul, trecerile din și în negru, cadrele pe secundă și ieșirea când este
+  final, limba, terenul, estompările din și în negru, cadrele pe secundă și ieșirea când este
   adăugată unui film gol, așa că se randează ca din linia de comandă sau prin uneltele unui agent.
 - **Salvează ca presetare compusă** păstrează filmul ca presetare compusă proprie, sub numele și
   descrierea tastate alături; lista presetărilor compuse o oferă de atunci, iar linia de comandă
@@ -1084,7 +1084,7 @@ Panoul are două file deasupra setărilor. **Scenă** este o singură randare, c
   scrie în traseul secvenței (`include`, `exclude`, `priority`, ca
   [mai sus](#presetări-compuse-un-film-întreg-ca-șablon)), iar tabelul este calculat din nou;
   notele de sub el spun ce a lăsat deoparte sau a scurtat parcursul.
-- **Schiță a tuturor** face câte o schiță din fiecare secvență, **Schiță a secvenței** doar din cea
+- **Variante de probă pentru toate** face câte o variantă de probă din fiecare secvență, **Variantă de probă a secvenței** doar din cea
   selectată, **Estimare** spune câte cadre, cât timp, cât spațiu pe disc și câtă memorie cere filmul, iar **Randează
   filmul** arată estimarea și randează. Randările își așteaptă rândul în coada de randare, listată
   sub butoane, fiecare cu un buton **Renunță**; o randare în mijlocul căreia ThIDE a fost închis continuă la
@@ -1105,7 +1105,7 @@ therion-cli blender cave.lox --tour --write-storyboard tour.storyboard.json
 therion-cli blender cave.lox --storyboard tour.storyboard.json
 ```
 
-Prima linie face o schiță a întregului parcurs, de privit înainte de randarea lungă. A doua
+Prima linie face o variantă de probă a întregului parcurs, de privit înainte de randarea lungă. A doua
 scrie storyboardul și nu randează nimic; a treia îl randează, după ce ați schimbat ce ați dorit.
 Fiecare comandă `--tour` afișează tabelul galeriilor laterale și ce a hotărât despre fiecare.
 
@@ -1117,14 +1117,14 @@ iar `via` prin stațiile pe care le numiți (`--tour-via s20 --tour-via s77 --to
 `--tour-start` numește alt început. Galeria principală este străbătută o singură dată și nu trece
 de două ori prin aceeași stație.
 
-**Galerii laterale.** După ce se scot tronsoanele galeriei principale, fiecare rest conex al peșterii
+**Galerii laterale.** După ce se scot vizele galeriei principale, fiecare rest conex al peșterii
 este un sistem lateral. Unul care atârnă de galeria principală într-o singură stație este o
 **ramură**: este străbătută de la joncțiunea ei până la stația ei cea mai îndepărtată. Unul care
 atârnă de ea în două stații este o **ocolire** (o buclă apare ca ocolire): este străbătută de la
 prima joncțiune până la a doua, apoi filmul revine la prima și continuă pe galeria principală,
 astfel că nimic nu este străbătut de două ori și nimic nu este sărit. Sunt numerotate **B1, B2, …**
 de-a lungul galeriei principale; numerele nu se schimbă în funcție de ce este ales. Tabelul spune
-pentru fiecare: joncțiunea, lungimea (toate tronsoanele ei), **raza de acțiune** (cât de departe ajunge
+pentru fiecare: joncțiunea, lungimea (toate vizele ei), **raza de acțiune** (cât de departe ajunge
 de galeria principală), diferența de nivel, lățimea medie (stânga + dreapta din topografie),
 pistele, topografiile și rangul.
 
@@ -1147,7 +1147,7 @@ pentru una):
 
 | Mod | Ce face camera | Timp de film |
 |---|---|---|
-| `cut` (implicit) | intră, încetinește, se oprește la o rază de galerie înainte de capăt și stă 1,5 s; apoi filmul revine prin tăietură la joncțiune, printr-o trecere prin negru de 0,3 s | zborul de intrare |
+| `cut` (implicit) | intră, încetinește, se oprește la o rază de galerie înainte de capăt și stă 1,5 s; apoi filmul revine prin tăietură la joncțiune, printr-o estompare prin negru de 0,3 s | zborul de intrare |
 | `return` | ca la `cut`, apoi se întoarce și zboară înapoi de două ori mai repede | de aproximativ 1,6 ori |
 | `peek` | rămâne la joncțiune și privește în galeria laterală 3 s | 3 s |
 | `skip` | trece mai departe | deloc |
@@ -1221,7 +1221,7 @@ README. Un agent are aceleași lucruri prin uneltele `plan_tour` (tabelul, făr�
 Bine de știut:
 
 - Parcursul rămâne în partea de peșteră în care se află începutul lui; părțile pe care niciun
-  tronson nu le leagă de ea sunt numite într-o notă și nu sunt vizitate.
+  viză nu le leagă de ea sunt numite într-o notă și nu sunt vizitate.
 - O galerie laterală vizitată la adâncimea 1 este străbătută până la stația ei cea mai îndepărtată;
   galeriile ei laterale sunt socotite în lungimea și în pistele ei și sunt vizitate doar cu
   `--tour-depth 2`.
@@ -1284,7 +1284,7 @@ ThIDE.
   se oprește odată cu el (pe Windows și Linux; pe macOS doar când ThIDE se închide normal).
 - Un film randat prin coadă își păstrează cadrele până când este gata, ca să poată continua: se
   face în două etape (cadrele, apoi filmul din ele), ceea ce cere spațiu pe disc pentru cadre cât
-  timp randează. O imagine, o schiță și o randare cu generatorul de scripturi se fac într-o
+  timp randează. O imagine, o variantă de probă și o randare cu generatorul de scripturi se fac într-o
   singură etapă și reîncep de la primul cadru. O randare care aștepta sau a fost întreruptă când
   ThIDE a fost actualizat continuă și ea de la cadrele ei, dacă actualizarea nu a schimbat ce
   arată un cadru.

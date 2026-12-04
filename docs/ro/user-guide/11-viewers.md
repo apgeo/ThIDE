@@ -1,10 +1,10 @@
-# 11. Vizualizatoarele: hărți, 3D și previzualizarea principală
+# 11. Vizualizatoarele: hărți, 3D și previzualizarea drumuirii
 
 > [← Înapoi la pagina principală a Ghidului utilizatorului](README.md)
 
 ThIDE are trei moduri de a vă *vedea* peștera fără să părăsiți aplicația. Două arată rezultate
 **compilate** (Vizualizatorul de hărți și Vizualizatorul 3D); unul arată o **previzualizare în timp
-real**, direct din model, fără nicio compilare (Previzualizarea principală). Toate trei sunt panouri
+real**, direct din model, fără nicio compilare (Previzualizarea drumuirii). Toate trei sunt panouri
 andocabile din meniul **Vizualizare** și fiecare poate fi activat/dezactivat din **Setări → Vizualizare**.
 
 ---
@@ -56,7 +56,7 @@ sistemului de operare (fără un browser inclus). Îl deschideți din **Vizualiz
 
 - Lista derulantă **Model** cuprinde fiecare model produs de thconfig-ul activ (fiecare `export model` al
   cărui rezultat este un `.lox`/`.3d`), plus orice astfel de fișier aflat lângă thconfig; țintele
-  necompilate apar cu *„— not built”*.
+  necompilate apar cu *„— necompilat”*.
 - **Deschide…** încarcă direct orice `.lox`/`.3d`. După o compilare, cel mai nou model se încarcă automat
   când afișarea automată este activată (`.lox` are prioritate față de `.3d`).
 - Un model mai vechi decât sursele sale este marcat ca **învechit** — recompilați pentru a-l reîmprospăta.
@@ -64,7 +64,7 @@ sistemului de operare (fără un browser inclus). Îl deschideți din **Vizualiz
   schimbarea limbii, vizualizatorul se reîncarcă cu același model.
 
 **Comenzi** (aceleași ca în galeriile publice CaveView): **orientare** (Plan / profil N·E·S·V), **cameră**
-(Perspectivă / Ortografică) și comutatoare pentru elemente — **Pereți, Radiale, Suprafață, Stații,
+(Perspectivă / Ortografică) și comutatoare pentru elemente — **Pereți, Radieri, Suprafață, Stații,
 Etichete, Nume, Cutie** (cutia de încadrare), **Rotire automată, Lumină, HUD** și **Meniu** (bara laterală
 proprie a CaveView). **Colorează după:** Înălțime · Topografie · Lungime · Înclinare · Simplu. **Resetează
 vederea** reîncadrează modelul; **↺ Implicite** readuce toate comutatoarele la valorile implicite; **Ecran
@@ -81,8 +81,8 @@ activați **Setări → Depanare → Activează instrumentele de dezvoltare web*
   câmpului *De la*/*Până la* al unei vize) în tabelul „Măsurători”, ori din cardul informativ sau meniul de
   clic dreapta al unei stații sau al unei referințe la o topografie în editor — vă duce acolo și marchează
   stația cu o **cruce de vizare** care o urmărește (o topografie este încadrată în întregime). Comutatorul **🔍 Apropiere** din bara de instrumente 3D alege
-  între apropierea imaginii de stație și doar centrarea ei. Pe un rând de **radială**, *Arată „Până la” în vizualizarea 3D*
-  marchează capătul acelei radiale.
+  între apropierea imaginii de stație și doar centrarea ei. Pe un rând de **radiere**, *Arată „Până la” în vizualizarea 3D*
+  marchează capătul acelei radieri.
 
 **Partajarea modelului — 🌍 Pagină web…**
 
@@ -96,12 +96,12 @@ Pentru referința detaliată (cum asociază stațiile cu sursa, cerințe, soluț
 
 ---
 
-## Previzualizarea principală
+## Previzualizarea drumuirii
 
-O **schiță în timp real, în plan/elevație, a poligonalelor dumneavoastră**, desenată direct din graful de
-obiecte — fără compilare. O deschideți din **Vizualizare → Previzualizare principală**. Este cel mai rapid
+O **schiță în timp real, în plan/elevație, a drumuirilor dumneavoastră**, desenată direct din graful de
+obiecte — fără compilare. O deschideți din **Vizualizare → Previzualizare drumuire**. Este cel mai rapid
 mod de a vedea, în timp ce tastați, dacă datele au sens din punct de vedere geometric. (Activați
-*Previzualizare principală* în **Setări → Vizualizare**.)
+*Previzualizare drumuire* în **Setări → Vizualizare**.)
 
 **Vederi**
 
@@ -112,7 +112,7 @@ mod de a vedea, în timp ce tastați, dacă datele au sens din punct de vedere g
 
 | Comutator | Efect |
 |---|---|
-| **Radiale** (ca linii) | Arată vizele spre pereți — ca linii estompate sau doar punctele de la capătul îndepărtat. |
+| **Radieri** (ca linii) | Arată vizele spre pereți — ca linii estompate sau doar punctele de la capătul îndepărtat. |
 | **Etichete** / survey.station | Un nume la fiecare stație, opțional calificat cu topografia sa. |
 | **Stații** | Punctul de la fiecare stație. |
 | **Joncțiuni** | Marcaje pe care se poate face clic, acolo unde topografiile sunt îmbinate prin `equate`. |
@@ -131,4 +131,4 @@ compilați cu Therion pentru harta compensată.
 
 ---
 
-Următorul: [Navigator obiecte și Contur →](12-object-browser-and-outline.md)
+Următorul: [Navigator obiecte și Structura documentului →](12-object-browser-and-outline.md)

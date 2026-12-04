@@ -32,7 +32,7 @@ Punctele detectate, grupate în plane candidate. Bifați punctele de inclus în 
 — **bifarea sau debifarea recalculează planul respectiv în timp real**. Opțiuni:
 
 - **Grupează un plan după** — cum sunt grupate punctele într-un plan (de exemplu, după stație).
-- **Radieri** — include radialele.
+- **Radieri** — include radierile.
 - **Include punctul stației de plecare (origine) în ajustare** — doar când stația însăși se află pe
   plan; urmăriți coloana **RMS**.
 - **Declinație magnetică** — opțional, rotește direcția și direcția de înclinare spre nordul adevărat,
@@ -81,7 +81,7 @@ O **proiecție stereografică** clasică, pe emisfera inferioară, a planelor aj
 - Treceți cu mouse-ul peste rețea pentru o **citire în timp real a azimutului și a înclinării
   (trend/plunge)** în poziția cursorului; **faceți clic pe un cerc mare sau pe un pol** pentru a
   selecta planul respectiv — selecția este sincronizată cu grila „Plane rezultate”, cu graficul 3D și
-  cu suprapunerea din Previzualizarea principală.
+  cu suprapunerea din Previzualizarea drumuirii.
 - **Scoate în panou separat** mută stereograma într-un panou propriu, care poate fi andocat sau
   plutitor (poate pluti pe un al doilea monitor, ca și celelalte panouri de previzualizare).
 

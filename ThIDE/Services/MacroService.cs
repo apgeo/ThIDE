@@ -63,8 +63,26 @@ public sealed class MacroService : IMacroService
         // Each broken file is reported once, not every time the menu or the palette opens.
         var fresh = userErrors.Concat(errors).Where(_reported.Add).ToList();
         if (fresh.Count > 0) _notifications?.Warning(Tr.Get("Macro_FileInvalid"), string.Join("\n", fresh.Take(3)));
-        return MacroCatalog.Merge(user, project).OrderBy(m => m.Macro.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
+        return MacroCatalog.Merge(user, project).Select(m => (Localized(m.Macro), m.FromProject))
+            .OrderBy(m => m.Item1.Title, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
+
+    /// <summary>The resource key of each built-in macro's title (its description is the key + "_Desc").</summary>
+    private static readonly Dictionary<string, string> BuiltInKeys = new(StringComparer.Ordinal)
+    {
+        ["release-check"] = "Macro_BuiltIn_ReleaseCheck",
+        ["audit"] = "Macro_BuiltIn_Audit",
+        ["end-of-trip"] = "Macro_BuiltIn_EndOfTrip",
+    };
+
+    /// <summary>
+    /// A built-in macro with its title and description in the UI language. A user or project macro,
+    /// even one that replaces a built-in by name, keeps the text its file gives.
+    /// </summary>
+    internal static MacroDefinition Localized(MacroDefinition macro) =>
+        MacroCatalog.BuiltIns.Any(b => ReferenceEquals(b, macro)) && BuiltInKeys.TryGetValue(macro.Name, out var key)
+            ? macro with { Title = Tr.Get(key), Description = Tr.Get(key + "_Desc") }
+            : macro;
 
     private ToolDispatcher? _dispatcher;
 
