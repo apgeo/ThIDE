@@ -275,12 +275,17 @@ The preset **Map reveal** reveals by distance. Any other preset takes a reveal i
   there. Give the cave a second or two at the end.
 - **Reveal edge** — how soft the edge is (0 is a clean cut), and **Glow where the cave
   appears**.
+- **Count months (2019-03)** (by date) — the counter shows the year and the month of the survey
+  date the reveal has got to, written as `2019-03` in every language, instead of the year alone.
+- **Skip years without surveys** (by date) — every survey date gets the same time, so the years in
+  which nothing was surveyed go by in a moment. Unticked (the default), the years run evenly over
+  the reveal, the empty ones too, as when revealing by distance.
 
 A file that is not there, a reveal that ends before it starts or starts after the clip are listed
 under **Fix before rendering**. **Save preset** keeps the reveal.
 
 A reveal also comes from the command line (`--reveal date`, see [below](#from-the-command-line)),
-from the MCP tools (`reveal`), or stands in the render spec itself, which has two settings more
+from the MCP tools (`reveal`; by date, `revealCounter: month` and `revealPacing: perDate`), or stands in the render spec itself, which has two settings more
 than the panel (`glowColor` and `counter`; the panel keeps a preset's):
 
 ```json
@@ -300,6 +305,16 @@ than the panel (`glowColor` and `counter`; the panel keeps a preset's):
   `counterDecimals` (0 to 6) how many decimals it has.
 - `from` (for `distance`) is the name of the station the distances are measured from.
 - `datesPath` (for `date`) names the file that has the dates.
+- `counterUnit` (for `date`): `"Year"` (the default) or `"Month"`, which counts the year and the
+  month (`2019-03`, the same in every language) and takes no `counterDecimals`.
+- `pacing` (for `date`): `"Even"` (the default) runs the years evenly over the window from `start`
+  to `end`; `"PerDate"` gives every survey date an equal share of it, so that a decade without a
+  survey passes as quickly as a week between two trips. Each date starts its own stretch, and the
+  counter counts quickly through the empty years between. With more dates than frames, the dates
+  are thinned evenly.
+
+A spec, a preset or a storyboard that uses `counterUnit` or `pacing` needs ThIDE with player 1.16
+or later; an older ThIDE refuses the key it does not know.
 
 **Where the dates come from.** A `.3d` file carries the day each leg was surveyed; a `.lox` file
 does not. For a `.3d` model the dates are simply there. For a `.lox` model, which is the one with
@@ -568,7 +583,9 @@ between them:
 - **Player** — the newer builder. ThIDE writes the scene as data (a *scene plan*) and a fixed
   program in Blender plays it. It writes the texts in the second stage, renders previews, and can
   go on with a render that was stopped.
-- **Script generator** — the earlier builder, kept as it was for comparison. It is used only when you
+- **Script generator** — the earlier builder, kept as it was for comparison. It is **deprecated**
+  and will be removed after the review of 15 December 2026; the panel says so under the list when it
+  is chosen, and a render or an export by it says so in its warnings. It is used only when you
   choose it here. It writes one Python script per scene. It draws the title, the scale bar, the
   north arrow and the depth legend as objects in the scene (where a wall can hide them) and does
   not draw a title card, the credits line, captions, the end card, the fades, the
@@ -633,7 +650,8 @@ therion-cli blender <model.lox|.3d> [--preset "Orbit showcase" | --spec spec.jso
                     [--title <text>] [--credits <text>] [--end-card <text> [--end-card-seconds <n>]] \
                     [--caption "<start>-<end>:<text>"]... [--annotations <file.json>]... \
                     [--reveal date|order|distance [--reveal-from <station>] \
-                     [--reveal-dates <file.3d>] [--reveal-seconds <start>-<end>]] \
+                     [--reveal-dates <file.3d>] [--reveal-seconds <start>-<end>] \
+                     [--reveal-counter year|month] [--reveal-pacing even|per-date]] \
                     [--hdri <image.hdr|.exr> [--hdri-rotation <degrees>] [--hdri-strength <n>]] \
                     [--leads <file.json>]... [--lamp-reach] \
                     [--route <from>[:<via>...]:<to> [--route-seconds <n>]]
@@ -648,7 +666,8 @@ failure, `2` on a usage or spec error.
 
 - `--draft` renders the quick preview instead of the render, as the panel's **Preview** does.
 - `--builder` chooses the scene builder; `auto` is the default and is the player. `generator`
-  asks for the earlier builder.
+  asks for the earlier builder, which is **deprecated** and will be removed after the review of
+  15 December 2026: the command warns of it.
 - `--title`, `--credits`, `--end-card` (with `--end-card-seconds`) and `--caption` add texts to the
   preset's or the spec's. A caption is one argument, its times in seconds from the start of the
   movie: `--caption "2.5-6:Sala Mare"`; give the option once for each caption. `{cave}` in any of
@@ -683,8 +702,10 @@ failure, `2` on a usage or spec error.
   measures a reveal by distance from that station instead of the entrances; `--reveal-dates
   cave.3d` names the file with the survey dates for a model that has none; `--reveal-seconds 1-9.5`
   says when the reveal starts and when the whole cave is there. Over a preset that reveals
-  already, `--reveal` changes what it reveals by and keeps its times. It goes with `--bundle` and
-  `--export` too; the script generator's script leaves it out, and the command says so.
+  already, `--reveal` changes what it reveals by and keeps its times. By date,
+  `--reveal-counter month` counts the year and the month (`2019-03`) and `--reveal-pacing per-date`
+  gives every survey date the same time (`even`, the default, runs the years evenly). It goes with
+  `--bundle` and `--export` too; the script generator's script leaves it out, and the command says so.
 - **A render that was stopped goes on.** A render with texts keeps its frames in
   `<out>/<name>-frames` while it runs. Run the same command again after it was stopped (or after
   the computer was): the frames that are there are kept and only the missing ones are rendered.
@@ -922,6 +943,9 @@ that cave's film. Three come with ThIDE:
 | **Grand tour** | an orbit, then a [branch tour](#branch-tours) of the main passage and the side passages worth a visit (at most two minutes), and an end card |
 | **Exploration history** | the cave appearing in the order it was surveyed, with a counter of the years, then a flight along the passage surveyed last, the whole cave held in view |
 
+In a Romanian ThIDE the panel lists them as *Prezentare*, *Parcurs complet* and *Istoria
+explorării*; the command line and the tools take either name.
+
 In a storyboard file, the symbols are two keys of a route camera:
 
 ```json
@@ -980,7 +1004,9 @@ The panel has two tabs above its settings. **Scene** is one render, as above. **
 film of several shots:
 
 - **Add shot** adds a shot of the preset chosen at the top of the panel, after the selected shot;
-  **Add its shots** adds every shot of the chosen composite preset. Each row shows the shot's
+  **Add its shots** adds every shot of the chosen composite preset, and **Delete** deletes the
+  chosen composite if it is one of yours (the built-in ones cannot be deleted; the film on the tab
+  stays as it is). Each row shows the shot's
   name (type to rename it), its camera (or *tour*), its seconds and how it begins; the arrows move
   it and ✕ removes it. The strip under the list shows the shots along the film.
 - The number button of a row selects the shot: the panel's settings below then show it, and every
@@ -1064,7 +1090,8 @@ right of the survey), its leads, its surveys and its rank.
 | Rule | Default | Option |
 |---|---|---|
 | Least length | the greater of 50 m and 2 % of the main passage | `--min-length 30` |
-| How many | 12, the best ranked first | `--max-branches 8` |
+| How many | 12, the best ranked first (those named in `--branch-order` before the others) | `--max-branches 8` |
+| Order of preference | branch numbers, the most wanted first | `--branch-order B5,B1` |
 | Rank | by reach, then by length | |
 | Leads | a side passage with a lead is visited whatever its length | `--no-lead-branches` |
 | By hand | wins over every rule: a branch's number, a station in it, or a survey's name | `--include B2`, `--exclude side2` |
@@ -1133,9 +1160,12 @@ tour.json`; an option given beside it wins):
 }
 ```
 
-`priority` lists branch numbers, the most wanted first: over the time, the side passages it names
-are left out after the others, from the bottom of the list up (a look still before a visit, and a
-visit chosen by hand last). `preset` (`--preset`) is where the film takes its materials, lighting and render engine from; they
+`priority` (`--branch-order B5,B1` on the command line) lists branch numbers, the most wanted
+first. When more side passages are long enough than `maxCount` takes, those it names are chosen
+first, in its order, and the places left go by rank; over the time, the side passages it names are
+left out after the others, from the bottom of the list up (a look still before a visit, and a visit
+chosen by hand last). With `--tour-language ro` (or `"language": "ro"`) the table, the line with
+the film's length and the notes are printed in Romanian as well. `preset` (`--preset`) is where the film takes its materials, lighting and render engine from; they
 are written into the storyboard's `defaults`, where you can change them for every shot at once.
 `--bundle` writes the tour as a [render bundle](#a-render-bundle-to-render-on-another-machine),
 with the table and the notes in its README. An agent has the same through the tools `plan_tour`

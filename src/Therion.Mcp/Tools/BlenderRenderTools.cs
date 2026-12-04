@@ -110,7 +110,8 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
         bool draft = false,
         [Description("What builds the scene in Blender: auto (the default: the player when it carries the whole "
                    + "scene, otherwise the script generator; render_status says which and why), player, or "
-                   + "generator. A draft is always the player's.")]
+                   + "generator (deprecated: it will be removed after the review of 2026-12-15, and render_status "
+                   + "warns of it). A draft is always the player's.")]
         string? builder = null,
         [Description("A title written over the picture; {cave} in it stands for the cave's name, taken from the "
                    + "model. Omit to keep the preset's (the built-in presets write the cave's name); an empty "
@@ -144,6 +145,10 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
                    + "for a model that has none: a .lox has the walls and no dates. Without it a .3d of the same "
                    + "name beside the model is used.")]
         string? revealDates = null,
+        [Description(RevealCounterHelp)]
+        string? revealCounter = null,
+        [Description(RevealPacingHelp)]
+        string? revealPacing = null,
         [Description(HdriHelp)]
         string? hdri = null,
         [Description(HdriStrengthHelp)]
@@ -174,7 +179,8 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
         {
             bool scene = !string.IsNullOrWhiteSpace(outputKind) || durationSeconds > 0 || samples > 0 || title is not null
                 || credits is not null || endCard is not null || endCardSeconds > 0 || captions is { Length: > 0 } || annotations is not null
-                || reveal is not null || revealFrom is not null || revealDates is not null || hdri is not null || hdriStrength is not null
+                || reveal is not null || revealFrom is not null || revealDates is not null || revealCounter is not null || revealPacing is not null
+                || hdri is not null || hdriStrength is not null
                 || hdriRotation is not null;
             if (scene)
                 return ToolResult<RenderJobStatus>.Failure(ToolErrorCodes.InvalidArgument,
@@ -198,7 +204,7 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
         var (plan, refused) = Plan(snapshot!.Root, preset ?? DefaultPreset, model, outputKind, width, height, durationSeconds,
             samples, outputDirectory, baseName, reExport, needsDirectory: false,
             new RenderTexts(title, credits, endCard, endCardSeconds, captions), annotations,
-            new RenderReveal(reveal, revealFrom, revealDates), new RenderLight(hdri, hdriStrength, hdriRotation), chosen);
+            new RenderReveal(reveal, revealFrom, revealDates, revealCounter, revealPacing), new RenderLight(hdri, hdriStrength, hdriRotation), chosen);
         if (refused is not null) return ToolResult<RenderJobStatus>.Failure(refused);
 
         // Whether the builder can build this scene, before a job is started for it.
@@ -309,7 +315,8 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
         [Description("Export the project's model with Therion first when its build output is missing or out of date. Defaults to true.")]
         bool reExport = true,
         [Description("What builds the scene when the script runs: auto or player (the default: the scene a "
-                   + "render shows), or generator (the earlier generated script).")]
+                   + "render shows), or generator (the earlier generated script; deprecated: it will be removed "
+                   + "after the review of 2026-12-15, and the result's warnings say so).")]
         string? builder = null,
         [Description("True writes one render.py that carries everything it needs (the scene, the player, the "
                    + "meshes and the images) instead of a folder: larger, and it renders anywhere.")]
@@ -333,6 +340,10 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
         string? revealFrom = null,
         [Description("With reveal: date, a workspace-relative .3d file of the same cave that has the survey dates.")]
         string? revealDates = null,
+        [Description(RevealCounterHelp)]
+        string? revealCounter = null,
+        [Description(RevealPacingHelp)]
+        string? revealPacing = null,
         [Description(HdriHelp)]
         string? hdri = null,
         [Description(HdriStrengthHelp)]
@@ -354,7 +365,7 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
         var (plan, refused) = Plan(root, preset, model, outputKind, width, height, durationSeconds,
             samples, outputDirectory, baseName, reExport, needsDirectory: true,
             new RenderTexts(title, credits, endCard, endCardSeconds, captions), annotations,
-            new RenderReveal(reveal, revealFrom, revealDates), new RenderLight(hdri, hdriStrength, hdriRotation), chosen);
+            new RenderReveal(reveal, revealFrom, revealDates, revealCounter, revealPacing), new RenderLight(hdri, hdriStrength, hdriRotation), chosen);
         if (refused is not null) return ToolResult<RenderScriptExport>.Failure(refused);
 
         var options = new ExportOptions { Builder = chosen, SingleFile = oneFile };
@@ -414,7 +425,14 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
     private sealed record RenderTexts(string? Title, string? Credits, string? EndCard, double EndCardSeconds, string[]? Captions);
 
     /// <summary>The reveal a caller asks for, over the preset's.</summary>
-    private sealed record RenderReveal(string? By, string? From, string? Dates);
+    private sealed record RenderReveal(string? By, string? From, string? Dates, string? Counter = null, string? Pacing = null);
+
+    private const string RevealCounterHelp =
+        "With reveal: date, what the counter shows: year (the default) or month, the year and the month as 2019-03.";
+
+    private const string RevealPacingHelp =
+        "With reveal: date, how the time is shared out between the survey dates: even (the default; the years run evenly, "
+        + "the years without a survey too) or perDate (every survey date takes as long, so the years without one pass in a moment).";
 
     /// <summary>The image a caller lights the scene by, over the preset's lighting.</summary>
     private sealed record RenderLight(string? Image, double? Strength, double? Rotation);
@@ -539,7 +557,8 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
         // that a user preset carries from elsewhere is left where it is.
         if (spec.Reveal is { DatesPath: { } carried } && !WorkspacePaths.TryResolve(root, carried, out _, out _))
             spec = spec with { Reveal = spec.Reveal with { DatesPath = null } };
-        if (reveal is not null && (!string.IsNullOrWhiteSpace(reveal.By) || !string.IsNullOrWhiteSpace(reveal.From) || !string.IsNullOrWhiteSpace(reveal.Dates)))
+        if (reveal is not null && (!string.IsNullOrWhiteSpace(reveal.By) || !string.IsNullOrWhiteSpace(reveal.From) || !string.IsNullOrWhiteSpace(reveal.Dates)
+                                   || !string.IsNullOrWhiteSpace(reveal.Counter) || !string.IsNullOrWhiteSpace(reveal.Pacing)))
         {
             var asked = spec.Reveal ?? new RevealSpec();
             if (!string.IsNullOrWhiteSpace(reveal.By))
@@ -550,7 +569,7 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
             }
             else if (spec.Reveal is null)
             {
-                return Refuse(ToolErrorCodes.InvalidArgument, "revealFrom and revealDates go with a reveal: say which (reveal: date, order or distance).");
+                return Refuse(ToolErrorCodes.InvalidArgument, "revealFrom, revealDates, revealCounter and revealPacing go with a reveal: say which (reveal: date, order or distance).");
             }
             if (!string.IsNullOrWhiteSpace(reveal.From))
             {
@@ -569,6 +588,22 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
                 if (!dates.EndsWith(".3d", StringComparison.OrdinalIgnoreCase) && !dates.EndsWith(".lox", StringComparison.OrdinalIgnoreCase))
                     return Refuse(ToolErrorCodes.InvalidArgument, $"'{reveal.Dates}' is not a model file (.3d or .lox).");
                 asked = asked with { DatesPath = dates };
+            }
+            if (!string.IsNullOrWhiteSpace(reveal.Counter))
+            {
+                if (!ToolEnums.TryParse<RevealCounterUnit>(reveal.Counter, out var unit))
+                    return Refuse(ToolErrorCodes.InvalidArgument, $"Unknown revealCounter '{reveal.Counter}'. Use one of: {ToolEnums.Names<RevealCounterUnit>()}.");
+                if (asked.By != RevealBy.Date)
+                    return Refuse(ToolErrorCodes.InvalidArgument, "revealCounter says what the counter of a reveal by date shows (reveal: date).");
+                asked = asked with { CounterUnit = unit, CounterDecimals = unit == RevealCounterUnit.Month ? 0 : asked.CounterDecimals };
+            }
+            if (!string.IsNullOrWhiteSpace(reveal.Pacing))
+            {
+                if (!ToolEnums.TryParse<RevealPacing>(reveal.Pacing, out var pacing))
+                    return Refuse(ToolErrorCodes.InvalidArgument, $"Unknown revealPacing '{reveal.Pacing}'. Use one of: {ToolEnums.Names<RevealPacing>()}.");
+                if (asked.By != RevealBy.Date)
+                    return Refuse(ToolErrorCodes.InvalidArgument, "revealPacing shares out the time of a reveal by date between its dates (reveal: date).");
+                asked = asked with { Pacing = pacing };
             }
             spec = spec with { Reveal = asked };
         }

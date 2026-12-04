@@ -761,6 +761,7 @@
                     }
                   },
                   "decimals": { "type": "integer", "minimum": 0, "maximum": 6, "description": "Default 0: whole numbers." },
+                  "unit": { "enum": ["number", "month"], "description": "What the number is shown as. 'number' (the default): itself, with 'decimals' decimals. 'month': the number read as a decimal year (the first of January is the year itself; a day is a 365th of it, a 366th in a leap year), shown as the year and the month it falls in, as 2019-03, the same in every language; 'decimals' is then 0. Since player 1.16." },
                   "min": { "type": "number", "description": "The least the counter shows. A threshold starts below the first value there is; a counter of years should not." },
                   "max": { "type": "number", "description": "The most the counter shows." }
                 }

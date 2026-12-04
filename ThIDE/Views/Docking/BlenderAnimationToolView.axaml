@@ -77,6 +77,8 @@
                     <TextBlock Text="{Binding Blender.SelectedPreset.Name, FallbackValue=''}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
                 <DockPanel>
+                    <Button AutomationProperties.AutomationId="Blender.DeleteComposite" DockPanel.Dock="Right" Content="{l:Loc Blender_UI_DeleteComposite}"
+                            ToolTip.Tip="{l:Loc Blender_UI_DeleteComposite_Tip}" Command="{Binding Blender.DeleteCompositeCommand}" Margin="6,0,0,0" />
                     <Button AutomationProperties.AutomationId="Blender.AddComposite" DockPanel.Dock="Right" Content="{l:Loc Blender_UI_AddComposite}"
                             Command="{Binding Blender.AddCompositeCommand}" Margin="6,0,0,0" />
                     <ComboBox AutomationProperties.AutomationId="Blender.Composite" AutomationProperties.Name="{l:Loc Blender_UI_Composite}" HorizontalAlignment="Stretch"
@@ -306,6 +308,8 @@
                 <ComboBox AutomationProperties.AutomationId="Blender.Builder" AutomationProperties.Name="{l:Loc Blender_UI_Builder}" HorizontalAlignment="Stretch" ItemsSource="{Binding Blender.Builders}" SelectedItem="{Binding Blender.Builder}" ToolTip.Tip="{l:Loc Blender_UI_Builder_Tip}">
                     <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{l:LocOption Opt_Blender_Builder_}" /></DataTemplate></ComboBox.ItemTemplate>
                 </ComboBox></DockPanel>
+            <TextBlock AutomationProperties.AutomationId="Blender.BuilderDeprecated" Text="{l:Loc Blender_Builder_Deprecated}" Foreground="#C08030" TextWrapping="Wrap"
+                       IsVisible="{Binding Blender.GeneratorChosen}" />
 
             <!-- animation -->
             <TextBlock Text="{l:Loc Blender_UI_Animation}" FontWeight="Bold" />
@@ -335,6 +339,8 @@
                 <DockPanel><TextBlock Text="{l:Loc Blender_UI_RevealEdge}" Width="150" DockPanel.Dock="Left" VerticalAlignment="Center" />
                     <TextBox AutomationProperties.AutomationId="Blender.RevealEdge" AutomationProperties.Name="{l:Loc Blender_UI_RevealEdge}" Text="{Binding Blender.RevealEdge}" ToolTip.Tip="{l:Loc Blender_UI_RevealEdge_Tip}" /></DockPanel>
                 <CheckBox AutomationProperties.AutomationId="Blender.RevealGlow" Content="{l:Loc Blender_UI_RevealGlow}" IsChecked="{Binding Blender.RevealGlow}" ToolTip.Tip="{l:Loc Blender_UI_RevealGlow_Tip}" />
+                <CheckBox AutomationProperties.AutomationId="Blender.RevealCountMonths" Content="{l:Loc Blender_UI_RevealCountMonths}" IsChecked="{Binding Blender.RevealCountMonths}" IsEnabled="{Binding Blender.RevealsByDate}" ToolTip.Tip="{l:Loc Blender_UI_RevealCountMonths_Tip}" />
+                <CheckBox AutomationProperties.AutomationId="Blender.RevealPerDate" Content="{l:Loc Blender_UI_RevealPerDate}" IsChecked="{Binding Blender.RevealPerDate}" IsEnabled="{Binding Blender.RevealsByDate}" ToolTip.Tip="{l:Loc Blender_UI_RevealPerDate_Tip}" />
             </StackPanel>
             </StackPanel>
 

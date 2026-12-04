@@ -63,6 +63,9 @@ public static class SceneSpecSerializer
             foreach (var property in type.Properties)
                 if (property.Name is "from" or "datesPath" or "end" or "counterFormat") property.ShouldSerialize = (_, value) => value is not null;
                 else if (property.Name == "counterDecimals") property.ShouldSerialize = (_, value) => value is not 0;
+                // Later still: written only when not the default, so a spec without them keeps its hash.
+                else if (property.Name == "counterUnit") property.ShouldSerialize = (_, value) => value is not RevealCounterUnit.Year;
+                else if (property.Name == "pacing") property.ShouldSerialize = (_, value) => value is not RevealPacing.Even;
         }
         if (type.Type == typeof(AnnotationSpec))
         {

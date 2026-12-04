@@ -2160,7 +2160,7 @@ This cannot be undone.</value></data>
   <data name="Blender_UI_RenderDir" xml:space="preserve"><value>Render folder</value></data>
   <data name="Blender_UI_RenderDirTip" xml:space="preserve"><value>Where the video, frames or still are saved. Leave empty to keep them in the temporary job folder.</value></data>
   <data name="Blender_UI_Builder" xml:space="preserve"><value>Scene builder (advanced)</value></data>
-  <data name="Blender_UI_Builder_Tip" xml:space="preserve"><value>What makes the scene in Blender when it is rendered, exported or opened in Blender. Auto: the player, which shows everything a scene asks for. Player: the same, asked for by name; it writes the texts over the finished frames, so nothing hides them. Script generator: the earlier builder, kept for comparison; it draws the title in the scene and no credits, end card or captions, no annotations and no reveal, and does not turn an HDRI image. A preview is always the player's.</value></data>
+  <data name="Blender_UI_Builder_Tip" xml:space="preserve"><value>What makes the scene in Blender when it is rendered, exported or opened in Blender. Auto: the player, which shows everything a scene asks for. Player: the same, asked for by name; it writes the texts over the finished frames, so nothing hides them. Script generator: the earlier builder, kept for comparison; it draws the title in the scene and no credits, end card or captions, no annotations and no reveal, and does not turn an HDRI image. A preview is always the player's. The script generator is deprecated and will be removed after the review of 2026-12-15.</value></data>
   <data name="Blender_UI_Preview" xml:space="preserve"><value>Preview</value></data>
   <data name="Blender_UI_Preview_Tip" xml:space="preserve"><value>A quick draft of the render: half the size, without lights and shadows, a fraction of a second per frame. For checking the camera move, the framing and the texts before the long render. It is saved beside the render, with -draft added to its name.</value></data>
   <data name="Blender_UI_Credits" xml:space="preserve"><value>Credits line</value></data>
@@ -2221,6 +2221,10 @@ This cannot be undone.</value></data>
   <data name="Blender_UI_RevealEdge_Tip" xml:space="preserve"><value>How soft the edge of the reveal is, as a share of the whole reveal: what appears takes that much of it to become solid. 0 is a clean cut; the default is 0.03.</value></data>
   <data name="Blender_UI_RevealGlow" xml:space="preserve"><value>Glow where the cave appears</value></data>
   <data name="Blender_UI_RevealGlow_Tip" xml:space="preserve"><value>What has just appeared shines until the reveal has moved on.</value></data>
+  <data name="Blender_UI_RevealCountMonths" xml:space="preserve"><value>Count months (2019-03)</value></data>
+  <data name="Blender_UI_RevealCountMonths_Tip" xml:space="preserve"><value>By date: the counter shows the year and the month of the survey date the reveal has got to, as 2019-03, instead of the year alone.</value></data>
+  <data name="Blender_UI_RevealPerDate" xml:space="preserve"><value>Skip years without surveys</value></data>
+  <data name="Blender_UI_RevealPerDate_Tip" xml:space="preserve"><value>By date: every survey date takes as long, so the years in which nothing was surveyed pass in a moment. Unticked, the years run evenly over the reveal.</value></data>
   <data name="Blender_UI_Annotations" xml:space="preserve"><value>Annotations</value></data>
   <data name="Blender_UI_Annotations_Tip" xml:space="preserve"><value>Labels, callouts, markers and photos of your own, each at a station or at a point: a JSON list in a file, the one the command line takes with --annotations. A photo's image is named from where the file lies. Loading a file replaces the annotations the scene has. Only the player draws them.</value></data>
   <data name="Blender_UI_AnnotationsPath" xml:space="preserve"><value>Annotations file (.json)</value></data>
@@ -2560,6 +2564,10 @@ This cannot be undone.</value></data>
   <data name="Blender_UI_SaveComposite_Tip" xml:space="preserve"><value>Keeps the film as a composite preset of your own, beside your presets; the list of composites then offers it. Your presets its shots name are written into them.</value></data>
   <data name="Blender_Composite_NameBuiltIn" xml:space="preserve"><value>A built-in composite has this name: choose another.</value></data>
   <data name="Blender_Status_CompositeSaved" xml:space="preserve"><value>Saved the composite preset “{0}”.</value></data>
+  <data name="Blender_UI_DeleteComposite" xml:space="preserve"><value>Delete</value></data>
+  <data name="Blender_UI_DeleteComposite_Tip" xml:space="preserve"><value>Deletes the selected composite preset of yours; the built-in ones cannot be deleted. The film on this tab stays.</value></data>
+  <data name="Blender_Status_CompositeDeleted" xml:space="preserve"><value>Deleted the composite preset “{0}”.</value></data>
+  <data name="Blender_Composite_NotDeleted" xml:space="preserve"><value>The composite preset “{0}” was not deleted: {1}</value></data>
   <data name="Blender_UI_Branches" xml:space="preserve"><value>Side passages of the tour</value></data>
   <data name="Blender_UI_Branches_Hint" xml:space="preserve"><value>The most wanted first: when the film is over its time, those at the bottom are left out first. Visit or leave one out whatever the tour's rules say.</value></data>
   <data name="Blender_UI_ListBranches" xml:space="preserve"><value>List branches</value></data>
@@ -2609,7 +2617,8 @@ This cannot be undone.</value></data>
   <data name="Opt_Blender_Gpu_CpuOnly" xml:space="preserve"><value>CPU only</value></data>
   <data name="Opt_Blender_Builder_Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Opt_Blender_Builder_Player" xml:space="preserve"><value>Player</value></data>
-  <data name="Opt_Blender_Builder_Generator" xml:space="preserve"><value>Script generator</value></data>
+  <data name="Opt_Blender_Builder_Generator" xml:space="preserve"><value>Script generator (deprecated)</value></data>
+  <data name="Blender_Builder_Deprecated" xml:space="preserve"><value>The script generator is deprecated and will be removed after the review of 2026-12-15. Choose Auto or Player, which make every scene.</value></data>
   <data name="Opt_Blender_Reveal_Off" xml:space="preserve"><value>Off</value></data>
   <data name="Opt_Blender_Reveal_Distance" xml:space="preserve"><value>By distance</value></data>
   <data name="Opt_Blender_Reveal_Order" xml:space="preserve"><value>By survey order</value></data>

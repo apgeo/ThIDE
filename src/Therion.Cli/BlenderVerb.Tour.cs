@@ -19,7 +19,7 @@ public static partial class BlenderVerb
     private static readonly string[] TourOptions =
     [
         "--trunk", "--tour-start", "--tour-via", "--tour-end", "--tour-seconds", "--branch-seconds", "--branch-mode", "--branch",
-        "--peek-short", "--min-length", "--max-branches", "--no-lead-branches", "--include", "--exclude", "--tour-depth",
+        "--peek-short", "--min-length", "--max-branches", "--no-lead-branches", "--include", "--exclude", "--branch-order", "--tour-depth",
         "--tour-language", "--write-storyboard",
     ];
 
@@ -111,7 +111,7 @@ public static partial class BlenderVerb
         }
 
         stderr.WriteLine(tour.TableText());
-        stderr.WriteLine(string.Create(CultureInfo.InvariantCulture, $"a tour of {tour.Storyboard.Shots.Count} shot(s), {tour.Seconds:0.0} s"));
+        stderr.WriteLine(tour.SummaryText());
         foreach (string notice in tour.Notices) stderr.WriteLine($"note: {notice}");
 
         if (keep is { } path)
@@ -227,6 +227,21 @@ public static partial class BlenderVerb
         if (Flag(args, "--no-lead-branches")) spec = spec with { WithLeads = false };
         if (Options(args, "--include").ToList() is { Count: > 0 } include) spec = spec with { Include = [.. spec.Include, .. include] };
         if (Options(args, "--exclude").ToList() is { Count: > 0 } exclude) spec = spec with { Exclude = [.. spec.Exclude, .. exclude] };
+        if (Option(args, "--branch-order") is { } order)
+        {
+            var ids = order.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+            if (ids.Length == 0)
+            {
+                stderr.WriteLine("error: --branch-order takes branch ids, the most wanted first, separated by commas (\"B3,B1,B5\").");
+                return false;
+            }
+            spec = spec with { Priority = ids.Distinct(StringComparer.OrdinalIgnoreCase).ToList() };
+        }
+        else if (Flag(args, "--branch-order"))
+        {
+            stderr.WriteLine("error: --branch-order takes branch ids, the most wanted first, separated by commas (\"B3,B1,B5\").");
+            return false;
+        }
 
         if (Option(args, "--tour-language") is { } language)
         {

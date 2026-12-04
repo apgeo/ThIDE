@@ -1,5 +1,12 @@
 # Therion.Blender.Execution — changes for consumers
 
+## 2026-12-04 — the script generator says it is deprecated
+
+### Breaking changes
+- None. A render by the script generator has `SceneBuilders.GeneratorDeprecation` first in its
+  `RenderResult.Warnings`, and its export has it in `RenderExport.Notices`: the script generator
+  will be removed after the review of 2026-12-15.
+
 ## 2026-12-03 — a cap on kept frames, Blender's environment, a node's whole job under its time limit, one disk preflight
 
 ### Breaking changes

@@ -990,6 +990,12 @@ public sealed record PlanCounter
 
     public int Decimals { get; init; }
 
+    /// <summary>What the number is shown as: itself (<see cref="PlanCounterUnit.Number"/>, the
+    /// default), or, read as a decimal year (<c>RevealField.DecimalYear</c>), the year and month
+    /// it falls in, as <c>2019-03</c> (<see cref="PlanCounterUnit.Month"/>; its
+    /// <see cref="Decimals"/> are 0). Since player 1.16.</summary>
+    public PlanCounterUnit Unit { get; init; }
+
     /// <summary>The least the counter shows; null is no limit. A threshold starts below the
     /// first value there is, and a counter of years should not.</summary>
     public double? Min { get; init; }
@@ -997,6 +1003,17 @@ public sealed record PlanCounter
     /// <summary>The most the counter shows; null is no limit. A threshold ends above the last
     /// value there is.</summary>
     public double? Max { get; init; }
+}
+
+/// <summary>What the number of a <see cref="PlanCounter"/> is shown as.</summary>
+public enum PlanCounterUnit
+{
+    /// <summary>The number itself, with the counter's decimals: <c>1987</c>, <c>412 m</c>.</summary>
+    Number,
+
+    /// <summary>The number as a decimal year, shown as the year and the month it falls in:
+    /// <c>2019-03</c>. The same in every language.</summary>
+    Month,
 }
 
 /// <summary>What is written over the picture, in two dimensions: titles, captions, credits, a

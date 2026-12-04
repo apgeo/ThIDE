@@ -547,6 +547,7 @@ public static class ScenePlanSerializer
         public PlanChangeTarget? Target { get; init; }
         public List<NumberKeyJson>? Keys { get; init; }
         public int Decimals { get; init; }
+        public PlanCounterUnit Unit { get; init; }
         public double? Min { get; init; }
         public double? Max { get; init; }
     }
@@ -567,7 +568,7 @@ public static class ScenePlanSerializer
                 Counter = item.Counter is { } counter
                     ? new PlanCounter
                     {
-                        Target = counter.Target ?? new PlanChangeTarget(), Decimals = counter.Decimals, Min = counter.Min, Max = counter.Max,
+                        Target = counter.Target ?? new PlanChangeTarget(), Decimals = counter.Decimals, Unit = counter.Unit, Min = counter.Min, Max = counter.Max,
                         Keys = counter.Keys?.Select(k => new PlanNumberKey(k.T, k.Value, k.Easing)).ToList(),
                     }
                     : null,
@@ -620,6 +621,9 @@ public static class ScenePlanSerializer
                     line.Append(", \"counter\": { \"target\": ").Append(Text(counter.Target, options));
                 }
                 if (counter.Decimals != 0) line.Append(", \"decimals\": ").Append(counter.Decimals.ToString(CultureInfo.InvariantCulture));
+                // Written only when it is not a plain number, so that a plan without it is read by
+                // the players before 1.16, and one with it is refused by them as unknown.
+                if (counter.Unit != PlanCounterUnit.Number) line.Append(", \"unit\": ").Append(Quoted(Word(counter.Unit), options));
                 Number("min", counter.Min);
                 Number("max", counter.Max);
                 line.Append(" }");
