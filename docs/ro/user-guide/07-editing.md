@@ -35,7 +35,7 @@ folosit de două ori se schimbă în ambele locuri.
 |---|---|
 | `survb` | un bloc `survey … endsurvey` cu data de azi |
 | `clt` | un `centreline` cu data de azi, plus echipa și linia `data` ale ultimei ieșiri de deasupra cursorului |
-| `leg` | tronsonul următor: de la ultima stație la numărul următor (`A07` → `A08`) |
+| `leg` | viza următoare: de la ultima stație la numărul următor (`A07` → `A08`) |
 | `eq`, `inp` | un `equate`, un `input` |
 | `scrapb`, `mapb` | blocuri `scrap` (alegeți proiecția) și `map` |
 | `thconf`, `layout-plan-500`, `layout-copy`, `export-plan-pdf`, `export-model-lox` | schelet și fragmente de thconfig (oferite în fișierele thconfig) |
@@ -128,7 +128,7 @@ timp real cu vizele și stațiile acelui fișier, extrase din graful de obiecte.
 
 - **Filtrați** după de la/la/topografie/marcaje/comentariu (vize) sau după
   nume/topografie/tip (stații).
-- **Grupați după** topografie/altele; afișați sau ascundeți coloane; marcați **Supr. / Dupl. / Radial /
+- **Grupați după** topografie/altele; afișați sau ascundeți coloane; marcați **Supr. / Dupl. / Radiere /
   Aprox.**
 - Clic dreapta pe un rând: **Salt la declarație** (pentru „De la” / „Până la”), **Arată în vizualizarea 3D**,
   **Redenumește stația…**.

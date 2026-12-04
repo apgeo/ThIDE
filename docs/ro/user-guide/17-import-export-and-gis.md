@@ -37,13 +37,13 @@ oricărei părți, iar blocul se actualizează.
   oricare dintre ele în dialog.
 - **Un tabel fără stații** (date descărcate direct din instrument) primește stații numerotate
   crescător începând cu *Prima stație*, pentru care se sugerează ultima stație dinaintea cursorului.
-  Trei vize aproape identice la rând (obiceiul DistoX) devin un singur tronson, cu valorile mediate, iar
-  vizele singure devin radiale din stația curentă; setați *Vize pe segment* la 0 pentru ca fiecare viză să devină tronson.
+  Trei măsurători aproape identice la rând (obiceiul DistoX) devin o singură viză, cu valorile mediate, iar
+  măsurătorile singure devin radieri din stația curentă; setați *Măsurători pe viză* la 0 pentru ca fiecare măsurătoare să devină viză.
 - **Verificări** — lungimi negative sau foarte mari, azimut sau înclinare în afara domeniului, un
-  tronson de la o stație la ea însăși, celule care nu sunt numere: fiecare problemă este listată cu linia ei.
-  Un rând căruia îi lipsește o valoare este citit ca radială doar într-un tabel în care niciun rând nu
-  are lungimea completă (PocketTopo); în orice alt tabel este raportat ca tronson cu o valoare lipsă
-  și este omis. Marcați radialele cu `-` în coloana *to*.
+  viză de la o stație la ea însăși, celule care nu sunt numere: fiecare problemă este listată cu linia ei.
+  Un rând căruia îi lipsește o valoare este citit ca radiere doar într-un tabel în care niciun rând nu
+  are lungimea completă (PocketTopo); în orice alt tabel este raportat ca viză cu o valoare lipsă
+  și este omis. Marcați radierile cu `-` în coloana *to*.
 - **Unde ajunge** — dialogul afișează, deasupra blocului, locul inserării (*Se inserează în: fișier,
   centreline de la linia N*). Cu cursorul (sau selecția) într-un `centreline`, blocul merge acolo; în altă parte
   dintr-o topografie, merge în ultimul `centreline` al topografiei respective, înainte de
@@ -111,7 +111,7 @@ Foarte util pentru a partaja pozițiile intrărilor, a le reprezenta pe o hartă
 **Unelte → Exportă tabel de date** produce exporturi tabelare:
 
 - **Tabel stații** — fiecare stație și datele ei.
-- **Tabel radieri** — fiecare tronson/radială.
+- **Tabel vize** — fiecare viză/radiere.
 - **Intrări / puncte fixe** — aceleași puncte ca mai sus, sub formă de tabel.
 
 (Puteți folosi și **Export CSV…** direct din majoritatea grilelor din Navigatorul de obiecte și din
@@ -123,6 +123,49 @@ filele de analiză.)
 partajat, al topografiei — o cale rapidă de a publica o prezentare generală fără a compila hărți.
 Exporturile de tabele pot fi produse și în HTML/LaTeX, pentru includere în documente. Dintr-un
 terminal: `therion-cli report project.thconfig --out report.html`.
+
+### Tot proiectul ca un singur fișier .th
+
+**Unelte → Exportă ca un singur fișier .th…** unește toate topografiile proiectului — fiecare fișier
+citit de liniile `source` ale configurației și fiecare `input` din ele — într-un singur fișier `.th`
+care conține **o singură topografie cu o singură drumuire**. Este un mod de a da toată peștera cuiva
+(sau altui program) ca un singur fișier, sau de a vedea toate datele într-un loc. Fișierele deschise în
+editor se citesc așa cum sunt acolo, cu modificările nesalvate.
+
+- **O stație pentru fiecare punct.** Stațiile legate prin `equate` devin o singură stație, cu numele
+  celei pe care proiectul o pomenește prima; referințele `punct@topografie` se rezolvă așa cum le
+  rezolvă Therion. Numele se pot păstra (unde două topografii folosesc același nume, acele stații
+  primesc în față numele topografiei, de ex. `sifon_12`), pot primi mereu în față numele topografiei
+  sau se pot numerota 1, 2, 3 …; un prefix opțional se pune în fața fiecărui nume. **Salvează și lista
+  cu numele vechi și noi ale stațiilor** scrie un `.names.csv` lângă fișier.
+- **Citiri în metri și grade.** Se calculează `units`, `calibrate`, citirile inverse și contoarele
+  topofil; vizele de tip diving, cylpolar și cartesian își păstrează stilul; datele intercalate pe stații
+  devin rânduri from/to; dimensiunile galeriei (stânga/dreapta/sus/jos) se păstrează.
+- **Declinația magnetică.** Declinația fiecărei drumuiri se află ca în Therion: cea declarată de
+  drumuire sau de o topografie care o cuprinde (`declination`, `grid-angle`, `survey -declination`),
+  altfel câmpul IGRF la data drumuirii și la poziția medie a punctelor fixe; drumuirile fără dată o
+  primesc pe cea a celei mai vechi date din proiect. Se adaugă la fiecare citire a busolei, iar fișierul
+  scrie `declination 0`, ca să iasă la fel și fără date calendaristice. Comentariul dinaintea fiecărei
+  părți a fișierului spune ce declinație s-a folosit. Când punctele fixe sunt într-un sistem de
+  coordonate pe care ThIDE nu îl poate așeza pe glob, dați latitudinea și longitudinea peșterii. Un
+  proiect fără puncte fixe într-un sistem de coordonate global nu primește declinație după dată (nici
+  Therion nu aplică) decât dacă îi dați poziția.
+- **Mai puține radieri.** Se poate păstra o parte din radierile fiecărei stații (în %) și/sau cel mult
+  un număr pe stație. Se păstrează radierile care acoperă cel mai bine galeria (răspândite în jurul
+  stației), nu primele; o radiere care se termină într-o stație cu nume folosită și în altă parte se
+  păstrează mereu.
+- **De sine stătător.** Cu **Include tot ce îi trebuie fișierului ca să stea singur**, fișierul conține
+  și sistemul de coordonate și punctele fixe, intrările și celelalte comentarii și marcaje ale stațiilor
+  (continuări, izvoare …), marcajele stațiilor, datele și echipa. Fără această opțiune conține doar
+  măsurătorile: vize, radieri, dimensiuni, marcajele vizelor și direcțiile secțiunii desfășurate.
+- **Nu se preiau:** desenele (`.th2`), hărțile, suprafețele, datele aduse cu `import` (un `.3d`) și
+  alegerile `select` ale configurației. Sistemul de coordonate de ieșire al configurației (`cs`) nu se
+  poate scrie într-un `.th`; antetul fișierului îl numește.
+
+Compilat de Therion, fișierul unit dă fiecărei stații poziția pe care o are în proiect (la centimetrul
+lui Therion). Dintr-un terminal: `therion-cli flatten project.thconfig --out pestera-unica.th
+--standalone --splays 50 --max-splays 4 --names pestera-unica.csv --thconfig unica.thconfig`
+(`--thconfig` scrie și o configurație care îl compilează; `therion-cli --help` listează opțiunile).
 
 ## Desenare cu Mapiah
 

@@ -42,7 +42,7 @@ alături de acest ghid (**Ajutor → Cartea Therion**, inclusă în aplicație).
 
 ### Compilare și vizualizare
 10. [Compilare și rezultate](10-compiling-and-output.md)
-11. [Vizualizatoarele: hărți, 3D și previzualizarea principală](11-viewers.md)
+11. [Vizualizatoarele: hărți, 3D și previzualizarea drumuirii](11-viewers.md)
 - [Randări de animații în Blender](23-blender-animation.md) — *experimental, în lucru* (pagina 23,
   la sfârșitul acestui ghid)
 - [Legarea unui fișier de topografie în proiect](24-linking-surveys.md) — liniile `input` și `equate`
@@ -51,7 +51,7 @@ alături de acest ghid (**Ajutor → Cartea Therion**, inclusă în aplicație).
   așezate într-o scanare sau rețea 3D care nu are topografie (pagina 25)
 
 ### Analizați-vă topografia
-12. [Navigator obiecte și Contur](12-object-browser-and-outline.md)
+12. [Navigator obiecte și Structura documentului](12-object-browser-and-outline.md)
 13. [Prezentarea generală a topografiei și analize](13-survey-overview-and-analytics.md)
 14. [Piste de explorare, TODO-uri și metadate](14-leads-notes-and-metadata.md)
 15. [Geologie structurală](15-structural-geology.md)

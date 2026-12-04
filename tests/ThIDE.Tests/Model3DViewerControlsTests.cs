@@ -11,6 +11,7 @@ using Xunit;
 
 namespace ThIDE.Tests;
 
+[Collection(UiLanguageCollection.Name)]
 public class Model3DViewerControlsTests
 {
     private static readonly string Dir = Path.Combine(Path.GetTempPath(), "thproj");

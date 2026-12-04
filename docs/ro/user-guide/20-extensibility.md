@@ -21,6 +21,7 @@ therion-cli report   path/to/project.thconfig --out output/report.html
 therion-cli stats    path/to/project.thconfig    # lungime/adâncime etc.
 therion-cli deps     path/to/project.thconfig --dot   # graful de includeri (Graphviz)
 therion-cli gis      path/to/project.thconfig --format kml --out entrances.kml
+therion-cli flatten  path/to/project.thconfig --out cave-single.th --standalone   # tot proiectul ca o singură topografie, o singură drumuire
 therion-cli new      --list                      # șabloane de proiect (integrate și importate)
 therion-cli new      single-cave --out ~/caves/pit --var project=pit
 ```
@@ -139,8 +140,8 @@ ieșirea ei în intrări în panoul Diagnostice. O sarcină poate fi `shell` (im
 
 Un macro este o listă de apeluri de instrumente — aceleași instrumente pe care un asistent AI le
 folosește prin MCP — rulate fără niciun model, cu variabile pe care le completați. **Unelte → Macrouri**
-(sau paleta de comenzi, *Macro: …*) listează macrourile integrate (*Release check*: diagnostice,
-compilare, raport; *End of trip*: convertește un export Survex/Compass aflat în proiect — în
+(sau paleta de comenzi, *Macro: …*) listează macrourile integrate (*Verificare înainte de publicare*: diagnostice,
+compilare, raport; *Sfârșit de ieșire*: convertește un export Survex/Compass aflat în proiect — în
 `incoming/`, de exemplu — și listează avertismentele), pe ale dumneavoastră (`macros/*.json` în dosarul
 de setări al ThIDE) și pe cele ale proiectului (`.thide/macros/*.json`). Fiecare rulare face **întâi o
 previzualizare** în panoul Automatizare: pașii care își pot arăta modificarea fără să o facă (`dryRun`

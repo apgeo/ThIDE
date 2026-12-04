@@ -165,13 +165,13 @@ public sealed class LiveLanguageSwitchTests
         LocProxy.Instance.Invalidate();   // the dashboard rebuilds its figures in the new language
 
         Assert.Equal("1 topografie", one.SurveySummary);
-        Assert.Equal("2 stații · 1 segment", one.StationsText);
+        Assert.Equal("2 stații · 1 viză", one.StationsText);
         Assert.Equal("0 intrări · 0 puncte fixe", one.EntrancesText);
         Assert.Equal("denivelare: 0,0 m", one.DepthText);   // the UI language's decimal separator
         Assert.Equal("Fără avertismente sau erori", one.DiagnosticsText);
         Assert.Equal("Nicio compilare în această sesiune", one.BuildStatus);
         Assert.Equal("2 topografii", two.SurveySummary);
-        Assert.Equal("5 stații · 3 segmente", two.StationsText);
+        Assert.Equal("5 stații · 3 vize", two.StationsText);
     });
 
     [Fact]
@@ -216,7 +216,7 @@ public sealed class LiveLanguageSwitchTests
 
         Tr.Culture = Ro;
         vm.SetModels([Bind("a.th", Cave.Replace("cave", "a")), Bind("b.th", Cave.Replace("cave", "b"))]);
-        Assert.StartsWith("Plan · 2 segmente · 2 topografii · 2 fișiere", vm.Status);
+        Assert.StartsWith("Plan · 2 vize · 2 topografii · 2 fișiere", vm.Status);
         Assert.EndsWith("(doar previzualizare — nu este o randare Therion)", vm.Status);
     });
 }
