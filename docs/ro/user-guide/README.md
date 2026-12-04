@@ -47,7 +47,7 @@ alături de acest ghid (**Ajutor → Cartea Therion**, inclusă în aplicație).
   la sfârșitul acestui ghid)
 - [Legarea unui fișier de topografie în proiect](24-linking-surveys.md) — liniile `input` și `equate`
   generate (pagina 24)
-- [O topografie derivată dintr-un model 3D](25-survey-from-3d-model.md) — o poligonală și radiale
+- [O topografie derivată dintr-un model 3D](25-survey-from-3d-model.md) — o drumuire și radieri
   așezate într-o scanare sau rețea 3D care nu are topografie (pagina 25)
 
 ### Analizați-vă topografia

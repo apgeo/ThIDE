@@ -3,9 +3,9 @@
 > [← Înapoi la Ghidul utilizatorului](README.md) · [Pagina proiectului ThIDE](../../../README.md)
 
 O scanare laser sau un model fotogrammetric al unei peșteri are pereți, dar nu are topografie: nici
-stații, nici tronsoane, nici bucle de închis. **Derivă topografie din model 3D** așază o poligonală
-Therion într-un asemenea model — un traseu principal, câte galerii laterale cereți, tronsoane apropiate
-de lungimea preferată care nu taie niciodată prin rocă, LRUD și radiale — și o scrie ca fișier `.th`
+stații, nici vize, nici bucle de închis. **Derivă topografie din model 3D** așază o drumuire
+Therion într-un asemenea model — un traseu principal, câte galerii laterale cereți, vize apropiate
+de lungimea preferată care nu taie niciodată prin rocă, LRUD și radieri — și o scrie ca fișier `.th`
 pe care îl puteți compila, desena și continua.
 
 > **O topografie derivată nu este una măsurată.** Fiecare fișier scris începe cu un comentariu care
@@ -49,23 +49,23 @@ Porniți de la o **Presetare** și schimbați ce vă trebuie:
 
 | Presetare | Pentru |
 |---|---|
-| **Schelet din scanare** (implicit) | Stații pe axa galeriilor, un inel de radiale, galerii laterale până când se văd 90 % din pereți. |
+| **Schelet din scanare** (implicit) | Stații pe axa galeriilor, un inel de radieri, galerii laterale până când se văd 90 % din pereți. |
 | **Doar traseul principal** | O singură linie de la start până la capătul cel mai îndepărtat. |
 | **Traseul principal și galeriile mari** | Traseul principal și galeriile care pleacă din el, dacă au cel puțin 10 m lungime și 1 m lățime. |
-| **Amănunțit** | Galerii pe orice nivel, nișe, 98 % din pereți, radiale adaptive. |
-| **Topografie sintetică** | Ce ar fi adus o echipă: stații pe podea, un inel de radiale ca la DistoX, eroare de instrument adăugată. Util pentru teste și pentru învățat. |
+| **Amănunțit** | Galerii pe orice nivel, nișe, 98 % din pereți, radieri adaptive. |
+| **Topografie sintetică** | Ce ar fi adus o echipă: stații pe podea, un inel de radieri ca la DistoX, eroare de instrument adăugată. Util pentru teste și pentru învățat. |
 
-**Tronsoane** — **Lungimea preferată**, **Cea mai scurtă** și **Cea mai lungă**, și **Strategia**:
+**Vize** — **Lungimea preferată**, **Cea mai scurtă** și **Cea mai lungă**, și **Strategia**:
 
-- *Aproape de lungimea preferată*: tronsoane cât de aproape permite galeria;
-- *Cât mai puține tronsoane*: vize lungi;
+- *Aproape de lungimea preferată*: vize cât de aproape permite galeria;
+- *Cât mai puține vize*: vize lungi;
 - *Distanțe egale*: stații la distanțe egale;
 - *La joncțiuni și coturi*: stații doar la joncțiuni, coturi, strâmtori și intrări în săli.
 
-Oricare ar fi strategia, un tronson nu are voie să treacă mai aproape de perete decât **Distanța față de
+Oricare ar fi strategia, o viză nu are voie să treacă mai aproape de perete decât **Distanța față de
 pereți**, să iasă din galeria lui sau să taie un colț prin rocă. Unde nimic nu se potrivește, limitele
-sunt relaxate treptat, iar rezultatul spune unde. **Cea mai lungă verticală** limitează tronsoanele în
-puțuri (gol: un puț poate fi un singur tronson).
+sunt relaxate treptat, iar rezultatul spune unde. **Cea mai lungă verticală** limitează vizele în
+puțuri (gol: un puț poate fi o singură viză).
 
 **Stații** — **Poziția stației**: pe axa galeriei, pe podea, pe tavan sau pe perete.
 
@@ -77,20 +77,20 @@ puțuri (gol: un puț poate fi un singur tronson).
 - **Număr maxim de galerii** și **Buget de lungime**: limite ferme;
 - **Bucle**: *Închide buclele*, *Închide buclele dacă e ieftin* (doar când merită, ca orice galerie) sau
   *Nu închide niciodată buclele*;
-- **Stații laterale în nișe**: un singur tronson scurt într-o nișă, mai ieftin decât o galerie.
+- **Stații laterale în nișe**: o singură viză scurtă într-o nișă, mai ieftină decât o galerie.
 
 **Acoperire** — **Ținta**: partea din pereți care trebuie să se vadă dintr-o stație. Galeriile se adaugă
 una câte una, întâi cea care arată cel mai mult perete nou pe metru de topografie, până la țintă sau până
 o oprește o limită. Nu se poate acoperi totul — ar trebui câte o galerie în fiecare fisură — așa că
 buzunarele mai puțin adânci decât **Cel mai mic detaliu** nu contează. **Raza** este cât de departe
-„vede” o stație (o distanță efectivă a radialelor).
+„vede” o stație (o distanță efectivă a radierilor).
 
-**Radiale** — *Fără*, *LRUD (4 radiale)*, un *Inel* de-a curmezișul galeriei, o *Sferă*, *Adaptiv* (mai
-multe radiale unde peretele e neregulat) sau *Uniform pe perete* (capetele răspândite uniform pe perete);
-**Radiale pe stație**.
+**Radieri** — *Fără*, *LRUD (4 radieri)*, un *Inel* de-a curmezișul galeriei, o *Sferă*, *Adaptiv* (mai
+multe radieri unde peretele e neregulat) sau *Uniform pe perete* (capetele răspândite uniform pe perete);
+**Radieri pe stație**.
 
-**Gol și săli** — **Dimensiunea voxelului** (0 = automat: un sfert din cea mai îngustă trecere), **Cea mai
-îngustă trecere** (legăturile mai înguste sunt tratate ca rocă — fiecare tăietură e raportată), **Cel mai
+**Gol și săli** — **Dimensiunea voxelului** (0 = automat: un sfert din lățimea minimă a unei galerii), **Lățimea minimă a
+unei galerii** (legăturile mai înguste sunt tratate ca rocă — fiecare tăietură e raportată), **Cel mai
 mic stâlp** (roca mai subțire din galerie, cum ar fi un om sau o coardă scanate, este ignorată) și ce se
 face în **Săli mari**: *Nod (o stație centrală)*, *Pe axa lungă*, *Pe perimetru* sau *Păstrează
 scheletul*.
@@ -99,39 +99,39 @@ scheletul*.
 pentru fiecare galerie), sub-topografii de o mărime dată, citiri carteziene în loc de ruletă/busolă/
 clinometru și **eroare sintetică de instrument** (oprită implicit; fișierul spune când e pornită).
 
-## 3. Ghidul — propriul punct de start și propriile tronsoane
+## 3. Ghidul — propriul punct de start și propriile vize
 
 Totul este automat dacă nu spuneți altfel. În fila **Ghid** puteți:
 
 - da un **Punct de start** (devine stația fixă) — debifați *Automat* și scrieți coordonatele;
 - adăuga **Puncte** prin care trebuie să treacă traseul principal;
-- adăuga **Tronsoane** între puncte — câteva sau pe toate.
+- adăuga **Vize** între puncte — câteva sau pe toate.
 
-De îndată ce cele două puncte ale unui tronson sunt valide, tronsonul este **verificat pe model**: verde
+De îndată ce cele două puncte ale unei vize sunt valide, viza este **verificată pe model**: verde
 când e liber, galben când trece prea aproape de un perete sau iese din intervalul de lungimi, roșu când
 taie prin rocă (cu distanța până la impact și cât de multă rocă traversează) sau când un punct nu este în
-galerie. **Înlănțuie punctele în tronsoane** unește startul și punctele, în ordine. **Fixare** mută un
+galerie. **Înlănțuie punctele în vize** unește startul și punctele, în ordine. **Fixare** mută un
 punct pe axa galeriei, pe podea, pe peretele cel mai apropiat sau (pentru un punct ales pe perete) în
 galerie.
 
-**Modul** spune ce se întâmplă cu restul: *Completează restul automat* (tronsoanele voastre rămân cum
-sunt, iar galeriile pe care le acoperă nu sunt topografiate din nou) sau *Doar tronsoanele indicate*
-(doar ale voastre, cu LRUD și radiale). **La tronson blocat**: *Oprește cu eroare*, *Păstrează și
-avertizează* sau *Omite*; **Forțează** pe un tronson îl păstrează orice ar spune verificarea (o coardă
+**Modul** spune ce se întâmplă cu restul: *Completează restul automat* (vizele voastre rămân cum
+sunt, iar galeriile pe care le acoperă nu sunt topografiate din nou) sau *Doar vizele indicate*
+(doar ale voastre, cu LRUD și radieri). **La viză blocată**: *Oprește cu eroare*, *Păstrează și
+avertizează* sau *Omite*; **Forțează** pe o viză o păstrează orice ar spune verificarea (o coardă
 scanată poate arăta ca roca).
 
 Punctele pot fi date în *Coordonatele modelului* (metri, Z în sus, nordul aplicat — ce folosește
 rezultatul) sau în *Coordonatele fișierului* (cum arată fișierul în alt program) — **Coordonate**.
-**Încarcă ghid…** citește un ghid salvat înainte, o poligonală Therion cu un `fix` în coordonatele
-modelului sau o topografie `.lox` / `.3d` — ultima vă dă radiale și LRUD din scanare pentru o topografie
+**Încarcă ghid…** citește un ghid salvat înainte, o drumuire Therion cu un `fix` în coordonatele
+modelului sau o topografie `.lox` / `.3d` — ultima vă dă radieri și LRUD din scanare pentru o topografie
 pe care o aveți deja.
 
 ## 4. Rulare, verificare, salvare
 
 **Rulează** construiește golul și scheletul modelului (partea lentă — de la secunde la minute; este
-refolosită cât timp schimbați doar setările de tronsoane, galerii, acoperire și radiale) și așază
-topografia. **Rezultat** arată stațiile, tronsoanele și lungimea, galeriile și buclele, lungimile
-tronsoanelor, acoperirea atinsă și de ce s-a oprit, radialele și tot ce e blocat, prea aproape de pereți
+refolosită cât timp schimbați doar setările de vize, galerii, acoperire și radieri) și așază
+topografia. **Rezultat** arată stațiile, vizele și lungimea, galeriile și buclele, lungimile
+vizelor, acoperirea atinsă și de ce s-a oprit, radierile și tot ce e blocat, prea aproape de pereți
 sau relaxat.
 
 **Previzualizare 3D** arată modelul cu topografia derivată în vizualizatorul 3D. **Salvează .th…** scrie
@@ -150,7 +150,7 @@ argumente, arată opțiunile. Instrumentele MCP `mesh_survey_inspect`, `mesh_sur
 
 - Datele reale rămân pe calculatorul vostru: nu se trimite nimic nicăieri.
 - Un model în unitatea greșită dă dimensiuni absurde în fila Model; corectați unitatea înainte de rulare.
-- Scanările mari cer memorie: fila Model spune cât. Măriți dimensiunea voxelului (sau cea mai îngustă
-  trecere) ca să ceară mai puțin.
+- Scanările mari cer memorie: fila Model spune cât. Măriți dimensiunea voxelului (sau lățimea minimă a
+  unei galerii) ca să ceară mai puțin.
 - Fișierul derivat este un punct de plecare. Redenumiți stațiile, adăugați `team` și date, și păstrați-i
   antetul.
