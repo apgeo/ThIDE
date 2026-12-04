@@ -1,4 +1,4 @@
-# 12. Navigator obiecte și Contur
+# 12. Navigator obiecte și Structura documentului
 
 > [← Înapoi la pagina principală a Ghidului utilizatorului](README.md)
 
@@ -6,16 +6,16 @@ Aceste două panouri transformă [graful de obiecte](04-core-concepts.md#graful-
 al proiectului în tabele pe care le puteți parcurge și într-un arbore al structurii — o modalitate
 excelentă de a *găsi* lucruri și de a verifica ce conține peștera.
 
-## Conturul
+## Structura documentului
 
-**Vizualizare → Contur** arată **structura de topografii/schițe a fișierului curent** sub forma unui arbore
+**Vizualizare → Structura documentului** arată **structura de topografii/schițe a fișierului curent** sub forma unui arbore
 pliabil: topografii în topografii, schițe și (opțional) stațiile din ele.
 
-- **Filtrează conturul…** restrânge arborele pe măsură ce tastați.
-- **Include stațiile în contur** adaugă stațiile ca frunze sub fiecare poligonală.
+- **Filtrează structura documentului…** restrânge arborele pe măsură ce tastați.
+- **Include stațiile în structura documentului** adaugă stațiile ca frunze sub fiecare drumuire.
 - Faceți clic pe un element pentru a sări la el în editor.
 
-Dacă un fișier nu are o structură de topografii/schițe, conturul vă spune acest lucru. Este propriu
+Dacă un fișier nu are o structură de topografii/schițe, panoul vă spune acest lucru. Este propriu
 fiecărui fișier și nu încarcă aplicația — gândiți-vă la el ca la cuprinsul documentului pe care îl editați.
 
 ## Navigatorul de obiecte
@@ -26,7 +26,7 @@ fiecărui fișier și nu încarcă aplicația — gândiți-vă la el ca la cupr
 | Filă | Listează | Coloane tipice |
 |---|---|---|
 | **Stații** | Fiecare stație | Nume calificat, Tip, Topografie, Linie |
-| **Vizări** | Fiecare tronson/radială | De la, Până la, Lungime, Azimut, Înclinare, Topografie |
+| **Vize** | Fiecare viză/radiere | De la, Până la, Lungime, Azimut, Înclinare, Topografie |
 | **Puncte fixe** | Stațiile georeferențiate | Stație, Coordonate, CRS |
 | **Echivalări** | Perechile de stații îmbinate | Numele echivalate |
 | **Hărți** | Construcțiile `map` | Nume, membri |
@@ -44,7 +44,7 @@ Comune tuturor tabelelor:
 - **Export CSV…** pentru a exporta un tabel în afara aplicației.
 
 Pentru că aceste tabele provin din modelul în timp real, ele sunt cea mai rapidă cale de a răspunde la
-întrebări precum „există această stație / câte radiale are această topografie / care schițe nu sunt
+întrebări precum „există această stație / câte radieri are această topografie / care schițe nu sunt
 georeferențiate”.
 
 > Filele de entități ale Navigatorului de obiecte fac parte din **Analiză topografică** și pot fi

@@ -117,4 +117,4 @@ Dacă Survex/Therion le pun la dispoziție, meniul Compilare oferă:
 
 ---
 
-Următorul: [Vizualizatoarele: hărți, 3D și previzualizarea principală →](11-viewers.md)
+Următorul: [Vizualizatoarele: hărți, 3D și previzualizarea drumuirii →](11-viewers.md)

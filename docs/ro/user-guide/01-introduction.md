@@ -21,7 +21,7 @@ Vă oferă, într-o singură fereastră:
 - **Compilare** dintr-un singur clic, cu programul Therion real, cu erori pe care se poate face clic și cu
   o listă a fișierelor produse.
 - **Vizualizatoare** integrate — un vizualizator de hărți 2D, un vizualizator de modele 3D încorporat și o
-  previzualizare rapidă a poligonalei — plus **analize ale topografiei** (lungimi, adâncimi, echipe,
+  previzualizare rapidă a drumuirii — plus **analize ale topografiei** (lungimi, adâncimi, echipe,
   calitatea datelor) și un registru de **piste de explorare**.
 - Ajutoare pentru **import/export** (Survex, Compass, DEM, GPX, KML/GeoJSON/GPX/CSV) și **calculatoare**
   utile (unități, coordonate, declinație magnetică).

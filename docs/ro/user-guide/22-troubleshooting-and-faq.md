@@ -57,7 +57,7 @@ Porțiunea nu este legată de rețeaua principală *și* nu este georeferențiat
 lipsă pentru a o lega, fie aplicați-i un `fix`. Dacă este ancorată doar printr-un `fix` simplu (fără
 sistem de coordonate) și acest lucru vă convine, activați **Un fix local (fără cs) ancorează o topografie
 deconectată** în [Setări → Vizualizare](19-settings-and-preferences.md#vizualizare) (grupul
-*Diagnostice*). Colorați [Previzualizarea principală](11-viewers.md#previzualizarea-principală) **după Componentă**
+*Diagnostice*). Colorați [Previzualizarea drumuirii](11-viewers.md#previzualizarea-drumuirii) **după Componentă**
 pentru a vedea porțiunea izolată.
 
 **Calculatorul de declinație afișează „Niciun model magnetic încărcat”.**
@@ -111,7 +111,7 @@ ThIDE face tot posibilul să nu vă piardă munca:
 ## Aranjament și interfață
 
 **Un panou a dispărut / aranjamentul meu e haotic.**
-**Vizualizare → Aspect → Restaurează aspectul implicit**. Comutați orice panou individual din meniul
+**Vizualizare → Aranjament → Restaurează aranjamentul implicit**. Comutați orice panou individual din meniul
 **Vizualizare** sau din Paleta de comenzi. Editările nesalvate sunt scrise în datele de recuperare după
 blocare înainte ca aranjamentul să fie reconstruit.
 

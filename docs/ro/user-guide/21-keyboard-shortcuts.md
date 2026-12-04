@@ -84,8 +84,8 @@ Vedeți [Compilare și rezultate](10-compiling-and-output.md).
 | `Ctrl+Shift+D` | Comută panoul Diagnostice |
 | `F11` | Comută ecranul complet |
 
-Celelalte comutatoare de panouri (Navigator obiecte, Contur, Prezentare generală, Jurnal, Previzualizare
-principală, Vizualizator hărți, Vizualizator 3D, Geologie structurală, Animație Blender) vin
+Celelalte comutatoare de panouri (Navigator obiecte, Structura documentului, Prezentare generală, Jurnal, Previzualizare
+drumuire, Vizualizator hărți, Vizualizator 3D, Geologie structurală, Animație Blender) vin
 **neatribuite** — folosiți meniul **Vizualizare** (meniul **Unelte** pentru Animație Blender) sau
 atribuiți-le chiar dumneavoastră scurtături în **Setări → Scurtături tastatură**.
 

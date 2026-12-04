@@ -30,7 +30,7 @@ limba aplicației) acolo unde proiectul le ține pe ale sale. Topografia nouă d
 stației; bifați *Pune ieșirea în interiorul topografiei stației* pentru a o plasa cu un nivel mai jos.
 Pentru prima ieșire a unui proiect nou (sau a unei intrări noi) bifați *Fără legătură (prima ieșire /
 intrare)* și alegeți topografia în care intră: se scrie doar linia `input`. Fișierul nou se deschide
-cu cursorul pe linia goală unde vine primul tronson. Liniile `input` și `equate` ajung în fișiere care
+cu cursorul pe linia goală unde vine prima viză. Liniile `input` și `equate` ajung în fișiere care
 pot să nu fie deschise, așa că sunt scrise pe disc — **Editare → Anulează modificarea din mai multe
 fișiere** anulează întreaga ieșire (vedeți
 [anularea la nivelul spațiului de lucru](05-interface-tour.md#anularea-unei-unelte-care-a-scris-în-mai-multe-fișiere)). Apoi:
@@ -46,7 +46,7 @@ fișiere** anulează întreaga ieșire (vedeți
    editorului) pentru liniile `date`/`team`.
 4. Dacă doriți, încadrați ieșirea într-un bloc pliabil cu nume, folosind **Include în regiune**
    (Ctrl+Shift+R) — vedeți [directivele](../../directives.md).
-5. Verificați că ieșirea se leagă de restul peșterii: deschideți **Previzualizare principală**,
+5. Verificați că ieșirea se leagă de restul peșterii: deschideți **Previzualizare drumuire**,
    colorați după **Componentă**; o porțiune îngrămădită în origine este deconectată — adăugați
    `equate`-ul care lipsește.
 
@@ -66,7 +66,7 @@ alegeți o stație a ieșirii și stația din proiect din care o continuă, iar 
    [Diagnostice](09-diagnostics-and-validation.md).
 4. **Formatează documentul** (Shift+Alt+F) pentru a reindenta după imbricarea blocurilor; opțional,
    activați *Formatează documentul la salvare*.
-5. Folosiți fila **Prezentare generală → Audit** pentru a găsi fișierele orfane, schițele nereferite
+5. Folosiți fila **Prezentare generală → Audit** pentru a găsi fișierele orfane, schițele nereferențiate
    și hărțile neexportate.
 
 ## D. Compilarea și exportul rezultatelor finale

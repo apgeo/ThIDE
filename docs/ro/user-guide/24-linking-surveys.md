@@ -28,8 +28,8 @@ restrânge.
 
 **Stația din proiect** (dreapta): alegeți o **Topografie** pentru a restrânge lista (topografiile sunt
 afișate ca arbore indentat, împreună cu fișierul în care se află fiecare), apoi stația din lista **Stație**.
-**Arată în previzualizarea completă…** deschide Previzualizarea principală a întregului proiect, cu
-topografia nouă deja atașată la cele două stații — tronsoanele ei desenate cu magenta și ambele stații
+**Arată în previzualizarea completă…** deschide Previzualizarea drumuirii pentru întregul proiect, cu
+topografia nouă deja atașată la cele două stații — vizele ei desenate cu magenta și ambele stații
 încercuite —, ca să puteți verifica, înainte de a scrie ceva, că ajunge unde trebuie. Cât timp este
 deschisă, fereastra urmează selecțiile din liste.
 
@@ -89,7 +89,7 @@ codificarea. Întreaga operație este o singură intrare în [anularea la nivelu
 lucru](05-interface-tour.md#anularea-unei-unelte-care-a-scris-în-mai-multe-fișiere): **Editare → Anulează modificarea din mai multe fișiere**
 (sau butonul **Anulează** din notificare) elimină din nou liniile și fișierele copiate, cu condiția
 ca nimic să nu le fi modificat între timp. Proiectul este
-apoi recitit, astfel încât Previzualizarea principală și diagnosticele includ imediat topografia nouă.
+apoi recitit, astfel încât Previzualizarea drumuirii și diagnosticele includ imediat topografia nouă.
 Un fișier deschis cu modificări nesalvate trebuie salvat mai întâi atunci când i se adaugă un `input`.
 **Copiază în clipboard** vă dă liniile fără a modifica nimic.
 

@@ -27,8 +27,8 @@ denumește fiecare parte, pentru ca restul ghidului să le poată menționa.
 
 Panourile sunt **andocabile**: trageți o filă pentru a o andoca în altă parte, desprindeți-o într-o
 fereastră proprie (chiar și pe alt monitor) sau ascundeți-o. Aranjamentul dumneavoastră — inclusiv
-ferestrele desprinse — **se păstrează** de la o sesiune la alta. **Vizualizare → Aspect → Restaurează
-aspectul implicit** readuce totul la starea inițială. **Împarte editorul (fereastră)** deschide
+ferestrele desprinse — **se păstrează** de la o sesiune la alta. **Vizualizare → Aranjament → Restaurează
+aranjamentul implicit** readuce totul la starea inițială. **Împarte editorul (fereastră)** deschide
 documentul activ într-un editor separat, plutitor.
 
 ## Bara de meniu
@@ -36,10 +36,10 @@ documentul activ într-un editor separat, plutitor.
 | Meniu | Conține |
 |---|---|
 | **Fișier** | Fișier nou…, Nou din șablon…, Deschide fișier / thconfig / dosar…, Fișiere recente, Dosare recente, Redeschide fila închisă, Salvează, Salvează ca…, Salvează toate, Închide fila, Ieșire |
-| **Vizualizare** | **Limbă**, **Bun venit**, câte un comutator pentru fiecare panou (Navigator obiecte, Exploratorul spațiului de lucru, Prezentare generală, Jurnal, **Asistent**, Automatizare, Previzualizare principală, Vizualizator hărți, Vizualizator 3D, Geologie structurală, Diagnostice, Contur), Hartă relațională…, **Mod parser strict**, comutatoare pentru spațiile albe și minimapă, Împarte editorul (fereastră), **Aspect** (salvarea și încărcarea aranjamentului, restaurarea aranjamentului implicit, împărțirea panourilor laterale) |
+| **Vizualizare** | **Limbă**, **Bun venit**, câte un comutator pentru fiecare panou (Navigator obiecte, Exploratorul spațiului de lucru, Prezentare generală, Jurnal, **Asistent**, Automatizare, Previzualizare drumuire, Vizualizator hărți, Vizualizator 3D, Geologie structurală, Diagnostice, Structura documentului), Hartă relațională…, **Mod parser strict**, comutatoare pentru spațiile albe și minimapă, Împarte editorul (fereastră), **Aranjament** (salvarea și încărcarea aranjamentului, restaurarea aranjamentului implicit, împărțirea panourilor laterale) |
 | **Editare** | Anulează / Refă, **Anulează modificarea din mai multe fișiere** / Refă (anularea [la nivelul spațiului de lucru](#anularea-unei-unelte-care-a-scris-în-mai-multe-fișiere)), Decupează / Copiază / Lipește, Lipește ca date de vize…, Șterge, Selectează tot, MAJUSCULE / minuscule, Comutare comentariu, Include în regiune, Pliază tot / Depliază tot, Adaugă semn de carte…, Salt la definiție, Vezi definiția, Găsește referințele, Redenumește simbolul… |
 | **Căutare** | Caută, Înlocuiește, Caută în fișiere…, Înlocuiește în fișiere…, Salt la linie…, Semne de carte… |
-| **Unelte** | Importă topografie / DEM / GPX, Generează proiect…, **Leagă un fișier de topografie…**, **Ieșire nouă…**, Urmărește dosarul de intrare, Adaugă scrap-urile nereferite în hărți…, Sugerează echivalări…, Formatează toate fișierele…, Normalizează proiectul…, Renumerotează stațiile…, Macrouri, Sarcini, Exportă intrări / puncte fixe, Exportă tabel de date, Generează raport topografic (HTML)…, Schiță nouă (.th2)…, **Animație Blender…**, Calculatoare |
+| **Unelte** | Importă topografie / DEM / GPX, Generează proiect…, **Leagă un fișier de topografie…**, **Ieșire nouă…**, Urmărește dosarul de intrare, Adaugă schițele nereferențiate în hărți…, Sugerează echivalări…, Formatează toate fișierele…, Normalizează proiectul…, Renumerotează stațiile…, Macrouri, Sarcini, Exportă intrări / puncte fixe, Exportă tabel de date, Generează raport topografic (HTML)…, Schiță nouă (.th2)…, **Animație Blender…**, Calculatoare |
 | **Compilare** | Compilează, Compilează acest thconfig (fila activă), Recompilează, Oprește compilarea, Compilează mai multe…, Compilează ținta, Export rapid…, Deschide în Loch / Aven, Unelte Survex, Informații Therion, Deschide ultimul dosar de ieșire |
 | **Setări** | Preferințe… (deschide fereastra [Setări](19-settings-and-preferences.md), Ctrl+,) și Scurtături tastatură… (aceeași fereastră, la lista de scurtături) |
 | **Ajutor** | Ghid de utilizare, Cartea Therion, Informații de depanare, Despre ThIDE |
@@ -66,18 +66,18 @@ meniul **Unelte**. Fiecare are propria pagină în ghid:
 | Panou | La ce folosește | Ghid |
 |---|---|---|
 | **Exploratorul spațiului de lucru** | Fișierele dumneavoastră, ca arbore imbricat după source/input | [mai jos](#exploratorul-spațiului-de-lucru) |
-| **Contur** | Structura de topografii/schițe a fișierului curent | [Navigator obiecte și Contur](12-object-browser-and-outline.md) |
-| **Navigator obiecte** | Tabele cu stații, vize, puncte fixe, echivalări, hărți, schițe, puncte, linii, suprafețe | [Navigator obiecte și Contur](12-object-browser-and-outline.md) |
+| **Structura documentului** | Arborele de topografii/schițe al fișierului curent | [Navigator obiecte și Structura documentului](12-object-browser-and-outline.md) |
+| **Navigator obiecte** | Tabele cu stații, vize, puncte fixe, echivalări, hărți, schițe, puncte, linii, suprafețe | [Navigator obiecte și Structura documentului](12-object-browser-and-outline.md) |
 | **Diagnostice** | Erori / avertismente / informații, cu filtre | [Diagnostice și validare](09-diagnostics-and-validation.md) |
 | **Ieșire compilator** | Ieșirea Therion în timp real (Ieșire / Brut) | [Compilare și rezultate](10-compiling-and-output.md) |
 | **Fișiere generate** | Tot ce a produs ultima compilare, cu acțiuni pentru fiecare fișier | [Compilare și rezultate](10-compiling-and-output.md) |
 | **Prezentare generală** | Tablou de bord, topografii, statistici, grafice, echipă, intrări, calitate, audit, piste, TODO-uri, metadate, media | [Prezentarea generală a topografiei și analize](13-survey-overview-and-analytics.md) |
-| **Previzualizare principală** | Schiță a poligonalei în plan/profil, fără compilare | [Vizualizatoarele](11-viewers.md#previzualizarea-principală) |
+| **Previzualizare drumuire** | Schiță a drumuirii în plan/profil, fără compilare | [Vizualizatoarele](11-viewers.md#previzualizarea-drumuirii) |
 | **Vizualizator hărți** | Vizualizator de hărți PNG/SVG/PDF în aplicație | [Vizualizatoarele](11-viewers.md#vizualizatorul-de-hărți) |
 | **Vizualizator 3D** | Model 3D încorporat (CaveView.js) | [Vizualizatoarele](11-viewers.md#vizualizatorul-3d) |
 | **Geologie structurală** | Calculator de direcție/înclinare a planelor + grafic 3D | [Geologie structurală](15-structural-geology.md) |
 | **Jurnal** | Jurnalul intern al aplicației (indexare, lucru în fundal, erori) | — |
-| **XVI** | Referințele la schițele (.xvi) și grilele lor | [Navigator obiecte și Contur](12-object-browser-and-outline.md) |
+| **XVI** | Referințele la schițele (.xvi) și grilele lor | [Navigator obiecte și Structura documentului](12-object-browser-and-outline.md) |
 | **Asistent** *(experimental)* | Conversație cu un model AI **local** despre proiectul dumneavoastră | [Extensibilitate](20-extensibility.md#asistenți-ai-mcp) |
 | **Animație Blender** *(experimental)* | Randează un videoclip / imagini statice ale peșterii prin Blender | [Randări de animații Blender](23-blender-animation.md) |
 
@@ -89,7 +89,7 @@ setărilor (**Setări → Vizualizare**). Vedeți [Setări](19-settings-and-pref
 
 Arborele de fișiere din stânga. Lista derulantă de deasupra lui alege **thconfig-ul activ**. Clic
 dreapta pe un fișier sau dosar oferă: **Deschide**, **Afișează în Explorator fișiere**, **Setează ca
-thconfig activ al spațiului de lucru**, **Fișier nou… / Folder nou…**, **Șterge** (cu numele dat de
+thconfig activ al spațiului de lucru**, **Fișier nou… / Dosar nou…**, **Șterge** (cu numele dat de
 sistemul dumneavoastră: *Mută în Coșul de reciclare* pe Windows, *Mută în coșul de gunoi* pe Linux și macOS,
 *Șterge definitiv* acolo unde nu există coș de gunoi), **Copiază calea completă / relativă**,
 **Reîmprospătează** și (pe Windows) meniul nativ al sistemului. Arborele reflectă structura

@@ -22,10 +22,11 @@ diagnostic codes, key names (Ctrl, Shift, Enter, Esc) and settings keys in Engli
 | surveyor | topograf | |
 | trip (survey trip) | ieșire | UI: *Ieșire nouă…* |
 | station | stație | UI: *Stații* |
-| leg | tronson | UI: *tronson* |
-| shot | viză | UI: *Lipește ca date de vize…* |
-| splay | radială | UI uses both *Radiale* and *Splays*; prose: *radială* |
-| centreline | poligonală | the keyword stays `centreline` |
+| leg | viză (pl. vize) | UI: *Vize*; never *tronson*, *segment* or *Vizări*. A leg and a shot are both *viză*; where a sentence names both, the single reading is a *măsurătoare* (UI: *Măsurători pe viză*) |
+| shot | viză (pl. vize) | UI: *Lipește ca date de vize…*, tab *Vize* |
+| shot (one reading of a leg, when the leg is named too) | măsurătoare | UI: *Măsurători pe viză* |
+| splay | radiere (pl. radieri) | UI: *Radieri*; never *radială*, *viză radială* or *vizură* |
+| centreline | drumuire (pl. drumuiri) | the keyword stays `centreline`; never *poligonală* or *poligonație* |
 | loop / loop closure | buclă / închiderea buclei | |
 | misclosure | eroare de închidere | |
 | length | lungime | |
@@ -34,11 +35,12 @@ diagnostic codes, key names (Ctrl, Shift, Enter, Esc) and settings keys in Engli
 | azimuth / compass bearing | azimut | |
 | clino / inclination | înclinare | |
 | magnetic declination | declinație magnetică | |
-| extended elevation | profil desfășurat | |
+| extended elevation | profil desfășurat | UI: *extend (profil desfășurat)* |
 | plan (projection) | plan | |
 | entrance | intrare | UI: *Intrări* |
 | fixed point / fixed station | punct fix / stație fixă | UI: *puncte fixe* |
-| lead (exploration lead) | pistă (de explorare) | UI: *Piste* |
+| lead (exploration lead) | pistă (de explorare) | UI: *Piste*; the Leads register is *registrul de piste* |
+| passage end (open, unexplored) | continuare | UI: *Arată toate continuările* |
 | passage end | capăt de galerie | |
 | passage | galerie | |
 | wall(s) | pereți | UI: *Pereți* |
@@ -68,11 +70,13 @@ diagnostic codes, key names (Ctrl, Shift, Enter, Esc) and settings keys in Engli
 | keyboard shortcut | scurtătură de tastatură | UI: *Scurtături tastatură* |
 | command palette | paletă de comenzi | UI: *Paletă de comenzi* |
 | panel / tab / toolbar | panou / filă / bară de instrumente | |
+| layout (of the panels) | aranjament | UI: *Vizualizare → Aranjament*; *aspect* is a scene's look in the Blender chapter |
+| external tools | unelte externe | UI: *Setări → Unelte externe* |
 | status bar | bară de stare | |
 | notification (toast) | notificare | |
-| outline | contur | UI: *Contur* |
+| outline (the document outline panel) | structura documentului | UI: *Structura documentului*; *contur* is kept only for a drawn outline and the cut-away *Footprint* option |
 | object browser | navigator de obiecte | UI: *Navigator obiecte* |
-| Mainline Preview | previzualizare principală | UI: *Previzualizare principală* |
+| Mainline Preview | previzualizare drumuire | UI: *Previzualizare drumuire*; with the article, *Previzualizarea drumuirii* |
 | 3D viewer / map viewer | vizualizator 3D / vizualizator de hărți | |
 | snippet (code template) | fragment de cod | UI: *Fragment* |
 | thconfig fragment | fragment de thconfig | UI: *Salvează ca fragment…* |
@@ -113,17 +117,32 @@ diagnostic codes, key names (Ctrl, Shift, Enter, Esc) and settings keys in Engli
 | composite preset | presetare compusă | UI: *Presetare compusă* |
 | side passage | galerie laterală | UI: *Galeriile laterale ale parcursului* |
 | end card | cadru de final | UI: *Cadru de final* |
+| draft (a quick Blender render to check the camera) | variantă de probă | UI: *Variantă de probă a secvenței*, *Variante de probă pentru toate*; not *schiță*, which is a scrap or a sketch |
+| draft (any other first version) | ciornă | not used for a render |
+| branch (of a cave, in a tour) | ramură | |
+| bypass (a branch that rejoins the main passage) | ocolire | a tour's own text: *Ocolire 2 · 40 m* |
+| make (a scene, Blender) | a realiza | UI: *Playerul nu poate realiza această scenă* |
+| survey (the act of surveying) | topografiere | UI: *În ordinea topografierii* |
+| fade | estompare | |
+| fade in / fade out | estompare din negru / estompare în negru | UI: *Estompare din negru (secunde)* |
+| dip (to black, to a colour) | estompare prin negru / printr-o culoare | UI: *Estompare prin negru* |
+| cut (between shots) | tăietură | UI: *Tăietură* |
+| dissolve | suprapunere | UI: *Suprapunere* |
+| pass (a camera pass; a processing pass) | trecere | the only meaning *trecere* keeps in the Blender chapter |
+| title card | cadru de titlu | |
+| caption | subtitrare | UI: *Subtitrări* |
+| credits (line) | (linie de) credite | UI: *Linie de credite* |
+| scale bar / north arrow / depth legend | scară grafică / săgeata nordului / legenda adâncimii | UI |
+| reveal (the cave appearing part by part) | dezvăluire | UI: *Dezvăluie peștera după* |
+| flythrough | zbor (prin peșteră) | |
+| orbit | rotire în jurul peșterii | |
+| still | imagine statică | |
+| frame / frame rate | cadru / cadre pe secundă | |
+| cut-away / footprint | decupaj / contur | UI: *Marginea decupajului*, *Contur* |
 
 ## UI strings that clash with this list
 
-Quoted as the UI shows them in the documentation; worth fixing in `Strings.ro.resx`:
+Quoted as the UI shows them in the documentation; left as they are for now:
 
-- `Pref_AutoRecalcLeads` says *registrul de indicii* — the Leads register is *piste*.
-- `Proj_Lead_ShowAll` *Arată toate pistele deschise* — the English means passage ends.
-- *Vizări* (Shots tab), *Radieri* (`Struct_SplayShots`, `Menu_Tools_ShotTable`) — prose uses *vize* / *radiale*.
-- *Adaugă scrap-urile nereferite în hărți…* — prose uses *schițe*.
-- *Arată-le în Object Browser* — the panel is *Navigator obiecte*.
-- *Activează cârlige de script* — prose keeps *hook*.
-- View menu *Aspect* vs toolbar *Aranjament* for Layout.
-- Hard-coded English in the Romanian UI: the 3D viewer's “— not built”, the built-in macro titles
-  *Release check* and *End of trip*.
+- *Arată-le în Object Browser* (`Quality_ShowInBrowser`) — the panel is *Navigator obiecte*.
+- *Activează cârlige de script* (`Pref_ScriptHooks`) — prose keeps *hook*.

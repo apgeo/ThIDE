@@ -201,7 +201,7 @@ public sealed class TerminologyTests
             Assert.Equal("S-a redenumit 7 → 77 în 3 fișiere.", Tr.Plural("Rename_Done", 3, "7", "77"));
             Assert.Equal("S-a redenumit 7 → 77 în 20 de fișiere.", Tr.Plural("Rename_Done", 20, "7", "77"));
             Assert.Equal("1 fișier s-ar schimba. Debifați un fișier pentru a-l omite.", EditPreviewViewModel.ChangeSummary("Normalize_Summary", 1, 0));
-            Assert.Equal("3 segmente, 1 viză radială",
+            Assert.Equal("3 vize, 1 radiere",
                 string.Format(Tr.Get("PasteShots_Summary"), Tr.Plural("Count_Legs", 3), Tr.Plural("Count_Splays", 1)));
         });
     }

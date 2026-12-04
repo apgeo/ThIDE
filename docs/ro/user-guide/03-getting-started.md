@@ -96,8 +96,8 @@ Dacă compilarea eșuează, erorile sunt chiar acolo și se poate face clic pe e
 - **Hărțile 2D** (PDF/SVG/PNG) se deschid în [vizualizatorul de hărți](11-viewers.md#vizualizatorul-de-hărți).
 - **Modelele 3D** (`.lox` / `.3d`) se deschid în [vizualizatorul 3D încorporat](11-viewers.md#vizualizatorul-3d) — unde
   puteți face clic pe o stație pentru a sări înapoi la sursa ei `.th` — sau extern, în Loch/Aven.
-- Nici măcar nu trebuie să compilați ca să aruncați o privire asupra poligonalelor:
-  [previzualizarea principală](11-viewers.md#previzualizarea-principală) le desenează direct din model.
+- Nici măcar nu trebuie să compilați ca să aruncați o privire asupra drumuirilor:
+  [previzualizarea drumuirii](11-viewers.md#previzualizarea-drumuirii) le desenează direct din model.
 
 ## Pasul 7 — Înțelegeți-vă topografia
 

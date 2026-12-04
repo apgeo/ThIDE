@@ -32,7 +32,7 @@ ThIDE înțelege nativ fiecare tip de fișier Therion:
 
 | Tip | Ce conține | Ce oferă ThIDE |
 |---|---|---|
-| **`.th`** | Topografii: poligonale, stații, vize, puncte fixe, echivalări, hărți | Modelul complet al poligonalei, grila de măsurători, navigarea între stații |
+| **`.th`** | Topografii: drumuiri, stații, vize, puncte fixe, echivalări, hărți | Modelul complet al drumuirii, grila de măsurători, navigarea între stații |
 | **`.th2`** | Desene: schițe alcătuite din puncte, linii și suprafețe | Modelul de puncte/linii/suprafețe, navigarea între schițe, predarea către Mapiah |
 | **`.thconfig`** | Configurația proiectului: source/select/export/layout | Ținte de export, „setează ca activ”, comandă compilarea |
 | **`.xvi`** | Imagini de fundal pentru desen, la care fac trimitere schițele | Modelul de grilă/scară, legat de schițele care le folosesc |
@@ -53,7 +53,7 @@ Aproape fiecare funcție „inteligentă” citește din acest graf:
 - **Diagnostice** — stații nerezolvate, puncte fixe duplicate, topografii deconectate, erori de închidere
   a buclelor…
 - **Analize** — lungimi, adâncimi, echipe, intrări, calitatea datelor.
-- **Previzualizări** — panoul Previzualizare principală și tabelele din Navigator obiecte.
+- **Previzualizări** — panoul Previzualizare drumuire și tabelele din Navigator obiecte.
 - **Harta relațională** — o diagramă a grafului însuși.
 
 Pentru că este calculat în aplicație, este instantaneu — dar are **calitate de previzualizare** (fără
@@ -77,8 +77,8 @@ navigatorului de obiecte):
 | Termen | Semnificație |
 |---|---|
 | **Stație** | Un punct de topografie cu nume (de ex. `1.2` sau `entrance.0`). |
-| **Viză / tronson** | O legătură măsurată între două stații (lungime, azimut, înclinare). |
-| **Radială** | O viză de la o stație către perete (folosită pentru forma galeriei, nu pentru poligonala principală). |
+| **Viză** | O legătură măsurată între două stații (lungime, azimut, înclinare). |
+| **Radiere** | O viză de la o stație către perete (folosită pentru forma galeriei, nu pentru drumuirea principală). |
 | **Topografie** (`survey`) | Un bloc cu nume `survey … endsurvey` care grupează stații și vize. |
 | **Punct fix** (`fix`) | O stație fixată la coordonate reale (georeferențiere). |
 | **Echivalare** (`equate`) | O declarație că două nume de stații reprezintă același punct (leagă topografiile între ele). |

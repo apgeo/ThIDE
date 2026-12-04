@@ -773,6 +773,7 @@
   <data name="M3D_Orthographic" xml:space="preserve"><value>Orthographic</value></data>
   <data name="M3D_Walls" xml:space="preserve"><value>Walls</value></data>
   <data name="M3D_Splays" xml:space="preserve"><value>Splays</value></data>
+  <data name="M3D_NotBuilt" xml:space="preserve"><value>— not built</value></data>
   <data name="M3D_Surface" xml:space="preserve"><value>Surface</value></data>
   <data name="M3D_Labels" xml:space="preserve"><value>Labels</value></data>
   <data name="M3D_Names" xml:space="preserve"><value>Names</value></data>
@@ -1643,6 +1644,12 @@ Install Mapiah from its releases page, then set the path to {0} in Settings → 
   <data name="Macro_Project" xml:space="preserve"><value>project</value></data>
   <data name="Macro_Unknown" xml:space="preserve"><value>No macro named '{0}'.</value></data>
   <data name="Macro_FileInvalid" xml:space="preserve"><value>Some macros could not be read</value></data>
+  <data name="Macro_BuiltIn_ReleaseCheck" xml:space="preserve"><value>Release check</value></data>
+  <data name="Macro_BuiltIn_ReleaseCheck_Desc" xml:space="preserve"><value>Diagnostics, a compile, then the HTML report.</value></data>
+  <data name="Macro_BuiltIn_Audit" xml:space="preserve"><value>Audit the project</value></data>
+  <data name="Macro_BuiltIn_Audit_Desc" xml:space="preserve"><value>Every problem, the survey's structure (floating pieces), and what is left to draw.</value></data>
+  <data name="Macro_BuiltIn_EndOfTrip" xml:space="preserve"><value>End of trip</value></data>
+  <data name="Macro_BuiltIn_EndOfTrip_Desc" xml:space="preserve"><value>Convert a Survex or Compass export that is inside the project (incoming/, say) to Therion, then list the project's warnings. Link the new file with Tools &gt; Link survey file.</value></data>
   <data name="Macro_Previewing" xml:space="preserve"><value>Preview (nothing is changed yet):</value></data>
   <data name="Macro_Applying" xml:space="preserve"><value>Applying:</value></data>
   <data name="Macro_ApplyQuestion" xml:space="preserve"><value>The preview finished:

@@ -41,7 +41,7 @@ multe peșteri.
 | **Formatează documentul la salvare** | Reindentează după imbricarea blocurilor la fiecare salvare. |
 | **Arată o previzualizare înainte de a aplica redenumirea unui simbol** | Lista de confirmare a redenumirii cu F2. |
 | **Validează la tastare (fișier + întregul proiect)** | Revalidare completă la o pauză în tastare, nu doar la salvare. **Dezactivat implicit** — poate fi costisitor în spațiile de lucru mari. |
-| **Necesită dublu-clic pentru a merge la definiție** | Activat: un singur clic plasează cursorul, dublu-clicul navighează. Dezactivat: un singur clic navighează ca un hyperlink. Ctrl+clic navighează întotdeauna. |
+| **Necesită dublu-clic pentru a merge la definiție (sau Ctrl+clic pentru navigarea dintr-un singur clic)** | Activat: un singur clic plasează cursorul, dublu-clicul navighează. Dezactivat: un singur clic navighează ca un hyperlink. Ctrl+clic navighează întotdeauna. |
 
 ## Funcții editor
 
@@ -94,7 +94,7 @@ diagnostice.
 ascunde panoul *și* intrarea din meniu (resetați aranjamentul sau reporniți pentru a închide un panou
 deja deschis):
 
-- **Previzualizare principală** (schița poligonalei în plan/profil).
+- **Previzualizare drumuire** (schița drumuirii în plan/profil).
 - **Vizualizator de hărți în aplicație (PNG / SVG / PDF)** — plus **Afișează automat harta randată după o
   compilare** și **Afișează automat prima hartă la deschiderea spațiului de lucru**.
 - **Vizualizator 3D încorporat** (CaveView.js) — plus **Afișează automat modelul 3D (.lox / .3d) după o
@@ -113,7 +113,7 @@ se mai facă aceste calcule la fiecare reconstruire a grafului:
   puncte, linii, suprafețe).
 - **Scanare comentarii TODO / FIXME / QM**.
 - **Scanare manager media** (`.xvi` referențiate + fișiere orfane de pe disc).
-- **Recalculează registrul de indicii pe măsură ce tastați** — reîmprospătare în timp real a
+- **Recalculează registrul de piste pe măsură ce tastați** — reîmprospătare în timp real a
   [pistelor](14-leads-notes-and-metadata.md) din conținutul nesalvat. Activat implicit; dezactivați-l în
   spațiile de lucru uriașe.
 
