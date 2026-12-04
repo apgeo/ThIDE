@@ -154,7 +154,7 @@ public class BlenderDefaultsBatchVerbTests : IDisposable
         LoxWriter.WriteFile(InventedCave.Build(InventedCaveSize.Small), lox);
         var (code, _, stderr) = await Run("blender", lox, "--preset", "Orbit showcase", "--export", Path.Combine(_dir, "export"), "--builder", "generator");
         Assert.True(code == 0, stderr);
-        Assert.Equal(1, stderr.Split('\n').Count(l => l == $"warning: {SceneBuilders.GeneratorDeprecation}"));
+        Assert.Equal(1, stderr.ReplaceLineEndings("\n").Split('\n').Count(l => l == $"warning: {SceneBuilders.GeneratorDeprecation}"));
         Assert.Contains("2026-12-15", SceneBuilders.GeneratorDeprecation);
 
         // The player is not.

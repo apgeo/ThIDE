@@ -315,7 +315,7 @@ public class BlenderBundleVerbTests : IDisposable
         // Without anything only the player draws, an export says nothing of the kind: only that
         // the script generator is deprecated.
         string plain = (await Run("blender", _lox, "--export", folder, "--builder", "generator")).Err;
-        Assert.Equal([$"warning: {Therion.Blender.SceneBuilders.GeneratorDeprecation}"], plain.Split('\n').Where(l => l.StartsWith("warning", StringComparison.Ordinal)));
+        Assert.Equal([$"warning: {Therion.Blender.SceneBuilders.GeneratorDeprecation}"], plain.ReplaceLineEndings("\n").Split('\n').Where(l => l.StartsWith("warning", StringComparison.Ordinal)));
     }
 
     [Fact]
