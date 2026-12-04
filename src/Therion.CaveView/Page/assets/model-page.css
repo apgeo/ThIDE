@@ -19,7 +19,9 @@ body { display: flex; flex-direction: column; min-height: 100%; }
 
 .cp-main { flex: 1; display: flex; min-height: 0; }
 .cp-stage { position: relative; flex: 1; min-width: 0; min-height: 320px; background: #000; }
-.cp-model { position: absolute; inset: 0; }
+/* CaveView's stylesheet gives every container a fixed 1000 x 600; this one fills the stage instead,
+   or the canvas runs under the list of places beside it and takes its clicks */
+.cp-model { position: absolute; inset: 0; width: auto; height: auto; }
 .cp-overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .cp-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 80%;
     padding: 10px 14px; background: rgba(0,0,0,0.7); border-radius: 4px; text-align: center; z-index: 30; }
