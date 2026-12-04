@@ -7,7 +7,8 @@
 <link rel="stylesheet" href="CaveView/css/caveview.css" />
 <style>
     html, body { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: #1e1e1e; }
-    #scene { position: absolute; inset: 0; }
+    /* the crosshair of "Show in 3D" is CaveView's own station mark; its label in the UI font */
+    #scene { position: absolute; inset: 0; --cv-station-mark-font: 12px/1.5 "Segoe UI", system-ui, sans-serif; }
     #overlay {
         position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
         color: #d4d4d4; font: 13px/1.5 "Segoe UI", system-ui, sans-serif; text-align: center;
@@ -16,20 +17,16 @@
     #overlay.hidden { display: none; }
     /* When the host hides CaveView's own menu, suppress its control panel (the left sidebar). */
     #scene.cv-hide-ui .cv-frame { display: none !important; }
-    /* The crosshair of "Show in 3D" is drawn here, laid exactly over the viewer. */
-    #mark-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 </style>
 </head>
 <body>
 <div id="scene" class="cv-container"></div>
-<div id="mark-layer"></div>
 <div id="overlay">Loading 3D engine…</div>
 
-<!-- CaveView.js (the apgeo fork, MIT) and the station mark, both served from Therion.CaveView.
-     Detector provides WebGL feature detection. -->
+<!-- CaveView.js (the apgeo fork, MIT), served from Therion.CaveView. Detector provides WebGL
+     feature detection. -->
 <script src="CaveView/lib/Detector.js"></script>
 <script src="CaveView/js/CaveView2.min.js"></script>
-<script src="assets/station-mark.js"></script>
 <script>
 "use strict";
 // Host page bridging the embedded CaveView.js viewer to the ThIDE C# shell.
@@ -41,7 +38,6 @@
 (function () {
 
     var viewer = null;
-    var mark = null;           // the crosshair of "Show in 3D" (station-mark.js)
     var modelLoaded = false;   // a model is up: "Show in 3D" can look stations up
     var pendingShow = null;    // a "Show in 3D" asked for while the model was still loading
     var caveUI = null;         // CaveView's own control panel (created lazily on first sidebar-enable)
@@ -124,7 +120,7 @@
     function fitToWindow() {
         var w = window.innerWidth, h = window.innerHeight;
         if (!w || !h) return;
-        ["scene", "mark-layer", "overlay"].forEach(function (id) {
+        ["scene", "overlay"].forEach(function (id) {
             var el = document.getElementById(id);
             if (el) { el.style.width = w + "px"; el.style.height = h + "px"; }
         });
@@ -161,7 +157,6 @@
         if (!viewer) { pendingModel = file; return; }
         try {
             hideOverlay();
-            if (mark) mark.clear();
             modelLoaded = false;
             viewer.clearView();
             viewer.loadCave(file);
@@ -176,26 +171,23 @@
     // "Show in 3D": fly to a station and put a crosshair on it, or frame a survey.
     //   opts.zoom   true = close-up on the station, false = centre it at the current zoom
     //   opts.splay  { length, compass, clino } — mark the end of the model's matching splay
-    // Reports back { type: "shown", target, kind, name, splay, angle } (see station-mark.js).
+    // Reports back { type: "shown", target, kind, name, splay, angle }: CaveView's showStation()
+    // resolves a name written against a parent or child survey, flies there and draws the mark.
     window.cvShow = function (name, opts) {
         if (!viewer || !name) return;
         opts = opts || {};
         // asked while the model is loading (the panel was just opened for it): show it on arrival
         if (!modelLoaded) { pendingShow = { name: name, opts: opts }; return; }
-        if (!mark) {   // station-mark.js missing: CaveView's own selection still highlights it
-            try { viewer.sectionByName = String(name); } catch (e) { /* ignore */ }
-            return;
-        }
         try {
-            mark.show(String(name), { zoom: !!opts.zoom, splay: opts.splay || null }).then(function (r) {
+            viewer.showStation(String(name), { closeUp: !!opts.zoom, splay: opts.splay || null }).then(function (r) {
                 r = r || {};
                 post({ type: "shown", target: String(name), kind: r.kind || "none", name: r.name || null,
                        splay: r.splay || null, angle: (r.angle === undefined ? null : r.angle) });
-            });
+            }, function (e) { post({ type: "error", message: String(e) }); });
         } catch (e) { post({ type: "error", message: String(e) }); }
     };
 
-    window.cvClearMark = function () { if (mark) mark.clear(); };
+    window.cvClearMark = function () { if (viewer) viewer.clearStationMark(); };
 
     window.cvResetView = function () {
         if (!viewer) return;
@@ -269,7 +261,7 @@
     window.cvClear = function () {
         modelLoaded = false;
         pendingShow = null;
-        try { if (mark) mark.clear(); if (viewer) viewer.clearView(); } catch (e) { /* ignore */ }
+        try { if (viewer) viewer.clearView(); } catch (e) { /* ignore */ }   // the mark goes with the model
         showOverlay("Build a 3D model (.lox / .3d) to view it here.");
     };
 
@@ -284,7 +276,7 @@
             if (!n) return;
             var name = (typeof n.name === "function") ? n.name() : (n.name || "");
             var c = (typeof n.coordinates === "function") ? n.coordinates() : null;
-            if (mark && name) mark.mark(name);   // the picked station keeps a crosshair too
+            if (name) viewer.markStation(name);   // the picked station keeps a crosshair too
             post({
                 type: "station",
                 station: name,
@@ -326,11 +318,6 @@
             });
 
             window.cvViewer = viewer;   // for the DevTools console
-            // created before the listener below: the mark clears itself on a new model, and a
-            // "Show in 3D" waiting for the model is then shown after that, not wiped by it
-            if (typeof CaveStationMark === "function")
-                mark = new CaveStationMark(viewer, document.getElementById("mark-layer"));
-
             viewer.addEventListener("newCave", function () {
                 hideOverlay();
                 modelLoaded = true;

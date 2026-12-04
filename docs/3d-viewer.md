@@ -71,13 +71,13 @@ BuildViewModel artifacts ─▶ Model3DViewerViewModel ─▶ Caveview3DAssetHos
                                    ▼
                           NativeWebView ⇄ viewer.html (CV2.CaveViewer)
    pick {station,x,y,z} ──▶ WebMessageReceived ──▶ StationSourceResolver ──▶ editor navigation
-   "Show in 3D" ──▶ cvShow(name, {zoom, splay}) ──▶ station-mark.js ──▶ {type:"shown", …} ──▶ status
+   "Show in 3D" ──▶ cvShow(name, {zoom, splay}) ──▶ viewer.showStation() ──▶ {type:"shown", …} ──▶ status
 ```
 
 CaveView fetches the model over HTTP from its `surveyDirectory`, so a `file://` page would be
 CORS-blocked. `Caveview3DAssetHost` therefore serves the vendored assets and the staged model from a
 random-port loopback `HttpListener` bound to `127.0.0.1` only: `viewer.html` (our JS↔C# bridge) from
-the app's resources, `/CaveView/**` and `/assets/station-mark.js` from `Therion.CaveView`. The page is
+the app's resources, `/CaveView/**` (and the page scripts under `/assets/`) from `Therion.CaveView`. The page is
 opened with `?lang=ro` when the interface is Romanian, so CaveView's own controls follow.
 
 Station-label → source mapping is **best-effort / preview-quality**: a model station's full dotted
@@ -114,7 +114,7 @@ publish it. The page is written by the `Therion.CaveView` library (`ModelPageExp
 
 ## Updating CaveView.js
 
-The runtime lives in `src/Therion.CaveView/Runtime/` — version **2.9.0-slx.23** of the fork — and its
+The runtime lives in `src/Therion.CaveView/Runtime/` — version **2.9.0-slx.26** of the fork — and its
 `README.md` records the source commit, the bundle's SHA-256 and how to update it. Changes to the
 viewer itself are made in the fork, under a new distribution version, never in the vendored files.
 The earlier local patch to the information page (a null `loadedSource` when the sidebar **Menu** is
