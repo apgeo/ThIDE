@@ -667,3 +667,62 @@ def size_by_distance(marker, camera, radius, sizing, pulse, pulse_frames):
         distance.targets[0].id = camera
         distance.targets[1].id = marker
         driver.expression = expression
+
+
+# ---- the Cycles device ----
+
+# The scene's property that names the GPU backend it renders on.
+GPU_KEY = "thide_gpu"
+
+
+def use_gpu(scene, backend):
+    """Makes the scene render on the GPU, with the cards enable_gpu(backend) chose."""
+    cycles = scene.cycles
+    cycles.device = "GPU"
+    scene[GPU_KEY] = backend
+    # The denoiser runs on the CPU unless told otherwise (Blender 4.1 and newer can
+    # run it on the GPU); on a card it took about 40 % of a 1920×1080 frame.
+    if hasattr(cycles, "denoising_use_gpu"):
+        cycles.denoising_use_gpu = True
+    report("device", backend)
+
+
+def enable_gpu(backend):
+    """Makes Cycles use the cards of backend (OPTIX, CUDA, …) and says whether it lists any."""
+    import bpy
+
+    preferences = bpy.context.preferences.addons["cycles"].preferences
+    preferences.compute_device_type = backend
+    # The call that lists the devices has moved between versions.
+    if hasattr(preferences, "refresh_devices"):
+        preferences.refresh_devices()
+    else:
+        preferences.get_devices()
+    found = False
+    for device in preferences.devices:
+        device.use = device.type == backend
+        found = found or device.use
+    return found
+
+
+def fall_back_from_optix(scene, error):
+    """After a render on OptiX failed with error, makes the scene render on CUDA, and says
+    whether it did. OptiX can list a card and still fail when the render starts: Blender
+    compiles its OptiX kernels then, which fails when the driver's OptiX library does not
+    suit them (after an update of the driver, or of a virtual machine's host driver). CUDA
+    drives the same card without that library. Any other failure is left as it is."""
+    if scene.render.engine != "CYCLES" or scene.cycles.device != "GPU":
+        return False
+    if scene.get(GPU_KEY) != "OPTIX":
+        return False
+    if "optix" not in str(error).lower():
+        return False
+    try:
+        if not enable_gpu("CUDA"):
+            return False
+    except Exception:
+        return False
+    reason = str(error).strip().splitlines()[0] if str(error).strip() else type(error).__name__
+    warn("OptiX failed to render (%s); rendering on CUDA instead" % reason)
+    use_gpu(scene, "CUDA")
+    return True

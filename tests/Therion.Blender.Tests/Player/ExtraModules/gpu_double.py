@@ -7,8 +7,8 @@ OptiX library does not suit Blender's kernels: the render stops at its start, Bl
 cancelled, leaves the frame it was at as an empty file and raises the error below. A render on a
 backend that does not fail is Blender's own, on the CPU.
 
-It must come first in the plan's "features": it replaces how the "look" module finds a card before
-that module runs, and how the "output" module renders.
+It must come first in the plan's "features": it replaces how the player finds a card (api.enable_gpu)
+before the "look" module runs, and how the "output" module renders.
 """
 
 import os
@@ -16,7 +16,7 @@ import os
 import bpy
 
 from thide_player import api
-from thide_player.modules import look, output
+from thide_player.modules import output
 
 SECTION = "gpu_double"
 
@@ -36,7 +36,7 @@ def build(ctx, section):
 
     def failing_render_scene(still):
         scene = bpy.context.scene
-        backend = scene.get(look.GPU_KEY)
+        backend = scene.get(api.GPU_KEY)
         if scene.cycles.device != "GPU" or backend not in fails:
             # Cycles renders on the CPU when no card is in use.
             render_scene(still)
@@ -50,5 +50,5 @@ def build(ctx, section):
             handler(scene)
         raise RuntimeError(ERROR)
 
-    look.enable_gpu = enable_gpu
+    api.enable_gpu = enable_gpu
     output.render_scene = failing_render_scene

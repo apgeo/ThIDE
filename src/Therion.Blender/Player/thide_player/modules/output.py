@@ -17,7 +17,6 @@ import os
 import bpy
 
 from thide_player import api
-from thide_player.modules import look
 
 SECTION = "output"
 KEYS = {"kind": None, "container": None, "directory": None, "baseName": None, "render": None}
@@ -145,7 +144,7 @@ def keep_render_data(ctx, several):
 def render_reporting(scene, total, still, first=1, before_again=None):
     """Renders, and reports every frame as it is written: its place among the total frames that
     start at the scene's frame first. A render on OptiX that fails is tried again on CUDA (see
-    look.fall_back_from_optix); before_again, when given, runs before it is."""
+    api.fall_back_from_optix); before_again, when given, runs before it is."""
     # Blender has changed what it passes to handlers; take anything.
     def frame_written(*_):
         api.report("frame", "%d/%d" % (bpy.context.scene.frame_current - first + 1, total))
@@ -164,7 +163,7 @@ def render_reporting(scene, total, still, first=1, before_again=None):
         try:
             render_scene(still)
         except RuntimeError as error:
-            if not look.fall_back_from_optix(scene, error):
+            if not api.fall_back_from_optix(scene, error):
                 raise
             del cancels[:]
             if before_again is not None:
