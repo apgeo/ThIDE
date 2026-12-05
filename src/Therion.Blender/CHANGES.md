@@ -1,5 +1,31 @@
 # Therion.Blender — changes for consumers
 
+## 2026-12-05 — player 1.17: OptiX falls back to CUDA
+
+The plan stays **version 1**; this is player **1.17**.
+
+### Breaking changes
+- None in the API. **`THIDE:device=`** can now be reported twice in one render: `OPTIX`, then
+  `CUDA` when the render falls back (below). A reader should take the last one.
+
+### Player 1.17
+- **A render that OptiX fails as it starts is rendered again on CUDA.** OptiX can list a card and
+  still fail when the render starts, where Blender compiles its OptiX kernels (it raises
+  "Unable to compile OptiX kernels…"): after a driver update, or a host driver update under a
+  virtual machine's GPU partition. The render then failed. Now the player switches to CUDA, which
+  drives the same card, warns (`THIDE:warning=OptiX failed to render (…); rendering on CUDA
+  instead`) and renders the range again; an empty frame the failed start left is rendered again
+  too. Only an error that names OptiX is retried, once; with no CUDA card the render fails as it
+  did.
+- **A failed start is not reported as cancelled when it is retried.** Blender calls a render that
+  fails cancelled; `THIDE:render-cancel=1` is now said once the render is over, and not at all when
+  the retry took over (a runner would otherwise call a render that succeeded on CUDA cancelled).
+- **`look.device: "optix"` falls back to CUDA, then the CPU,** when OptiX lists no card; it fell
+  back to the CPU straight away, which on a card measured about 25 times slower than CUDA. A named
+  device that is not used now gives a warning (`look.device: this computer has no OPTIX device;
+  rendering on CUDA`). `auto` is unchanged: it already went on to CUDA.
+- `FRAMES_VERSION` stays 1.14: the device changes how fast a frame is made, not what it shows.
+
 ## 2026-12-04 — player 1.16: a counter of months, time per survey date; tours in Romanian; the script generator deprecated
 
 The plan stays **version 1**; this is player **1.16**.

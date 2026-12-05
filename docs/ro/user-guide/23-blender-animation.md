@@ -79,7 +79,10 @@ oprește acest lucru.
      Vedeți [Iluminarea cu o imagine (HDRI)](#iluminarea-cu-o-imagine-hdri).
    - **Motor** — *Cycles* (implicit, funcționează peste tot) sau *EEVEE* (mai rapid, dar necesită
      un afișaj; pe un server Linux fără afișaj folosiți Cycles). **Dispozitiv** alege backend-ul
-     GPU pentru Cycles (Auto le încearcă pe toate și revine la CPU).
+     GPU pentru Cycles (Auto le încearcă pe toate și revine la CPU). OptiX revine la CUDA, care
+     folosește aceeași placă NVIDIA: când OptiX nu găsește nicio placă și când găsește una, dar
+     eșuează la începutul randării (cum se poate întâmpla după o actualizare a driverului). Jurnalul
+     randării are atunci un avertisment care spune asta.
    - **Animație** — cadre pe secundă și durată; panoul afișează **numărul de cadre** rezultat.
    - **Dezvăluire** — peștera apare parte cu parte cât rulează clipul, după distanță, după
      ordinea din topografie sau după datele topografierii: vedeți

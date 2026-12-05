@@ -74,7 +74,9 @@ first, and the project's model is exported with Therion when its build is out of
      [Lighting by an image (HDRI)](#lighting-by-an-image-hdri).
    - **Engine** — *Cycles* (the default, works everywhere) or *EEVEE* (faster, but needs a
      display; on a headless Linux server use Cycles). **Device** picks the GPU backend for
-     Cycles (Auto tries them all and falls back to CPU).
+     Cycles (Auto tries them all and falls back to CPU). OptiX falls back to CUDA, which drives
+     the same NVIDIA card: when OptiX finds no card, and when it finds one but fails as the render
+     starts (as it can after a driver update). The render log then has a warning that says so.
    - **Animation** — frames per second and duration; the panel shows the resulting **frame
      count**.
    - **Reveal** — the cave appears part by part while the clip runs, by distance, survey order

@@ -93,36 +93,26 @@ def use_cycles(scene, look):
     device = look.get("device", "auto")
     if device != "cpu" and device != "auto" and device not in GPU_BACKENDS:
         raise api.PlanError('look.device: unknown device "%s"' % device)
-    wanted = [] if device == "cpu" else list(GPU_BACKENDS.values()) if device == "auto" else [GPU_BACKENDS[device]]
+    if device == "cpu":
+        wanted = []
+    elif device == "auto":
+        wanted = list(GPU_BACKENDS.values())
+    else:
+        # OptiX runs on an NVIDIA card that CUDA drives as well, much faster than the CPU.
+        wanted = [GPU_BACKENDS[device]] + (["CUDA"] if device == "optix" else [])
     for backend in wanted:
         try:
-            if enable_gpu(backend):
-                cycles.device = "GPU"
-                # The denoiser runs on the CPU unless told otherwise (Blender 4.1 and newer can
-                # run it on the GPU); on a card it took about 40 % of a 1920×1080 frame.
-                if hasattr(cycles, "denoising_use_gpu"):
-                    cycles.denoising_use_gpu = True
-                api.report("device", backend)
+            if api.enable_gpu(backend):
+                api.use_gpu(scene, backend)
+                if device not in ("auto", backend.lower()):
+                    api.warn('look.device: this computer has no %s device; rendering on %s' % (wanted[0], backend))
                 return
         except Exception:
             continue
+    if device not in ("auto", "cpu"):
+        api.warn('look.device: this computer has no %s device; rendering on the CPU' % " or ".join(wanted))
     cycles.device = "CPU"
     api.report("device", "CPU")
-
-
-def enable_gpu(backend):
-    preferences = bpy.context.preferences.addons["cycles"].preferences
-    preferences.compute_device_type = backend
-    # The call that lists the devices has moved between versions.
-    if hasattr(preferences, "refresh_devices"):
-        preferences.refresh_devices()
-    else:
-        preferences.get_devices()
-    found = False
-    for device in preferences.devices:
-        device.use = device.type == backend
-        found = found or device.use
-    return found
 
 
 def use_eevee(scene, look):

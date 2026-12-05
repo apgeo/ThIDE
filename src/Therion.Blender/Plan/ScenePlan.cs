@@ -55,7 +55,8 @@ public enum PlanEngine
 }
 
 /// <summary>The Cycles device. <see cref="Auto"/> tries every GPU backend and falls back to
-/// the CPU; a named backend falls back to the CPU as well.</summary>
+/// the CPU; a named backend falls back to the CPU as well. <see cref="Optix"/> falls back to CUDA
+/// first, and a render that OptiX fails as it starts is rendered again on CUDA (player 1.17).</summary>
 public enum PlanDevice
 {
     Auto,
