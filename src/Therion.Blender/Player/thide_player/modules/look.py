@@ -45,6 +45,9 @@ KEYS = {
 
 GPU_BACKENDS = {"optix": "OPTIX", "cuda": "CUDA", "hip": "HIP", "oneapi": "ONEAPI", "metal": "METAL"}
 
+# The scene's property that names the GPU backend it renders on.
+GPU_KEY = "thide_gpu"
+
 
 def build(ctx, look):
     api.report("phase", "engine")
@@ -93,21 +96,37 @@ def use_cycles(scene, look):
     device = look.get("device", "auto")
     if device != "cpu" and device != "auto" and device not in GPU_BACKENDS:
         raise api.PlanError('look.device: unknown device "%s"' % device)
-    wanted = [] if device == "cpu" else list(GPU_BACKENDS.values()) if device == "auto" else [GPU_BACKENDS[device]]
+    if device == "cpu":
+        wanted = []
+    elif device == "auto":
+        wanted = list(GPU_BACKENDS.values())
+    else:
+        # OptiX runs on an NVIDIA card that CUDA drives as well, much faster than the CPU.
+        wanted = [GPU_BACKENDS[device]] + (["CUDA"] if device == "optix" else [])
     for backend in wanted:
         try:
             if enable_gpu(backend):
-                cycles.device = "GPU"
-                # The denoiser runs on the CPU unless told otherwise (Blender 4.1 and newer can
-                # run it on the GPU); on a card it took about 40 % of a 1920×1080 frame.
-                if hasattr(cycles, "denoising_use_gpu"):
-                    cycles.denoising_use_gpu = True
-                api.report("device", backend)
+                use_gpu(scene, backend)
+                if device not in ("auto", backend.lower()):
+                    api.warn('look.device: this computer has no %s device; rendering on %s' % (wanted[0], backend))
                 return
         except Exception:
             continue
+    if device not in ("auto", "cpu"):
+        api.warn('look.device: this computer has no %s device; rendering on the CPU' % " or ".join(wanted))
     cycles.device = "CPU"
     api.report("device", "CPU")
+
+
+def use_gpu(scene, backend):
+    cycles = scene.cycles
+    cycles.device = "GPU"
+    scene[GPU_KEY] = backend
+    # The denoiser runs on the CPU unless told otherwise (Blender 4.1 and newer can
+    # run it on the GPU); on a card it took about 40 % of a 1920×1080 frame.
+    if hasattr(cycles, "denoising_use_gpu"):
+        cycles.denoising_use_gpu = True
+    api.report("device", backend)
 
 
 def enable_gpu(backend):
@@ -123,6 +142,29 @@ def enable_gpu(backend):
         device.use = device.type == backend
         found = found or device.use
     return found
+
+
+def fall_back_from_optix(scene, error):
+    """After a render on OptiX failed with error, makes the scene render on CUDA, and says
+    whether it did. OptiX can list a card and still fail when the render starts: Blender
+    compiles its OptiX kernels then, which fails when the driver's OptiX library does not
+    suit them (after an update of the driver, or of a virtual machine's host driver). CUDA
+    drives the same card without that library. Any other failure is left as it is."""
+    if scene.render.engine != "CYCLES" or scene.cycles.device != "GPU":
+        return False
+    if scene.get(GPU_KEY) != "OPTIX":
+        return False
+    if "optix" not in str(error).lower():
+        return False
+    try:
+        if not enable_gpu("CUDA"):
+            return False
+    except Exception:
+        return False
+    reason = str(error).strip().splitlines()[0] if str(error).strip() else type(error).__name__
+    api.warn("OptiX failed to render (%s); rendering on CUDA instead" % reason)
+    use_gpu(scene, "CUDA")
+    return True
 
 
 def use_eevee(scene, look):

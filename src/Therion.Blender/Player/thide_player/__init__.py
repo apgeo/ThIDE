@@ -17,13 +17,14 @@ Only bpy, mathutils and the standard library are used: a Blender packaged by a L
 runs on the system Python and has no numpy.
 """
 
-PLAYER_VERSION = "1.16"
+PLAYER_VERSION = "1.17"
 
 # The player whose frames this one renders the same, which the note of a render's frames
 # (frames.json) names: frames that an earlier player left are kept when this one would render them
 # the same, so that a render cut short goes on across an update of the player. It changes only with
 # what a frame shows (1.15 changes what the player reports and how it locks, not a frame; 1.16 adds
-# a counter of months, which is written in the second stage, not in a frame).
+# a counter of months, which is written in the second stage, not in a frame; 1.17 changes the
+# device a frame is rendered on, not what it shows).
 FRAMES_VERSION = "1.14"
 
 # The newest scene-plan version this player reads.
