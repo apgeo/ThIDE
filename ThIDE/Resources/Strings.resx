@@ -2717,6 +2717,7 @@ This cannot be undone.</value></data>
   <data name="MeshSurvey_Report_Guide" xml:space="preserve"><value>Guide legs kept: {0} of {1}</value></data>
   <data name="MeshSurvey_Units_Auto" xml:space="preserve"><value>Automatic</value></data>
   <data name="MeshSurvey_Units_Metres" xml:space="preserve"><value>Meters (m)</value></data>
+  <data name="MeshSurvey_Units_Decimetres" xml:space="preserve"><value>Decimeters (dm)</value></data>
   <data name="MeshSurvey_Units_Centimetres" xml:space="preserve"><value>Centimeters (cm)</value></data>
   <data name="MeshSurvey_Units_Millimetres" xml:space="preserve"><value>Millimeters (mm)</value></data>
   <data name="MeshSurvey_Units_Feet" xml:space="preserve"><value>Feet (ft)</value></data>

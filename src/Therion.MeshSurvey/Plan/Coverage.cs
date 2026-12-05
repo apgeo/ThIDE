@@ -5,6 +5,7 @@
 // not count towards the target, so the target never demands a lateral into every crack.
 
 using Therion.Cave3D;
+using Therion.MeshSurvey.Spatial;
 using Therion.MeshSurvey.Skeleton;
 using Therion.MeshSurvey.Volume;
 
@@ -48,41 +49,12 @@ internal sealed class PointIndex
         return result;
     }
 
-    /// <summary>The nearest point (searching outwards ring by ring), or -1 when there are none.</summary>
-    public int Nearest(CaveVector3 p)
-    {
-        if (_points.Count == 0) return -1;
-        var (cx, cy, cz) = Key(p);
-        int best = -1;
-        double bestD = double.PositiveInfinity;
-        for (int r = 0; r < 100_000; r++)
-        {
-            for (int z = cz - r; z <= cz + r; z++)
-                for (int y = cy - r; y <= cy + r; y++)
-                    for (int x = cx - r; x <= cx + r; x++)
-                    {
-                        if (Math.Max(Math.Abs(x - cx), Math.Max(Math.Abs(y - cy), Math.Abs(z - cz))) != r) continue;
-                        if (!_cells.TryGetValue((x, y, z), out var list)) continue;
-                        foreach (int i in list)
-                        {
-                            double d = (_points[i] - p).LengthSquared;
-                            if (d < bestD || (d == bestD && i < best)) { bestD = d; best = i; }
-                        }
-                    }
-            // Anything in a further ring is at least r·cell away.
-            if (best >= 0 && Math.Sqrt(bestD) <= r * _cell) break;
-            if (r >= 64)
-            {
-                for (int i = 0; i < _points.Count; i++)
-                {
-                    double d = (_points[i] - p).LengthSquared;
-                    if (d < bestD) { bestD = d; best = i; }
-                }
-                break;
-            }
-        }
-        return best;
-    }
+    private PointKdTree? _tree;
+
+    /// <summary>The nearest point (the lowest index among equals), or -1 when there are none.</summary>
+    /// <remarks>Answered by a k-d tree built on first use: searching the cells outwards ring by ring costs
+    /// thousands of empty cells for a query far from every point.</remarks>
+    public int Nearest(CaveVector3 p) => (_tree ??= new PointKdTree(_points)).Nearest(p);
 }
 
 internal sealed class CoverageModel
@@ -281,11 +253,27 @@ internal sealed class CoverageModel
     }
 
     /// <summary>Unseen significant weight on the given skeleton edges.</summary>
+    private Dictionary<int, List<int>>? _samplesOfEdge;
+
+    /// <summary>Significant weight not yet seen on these skeleton edges.</summary>
     public double UnseenOnEdges(ISet<int> edges)
     {
+        // Asked for every candidate gallery: go through the samples of its edges, not all of them.
+        if (_samplesOfEdge is null)
+        {
+            _samplesOfEdge = [];
+            for (int s = 0; s < Points.Length; s++)
+            {
+                if (!Significant[s]) continue;
+                if (!_samplesOfEdge.TryGetValue(Edge[s], out var list)) _samplesOfEdge[Edge[s]] = list = [];
+                list.Add(s);
+            }
+        }
         double sum = 0;
-        for (int s = 0; s < Points.Length; s++)
-            if (SeenCount[s] == 0 && Significant[s] && edges.Contains(Edge[s])) sum += Weight[s];
+        foreach (int e in edges)
+            if (_samplesOfEdge.TryGetValue(e, out var list))
+                foreach (int s in list)
+                    if (SeenCount[s] == 0) sum += Weight[s];
         return sum;
     }
 

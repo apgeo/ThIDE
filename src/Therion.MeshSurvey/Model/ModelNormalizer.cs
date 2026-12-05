@@ -141,6 +141,7 @@ public static class ModelNormalizer
         }
         double scale = units switch
         {
+            ModelLengthUnit.Decimetres => 0.1,
             ModelLengthUnit.Centimetres => 0.01,
             ModelLengthUnit.Millimetres => 0.001,
             ModelLengthUnit.Feet => 0.3048,

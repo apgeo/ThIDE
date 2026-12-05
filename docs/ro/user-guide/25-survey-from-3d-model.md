@@ -150,6 +150,12 @@ argumente, arată opțiunile. Instrumentele MCP `mesh_survey_inspect`, `mesh_sur
 
 - Datele reale rămân pe calculatorul vostru: nu se trimite nimic nicăieri.
 - Un model în unitatea greșită dă dimensiuni absurde în fila Model; corectați unitatea înainte de rulare.
+  Un model trecut prin alt program poate să fi fost redimensionat: comparați dimensiunea lui cu a peșterii
+  (un model de zece ori prea mare e în decimetri). Dacă fila Model spune că modelul e mult mai înalt
+  decât lat, încercați Y ca axă în sus.
+- Unitatea greșită face rularea lentă și rezultatul greșit: setările în metri (lungimea vizelor,
+  mărimea sălilor, raza acoperirii) se aplică atunci unei peșteri de zece ori mai mari, deci ies de zece
+  ori mai multe vize, iar galeriile obișnuite sunt luate drept săli.
 - Scanările mari cer memorie: fila Model spune cât. Măriți dimensiunea voxelului (sau lățimea minimă a
   unei galerii) ca să ceară mai puțin.
 - Fișierul derivat este un punct de plecare. Redenumiți stațiile, adăugați `team` și date, și păstrați-i

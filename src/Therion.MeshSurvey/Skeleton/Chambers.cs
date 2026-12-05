@@ -22,12 +22,15 @@ internal static class Chambers
         double threshold = Math.Max(o.ChamberMinRadius, o.ChamberRatio * median);
         var label = Bodies(grid, threshold, out int count, ct);
         if (count == 0) return result;
+        // The voxels of every chamber in one pass (a large void can hold hundreds of chambers).
+        var bodies = new List<int>[count];
+        for (int c = 0; c < count; c++) bodies[c] = [];
+        for (int i = 0; i < grid.Count; i++) if (label[i] >= 0) bodies[label[i]].Add(i);
 
         for (int c = 0; c < count; c++)
         {
             ct.ThrowIfCancellationRequested();
-            var body = new List<int>();
-            for (int i = 0; i < grid.Count; i++) if (label[i] == c) body.Add(i);
+            var body = bodies[c];
             if (body.Count == 0) continue;
             bool InBody(CaveVector3 p) { int id = grid.IdAt(p); return id >= 0 && label[id] == c; }
 
@@ -298,12 +301,33 @@ internal static class Chambers
         _ = label; _ = c;
     }
 
+    /// <summary>Most voxels one path search may settle before it gives up (the caller then joins the two
+    /// nodes straight).</summary>
+    internal const int MaxPathVoxels = 2_000_000;
+
+    /// <summary>The straight-line estimate counts double: the search heads for the target instead of
+    /// widening evenly (a step near the wall costs several times its length), and the path it finds
+    /// costs at most twice the cheapest, which is fine for a line through a chamber.</summary>
+    private const double HeuristicWeight = 2.0;
+
     /// <summary>Shortest 26-connected path through the void, preferring roomy voxels (cost grows as the
     /// wall gets near), from the voxel nearest a to the voxel nearest b.</summary>
-    internal static List<int> VoxelPath(VoidGrid grid, CaveVector3 a, CaveVector3 b)
+    /// <remarks>
+    /// The search stays in the box round the two ends, widened by half their distance (at least 2 m): a
+    /// detour round a boulder fits in it, and a model whose void is large does not make every link inside
+    /// a chamber search all of it. Empty when there is no such path.
+    /// </remarks>
+    internal static List<int> VoxelPath(VoidGrid grid, CaveVector3 a, CaveVector3 b, int maxVoxels = MaxPathVoxels)
     {
         int s = grid.NearestVoid(a, 8), t = grid.NearestVoid(b, 8);
         if (s < 0 || t < 0) return [];
+        var (sx, sy, sz) = grid.Coordinates(s);
+        var (tx, ty, tz) = grid.Coordinates(t);
+        int margin = (int)Math.Ceiling(Math.Max(2.0, 0.5 * (a - b).Length) / grid.VoxelSize);
+        int x0 = Math.Min(sx, tx) - margin, x1 = Math.Max(sx, tx) + margin;
+        int y0 = Math.Min(sy, ty) - margin, y1 = Math.Max(sy, ty) + margin;
+        int z0 = Math.Min(sz, tz) - margin, z1 = Math.Max(sz, tz) + margin;
+        int settled = 0;
         var dist = new Dictionary<int, double> { [s] = 0 };
         var prev = new Dictionary<int, int>();
         var queue = new PriorityQueue<int, double>();
@@ -314,17 +338,20 @@ internal static class Chambers
         {
             if (v == t) break;
             double dv = dist[v];
-            if (pri - (grid.Center(v) - target).Length > dv + 1e-9) continue;
+            if (pri - HeuristicWeight * (grid.Center(v) - target).Length > dv + 1e-9) continue;
+            if (++settled > maxVoxels) return [];
             grid.Neighbours26(v, n26);
             foreach (int k in n26)
             {
                 if (k < 0) continue;
+                var (kx, ky, kz) = grid.Coordinates(k);
+                if (kx < x0 || kx > x1 || ky < y0 || ky > y1 || kz < z0 || kz > z1) continue;
                 double step = (grid.Center(k) - grid.Center(v)).Length * (1 + 1.0 / Math.Max(0.05, grid.Distance[k]));
                 double nd = dv + step;
                 if (dist.TryGetValue(k, out double old) && old <= nd) continue;
                 dist[k] = nd;
                 prev[k] = v;
-                queue.Enqueue(k, nd + (grid.Center(k) - target).Length);
+                queue.Enqueue(k, nd + HeuristicWeight * (grid.Center(k) - target).Length);
             }
         }
         if (!prev.ContainsKey(t) && s != t) return [];

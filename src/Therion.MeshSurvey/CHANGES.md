@@ -37,3 +37,11 @@ Therion.CaveGeometry and starts no process, so any application can take it as it
   a scrap, for `LoxWriter`; skeleton and points as PLY).
 - **`MeshSurveyOptions`** with defaults, `Validate()`, and `MeshSurveyPresets` (scan-backbone,
   mainline-only, main-and-major-laterals, thorough, synthetic-survey).
+
+### Large models (first real-model trial, 2026-12)
+- `ModelLengthUnit.Decimetres`, for models another program rescaled ten times.
+- Fixed: planning could fail with "the given key was not present in the dictionary" when two skeleton
+  nodes sat at one point (a zero-length edge) while the mainline was chosen.
+- Wall samples far from every passage axis no longer make the coverage set-up take hours (nearest
+  axis point by k-d tree); links inside chambers search only round their two ends, head for the
+  target, and give up (joining straight) after 2 million voxels.

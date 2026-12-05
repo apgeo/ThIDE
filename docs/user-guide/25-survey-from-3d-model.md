@@ -137,7 +137,13 @@ an assistant the same, returning numbers only (see [MCP host setup](../mcp-host-
 ## Good to know
 
 - Real data stays on your machine: nothing is uploaded anywhere.
-- A model in the wrong unit gives absurd sizes on the Model tab; fix the unit before running.
+- A model in the wrong unit gives absurd sizes on the Model tab; fix the unit before running. A model
+  passed through another program may have been rescaled: compare its size with the cave's (a model ten
+  times too large is in decimeters). If the Model tab says the model is much taller than it is wide,
+  try Y as the up axis.
+- The wrong unit also makes the run slow and the result wrong: the settings in meters (leg lengths,
+  chamber size, coverage range) then apply to a cave ten times larger, so there are ten times as many
+  legs and ordinary passages are taken for chambers.
 - Big scans need memory: the Model tab says how much. Raise the voxel size (or the narrowest passage)
   to need less.
 - The derived file is a starting point. Rename stations, add a `team` and dates, and keep its header.

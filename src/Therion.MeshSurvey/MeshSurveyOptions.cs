@@ -7,7 +7,7 @@
 namespace Therion.MeshSurvey;
 
 /// <summary>The unit the model's coordinates are in. <see cref="Auto"/> guesses from the model's size.</summary>
-public enum ModelLengthUnit { Auto, Metres, Centimetres, Millimetres, Feet }
+public enum ModelLengthUnit { Auto, Metres, Decimetres, Centimetres, Millimetres, Feet }
 
 /// <summary>Which model axis points up. <see cref="Auto"/> takes the file format's convention
 /// (glTF: +Y, all others: +Z).</summary>

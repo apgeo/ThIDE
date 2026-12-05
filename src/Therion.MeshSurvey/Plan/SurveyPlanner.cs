@@ -438,22 +438,45 @@ internal sealed class SurveyPlanner
         var (dist, prev) = Dijkstra(from, allow);
         SkeletonNode? best = null;
         double bestScore = double.NegativeInfinity;
-        var volume = new Dictionary<SkeletonNode, double> { [from] = 0 };
+        var volume = largest ? PathVolumes(from, dist.Keys, prev) : null;
         foreach (var n in dist.Keys.OrderBy(n => dist[n]).ThenBy(n => n.Id))
         {
-            if (n != from && prev.TryGetValue(n, out var p))
-            {
-                var e = p.Item1;
-                double r = e.MedianRadius;
-                volume[n] = volume[p.Item2] + e.Length * r * r;
-            }
-            double score = largest ? volume[n] : dist[n];
+            double score = largest ? volume![n] : dist[n];
             bool end = n.Degree == 1;
             if (n == from) continue;
             if (end) score += 1e6; // ends first: a mainline should reach the end of a passage
             if (score > bestScore) { bestScore = score; best = n; }
         }
         return best is null ? null : PathTo(best, prev);
+    }
+
+    /// <summary>Passage volume (length × radius²) along the shortest path from <paramref name="from"/> to each node.</summary>
+    /// <remarks>
+    /// Each node's value builds on its predecessor's, so it is filled along the predecessor chain rather
+    /// than in order of distance: a zero-length edge (two nodes at one point) gives a node and its
+    /// predecessor the same distance, and that order could put the node first.
+    /// </remarks>
+    internal static Dictionary<SkeletonNode, double> PathVolumes(SkeletonNode from, IEnumerable<SkeletonNode> nodes,
+        IReadOnlyDictionary<SkeletonNode, (SkeletonEdge Edge, SkeletonNode Node)> prev)
+    {
+        var volume = new Dictionary<SkeletonNode, double> { [from] = 0 };
+        var chain = new Stack<SkeletonNode>();
+        foreach (var target in nodes)
+        {
+            var n = target;
+            while (!volume.ContainsKey(n) && prev.TryGetValue(n, out var p)) { chain.Push(n); n = p.Node; }
+            double v = volume.GetValueOrDefault(n);
+            if (!volume.ContainsKey(n)) volume[n] = v;
+            while (chain.Count > 0)
+            {
+                var m = chain.Pop();
+                var e = prev[m].Edge;
+                double r = e.MedianRadius;
+                v += e.Length * r * r;
+                volume[m] = v;
+            }
+        }
+        return volume;
     }
 
     /// <summary>Places and records the stations and legs of a path starting at a node that already has

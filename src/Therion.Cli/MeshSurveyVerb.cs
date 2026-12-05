@@ -28,7 +28,7 @@ public static class MeshSurveyVerb
         "            [--splays none|lrud|ring|sphere|adaptive|walluniform[:count]] [--chambers hub|axis|perimeter|keep]\n" +
         "            [--voxel m] [--min-width m] [--pillar m] [--noise] [--seed n] [--naming sequential|branch]\n" +
         "            [--stations-per-survey n] [--cartesian] [--debug]\n" +
-        "  input options: [--units auto|m|cm|mm|ft] [--up auto|z|y] [--north deg] [--cs CS]";
+        "  input options: [--units auto|m|dm|cm|mm|ft] [--up auto|z|y] [--north deg] [--cs CS]";
 
     public static int Run(IReadOnlyList<string> args, TextWriter stdout, TextWriter stderr, CancellationToken ct = default)
     {
@@ -143,10 +143,11 @@ public static class MeshSurveyVerb
                 {
                     "auto" => ModelLengthUnit.Auto,
                     "m" or "metres" or "meters" => ModelLengthUnit.Metres,
+                    "dm" => ModelLengthUnit.Decimetres,
                     "cm" => ModelLengthUnit.Centimetres,
                     "mm" => ModelLengthUnit.Millimetres,
                     "ft" or "feet" => ModelLengthUnit.Feet,
-                    _ => throw new UsageException($"--units: '{units}' is not auto, m, cm, mm or ft."),
+                    _ => throw new UsageException($"--units: '{units}' is not auto, m, dm, cm, mm or ft."),
                 },
             };
         if (a.Enum<ModelUpAxisChoice>("--up") is { } up) input = input with { UpAxis = up };

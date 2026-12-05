@@ -2717,6 +2717,7 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="MeshSurvey_Report_Guide" xml:space="preserve"><value>Vize din ghid păstrate: {0} din {1}</value></data>
   <data name="MeshSurvey_Units_Auto" xml:space="preserve"><value>Automat</value></data>
   <data name="MeshSurvey_Units_Metres" xml:space="preserve"><value>Metri (m)</value></data>
+  <data name="MeshSurvey_Units_Decimetres" xml:space="preserve"><value>Decimetri (dm)</value></data>
   <data name="MeshSurvey_Units_Centimetres" xml:space="preserve"><value>Centimetri (cm)</value></data>
   <data name="MeshSurvey_Units_Millimetres" xml:space="preserve"><value>Milimetri (mm)</value></data>
   <data name="MeshSurvey_Units_Feet" xml:space="preserve"><value>Picioare (ft)</value></data>

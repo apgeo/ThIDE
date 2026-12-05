@@ -43,7 +43,7 @@ public sealed class MeshSurveyReadTools(IWorkspaceHost host)
                + "loops when the mesh is closed, and the voxel size, voxel count and memory the derivation would need.")]
     public async Task<ToolResult<MeshInspectResult>> Inspect(
         [Description("Workspace-relative path of the model, e.g. 'scans/cave.ply'.")] string model,
-        [Description("auto, m, cm, mm or ft. Default auto (guessed from the size, glb is metres).")] string? units = null,
+        [Description("auto, m, dm, cm, mm or ft. Default auto (guessed from the size, glb is metres).")] string? units = null,
         [Description("auto, z or y. Default auto (glb is y-up, others z-up).")] string? upAxis = null,
         [Description("Azimuth (degrees clockwise from north) the model's +Y axis points to. Default 0.")] double northRotation = 0,
         CancellationToken ct = default)
@@ -76,7 +76,7 @@ public sealed class MeshSurveyReadTools(IWorkspaceHost host)
         [Description("End of the leg: [x, y, z].")] double[] to,
         [Description("Least distance to a wall, metres. Default 0.15.")] double clearance = 0.15,
         [Description("The points are in the file's own coordinates (as another viewer shows them).")] bool sourceFrame = false,
-        [Description("auto, m, cm, mm or ft.")] string? units = null,
+        [Description("auto, m, dm, cm, mm or ft.")] string? units = null,
         [Description("auto, z or y.")] string? upAxis = null,
         [Description("Azimuth of the model's +Y axis, degrees.")] double northRotation = 0,
         CancellationToken ct = default)
@@ -114,10 +114,10 @@ public sealed class MeshSurveyReadTools(IWorkspaceHost host)
         {
             ModelLengthUnit? u = units.Trim().ToLowerInvariant() switch
             {
-                "auto" => ModelLengthUnit.Auto, "m" or "metres" or "meters" => ModelLengthUnit.Metres, "cm" => ModelLengthUnit.Centimetres,
+                "auto" => ModelLengthUnit.Auto, "m" or "metres" or "meters" => ModelLengthUnit.Metres, "dm" => ModelLengthUnit.Decimetres, "cm" => ModelLengthUnit.Centimetres,
                 "mm" => ModelLengthUnit.Millimetres, "ft" or "feet" => ModelLengthUnit.Feet, _ => null,
             };
-            if (u is null) return (null, input, (ToolErrorCodes.InvalidArgument, $"units: '{units}' is not auto, m, cm, mm or ft."));
+            if (u is null) return (null, input, (ToolErrorCodes.InvalidArgument, $"units: '{units}' is not auto, m, dm, cm, mm or ft."));
             input = input with { Units = u.Value };
         }
         if (upAxis is not null)
