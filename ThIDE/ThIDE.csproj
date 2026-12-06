@@ -86,6 +86,8 @@
     <ProjectReference Include="..\src\Therion.Assistant\Therion.Assistant.csproj" />
     <ProjectReference Include="..\src\Therion.Blender.Execution\Therion.Blender.Execution.csproj" />
     <ProjectReference Include="..\src\Therion.CaveView\Therion.CaveView.csproj" />
+    <!-- Git awareness: the git runner, status parser and repository discovery. -->
+    <ProjectReference Include="..\src\Therion.Vcs\Therion.Vcs.csproj" />
   </ItemGroup>
 
   <ItemGroup>
