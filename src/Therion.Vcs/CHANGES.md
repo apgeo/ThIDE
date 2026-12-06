@@ -1,5 +1,25 @@
 # Therion.Vcs — changes for consumers
 
+## 2026-12 — resolving merge conflicts
+
+### Additive API
+- `ConflictResolver`: the files a merge left in conflict (`ListAsync`, `Describe`: what each side did,
+  binary or not, conflict blocks left on disk), Keep mine / Take theirs for a whole file
+  (`TakeSideAsync`: `checkout --ours`/`--theirs` then `add`; a side that deleted the file removes it
+  with `rm`), `MarkResolvedAsync` (`add`, refused while conflict markers remain unless asked),
+  `FinishAsync` (`commit --no-edit`, refused while a file is in conflict) and `ReadVersionsAsync`
+  (index stages 1, 2 and 3). `ConflictKind`, `ConflictSide`, `ConflictFile`, `ConflictResult`,
+  `ConflictVersions`.
+- `IGitConflictOperations`, implemented by `GitOperations`. Paths go to git as `:(top,literal)`
+  pathspecs through `--pathspec-from-file`, except for `rm`, which reads them from a file only from
+  git 2.26: it gets one literal pathspec on its command line.
+- `SyncEngine.BlockOf(status)`: what stops Sync, for a UI that greys the button out.
+
+### Behaviour changes
+- A merge in progress now blocks Sync, Pull, Push and Publish with the new `SyncBlock.MergeInProgress`
+  instead of `SyncBlock.OperationInProgress`, which is left for a rebase, cherry-pick or revert.
+  Migration: treat both as "not now"; only the message differs.
+
 ## 2026-12 — sync: commit, fetch, merge, push, clone
 
 ### Additive API

@@ -2895,4 +2895,7 @@ Push anyway? You are asked once for each remote.</value></data>
   <data name="Pref_Git_ForgetRemotes" xml:space="preserve"><value>Check them all again</value></data>
   <data name="Pref_Git_AllowedFolders" xml:space="preserve"><value>Folders where git may run</value></data>
   <data name="Pref_Git_AllowedFoldersHelp" xml:space="preserve"><value>Git runs only in folders you allowed, and in those ThIDE cloned or put under git itself. Removing a folder stops git there until you allow it again.</value></data>
+  <data name="Git_Block_MergeInProgress" xml:space="preserve"><value>A merge is in progress. Resolve its conflicts and finish it, or abort it.</value></data>
+  <data name="Diag_Msg_TH_VCS_001" xml:space="preserve"><value>Unresolved merge conflict (lines {0}-{1}): keep one version, or both, and delete the conflict markers.</value></data>
+  <data name="Diag_Msg_TH_VCS_001__stray" xml:space="preserve"><value>Leftover merge conflict marker '{0}'.</value></data>
 </root>

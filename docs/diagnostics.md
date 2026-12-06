@@ -148,6 +148,12 @@ Produced by `DirectiveScanner` and surfaced through `DocumentParser`.
 | `THIDE_DIR_001` | Warning | `#@region` is missing its `#@endregion`. | `DirectiveScanner` |
 | `THIDE_DIR_002` | Warning | `#@endregion` has no matching `#@region`. | `DirectiveScanner` |
 
+## Version control (`TH_VCS_xxx`)
+
+| Code | Severity | Message | Source |
+|---|---|---|---|
+| `TH_VCS_001` | Error | Unresolved merge conflict (lines `<a>`-`<b>`): keep one version, or both, and delete the conflict markers. Also: Leftover merge conflict marker `<marker>`. A marker is a line that starts at column 0 with `<<<<<<<`, `\|\|\|\|\|\|\|`, `=======` or `>>>>>>>`. The parser's own complaints about the marker lines are left out, and a build refuses to start while any file it reads has markers. | `ThParser`, `Th2Parser`, `ThconfigParser` (through `ConflictMarkerScanner`) |
+
 ## Workspace (`TH_WS_xxx`)
 
 | Code | Severity | Message | Source |

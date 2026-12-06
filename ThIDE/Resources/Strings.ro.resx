@@ -2895,4 +2895,7 @@ Trimiteți totuși? Întrebarea apare o singură dată pentru fiecare depozit la
   <data name="Pref_Git_ForgetRemotes" xml:space="preserve"><value>Verifică-le pe toate din nou</value></data>
   <data name="Pref_Git_AllowedFolders" xml:space="preserve"><value>Dosarele în care git poate rula</value></data>
   <data name="Pref_Git_AllowedFoldersHelp" xml:space="preserve"><value>Git rulează doar în dosarele permise de dumneavoastră și în cele clonate sau puse în git de ThIDE. Eliminarea unui dosar oprește git acolo până îl permiteți din nou.</value></data>
+  <data name="Git_Block_MergeInProgress" xml:space="preserve"><value>O îmbinare este în curs. Rezolvați conflictele și încheiați-o sau renunțați la ea.</value></data>
+  <data name="Diag_Msg_TH_VCS_001" xml:space="preserve"><value>Conflict de îmbinare nerezolvat (rândurile {0}-{1}): păstrați o versiune sau pe amândouă și ștergeți marcajele de conflict.</value></data>
+  <data name="Diag_Msg_TH_VCS_001__stray" xml:space="preserve"><value>Marcaj de conflict de îmbinare rămas „{0}”.</value></data>
 </root>

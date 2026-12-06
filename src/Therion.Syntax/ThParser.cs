@@ -52,7 +52,10 @@ public sealed class ThParser
         Schema.SchemaValidator.Validate(file, Schema.SchemaContext.ThTopLevel,
             options.EffectiveValidation, Schema.SchemaRegistry.Default, diagnostics, options.Mode);
 
-        return new ParseResult<TherionFile>(file, diagnostics.ToImmutable());
+        // Leftover merge conflict markers: one clear error per conflict instead of the parser's own
+        // complaints about the marker lines.
+        return new ParseResult<TherionFile>(file,
+            ConflictMarkerScanner.WithConflictDiagnostics(diagnostics.ToImmutable(), sourceText, filePath));
     }
 
     private ImmutableArray<TherionNode> ParseBlockBody(
