@@ -91,7 +91,7 @@ public sealed partial class MeshSurveySession
             Splays = splays,
             Branches = survey.Branches,
             StartStation = survey.StartStation,
-            CoordinateSystem = survey.CoordinateSystem,
+            CoordinateSystem = survey.CoordinateSystem ?? CoordinateSystemFor(options.Input),
             Report = survey.Report with
             {
                 Splays = splayReport,

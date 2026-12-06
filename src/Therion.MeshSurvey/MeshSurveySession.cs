@@ -33,6 +33,25 @@ public sealed partial class MeshSurveySession
     /// <summary>The reader's warnings, when opened from a file.</summary>
     public IReadOnlyList<string> ReadWarnings { get; init; } = [];
 
+    /// <summary>The file's format, when opened from a file.</summary>
+    public ModelFileFormat? SourceFormat { get; init; }
+
+    /// <summary>What a LAS/LAZ file's header says and what reading it kept; null for other formats.</summary>
+    public LasFileInfo? SourceLas { get; init; }
+
+    /// <summary>The coordinate system the file declares ("EPSG:32634"), if any.</summary>
+    public string? SourceCoordinateSystem { get; init; }
+
+    /// <summary>The coordinate system written with the fix: the one given in the options, else the
+    /// file's own when the model coordinates are the file's (metres, Z up, not turned).</summary>
+    public string? CoordinateSystemFor(InputOptions input)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        if (input.CoordinateSystem is { } given) return given;
+        bool asStored = Model.Scale == 1.0 && !Model.SourceYUp && Model.NorthRotation == 0;
+        return asStored ? SourceCoordinateSystem : null;
+    }
+
     private MeshSurveySession(NormalizedModel model)
     {
         Model = model;
@@ -54,19 +73,29 @@ public sealed partial class MeshSurveySession
         return new MeshSurveySession(ModelNormalizer.Normalize(raw, input ?? new InputOptions()));
     }
 
-    /// <summary>Reads and opens a model file (STL, PLY, OBJ, glb, XYZ).</summary>
+    /// <summary>Reads and opens a model file (STL, PLY, OBJ, glb, XYZ, LAS, LAZ). A point cloud is
+    /// thinned to <see cref="InputOptions.PointSpacing"/> as it is read.</summary>
     public static MeshSurveySession Open(string path, InputOptions? input = null)
     {
         ArgumentNullException.ThrowIfNull(path);
-        var file = ModelReader.Read(path);
+        input ??= new InputOptions();
+        if (!(input.PointSpacing >= 0)) throw new ArgumentException("input.pointSpacing must not be negative.", nameof(input));
+        var file = ModelReader.Read(path, new ModelReadOptions
+        {
+            PointSpacing = input.PointSpacing,
+            MetresPerUnit = ModelNormalizer.MetresPer(input.Units),
+        });
         string sha;
         using (var stream = File.OpenRead(path)) sha = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();
         var raw = RawModel.From(file, Path.GetFileNameWithoutExtension(path));
-        return new MeshSurveySession(ModelNormalizer.Normalize(raw, input ?? new InputOptions()))
+        return new MeshSurveySession(ModelNormalizer.Normalize(raw, input))
         {
             SourcePath = path,
             SourceSha256 = sha,
             ReadWarnings = file.Warnings,
+            SourceFormat = file.Format,
+            SourceLas = file.Las,
+            SourceCoordinateSystem = file.CoordinateSystem,
         };
     }
 

@@ -153,8 +153,18 @@ public sealed record InputOptions
     public double WeldTolerance { get; init; }
 
     /// <summary>Therion coordinate system of the model coordinates (e.g. "UTM34N"), written with the
-    /// fix; null = local coordinates.</summary>
+    /// fix; null = the one a LAS/LAZ file declares (when its coordinates are kept as they are: metres,
+    /// Z up, no north rotation), else local coordinates.</summary>
     public string? CoordinateSystem { get; init; }
+
+    /// <summary>A point cloud keeps one point per cube of this edge (metres), the first in the file;
+    /// 0 keeps every point. LAS/LAZ are thinned while they are read, so scans of hundreds of millions of
+    /// points fit in memory. The default is well below any voxel size and below the gap a leg check
+    /// lets through (<see cref="LegCheckOptions.PointRadius"/>).</summary>
+    public double PointSpacing { get; init; } = DefaultPointSpacing;
+
+    /// <summary>The default <see cref="PointSpacing"/>: 2 cm.</summary>
+    public const double DefaultPointSpacing = 0.02;
 }
 
 /// <summary>How the void (the air inside the model) is built.</summary>
@@ -446,6 +456,7 @@ public sealed record MeshSurveyOptions
         void Positive(double value, string name) { if (!(value > 0)) issues.Add($"{name} must be greater than 0."); }
         void NotNegative(double value, string name) { if (!(value >= 0)) issues.Add($"{name} must not be negative."); }
 
+        NotNegative(Input.PointSpacing, "input.pointSpacing");
         NotNegative(Void.VoxelSize, "void.voxelSize");
         Positive(Void.MinPassageWidth, "void.minPassageWidth");
         NotNegative(Void.MinPillarSize, "void.minPillarSize");
