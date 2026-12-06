@@ -76,6 +76,9 @@ public static class DiagnosticCodes
     public const string DirectiveUnclosedRegion     = "THIDE_DIR_001";  // #@region without #@endregion
     public const string DirectiveUnmatchedEndRegion = "THIDE_DIR_002";  // #@endregion without #@region
 
+    // -- version control: merge conflict markers left in a file (all Therion file types) --
+    public const string UnresolvedMergeConflict  = Therion.Core.ConflictMarkerScanner.DiagnosticCode;  // TH_VCS_001
+
     // -- .th2 drawing format ----------------------------------------------
     public const string Th2MalformedPoint        = "TH2_001";
     public const string Th2MalformedLine         = "TH2_002";

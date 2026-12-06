@@ -178,7 +178,12 @@ public sealed class CommandPaletteProvider
         if (_vm.SourceControl.CanPublish)
             list.Add(VmCmd(git, L("Git_PublishBranch"), _vm.SourceControl.PublishBranchCommand, "Icon.Export"));
         if (_vm.SourceControl.IsMerging)
+        {
+            list.Add(VmCmd(git, L("Tool_Conflicts"), _vm.ToggleConflictsCommand, "Icon.Branch"));
+            if (_vm.SourceControl.Conflicts.CanFinish)
+                list.Add(VmCmd(git, L("Git_FinishMerge"), _vm.SourceControl.Conflicts.FinishCommand, "Icon.CheckCircle"));
             list.Add(VmCmd(git, L("Git_AbortMerge"), _vm.SourceControl.AbortMergeCommand, "Icon.Undo"));
+        }
         if (_vm.SourceControl.IsReady)
         {
             list.Add(VmCmd(git, L("Git_Fetch"), _vm.SourceControl.FetchCommand, "Icon.Import"));

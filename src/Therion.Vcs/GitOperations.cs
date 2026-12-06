@@ -74,7 +74,7 @@ public interface IGitOperations
     Task<GitOpResult> AddRemoteAsync(string name, string url, CancellationToken ct);
 }
 
-public sealed class GitOperations : IGitOperations
+public sealed class GitOperations : IGitOperations, IGitConflictOperations
 {
     /// <summary>A limit for local commands that may run the repository's hooks (commit, merge).</summary>
     public static readonly TimeSpan HookTimeout = TimeSpan.FromMinutes(5);
@@ -231,6 +231,46 @@ public sealed class GitOperations : IGitOperations
 
     public async Task<GitOpResult> AddRemoteAsync(string name, string url, CancellationToken ct) =>
         GitOpResult.From(await Run(["remote", "add", "--", name, url], ct).ConfigureAwait(false));
+
+    // ---- resolving conflicts ----------------------------------------------------------------
+
+    public async Task<GitOpResult> CheckoutSideAsync(string path, ConflictSide side, CancellationToken ct)
+    {
+        using (var list = PathspecFile.Create([path]))
+        {
+            var checkout = await Run(["checkout", side == ConflictSide.Mine ? "--ours" : "--theirs",
+                "--pathspec-from-file=" + list.Path, "--pathspec-file-nul"], ct).ConfigureAwait(false);
+            if (!checkout.Succeeded) return GitOpResult.From(checkout);
+        }
+        return await StageAsync([path], ct).ConfigureAwait(false);
+    }
+
+    public async Task<GitOpResult> RemoveAsync(string path, CancellationToken ct) =>
+        // `rm` reads pathspecs from a file only from git 2.26 on (ThIDE needs 2.25): one literal
+        // pathspec on the command line instead.
+        GitOpResult.From(await Run(["rm", "-q", "--ignore-unmatch", "--", Pathspec(path)], ct).ConfigureAwait(false));
+
+    public async Task<GitOpResult> StageAsync(IReadOnlyList<string> paths, CancellationToken ct)
+    {
+        if (paths.Count == 0) return GitOpResult.Ok;
+        using var list = PathspecFile.Create(paths);
+        return GitOpResult.From(await Run(["add", "-A", "--pathspec-from-file=" + list.Path, "--pathspec-file-nul"], ct).ConfigureAwait(false));
+    }
+
+    public async Task<GitOpResult> CommitMergeAsync(CancellationToken ct) =>
+        GitOpResult.From(await Run(["commit", "--no-edit"], ct, new GitRunOptions { Timeout = HookTimeout }).ConfigureAwait(false));
+
+    public async Task<byte[]?> ShowStageAsync(string path, int stage, CancellationToken ct)
+    {
+        if (stage is < 1 or > 3) throw new ArgumentOutOfRangeException(nameof(stage));
+        // ":<stage>:<path>" names a path from the top of the repository. The "--" after it makes git
+        // read it as a revision only: without it, a stage that is missing is taken for a pathspec and
+        // git shows nothing, successfully.
+        var r = await Run(["show", "--no-textconv", ":" + stage.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + path.TrimEnd('/'), "--"], ct).ConfigureAwait(false);
+        if (r.Refused) return null;
+        if (!r.Succeeded) throw new GitCommandException(r);
+        return r.Output;
+    }
 
     internal static IReadOnlyList<string> SplitZ(byte[] output) =>
         Encoding.UTF8.GetString(output).Split('\0', StringSplitOptions.RemoveEmptyEntries);

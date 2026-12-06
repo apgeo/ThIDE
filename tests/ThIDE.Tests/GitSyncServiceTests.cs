@@ -10,7 +10,7 @@ using ThIDE.Services;
 
 namespace ThIDE.Tests;
 
-public sealed class GitSyncServiceTests : IDisposable
+public sealed partial class GitSyncServiceTests : IDisposable
 {
     private readonly string _dir = Path.Combine(Path.GetTempPath(), "thide-gitsync-" + Guid.NewGuid().ToString("N"));
     private readonly string _globalConfig;
@@ -78,7 +78,8 @@ public sealed class GitSyncServiceTests : IDisposable
             return Task.FromResult(PutUnderGit(gitIgnore, gitAttributes));
         }
         public Task<RemoteAnswer?> AskAddRemoteAsync(IReadOnlyList<string> existingNames) { Shown.Add("add-remote"); return Task.FromResult<RemoteAnswer?>(null); }
-        public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) { Shown.Add("confirm"); return Task.FromResult(false); }
+        public bool Confirm;
+        public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) { Shown.Add("confirm:" + message); return Task.FromResult(Confirm); }
         public Task ShowMessageAsync(string title, string message) { Shown.Add("message:" + message); return Task.CompletedTask; }
     }
 

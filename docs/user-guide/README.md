@@ -47,8 +47,8 @@ described in them). If Therion is new to you, keep the **Therion Book** open alo
   at the end of this guide)
 - [Linking a survey file into the project](24-linking-surveys.md) — generated `input` and `equate`
   lines (page 24)
-- [Projects kept in git](25-git.md) — branch, changed files, Sync, clone, put a project under git
-  (page 25)
+- [Projects kept in git](25-git.md) — branch, changed files, Sync, merge conflicts, clone, put a
+  project under git (page 25)
 
 ### Analyze your survey
 12. [Object Browser & Outline](12-object-browser-and-outline.md)

@@ -304,7 +304,10 @@ internal static class AppServices
         services.AddSingleton<ViewModels.IAutomationOutput>(sp => sp.GetRequiredService<ViewModels.AutomationOutputViewModel>());
         services.AddSingleton<ViewModels.Docking.AutomationToolViewModel>();
         services.AddSingleton<SourceControlViewModel>();
+        // One per app, owned by Source Control: its conflicts section and the Merge Conflicts view show it.
+        services.AddSingleton<ConflictsViewModel>(sp => sp.GetRequiredService<SourceControlViewModel>().Conflicts);
         services.AddSingleton<ViewModels.Docking.SourceControlToolViewModel>();
+        services.AddSingleton<ViewModels.Docking.ConflictsToolViewModel>();
         services.AddSingleton<ViewModels.Docking.LivePreviewToolViewModel>();
         services.AddSingleton<ViewModels.Docking.MapViewerToolViewModel>();
         services.AddSingleton<ViewModels.Docking.Model3DViewerToolViewModel>();
