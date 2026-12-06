@@ -47,8 +47,8 @@ alături de acest ghid (**Ajutor → Cartea Therion**, inclusă în aplicație).
   la sfârșitul acestui ghid)
 - [Legarea unui fișier de topografie în proiect](24-linking-surveys.md) — liniile `input` și `equate`
   generate (pagina 24)
-- [Proiecte ținute în git](25-git.md) — ramura, fișierele modificate, sincronizarea, clonarea, punerea în git
-  (pagina 25)
+- [Proiecte ținute în git](25-git.md) — ramura, fișierele modificate, sincronizarea, conflictele de
+  îmbinare, clonarea, punerea în git (pagina 25)
 
 ### Analizați-vă topografia
 12. [Navigator obiecte și Structura documentului](12-object-browser-and-outline.md)
