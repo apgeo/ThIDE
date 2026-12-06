@@ -6,7 +6,7 @@ A survey derived from a 3-D model that carries none. References only Therion.Cav
 Therion.CaveGeometry and starts no process, so any application can take it as it is.
 
 ### Pipeline
-- **`MeshSurveySession.Open(path | RawModel, InputOptions)`** reads (STL, PLY, OBJ, glb, XYZ via
+- **`MeshSurveySession.Open(path | RawModel, InputOptions)`** reads (STL, PLY, OBJ, glb, XYZ, LAS, LAZ via
   `ModelReader`) and normalises a model: unit (guessed for files without one, always reported), up
   axis, north rotation, crop, welding, consistent winding, small parts dropped, recentring. Public
   coordinates are *model coordinates* (metres, Z up, north applied); `Model.SourceToModel` /
@@ -37,6 +37,22 @@ Therion.CaveGeometry and starts no process, so any application can take it as it
   a scrap, for `LoxWriter`; skeleton and points as PLY).
 - **`MeshSurveyOptions`** with defaults, `Validate()`, and `MeshSurveyPresets` (scan-backbone,
   mainline-only, main-and-major-laterals, thorough, synthetic-survey).
+
+### LAS and LAZ point clouds (2026-12)
+- `MeshSurveySession.Open(path)` reads LAS and LAZ (via `ModelReader`): noise and withheld points
+  dropped, the counts in the read warnings.
+- **`InputOptions.PointSpacing`** (default `DefaultPointSpacing`, 2 cm; 0 keeps every point): a point
+  cloud keeps one point per cube of that edge, the first in the file. LAS/LAZ are thinned while
+  they are read, so a scan of 10^8 points no longer needs tens of GB; the kept and read counts are
+  in the read warnings. Validated (`input.pointSpacing`).
+- **Units the file states** (a LAS/LAZ coordinate system in metres, feet or US survey feet) are taken
+  instead of guessed, exactly (`RawModel.MetresPerUnit`; the US survey foot reports as `Feet` with its
+  own scale).
+- **The file's coordinate system** (an EPSG code from a LAS/LAZ) is written with the fix when no
+  `InputOptions.CoordinateSystem` is given and the model coordinates are the file's (metres, Z up,
+  no north rotation): `MeshSurveySession.CoordinateSystemFor(input)`, `SourceCoordinateSystem`.
+- `MeshSurveySession.SourceFormat`, `SourceLas` (`LasFileInfo`); `InspectReport.Format`, `Las`,
+  `CoordinateSystem`.
 
 ### Large models (first real-model trial, 2026-12)
 - `ModelLengthUnit.Decimetres`, for models another program rescaled ten times.

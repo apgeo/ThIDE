@@ -33,4 +33,9 @@
     <Compile Include="..\Shared\MeshSurvey\*.cs" LinkBase="Shared\MeshSurvey" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Invented LAS/LAZ pairs, made by Readers/LasFixtures/make_fixtures.py. -->
+    <None Include="Readers\LasFixtures\*.las;Readers\LasFixtures\*.laz" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

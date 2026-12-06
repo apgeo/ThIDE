@@ -33,6 +33,20 @@ public class MeshSurveyVerbTests : IDisposable
     }
 
     [Fact]
+    public void Inspect_shows_what_a_LAS_file_says()
+    {
+        var path = Path.Combine(_root, "scan.las");
+        File.WriteAllBytes(path, LasBuilder.FromCave(SyntheticCave.Bend()));
+        Assert.Equal(0, Run("inspect", path, "--point-spacing", "0"));
+        var text = _out.ToString();
+        Assert.Contains("las          LAS 1.2, point format 0", text);
+        Assert.Contains("0 noise and 0 withheld dropped; 0 thinned out", text);
+        Assert.Contains("crs          none given; unit not given", text);
+        Assert.Contains("units        metres (guessed)", text);
+        Assert.Equal(2, Run("inspect", path, "--point-spacing", "-1"));
+    }
+
+    [Fact]
     public void Check_leg_says_clear_or_blocked()
     {
         var model = Model(SyntheticCave.Bend());

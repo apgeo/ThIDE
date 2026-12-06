@@ -3,6 +3,7 @@
 // Euler characteristic), and the void stage's voxel size, voxel count and memory, estimated.
 
 using Therion.Cave3D;
+using Therion.CaveGeometry;
 using Therion.MeshSurvey.Model;
 using Therion.MeshSurvey.Plan;
 using Therion.MeshSurvey.Volume;
@@ -26,6 +27,15 @@ public sealed record InspectReport
 
     /// <summary>Independent loops of the surface's parts, when the mesh is closed (no holes); null otherwise.</summary>
     public int? ClosedSurfaceLoops { get; init; }
+
+    /// <summary>The file's format, when the model was opened from a file.</summary>
+    public ModelFileFormat? Format { get; init; }
+
+    /// <summary>A LAS/LAZ file's version, point format, counts, CRS and unit, and what reading kept.</summary>
+    public LasFileInfo? Las { get; init; }
+
+    /// <summary>The coordinate system the fix will be written in, if any (given, or the file's own).</summary>
+    public string? CoordinateSystem { get; init; }
 
     public double VoxelSize { get; init; }
     public long EstimatedVoxels { get; init; }
@@ -69,6 +79,9 @@ public sealed partial class MeshSurveySession
         {
             Normalization = Model.Report with { Warnings = [.. ReadWarnings, .. Model.Report.Warnings] },
             IsPointCloud = Model.IsPointCloud,
+            Format = SourceFormat,
+            Las = SourceLas,
+            CoordinateSystem = CoordinateSystemFor(options.Input),
             Points = Model.Mesh?.Vertices.Count ?? Model.Points?.Count ?? 0,
             Triangles = Model.Mesh?.Triangles.Count ?? 0,
             Size = b.Size,

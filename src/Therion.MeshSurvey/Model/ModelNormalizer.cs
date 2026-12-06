@@ -12,11 +12,15 @@ namespace Therion.MeshSurvey.Model;
 /// <param name="Mesh">The triangles, or null for a point cloud.</param>
 /// <param name="Points">The points of a point cloud, or null for a mesh.</param>
 /// <param name="FormatIsYUp">The format's convention is +Y up (glTF).</param>
-/// <param name="UnitsKnown">The format fixes the unit to metres (glTF).</param>
+/// <param name="UnitsKnown">The file fixes the unit: metres (glTF), or <see cref="MetresPerUnit"/>.</param>
 /// <param name="Name">A name for the survey (usually the file name without extension).</param>
 public sealed record RawModel(CaveMesh? Mesh, IReadOnlyList<CaveVector3>? Points, bool FormatIsYUp, bool UnitsKnown, string Name)
 {
     public bool IsPointCloud => Mesh is null;
+
+    /// <summary>One file unit in metres when the file states it (a LAS coordinate system in feet:
+    /// 0.3048); null with <see cref="UnitsKnown"/> means metres.</summary>
+    public double? MetresPerUnit { get; init; }
 
     /// <summary>A model read by <see cref="ModelReader"/>.</summary>
     public static RawModel From(ModelFile file, string name)
@@ -27,7 +31,10 @@ public sealed record RawModel(CaveMesh? Mesh, IReadOnlyList<CaveVector3>? Points
             file.IsPointCloud ? file.Points?.Points ?? [] : null,
             file.UpAxisHint == ModelUpAxis.Y,
             file.UnitsKnown,
-            name);
+            name)
+        {
+            MetresPerUnit = file.MetresPerUnit,
+        };
     }
 }
 
@@ -133,20 +140,26 @@ public static class ModelNormalizer
         // Units.
         var units = options.Units;
         bool guessed = false;
+        double? stated = null;
         if (units == ModelLengthUnit.Auto)
         {
-            guessed = !raw.UnitsKnown;
-            units = !raw.UnitsKnown && rawBounds.Diagonal >= MillimetreGuessThreshold ? ModelLengthUnit.Millimetres : ModelLengthUnit.Metres;
+            bool known = raw.UnitsKnown;
+            if (known && raw.MetresPerUnit is { } f)
+            {
+                if (UnitOf(f) is { } u) { units = u; stated = f; }
+                else
+                {
+                    known = false;
+                    warnings.Add($"The file's unit ({f:0.#########} m) is not one of metres, decimetres, centimetres, millimetres or feet; give the unit.");
+                }
+            }
+            guessed = !known;
+            if (units == ModelLengthUnit.Auto)
+                units = guessed && rawBounds.Diagonal >= MillimetreGuessThreshold ? ModelLengthUnit.Millimetres : ModelLengthUnit.Metres;
             if (guessed) warnings.Add($"The file gives no unit; assumed {units.ToString().ToLowerInvariant()} (model size {rawBounds.Diagonal:0.###} file units).");
         }
-        double scale = units switch
-        {
-            ModelLengthUnit.Decimetres => 0.1,
-            ModelLengthUnit.Centimetres => 0.01,
-            ModelLengthUnit.Millimetres => 0.001,
-            ModelLengthUnit.Feet => 0.3048,
-            _ => 1.0,
-        };
+        // A unit the file states is taken exactly (the US survey foot is 1200/3937 m, not 0.3048 m).
+        double scale = stated ?? MetresPer(units) ?? 1.0;
         if (rawBounds.Diagonal * scale is > 0 and < 1.0)
             warnings.Add("The model is smaller than a metre: check the unit.");
 
@@ -249,6 +262,29 @@ public static class ModelNormalizer
                 Warnings = warnings,
             },
         };
+    }
+
+    /// <summary>One unit in metres, or null for <see cref="ModelLengthUnit.Auto"/>.</summary>
+    public static double? MetresPer(ModelLengthUnit unit) => unit switch
+    {
+        ModelLengthUnit.Metres => 1.0,
+        ModelLengthUnit.Decimetres => 0.1,
+        ModelLengthUnit.Centimetres => 0.01,
+        ModelLengthUnit.Millimetres => 0.001,
+        ModelLengthUnit.Feet => 0.3048,
+        _ => null,
+    };
+
+    // The unit a stated size in metres is (both feet are Feet), or null for any other.
+    private static ModelLengthUnit? UnitOf(double metres)
+    {
+        static bool Near(double a, double b) => Math.Abs(a - b) <= 1e-5 * b;
+        if (Near(metres, 1)) return ModelLengthUnit.Metres;
+        if (Near(metres, 0.3048)) return ModelLengthUnit.Feet;
+        if (Near(metres, 0.1)) return ModelLengthUnit.Decimetres;
+        if (Near(metres, 0.01)) return ModelLengthUnit.Centimetres;
+        if (Near(metres, 0.001)) return ModelLengthUnit.Millimetres;
+        return null;
     }
 
     private static bool Inside(CropBox box, CaveVector3 p) =>

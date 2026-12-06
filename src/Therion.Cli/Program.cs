@@ -191,7 +191,7 @@ static void PrintHelp()
     Console.WriteLine("  therion-cli import <file.svx|.dat|.gpx|.csv|.tsv> [--out <new.th>] [--format compass|survex|gpx|csv] [--survey <name>]");
     Console.WriteLine("                     [--columns \"from to length compass clino\"] [--start <station>] [--length-unit m|ft] [--angle-unit deg|grad] [--merge N]");
     Console.WriteLine("                                         Convert another program's survey (or a shot table) to Therion; never overwrites.");
-    Console.WriteLine("  therion-cli mesh-survey inspect|check-leg|run <model.stl|.ply|.obj|.glb|.xyz> …");
+    Console.WriteLine("  therion-cli mesh-survey inspect|check-leg|run <model.stl|.ply|.obj|.glb|.xyz|.las|.laz> …");
     Console.WriteLine("                                         A survey derived from a 3-D model with none: inspect the model, check a leg,");
     Console.WriteLine("                                         or write the derived .th and its report (mesh-survey with no arguments lists the options).");
     Console.WriteLine(Therion.Cli.FlattenVerb.Usage);

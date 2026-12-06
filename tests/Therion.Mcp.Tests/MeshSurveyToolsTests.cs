@@ -38,6 +38,24 @@ public class MeshSurveyToolsTests
     }
 
     [Fact]
+    public async Task Inspect_reports_a_LAS_files_header_and_counts()
+    {
+        using var fixture = FixtureWorkspace.Create();
+        var full = fixture.PathTo("scans", "scan.las");
+        Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+        File.WriteAllBytes(full, LasBuilder.FromCave(SyntheticCave.Bend()));
+        var tools = new MeshSurveyReadTools(await HostAsync(fixture));
+        var r = await tools.Inspect("scans/scan.las", pointSpacing: 0);
+        Assert.True(r.Ok, r.Error?.Message);
+        Assert.Equal("las", r.Data!.Format);
+        Assert.True(r.Data.PointCloud);
+        Assert.Equal("1.2", r.Data.Las!.Version);
+        Assert.Equal(0, r.Data.Las.PointFormat);
+        Assert.Equal(r.Data.Las.HeaderPoints, r.Data.Las.PointsKept);
+        Assert.Equal(ToolErrorCodes.InvalidArgument, (await tools.Inspect("scans/scan.las", pointSpacing: -1)).Error!.Code);
+    }
+
+    [Fact]
     public async Task Check_leg_blocks_a_corner_cut()
     {
         using var fixture = WithModel(SyntheticCave.Bend());

@@ -2600,9 +2600,9 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="MeshSurvey_Intro" xml:space="preserve"><value>Transformă o peșteră scanată sau modelată (o rețea 3D închisă sau aproape închisă, ori un nor de puncte) într-o topografie Therion: stații, vize, LRUD și radieri care se potrivesc modelului. Puteți indica singuri un punct de start și câteva sau toate vizele.</value></data>
   <data name="MeshSurvey_Model" xml:space="preserve"><value>Model 3D</value></data>
   <data name="MeshSurvey_Browse" xml:space="preserve"><value>Răsfoiește…</value></data>
-  <data name="MeshSurvey_BrowseTitle" xml:space="preserve"><value>Alegeți un model 3D (STL, PLY, OBJ, GLB, XYZ, PTS)</value></data>
+  <data name="MeshSurvey_BrowseTitle" xml:space="preserve"><value>Alegeți un model 3D (STL, PLY, OBJ, GLB, XYZ, PTS, LAS, LAZ)</value></data>
   <data name="MeshSurvey_Open" xml:space="preserve"><value>Deschide</value></data>
-  <data name="MeshSurvey_FormatsHint" xml:space="preserve"><value>Formate: STL, PLY, OBJ, GLB, XYZ, PTS. La deschidere modelul este citit cu setările de intrare de mai jos.</value></data>
+  <data name="MeshSurvey_FormatsHint" xml:space="preserve"><value>Formate: STL, PLY, OBJ, GLB, XYZ, PTS, LAS, LAZ. La deschidere modelul este citit cu setările de intrare de mai jos.</value></data>
   <data name="MeshSurvey_Input" xml:space="preserve"><value>Intrare</value></data>
   <data name="MeshSurvey_Input_Units" xml:space="preserve"><value>Unități</value></data>
   <data name="MeshSurvey_Input_Up" xml:space="preserve"><value>Axa verticală</value></data>
