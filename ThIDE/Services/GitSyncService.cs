@@ -1,0 +1,578 @@
+// Everything ThIDE does to a repository: Sync and its single steps (Commit, Fetch, Pull, Push,
+// Publish branch, Abort merge, Discard), Clone, Put project under git and Add remote, plus the
+// fetch on open. The steps themselves are Therion.Vcs's SyncEngine; this service gives it git (the
+// runner of GitService, with the askpass bridge), the user (IGitDialogs) and the workspace, and acts
+// on what came back:
+//  - files git changed on disk: the project is reindexed, and open editors reload through the
+//    usual external-change flow (the workspace watcher sees git's writes);
+//  - a pull that changed the project's .thide hooks, tasks or macros: a trusted folder loses its
+//    trust and the user is asked again, with the diff;
+//  - a remote that could not be reached: "offline" in the status bar until a fetch or push works.
+// One operation at a time; a network step can be cancelled.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Therion.Vcs;
+using Therion.Workspace;
+using Therion.Workspace.Editing;
+using ThIDE.Resources;
+
+namespace ThIDE.Services;
+
+public sealed record CloneRequest(string Source, string Destination);
+public sealed record PutUnderGitAnswer(string GitIgnore, string GitAttributes);
+public sealed record RemoteAnswer(string Name, string Url);
+
+/// <summary>Every question and message of the git features (a fake in tests; windows in the app).</summary>
+public interface IGitDialogs
+{
+    /// <summary>Save or Cancel for the editors with unsaved changes; true to save.</summary>
+    Task<bool> ConfirmSaveAllAsync(IReadOnlyList<string> fileNames);
+    Task<IdentityAnswer?> AskIdentityAsync(GitIdentity current);
+    Task<CommitAnswer?> ShowCommitSheetAsync(CommitSheet sheet);
+    /// <summary>The remote can be read without signing in; true to push anyway.</summary>
+    Task<bool> ConfirmPublicRemoteAsync(string url);
+    /// <summary>A pull changed the project's automation; true to trust it again.</summary>
+    Task<bool> ConfirmRetrustAsync(string root, AutomationChange change);
+    /// <summary>A merge would overwrite these files; true to commit them first.</summary>
+    Task<bool> OfferCommitForOverwriteAsync(IReadOnlyList<string> files);
+    /// <summary>A merge stopped with conflicts; true to abort it.</summary>
+    Task<bool> OfferAbortMergeAsync(IReadOnlyList<string> files, string message);
+    Task<bool> ConfirmDiscardAsync(IReadOnlyList<string> fileNames);
+    Task<CloneRequest?> AskCloneAsync();
+    Task<PutUnderGitAnswer?> AskPutUnderGitAsync(string root, string gitIgnore, string gitAttributes);
+    Task<RemoteAnswer?> AskAddRemoteAsync(IReadOnlyList<string> existingNames);
+    Task<bool> ConfirmAsync(string title, string message, string confirmLabel);
+    Task ShowMessageAsync(string title, string message);
+}
+
+public interface IGitSyncService
+{
+    bool IsBusy { get; }
+    /// <summary>What runs now ("Fetching…"), or empty.</summary>
+    string StageText { get; }
+    /// <summary>Git's progress, 0–100, or null when there is none to show.</summary>
+    int? ProgressPercent { get; }
+    /// <summary>The remote could not be reached at the last fetch or push.</summary>
+    bool IsOffline { get; }
+    string OfflineMessage { get; }
+    /// <summary>The fetch on open stopped where it would have asked for a sign-in.</summary>
+    bool SignInNeeded { get; }
+    /// <summary>A line about the last operation ("Synced.", "Sign-in cancelled.").</summary>
+    string LastMessage { get; }
+    /// <summary>Raised on any thread when the properties above change.</summary>
+    event EventHandler? StateChanged;
+
+    Task SyncAsync();
+    Task CommitAsync();
+    Task FetchAsync();
+    Task PullAsync();
+    Task PushAsync();
+    Task PublishBranchAsync();
+    Task AbortMergeAsync();
+    Task DiscardAsync(IReadOnlyList<GitFileEntry> files);
+    Task CloneAsync();
+    Task PutUnderGitAsync();
+    Task AddRemoteAsync();
+    /// <summary>Stops the network step that is running (the git process is ended).</summary>
+    void CancelCurrent();
+}
+
+public sealed class GitSyncService : IGitSyncService
+{
+    private readonly IGitService _git;
+    private readonly IGitPermission _permission;
+    private readonly IWorkspaceTrustService _trust;
+    private readonly IAppSettingsService _settings;
+    private readonly IGitDialogs _dialogs;
+    private readonly IGitRemoteMemory _remotes;
+    private readonly IWorkspaceSession? _session;
+    private readonly IDocumentService? _documents;
+    private readonly ILogService? _log;
+    private readonly IPublicRemoteProbe _probe;
+    private readonly Func<GitRunner, GitRepository, IGitOperations> _ops;
+    private readonly Func<Func<Task>, Task> _onUi;
+    private readonly HashSet<string> _fetchedOnOpen = new(FilePaths.Comparer);
+    private readonly object _gate = new();
+    private CancellationTokenSource? _cts;
+    private int _busy;
+    private string? _lastRoot;
+
+    public GitSyncService(IGitService git, IGitPermission permission, IWorkspaceTrustService trust, IAppSettingsService settings,
+        IGitDialogs dialogs, IGitRemoteMemory remotes, IWorkspaceSession? session = null, IDocumentService? documents = null,
+        ILogService? log = null)
+        : this(git, permission, trust, settings, dialogs, remotes, session, documents, log, probe: null, ops: null, onUi: null) { }
+
+    /// <param name="probe">The public-remote check (tests pass a fake: no request leaves a test).</param>
+    /// <param name="ops">Makes the git operations for a repository (tests may wrap them).</param>
+    /// <param name="onUi">Runs work on the UI thread (tests run it directly).</param>
+    internal GitSyncService(IGitService git, IGitPermission permission, IWorkspaceTrustService trust, IAppSettingsService settings,
+        IGitDialogs dialogs, IGitRemoteMemory remotes, IWorkspaceSession? session, IDocumentService? documents,
+        ILogService? log, IPublicRemoteProbe? probe, Func<GitRunner, GitRepository, IGitOperations>? ops, Func<Func<Task>, Task>? onUi)
+    {
+        _git = git;
+        _permission = permission;
+        _trust = trust;
+        _settings = settings;
+        _dialogs = dialogs;
+        _remotes = remotes;
+        _session = session;
+        _documents = documents;
+        _log = log;
+        _probe = probe ?? new PublicRemoteProbe();
+        _ops = ops ?? ((runner, repo) => new GitOperations(runner, repo));
+        _onUi = onUi ?? (work => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(work));
+        _git.Changed += (_, _) => OnGitChanged();
+    }
+
+    // ---- state ---------------------------------------------------------------------------
+
+    public bool IsBusy => Volatile.Read(ref _busy) != 0;
+    public string StageText { get; private set; } = "";
+    public int? ProgressPercent { get; private set; }
+    public bool IsOffline { get; private set; }
+    public string OfflineMessage { get; private set; } = "";
+    public bool SignInNeeded { get; private set; }
+    public string LastMessage { get; private set; } = "";
+    public event EventHandler? StateChanged;
+
+    private void Changed() => StateChanged?.Invoke(this, EventArgs.Empty);
+
+    private void SetStage(SyncStage? stage)
+    {
+        StageText = stage is { } s ? Tr.Get("Git_Stage_" + s) : "";
+        ProgressPercent = null;
+        Changed();
+    }
+
+    private void SetProgress(GitProgress p)
+    {
+        ProgressPercent = p.Percent;
+        Changed();
+    }
+
+    private bool TryBegin()
+    {
+        if (Interlocked.CompareExchange(ref _busy, 1, 0) != 0) return false;
+        lock (_gate) _cts = new CancellationTokenSource();
+        LastMessage = "";
+        Changed();
+        return true;
+    }
+
+    private void End()
+    {
+        lock (_gate) { _cts?.Dispose(); _cts = null; }
+        StageText = "";
+        ProgressPercent = null;
+        Volatile.Write(ref _busy, 0);
+        Changed();
+    }
+
+    private CancellationToken Token { get { lock (_gate) return _cts?.Token ?? CancellationToken.None; } }
+
+    public void CancelCurrent()
+    {
+        lock (_gate) _cts?.Cancel();
+    }
+
+    // ---- the engine's steps ------------------------------------------------------------------
+
+    public Task SyncAsync() => RunAsync(GitOp.Sync, (e, ct) => e.SyncAsync(ct));
+    public Task CommitAsync() => RunAsync(GitOp.Commit, (e, ct) => e.CommitAsync(null, ct));
+    public Task FetchAsync() => RunAsync(GitOp.Fetch, (e, ct) => e.FetchAsync(true, ct));
+    public Task PullAsync() => RunAsync(GitOp.Pull, (e, ct) => e.PullAsync(ct));
+    public Task PushAsync() => RunAsync(GitOp.Push, (e, ct) => e.PushAsync(ct));
+    public Task PublishBranchAsync() => RunAsync(GitOp.Publish, (e, ct) => e.PublishBranchAsync(null, ct));
+    public Task AbortMergeAsync() => RunAsync(GitOp.Abort, (e, ct) => e.AbortMergeAsync(ct));
+
+    public async Task DiscardAsync(IReadOnlyList<GitFileEntry> files)
+    {
+        var discardable = files.Where(SyncEngine.CanDiscard).ToList();
+        if (discardable.Count == 0) return;
+        if (!await _dialogs.ConfirmDiscardAsync(discardable.Select(f => f.Path).ToList()).ConfigureAwait(true)) return;
+        await RunAsync(GitOp.Discard, (e, ct) => e.DiscardAsync(discardable, ct)).ConfigureAwait(true);
+    }
+
+    private enum GitOp { Sync, Commit, Fetch, FetchOnOpen, Pull, Push, Publish, Abort, Discard }
+
+    private async Task RunAsync(GitOp op, Func<SyncEngine, CancellationToken, Task<SyncResult>> step)
+    {
+        var quiet = op == GitOp.FetchOnOpen;
+        if (!TryBegin())
+        {
+            if (!quiet) await _dialogs.ShowMessageAsync(Tr.Get("Git_Title"), Tr.Get("Git_Busy")).ConfigureAwait(true);
+            return;
+        }
+        try
+        {
+            if (await EngineAsync(quiet).ConfigureAwait(true) is not { } engine) return;
+            var result = await step(engine.Engine, Token).ConfigureAwait(true);
+            await HandleAsync(op, engine, result, quiet).ConfigureAwait(true);
+        }
+        catch (GitNotAllowedException)
+        {
+            if (!quiet) await _dialogs.ShowMessageAsync(Tr.Get("Git_Title"), Tr.Get("Git_Panel_NotAllowed")).ConfigureAwait(true);
+        }
+        catch (GitCommandException ex)
+        {
+            _log?.Warning("git: " + ex.Message);
+            if (!quiet) await _dialogs.ShowMessageAsync(Tr.Get("Git_Title"), string.Format(Tr.Get("Git_Panel_ErrorFmt"), ex.Message)).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException) { /* the user stopped it */ }
+        finally
+        {
+            End();
+            await _git.RefreshAsync(refreshIndex: true).ConfigureAwait(true);
+        }
+    }
+
+    private sealed record EngineContext(SyncEngine Engine, string Root, GitRepository Repository);
+
+    private async Task<EngineContext?> EngineAsync(bool quiet)
+    {
+        var snap = _git.Current;
+        if (snap.State != GitRepoState.Ready || snap.Repository is not { } repo || snap.Root is not { } root)
+        {
+            if (!quiet) await _dialogs.ShowMessageAsync(Tr.Get("Git_Title"), Tr.Get("Git_NotReady")).ConfigureAwait(true);
+            return null;
+        }
+        if (await _git.GetRunnerAsync().ConfigureAwait(true) is not { } runner)
+        {
+            if (!quiet) await _dialogs.ShowMessageAsync(Tr.Get("Git_Title"), Tr.Get("Git_Panel_Missing")).ConfigureAwait(true);
+            return null;
+        }
+        var engine = new SyncEngine(_ops(runner, repo), new Interaction(this), _probe, new SyncScope(repo.TopLevel, root), Words());
+        return new EngineContext(engine, root, repo);
+    }
+
+    internal static CommitMessageWords Words() => new(
+        Tr.Get("Git_Msg_Add"), Tr.Get("Git_Msg_Update"), Tr.Get("Git_Msg_Delete"), Tr.Get("Git_Msg_Rename"), Tr.Get("Git_Msg_AndMoreFmt"));
+
+    private async Task HandleAsync(GitOp op, EngineContext ctx, SyncResult result, bool quiet, bool retried = false)
+    {
+        if (result.ChangedPaths.Count > 0) await ReindexAsync().ConfigureAwait(true);
+        if (result.Automation is { } automation) await RetrustAsync(ctx.Root, automation).ConfigureAwait(true);
+
+        if (result.RemoteUnreachable) SetOffline(true, result.Message);
+        else if (result.Fetched || result.Pushed) SetOffline(false, "");
+        SignInNeeded = result.SignInNeeded;
+        Changed();
+
+        var title = Tr.Get("Git_Title_" + op);
+        switch (result.Outcome)
+        {
+            case SyncOutcome.Done:
+                if (op != GitOp.FetchOnOpen) SetLastMessage(DoneText(op, result));
+                break;
+            case SyncOutcome.Cancelled:
+                break;
+            case SyncOutcome.SignInCancelled:
+                SetLastMessage(Tr.Get("Git_SignInCancelled"));
+                break;
+            case SyncOutcome.Blocked:
+                if (!quiet) await _dialogs.ShowMessageAsync(title, BlockText(result.Block)).ConfigureAwait(true);
+                break;
+            case SyncOutcome.Failed:
+                if (quiet) break;
+                await _dialogs.ShowMessageAsync(title, result.SignInNeeded ? Tr.Get("Git_SignInNeeded") : string.Format(Tr.Get("Git_FailedFmt"), result.Message.Trim()))
+                    .ConfigureAwait(true);
+                break;
+            case SyncOutcome.PushRejected:
+                await _dialogs.ShowMessageAsync(title, op == GitOp.Sync ? Tr.Get("Git_PushRejectedAgain") : Tr.Get("Git_PushRejected")).ConfigureAwait(true);
+                break;
+            case SyncOutcome.WouldOverwrite:
+                if (!await _dialogs.OfferCommitForOverwriteAsync(result.Files).ConfigureAwait(true) || retried) break;
+                var commit = await ctx.Engine.CommitAsync(new HashSet<string>(result.Files), Token).ConfigureAwait(true);
+                if (commit.Outcome != SyncOutcome.Done || !commit.Committed)
+                {
+                    await HandleAsync(GitOp.Commit, ctx, commit, quiet, retried: true).ConfigureAwait(true);
+                    break;
+                }
+                var again = op == GitOp.Sync ? await ctx.Engine.ContinueSyncAsync(Token).ConfigureAwait(true)
+                                             : await ctx.Engine.PullAsync(Token).ConfigureAwait(true);
+                await HandleAsync(op, ctx, again, quiet, retried: true).ConfigureAwait(true);
+                break;
+            case SyncOutcome.Conflicts:
+                if (!await _dialogs.OfferAbortMergeAsync(result.Files, result.Message).ConfigureAwait(true))
+                {
+                    SetLastMessage(Tr.Get("Git_ConflictsLeft"));
+                    break;
+                }
+                var abort = await ctx.Engine.AbortMergeAsync(Token).ConfigureAwait(true);
+                await HandleAsync(GitOp.Abort, ctx, abort, quiet, retried: true).ConfigureAwait(true);
+                break;
+        }
+    }
+
+    private void SetLastMessage(string text)
+    {
+        LastMessage = text;
+        Changed();
+    }
+
+    private void SetOffline(bool offline, string message)
+    {
+        IsOffline = offline;
+        OfflineMessage = offline ? message.Trim() : "";
+    }
+
+    private static string DoneText(GitOp op, SyncResult r) => op switch
+    {
+        GitOp.Commit when r.NothingToCommit => Tr.Get("Git_Done_NothingToCommit"),
+        GitOp.Commit => Tr.Get("Git_Done_Committed"),
+        GitOp.Fetch or GitOp.FetchOnOpen => Tr.Get("Git_Done_Fetched"),
+        GitOp.Pull => Tr.Get(r.Merged ? "Git_Done_Pulled" : "Git_Done_UpToDate"),
+        GitOp.Push or GitOp.Publish => Tr.Get(r.Pushed ? "Git_Done_Pushed" : "Git_Done_NothingToPush"),
+        GitOp.Abort => Tr.Get("Git_Done_Aborted"),
+        GitOp.Discard => Tr.Get("Git_Done_Discarded"),
+        _ => Tr.Get("Git_Done_Synced"),
+    };
+
+    internal static string BlockText(SyncBlock block) => Tr.Get("Git_Block_" + block);
+
+    // ---- after files changed on disk --------------------------------------------------------
+
+    /// <summary>
+    /// Reindexes the project. Open editors reload through the external-change flow: the workspace
+    /// watcher sees git's writes like any other (clean editors reload; unsaved ones cannot exist
+    /// here, as Sync saved them first).
+    /// </summary>
+    private Task ReindexAsync()
+    {
+        if (_session is not { } session) return Task.CompletedTask;
+        return _onUi(async () =>
+        {
+            if (session.ActiveThconfig is { } active) await session.SetActiveThconfigAsync(active.FullPath).ConfigureAwait(true);
+        });
+    }
+
+    /// <summary>A pull changed the project's hooks, tasks or macros: a trusted folder must be trusted again.</summary>
+    internal async Task RetrustAsync(string root, AutomationChange change)
+    {
+        if (_trust.Get(root) != TrustState.Trusted) return;   // nothing runs untrusted; it asks before anything does
+        _trust.Revoke(root);
+        if (await _dialogs.ConfirmRetrustAsync(root, change).ConfigureAwait(true)) _trust.Trust(root);
+    }
+
+    // ---- fetch on open ---------------------------------------------------------------------
+
+    private void OnGitChanged()
+    {
+        var snap = _git.Current;
+        if (!FilePaths.Comparer.Equals(snap.Root ?? "", _lastRoot ?? ""))
+        {
+            _lastRoot = snap.Root;
+            if (IsOffline || SignInNeeded)
+            {
+                SetOffline(false, "");
+                SignInNeeded = false;
+                Changed();
+            }
+        }
+        if (snap.State != GitRepoState.Ready || snap.Root is not { } root || snap.Status.Branch.Upstream is null) return;
+        if (!_settings.Current.GitFetchOnOpen || IsBusy) return;
+        lock (_gate) if (!_fetchedOnOpen.Add(root)) return;
+        _ = RunAsync(GitOp.FetchOnOpen, (e, ct) => e.FetchAsync(interactive: false, ct));
+    }
+
+    // ---- clone, put under git, add remote ------------------------------------------------------
+
+    public async Task CloneAsync()
+    {
+        if (await _dialogs.AskCloneAsync().ConfigureAwait(true) is not { } request) return;
+        if (await _git.GetRunnerAsync().ConfigureAwait(true) is not { } runner)
+        {
+            await _dialogs.ShowMessageAsync(Tr.Get("Git_Title_Clone"), Tr.Get("Git_Panel_Missing")).ConfigureAwait(true);
+            return;
+        }
+        if (!TryBegin()) return;
+        GitResult result;
+        try
+        {
+            StageText = Tr.Get("Git_Stage_Cloning");
+            Changed();
+            result = await GitRepositorySetup.CloneAsync(runner, request.Source, request.Destination,
+                new SyncProgressAdapter(SetProgress), Token).ConfigureAwait(true);
+        }
+        catch (ArgumentException)
+        {
+            result = new GitResult(1, [], Tr.Get("Git_Clone_BadSource"));
+        }
+        finally { End(); }
+
+        if (!result.Succeeded)
+        {
+            if (result.Cancelled) return;
+            if (result.SignInCancelled) { SetLastMessage(Tr.Get("Git_SignInCancelled")); return; }
+            await _dialogs.ShowMessageAsync(Tr.Get("Git_Title_Clone"), string.Format(Tr.Get("Git_FailedFmt"), result.Message.Trim())).ConfigureAwait(true);
+            return;
+        }
+        // ThIDE made this repository's .git/config itself: git may run there without asking. The
+        // project's .thide automation still asks for trust, as for any folder.
+        var dest = Path.GetFullPath(request.Destination);
+        _permission.AllowGit(dest);
+        SetLastMessage(string.Format(Tr.Get("Git_Done_ClonedFmt"), dest));
+        if (_documents is { } docs) await _onUi(() => docs.OpenFolderAsync(dest)).ConfigureAwait(true);
+    }
+
+    public async Task PutUnderGitAsync()
+    {
+        var root = _session?.RootPath ?? _git.Current.Root;
+        var title = Tr.Get("Git_Title_PutUnderGit");
+        if (string.IsNullOrEmpty(root))
+        {
+            await _dialogs.ShowMessageAsync(title, Tr.Get("Git_Init_NoFolder")).ConfigureAwait(true);
+            return;
+        }
+        root = Path.GetFullPath(root);
+        if (GitRepository.FindMarker(root) is { } existing)
+        {
+            await _dialogs.ShowMessageAsync(title, string.Format(Tr.Get("Git_Init_AlreadyFmt"), existing)).ConfigureAwait(true);
+            return;
+        }
+        var ignorePath = Path.Combine(root, ".gitignore");
+        var attributesPath = Path.Combine(root, ".gitattributes");
+        var answer = await _dialogs.AskPutUnderGitAsync(root,
+            ReadOr(ignorePath, () => BuildGitIgnore(root)), ReadOr(attributesPath, IgnoreTemplate.GitAttributes)).ConfigureAwait(true);
+        if (answer is null) return;
+        if (await _git.GetRunnerAsync().ConfigureAwait(true) is not { } runner)
+        {
+            await _dialogs.ShowMessageAsync(title, Tr.Get("Git_Panel_Missing")).ConfigureAwait(true);
+            return;
+        }
+
+        // ThIDE makes this repository, so its .git/config comes from ThIDE: git may run here.
+        _permission.AllowGit(root);
+        var init = await GitRepositorySetup.InitAsync(runner, root).ConfigureAwait(true);
+        if (!init.Succeeded)
+        {
+            _permission.DisallowGit(root);
+            await _dialogs.ShowMessageAsync(title, string.Format(Tr.Get("Git_FailedFmt"), init.Message.Trim())).ConfigureAwait(true);
+            return;
+        }
+        try
+        {
+            WriteIfAny(ignorePath, answer.GitIgnore);
+            WriteIfAny(attributesPath, answer.GitAttributes);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            await _dialogs.ShowMessageAsync(title, ex.Message).ConfigureAwait(true);
+        }
+        await _git.RefreshAsync().ConfigureAwait(true);
+        await RunAsync(GitOp.Commit, (e, ct) => e.CommitAsync(null, ct)).ConfigureAwait(true);
+        if (await _dialogs.ConfirmAsync(title, Tr.Get("Git_Init_AddRemoteNow"), Tr.Get("Git_AddRemote")).ConfigureAwait(true))
+            await AddRemoteAsync().ConfigureAwait(true);
+    }
+
+    private static string ReadOr(string path, Func<string> make)
+    {
+        try { if (File.Exists(path)) return File.ReadAllText(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return make();
+    }
+
+    private static void WriteIfAny(string path, string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        var normalized = text.Replace("\r\n", "\n");
+        if (!normalized.EndsWith('\n')) normalized += "\n";
+        File.WriteAllText(path, normalized);
+    }
+
+    /// <summary>The .gitignore for <paramref name="root"/> from every thconfig's export lines.</summary>
+    internal string BuildGitIgnore(string root)
+    {
+        var outputs = new List<string>();
+        var logs = new List<string>();
+        var configs = _session?.Candidates.Select(c => c.FullPath).ToList() ?? [];
+        foreach (var config in configs)
+        {
+            string text;
+            try { text = SourceFileIo.Read(config).Text; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+            var dir = Path.GetDirectoryName(config) ?? root;
+            logs.Add(Path.Combine(dir, "therion.log"));
+            foreach (var export in ThconfigExportEditor.ParseExports(text))
+            {
+                if (string.IsNullOrWhiteSpace(export.Output)) continue;
+                var output = export.Output.Trim().Trim('"').Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar);
+                outputs.Add(Path.GetFullPath(Path.Combine(dir, output)));
+            }
+        }
+        return IgnoreTemplate.GitIgnore(root, outputs, logs);
+    }
+
+    public async Task AddRemoteAsync()
+    {
+        var snap = _git.Current;
+        var title = Tr.Get("Git_AddRemote");
+        if (snap.State != GitRepoState.Ready || snap.Repository is not { } repo)
+        {
+            await _dialogs.ShowMessageAsync(title, Tr.Get("Git_NotReady")).ConfigureAwait(true);
+            return;
+        }
+        if (await _git.GetRunnerAsync().ConfigureAwait(true) is not { } runner) return;
+        var ops = _ops(runner, repo);
+        var existing = await ops.RemotesAsync(CancellationToken.None).ConfigureAwait(true);
+        if (await _dialogs.AskAddRemoteAsync(existing).ConfigureAwait(true) is not { } answer) return;
+        if (!GitRepositorySetup.IsValidRemoteName(answer.Name) || GitUrl.Validate(answer.Url) is not null)
+        {
+            await _dialogs.ShowMessageAsync(title, Tr.Get("Git_Remote_Invalid")).ConfigureAwait(true);
+            return;
+        }
+        var added = await ops.AddRemoteAsync(answer.Name, answer.Url.Trim(), CancellationToken.None).ConfigureAwait(true);
+        await _git.RefreshAsync().ConfigureAwait(true);
+        if (!added.Succeeded)
+        {
+            await _dialogs.ShowMessageAsync(title, string.Format(Tr.Get("Git_FailedFmt"), added.Message.Trim())).ConfigureAwait(true);
+            return;
+        }
+        if (_git.Current.Status.Branch is { Upstream: null, Head: not null, IsInitial: false }
+            && await _dialogs.ConfirmAsync(title, string.Format(Tr.Get("Git_Remote_PublishNowFmt"), answer.Name), Tr.Get("Git_PublishBranch")).ConfigureAwait(true))
+            await RunAsync(GitOp.Publish, (e, ct) => e.PublishBranchAsync(answer.Name, ct)).ConfigureAwait(true);
+    }
+
+    // ---- what the engine asks of the user ----------------------------------------------------
+
+    private sealed class Interaction(GitSyncService s) : ISyncInteraction
+    {
+        public async Task<bool> SaveAllAsync(CancellationToken ct)
+        {
+            if (s._documents is not { } docs) return true;
+            var ok = true;
+            await s._onUi(async () =>
+            {
+                var dirty = docs.Documents.Where(d => d.IsDirty).ToList();
+                if (dirty.Count == 0) return;
+                if (!await s._dialogs.ConfirmSaveAllAsync(dirty.Select(d => Path.GetFileName(d.FilePath)).ToList()).ConfigureAwait(true)) { ok = false; return; }
+                foreach (var doc in dirty)
+                {
+                    try { await docs.SaveDocumentAsync(doc, ct).ConfigureAwait(true); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { s._log?.Warning(ex.Message); }
+                }
+                ok = dirty.All(d => !d.IsDirty);
+            }).ConfigureAwait(true);
+            return ok;
+        }
+
+        public Task<IdentityAnswer?> AskIdentityAsync(GitIdentity current, CancellationToken ct) => s._dialogs.AskIdentityAsync(current);
+        public Task<CommitAnswer?> ShowCommitSheetAsync(CommitSheet sheet, CancellationToken ct) => s._dialogs.ShowCommitSheetAsync(sheet);
+        public Task<bool> ConfirmPublicRemoteAsync(string url, CancellationToken ct) => s._dialogs.ConfirmPublicRemoteAsync(url);
+        public bool CheckPublicRemotes => s._settings.Current.GitCheckPublicRemotes;
+        public bool WasRemoteChecked(string url) => s._remotes.WasChecked(url);
+        public void RememberRemoteChecked(string url) => s._remotes.RememberChecked(url);
+        public void ReportStage(SyncStage stage) => s.SetStage(stage);
+        public IProgress<GitProgress>? Progress => new SyncProgressAdapter(s.SetProgress);
+    }
+
+    private sealed class SyncProgressAdapter(Action<GitProgress> report) : IProgress<GitProgress>
+    {
+        public void Report(GitProgress value) => report(value);
+    }
+}

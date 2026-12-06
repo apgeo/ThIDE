@@ -170,6 +170,7 @@
                 <MenuItem AutomationProperties.AutomationId="Menu.File.OpenFile" Header="{Binding MenuFileOpenFile}" InputGesture="{l:Gesture OpenFile}" Command="{Binding OpenFileCommand}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.File.OpenThconfig" Header="{Binding MenuFileOpenThconfig}" InputGesture="{l:Gesture OpenThconfig}" Command="{Binding OpenThconfigCommand}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.File.OpenFolder" Header="{Binding MenuFileOpenFolder}" InputGesture="{l:Gesture OpenFolder}" Command="{Binding OpenFolderCommand}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.File.Clone" Header="{l:Loc Menu_File_Clone}" Command="{Binding SourceControl.CloneCommand}" />
                 <Separator />
                 <!-- Recent files, grouped per type (8 each), rebuilt in code-behind (#8). -->
                 <MenuItem AutomationProperties.AutomationId="Menu.File.Recent" x:Name="RecentMenu" Header="{Binding MenuFileRecent}" />
@@ -410,6 +411,22 @@
                 </MenuItem>
                 <Separator />
                 <MenuItem AutomationProperties.AutomationId="Menu.Build.OpenOutputFolder" Header="{Binding MenuBuildOpenOutputFolder}" InputGesture="{l:Gesture OpenOutputFolder}" Command="{Binding Build.OpenLastOutputFolderCommand}" />
+            </MenuItem>
+            <!-- Git: Sync and its single steps, and making a repository (clone, put under git, add remote). -->
+            <MenuItem AutomationProperties.AutomationId="Menu.Git" Header="{l:Loc Menu_Git}">
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.Sync" Header="{l:Loc Git_Sync}" Command="{Binding SourceControl.SyncCommand}" IsEnabled="{Binding SourceControl.CanSync}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.Commit" Header="{l:Loc Git_Commit}" Command="{Binding SourceControl.CommitCommand}" IsEnabled="{Binding SourceControl.CanCommit}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.Fetch" Header="{l:Loc Git_Fetch}" Command="{Binding SourceControl.FetchCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.Pull" Header="{l:Loc Git_Pull}" Command="{Binding SourceControl.PullCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.Push" Header="{l:Loc Git_Push}" Command="{Binding SourceControl.PushCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.Publish" Header="{l:Loc Git_PublishBranch}" Command="{Binding SourceControl.PublishBranchCommand}" IsEnabled="{Binding SourceControl.CanPublish}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.AbortMerge" Header="{l:Loc Git_AbortMerge}" Command="{Binding SourceControl.AbortMergeCommand}" IsEnabled="{Binding SourceControl.IsMerging}" />
+                <Separator />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.Clone" Header="{l:Loc Git_Clone}" Command="{Binding SourceControl.CloneCommand}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.PutUnderGit" Header="{l:Loc Git_PutUnderGit}" Command="{Binding SourceControl.PutUnderGitCommand}" IsEnabled="{Binding SourceControl.CanPutUnderGit}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.AddRemote" Header="{l:Loc Git_AddRemote}" Command="{Binding SourceControl.AddRemoteCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
+                <Separator />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.SourceControl" Header="{l:Loc Menu_View_SourceControl}" Command="{Binding ToggleSourceControlCommand}" />
             </MenuItem>
             <!-- Settings: a normal menu like every other header (the window opens at the chosen section). -->
             <MenuItem AutomationProperties.AutomationId="Menu.Settings" Header="{Binding MenuSettings}">

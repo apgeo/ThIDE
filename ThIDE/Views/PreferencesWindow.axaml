@@ -424,6 +424,54 @@
                     </DataGrid>
                 </DockPanel>
 
+                <!-- Git -->
+                <StackPanel AutomationProperties.AutomationId="Preferences.Section.Git" Spacing="10" IsVisible="{Binding IsGit}">
+                    <TextBlock Text="{l:Loc Pref_Git}" FontSize="16" FontWeight="Bold" />
+                    <TextBlock Text="{l:Loc Pref_Git_Path}" FontWeight="SemiBold" />
+                    <TextBox Text="{Binding Git.GitPath}" PlaceholderText="{l:Loc Pref_Git_PathWm}" MaxWidth="560" HorizontalAlignment="Left" MinWidth="360"
+                             AutomationProperties.AutomationId="Preferences.Git.Path" AutomationProperties.Name="{l:Loc Pref_Git_Path}" />
+                    <TextBlock Text="{l:Loc Pref_Git_PathHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
+
+                    <TextBlock Text="{l:Loc Pref_Git_Identity}" FontWeight="SemiBold" Margin="0,6,0,0" />
+                    <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto" MaxWidth="560" HorizontalAlignment="Left" MinWidth="360"
+                          IsEnabled="{Binding Git.IdentityLoaded}">
+                        <TextBlock Text="{l:Loc Git_Identity_Name}" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Text="{Binding Git.UserName}" Margin="0,0,0,4"
+                                 AutomationProperties.AutomationId="Preferences.Git.UserName" AutomationProperties.Name="{l:Loc Git_Identity_Name}" />
+                        <TextBlock Grid.Row="1" Text="{l:Loc Git_Identity_Email}" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Git.UserEmail}"
+                                 AutomationProperties.AutomationId="Preferences.Git.UserEmail" AutomationProperties.Name="{l:Loc Git_Identity_Email}" />
+                    </Grid>
+                    <TextBlock Text="{Binding Git.IdentityNote}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
+
+                    <CheckBox Content="{l:Loc Pref_Git_FetchOnOpen}" IsChecked="{Binding Git.FetchOnOpen}" Margin="0,6,0,0"
+                              AutomationProperties.AutomationId="Preferences.Git.FetchOnOpen" />
+                    <TextBlock Text="{l:Loc Pref_Git_FetchOnOpenHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
+                    <CheckBox Content="{l:Loc Pref_Git_CheckPublic}" IsChecked="{Binding Git.CheckPublicRemotes}"
+                              AutomationProperties.AutomationId="Preferences.Git.CheckPublic" />
+                    <TextBlock Text="{l:Loc Pref_Git_CheckPublicHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="24,0,0,0">
+                        <TextBlock Text="{Binding Git.CheckedRemotesText}" VerticalAlignment="Center" FontSize="11" />
+                        <Button Content="{l:Loc Pref_Git_ForgetRemotes}" Command="{Binding Git.ForgetRemotesCommand}" FontSize="11"
+                                AutomationProperties.AutomationId="Preferences.Git.ForgetRemotes" />
+                    </StackPanel>
+
+                    <TextBlock Text="{l:Loc Pref_Git_AllowedFolders}" FontWeight="SemiBold" Margin="0,6,0,0" />
+                    <TextBlock Text="{l:Loc Pref_Git_AllowedFoldersHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
+                    <ItemsControl ItemsSource="{Binding Git.AllowedFolders}" AutomationProperties.AutomationId="Preferences.Git.AllowedFolders">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Margin="0,0,0,2">
+                                    <Button DockPanel.Dock="Right" Content="{l:Loc Pref_TrustRemove}"
+                                            AutomationProperties.AutomationId="Preferences.Git.RemoveFolder"
+                                            Command="{Binding $parent[ItemsControl].DataContext.Git.RemoveFolderCommand}" CommandParameter="{Binding}" />
+                                    <TextBlock Text="{Binding}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
                 <!-- Extensions (hooks, plugins) -->
                 <StackPanel AutomationProperties.AutomationId="Preferences.Section.Extensions" Spacing="10" IsVisible="{Binding IsExtensions}">
                     <TextBlock Text="{l:Loc Pref_Extensions}" FontSize="16" FontWeight="Bold" />

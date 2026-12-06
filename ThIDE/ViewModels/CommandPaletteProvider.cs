@@ -168,8 +168,23 @@ public sealed class CommandPaletteProvider
         var git = L("Cmd_Cat_Git");
         if (_vm.SourceControl.CanAllowGit)
             list.Add(VmCmd(git, L("Git_Status_AllowHere"), _vm.SourceControl.AllowGitCommand, "Icon.Branch"));
+        list.Add(VmCmd(git, L("Git_Clone"), _vm.SourceControl.CloneCommand, "Icon.Branch"));
+        if (_vm.SourceControl.CanPutUnderGit)
+            list.Add(VmCmd(git, L("Git_PutUnderGit"), _vm.SourceControl.PutUnderGitCommand, "Icon.Branch"));
+        if (_vm.SourceControl.CanSync)
+            list.Add(VmCmd(git, L("Git_Sync"), _vm.SourceControl.SyncCommand, "Icon.Refresh"));
+        if (_vm.SourceControl.CanCommit)
+            list.Add(VmCmd(git, L("Git_Commit"), _vm.SourceControl.CommitCommand, "Icon.Save"));
+        if (_vm.SourceControl.CanPublish)
+            list.Add(VmCmd(git, L("Git_PublishBranch"), _vm.SourceControl.PublishBranchCommand, "Icon.Export"));
+        if (_vm.SourceControl.IsMerging)
+            list.Add(VmCmd(git, L("Git_AbortMerge"), _vm.SourceControl.AbortMergeCommand, "Icon.Undo"));
         if (_vm.SourceControl.IsReady)
         {
+            list.Add(VmCmd(git, L("Git_Fetch"), _vm.SourceControl.FetchCommand, "Icon.Import"));
+            list.Add(VmCmd(git, L("Git_Pull"), _vm.SourceControl.PullCommand, "Icon.Import"));
+            list.Add(VmCmd(git, L("Git_Push"), _vm.SourceControl.PushCommand, "Icon.Export"));
+            list.Add(VmCmd(git, L("Git_AddRemote"), _vm.SourceControl.AddRemoteCommand, "Icon.Branch"));
             list.Add(VmCmd(git, L("Git_Refresh"), _vm.SourceControl.RefreshCommand, "Icon.Refresh"));
             if (_documents?.CurrentPath is { Length: > 0 } current)
                 list.Add(ParamCmd(git, L("Git_CompareWithLastCommit"), _vm.SourceControl.CompareFileCommand, current, "Icon.Swap"));

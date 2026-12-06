@@ -99,6 +99,9 @@ public sealed partial class WelcomeViewModel : ObservableObject
     [RelayCommand] private void NewProject() => NewProjectRequested?.Invoke(this, EventArgs.Empty);
     [RelayCommand] private void OpenFile() => OpenFileRequested?.Invoke(this, EventArgs.Empty);
     [RelayCommand] private void OpenFolder() => OpenFolderRequested?.Invoke(this, EventArgs.Empty);
+    /// <summary>Clone… (git): a repository from an address or a folder, then open it.</summary>
+    public event EventHandler? CloneRequested;
+    [RelayCommand] private void Clone() => CloneRequested?.Invoke(this, EventArgs.Empty);
     [RelayCommand] private void OpenThbook() => _thbook?.OpenAtPage(1);
     [RelayCommand] private void OpenExternalToolsSettings() => ShowExternalToolsSettingsRequested?.Invoke(this, EventArgs.Empty);
 

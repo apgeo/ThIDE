@@ -73,6 +73,12 @@ public interface IGitService
 
     /// <summary>The file at <paramref name="fullPath"/> as of the last commit (for a renamed file, its old path).</summary>
     Task<HeadVersion> ReadHeadVersionAsync(string fullPath, CancellationToken ct = default);
+
+    /// <summary>
+    /// The runner for git commands that change things (commit, fetch, clone …), with the askpass
+    /// bridge; null when git is missing or too old. It still runs only where git is allowed.
+    /// </summary>
+    Task<GitRunner?> GetRunnerAsync() => Task.FromResult<GitRunner?>(null);
 }
 
 public sealed class GitService : IGitService, IDisposable
@@ -82,6 +88,7 @@ public sealed class GitService : IGitService, IDisposable
     private readonly IGitPermission _permission;
     private readonly IExternalToolLocator _locator;
     private readonly IGitProcessStarter? _starter;
+    private readonly IAskpassBridge? _askpass;
     private readonly ILogService? _log;
     private readonly SemaphoreSlim _refreshing = new(1, 1);
     private readonly Timer _debounce;
@@ -97,16 +104,17 @@ public sealed class GitService : IGitService, IDisposable
     private GitSnapshot _current = GitSnapshot.Nothing;
 
     public GitService(IGitPermission permission, IExternalToolLocator locator, IWorkspaceSession? session = null,
-        ILogService? log = null, IExternalToolPathOverrides? overrides = null)
-        : this(permission, locator, session, log, overrides, starter: null) { }
+        ILogService? log = null, IExternalToolPathOverrides? overrides = null, IAskpassBridge? askpass = null)
+        : this(permission, locator, session, log, overrides, starter: null, askpass) { }
 
     /// <param name="starter">Starts git processes (tests pass a spy; default: the real process runner).</param>
     internal GitService(IGitPermission permission, IExternalToolLocator locator, IWorkspaceSession? session,
-        ILogService? log, IExternalToolPathOverrides? overrides, IGitProcessStarter? starter)
+        ILogService? log, IExternalToolPathOverrides? overrides, IGitProcessStarter? starter, IAskpassBridge? askpass = null)
     {
         _permission = permission;
         _locator = locator;
         _starter = starter;
+        _askpass = askpass;
         _log = log;
         _debounce = new Timer(_ => OnDebounceElapsed(), null, Timeout.Infinite, Timeout.Infinite);
 
@@ -195,18 +203,9 @@ public sealed class GitService : IGitService, IDisposable
         if (tool is null) return Snap(GitRepoState.GitMissing);
         if (!GitVersion.IsSupported(tool.Version)) return Snap(GitRepoState.GitTooOld, version: tool.Version);
 
-        GitRunner runner;
+        var runner = RunnerFor(tool);
         GitRepository? repo;
-        lock (_gate)
-        {
-            if (_runner is null || _runner.GitPath != tool.Path)
-            {
-                _runner = new GitRunner(tool.Path, _permission.IsGitAllowed, _starter);
-                _repo = null;
-            }
-            runner = _runner;
-            repo = _repo;
-        }
+        lock (_gate) repo = _repo;
 
         try
         {
@@ -231,6 +230,29 @@ public sealed class GitService : IGitService, IDisposable
             lock (_gate) _repo = null;   // rediscover next time: the repository may have moved
             return Snap(GitRepoState.Error, ex.Message, tool.Version);
         }
+    }
+
+    /// <summary>The runner for <paramref name="tool"/>, made anew when the git program changed.</summary>
+    private GitRunner RunnerFor(ToolInfo tool)
+    {
+        lock (_gate)
+        {
+            if (_runner is null || _runner.GitPath != tool.Path)
+            {
+                _runner = new GitRunner(tool.Path, _permission.IsGitAllowed, _starter);
+                _repo = null;
+            }
+            return _runner;
+        }
+    }
+
+    public async Task<GitRunner?> GetRunnerAsync()
+    {
+        var tool = await LocateGitAsync().ConfigureAwait(false);
+        if (tool is null || !GitVersion.IsSupported(tool.Version)) return null;
+        var runner = RunnerFor(tool);
+        runner.Askpass ??= _askpass?.Setup;
+        return runner;
     }
 
     private async Task<ToolInfo?> LocateGitAsync()
