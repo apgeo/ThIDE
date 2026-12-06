@@ -1,4 +1,4 @@
-// `therion-cli mesh-survey` — a survey derived from a 3-D model (STL, PLY, OBJ, glb, XYZ) that has
+// `therion-cli mesh-survey` — a survey derived from a 3-D model (STL, PLY, OBJ, glb, XYZ, LAS, LAZ) that has
 // none: `inspect` (size, guesses, holes, loops, memory), `check-leg` (does a straight leg between two
 // points stay in the passage), `run` (the derived .th and its report). Output is numbers and verdicts;
 // the derived survey goes to the files.
@@ -28,7 +28,7 @@ public static class MeshSurveyVerb
         "            [--splays none|lrud|ring|sphere|adaptive|walluniform[:count]] [--chambers hub|axis|perimeter|keep]\n" +
         "            [--voxel m] [--min-width m] [--pillar m] [--noise] [--seed n] [--naming sequential|branch]\n" +
         "            [--stations-per-survey n] [--cartesian] [--debug]\n" +
-        "  input options: [--units auto|m|dm|cm|mm|ft] [--up auto|z|y] [--north deg] [--cs CS]";
+        "  input options: [--units auto|m|dm|cm|mm|ft] [--up auto|z|y] [--north deg] [--cs CS] [--point-spacing m]";
 
     public static int Run(IReadOnlyList<string> args, TextWriter stdout, TextWriter stderr, CancellationToken ct = default)
     {
@@ -153,6 +153,11 @@ public static class MeshSurveyVerb
         if (a.Enum<ModelUpAxisChoice>("--up") is { } up) input = input with { UpAxis = up };
         if (a.Number("--north") is { } north) input = input with { NorthRotation = north };
         if (a.Value("--cs") is { } cs) input = input with { CoordinateSystem = cs };
+        if (a.Number("--point-spacing") is { } spacing)
+        {
+            if (!(spacing >= 0)) throw new UsageException("--point-spacing must not be negative (0 keeps every point).");
+            input = input with { PointSpacing = spacing };
+        }
         return input;
     }
 
@@ -167,6 +172,15 @@ public static class MeshSurveyVerb
         var r = session.Inspect(new MeshSurveyOptions { Input = input });
         var n = r.Normalization;
         stdout.WriteLine($"model        {Path.GetFileName(model)} ({(r.IsPointCloud ? $"{r.Points:N0} points" : $"{r.Triangles:N0} triangles, {r.Points:N0} vertices")})");
+        if (r.Las is { } las)
+        {
+            stdout.WriteLine($"las          {(las.Compressed ? "LAZ" : "LAS")} {las.Version}, point format {las.PointFormat}, {las.PointCount:N0} points{(las.Compression is { } c ? $" ({c})" : "")}");
+            stdout.WriteLine($"points       {las.PointsRead:N0} read; {las.NoiseDropped:N0} noise and {las.WithheldDropped:N0} withheld dropped; "
+                + $"{las.ThinnedOut:N0} thinned out; {las.PointsKept:N0} kept");
+            string crs = las.Epsg is { } code ? $"EPSG:{code}" + (las.CoordinateSystemName is { } name ? $" ({name})" : "") : las.CoordinateSystemName ?? "none given";
+            stdout.WriteLine($"crs          {crs}; unit {las.Unit ?? "not given"}{(las.CoordinateSystemSource is { } src ? $" (from {src})" : "")}");
+        }
+        if (r.CoordinateSystem is { } fixCs) stdout.WriteLine($"fix in       {fixCs}");
         stdout.WriteLine($"units        {n.Units.ToString().ToLowerInvariant()}{(n.UnitsGuessed ? " (guessed)" : "")}; up axis {n.UpAxis.ToString().ToLowerInvariant()}; north {F(n.NorthRotation, 1)}°");
         stdout.WriteLine($"size         {F(r.Size.X, 1)} × {F(r.Size.Y, 1)} × {F(r.Size.Z, 1)} m (east × north × up)");
         if (!r.IsPointCloud)

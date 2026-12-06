@@ -7,6 +7,7 @@ using System.Diagnostics;
 using Therion.Cave3D;
 using Therion.Cave3D.Parsing;
 using Therion.CaveGeometry;
+using Therion.MeshSurvey.Tests.Synthetic;
 using Xunit.Abstractions;
 
 namespace Therion.MeshSurvey.Tests.Readers;

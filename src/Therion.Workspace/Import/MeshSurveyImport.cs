@@ -1,4 +1,4 @@
-// A 3-D model (STL, PLY, OBJ, glb, XYZ) turned into a derived Therion survey, for the app, the CLI
+// A 3-D model (STL, PLY, OBJ, glb, XYZ, LAS, LAZ) turned into a derived Therion survey, for the app, the CLI
 // and the MCP tools: read the guide (JSON, a Therion centreline, or a .lox/.3d survey), run the
 // pipeline, and write the .th with its report (and, when asked, the debug layers) beside it.
 
@@ -23,7 +23,7 @@ public sealed record MeshSurveyImportResult(
 public static class MeshSurveyImport
 {
     /// <summary>File extensions of the models the importer reads.</summary>
-    public static readonly string[] ModelExtensions = [".stl", ".ply", ".obj", ".glb", ".xyz", ".pts"];
+    public static readonly string[] ModelExtensions = [".stl", ".ply", ".obj", ".glb", ".xyz", ".pts", ".las", ".laz"];
 
     public static bool IsModel(string path) =>
         ModelExtensions.Contains(Path.GetExtension(path), StringComparer.OrdinalIgnoreCase);

@@ -13,10 +13,24 @@ namespace Therion.Mcp.Tools;
 /// <param name="UnitsGuessed">The file gave no unit; it was guessed from the model's size.</param>
 /// <param name="Size">East, north, up extent in metres.</param>
 /// <param name="ClosedSurfaceLoops">Loops of the cave when the mesh is closed; null when it has holes.</param>
+/// <param name="Format">stl, ply, obj, glb, xyz, las or laz.</param>
+/// <param name="CoordinateSystem">The coordinate system the fix would be written in (given, or the file's own), if any.</param>
+/// <param name="Las">For LAS/LAZ: what the header says and what reading kept.</param>
 public sealed record MeshInspectResult(
     string Model, bool PointCloud, int Points, int Triangles, string Units, bool UnitsGuessed, string UpAxis,
     double[] Size, double SurfaceArea, double EnclosedVolume, int Holes, double LargestHoleArea, int? ClosedSurfaceLoops,
-    double VoxelSize, long EstimatedVoxels, long EstimatedMegabytes, IReadOnlyList<string> Warnings);
+    double VoxelSize, long EstimatedVoxels, long EstimatedMegabytes, IReadOnlyList<string> Warnings,
+    string? Format = null, string? CoordinateSystem = null, MeshLasInfo? Las = null);
+
+/// <param name="Version">LAS version, "1.2", "1.4" …</param>
+/// <param name="Compression">For LAZ: compressor, LASzip version and chunking.</param>
+/// <param name="HeaderPoints">The point count the header gives.</param>
+/// <param name="ThinnedOut">Points left out to keep one per pointSpacing cell.</param>
+/// <param name="Epsg">The EPSG code of the file's coordinate system, when it gives one.</param>
+/// <param name="Unit">The length unit the coordinate system states (metre, foot, US survey foot).</param>
+public sealed record MeshLasInfo(
+    string Version, int PointFormat, bool Compressed, string? Compression, long HeaderPoints, long PointsRead,
+    long NoiseDropped, long WithheldDropped, long ThinnedOut, long PointsKept, int? Epsg, string? CoordinateSystemName, string? Unit);
 
 /// <param name="Status">clear, tight, outOfRange, blocked, endpointInRock, endpointOutside.</param>
 /// <param name="Description">One line for a person.</param>
@@ -38,18 +52,25 @@ public sealed record MeshSurveyRunResult(
 public sealed class MeshSurveyReadTools(IWorkspaceHost host)
 {
     [McpServerTool(Name = "mesh_survey_inspect", Title = "Inspect a 3-D model", ReadOnly = true, Idempotent = true)]
-    [Description("A quick look at a 3-D model (STL, PLY, OBJ, glb, XYZ) before deriving a survey from it: size in metres, "
-               + "the unit and up axis assumed (STL/PLY/OBJ carry no unit), holes (the largest is the likely entrance), "
-               + "loops when the mesh is closed, and the voxel size, voxel count and memory the derivation would need.")]
+    [Description("A quick look at a 3-D model (STL, PLY, OBJ, glb, XYZ, LAS, LAZ) before deriving a survey from it: size in metres, "
+               + "the unit and up axis assumed (STL/PLY/OBJ carry no unit; a LAS/LAZ may state it), holes (the largest is the likely entrance), "
+               + "loops when the mesh is closed, and the voxel size, voxel count and memory the derivation would need. For LAS/LAZ "
+               + "also the version, point format, counts (noise and withheld points dropped, points thinned) and the coordinate system.")]
     public async Task<ToolResult<MeshInspectResult>> Inspect(
         [Description("Workspace-relative path of the model, e.g. 'scans/cave.ply'.")] string model,
-        [Description("auto, m, dm, cm, mm or ft. Default auto (guessed from the size, glb is metres).")] string? units = null,
+        [Description("auto, m, dm, cm, mm or ft. Default auto (the unit a LAS/LAZ states, glb is metres, else guessed from the size).")] string? units = null,
         [Description("auto, z or y. Default auto (glb is y-up, others z-up).")] string? upAxis = null,
         [Description("Azimuth (degrees clockwise from north) the model's +Y axis points to. Default 0.")] double northRotation = 0,
+        [Description("A point cloud keeps one point per cube of this edge, metres; 0 keeps every point. Default 0.02.")] double? pointSpacing = null,
         CancellationToken ct = default)
     {
         var (path, input, error) = await Resolve(model, units, upAxis, northRotation, ct);
         if (error is not null) return ToolResult<MeshInspectResult>.Failure(error.Value.Code, error.Value.Message);
+        if (pointSpacing is { } spacing)
+        {
+            if (!(spacing >= 0)) return ToolResult<MeshInspectResult>.Failure(ToolErrorCodes.InvalidArgument, "pointSpacing must not be negative.");
+            input = input with { PointSpacing = spacing };
+        }
         try
         {
             var session = MeshSurveySession.Open(path!, input);
@@ -58,7 +79,10 @@ public sealed class MeshSurveyReadTools(IWorkspaceHost host)
             return ToolResult<MeshInspectResult>.Success(new MeshInspectResult(
                 model, r.IsPointCloud, r.Points, r.Triangles, n.Units.ToString().ToLowerInvariant(), n.UnitsGuessed, n.UpAxis.ToString().ToLowerInvariant(),
                 [Round(r.Size.X), Round(r.Size.Y), Round(r.Size.Z)], Round(r.SurfaceArea), Round(r.EnclosedVolume), r.Holes, Round(r.LargestHoleArea),
-                r.ClosedSurfaceLoops, r.VoxelSize, r.EstimatedVoxels, r.EstimatedBytes / (1024 * 1024), [.. n.Warnings, .. r.Warnings]));
+                r.ClosedSurfaceLoops, r.VoxelSize, r.EstimatedVoxels, r.EstimatedBytes / (1024 * 1024), [.. n.Warnings, .. r.Warnings],
+                r.Format?.ToString().ToLowerInvariant(), r.CoordinateSystem,
+                r.Las is { } l ? new MeshLasInfo(l.Version, l.PointFormat, l.Compressed, l.Compression, l.PointCount, l.PointsRead,
+                    l.NoiseDropped, l.WithheldDropped, l.ThinnedOut, l.PointsKept, l.Epsg, l.CoordinateSystemName, l.Unit) : null));
         }
         catch (Exception ex) when (IsModelError(ex))
         {
@@ -135,7 +159,7 @@ public sealed class MeshSurveyReadTools(IWorkspaceHost host)
     private static string Camel(string s) => s.Length == 0 ? s : char.ToLowerInvariant(s[0]) + s[1..];
 }
 
-/// <summary>A survey derived from a 3-D model (STL, PLY, OBJ, glb, XYZ) that has none.</summary>
+/// <summary>A survey derived from a 3-D model (STL, PLY, OBJ, glb, XYZ, LAS, LAZ) that has none.</summary>
 [McpServerToolType]
 public sealed class MeshSurveyTools(IWorkspaceHost host, MutationEngine mutations)
 {

@@ -1,11 +1,11 @@
-// Writes small uncompressed LAS files for the reader tests: any version 1.0-1.4, any point format,
+// Writes small uncompressed LAS files for the reader, CLI and MCP tests: any version 1.0-1.4, any point format,
 // VLRs and EVLRs, the legacy or the 64-bit point count. Only the fields the reader looks at are
 // filled (position, classification, withheld, colour); the rest of each record is zero.
 
 using System.Buffers.Binary;
 using System.Text;
 
-namespace Therion.MeshSurvey.Tests.Readers;
+namespace Therion.MeshSurvey.Tests.Synthetic;
 
 internal sealed class LasBuilder
 {
@@ -122,6 +122,15 @@ internal sealed class LasBuilder
             output.Write(data);
         }
         return output.ToArray();
+    }
+
+    /// <summary>A LAS 1.2 (format 0) of the vertices of a cave's surface mesh, in millimetre steps.</summary>
+    public static byte[] FromCave(SyntheticCave cave, double spacing = 0.15)
+    {
+        var b = new LasBuilder { Format = 0, Scale = [0.001, 0.001, 0.001], Offset = [1000, 2000, 300] };
+        foreach (var v in cave.Mesh(spacing).Vertices)
+            b.Points.Add(new((int)Math.Round(v.X * 1000), (int)Math.Round(v.Y * 1000), (int)Math.Round(v.Z * 1000)));
+        return b.Build();
     }
 
     /// <summary>A GeoKeyDirectory VLR body: projected CS <paramref name="epsg"/>, linear unit
