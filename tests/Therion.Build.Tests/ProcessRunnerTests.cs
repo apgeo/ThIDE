@@ -97,3 +97,21 @@ public class ProcessRunnerTests
         Assert.Equal("1", psi.Environment["NoDefaultCurrentDirectoryInExePath"]);
     }
 }
+
+public class ProcessRunnerStreamTests
+{
+    [Fact]
+    public async Task Standard_output_can_be_taken_as_raw_bytes()
+    {
+        // printf writes a NUL and a byte that is not valid UTF-8; neither may be changed on the way.
+        var spec = OperatingSystem.IsWindows()
+            ? new ProcessSpec("powershell -NoProfile -Command \"[Console]::OpenStandardOutput().Write([byte[]](97,0,233,10),0,4)\"", [], UseShell: true)
+            : new ProcessSpec("printf 'a\\000\\351\\n'", [], UseShell: true);
+        using var stdout = new MemoryStream();
+
+        var outcome = await ProcessRunner.RunToStreamAsync(spec, stdout);
+
+        Assert.True(outcome.Succeeded);
+        Assert.Equal(new byte[] { 97, 0, 233, 10 }, stdout.ToArray());
+    }
+}

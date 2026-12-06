@@ -22,6 +22,8 @@ public sealed class ExternalToolLocator : IExternalToolLocator
     public const string Extend = "extend";
     /// <summary>Blender (≥ 4.2), used headless by the Blender Animation module to render.</summary>
     public const string Blender = "blender";
+    /// <summary>The git command-line tool, for the projects kept in a git repository.</summary>
+    public const string Git = "git";
 
     // GUI viewers/editors: invoking `<exe> --version` actually pops their window open, so
     // we detect them by path only and never spawn them for version sniffing.
@@ -71,7 +73,7 @@ public sealed class ExternalToolLocator : IExternalToolLocator
                 try
                 {
                     var full = Path.Combine(dir, exeName);
-                    if (File.Exists(full))
+                    if (File.Exists(full) && !IsMacGitStub(toolId, full))
                     {
                         var v = await ResolveVersionAsync(toolId, full, cancellationToken).ConfigureAwait(false);
                         return new ToolInfo(toolId, full, v, Source: "PATH");
@@ -172,6 +174,12 @@ public sealed class ExternalToolLocator : IExternalToolLocator
             yield break;
         }
 
+        if (string.Equals(toolId, Git, StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var p in GitCandidatePaths()) yield return p;
+            yield break;
+        }
+
         // Blender installs under "Blender Foundation\Blender <X.Y>" (installer/Steam) or as a
         // Microsoft Store package under WindowsApps — not the "Therion/Survex/<tool>" pattern below.
         if (string.Equals(toolId, Blender, StringComparison.OrdinalIgnoreCase))
@@ -203,6 +211,76 @@ public sealed class ExternalToolLocator : IExternalToolLocator
             yield return "/usr/bin/" + toolId;
             yield return "/usr/local/bin/" + toolId;
         }
+    }
+
+    /// <summary>
+    /// Where git is installed: Git for Windows (machine-wide, then per user); Homebrew on macOS, then
+    /// Apple's /usr/bin/git only when the command-line developer tools are installed; the system
+    /// folders elsewhere.
+    /// </summary>
+    private static IEnumerable<string> GitCandidatePaths()
+    {
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+            return WindowsGitCandidatePaths(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
+            return MacGitCandidatePaths(MacCommandLineToolsInstalled);
+        return ["/usr/bin/git", "/usr/local/bin/git"];
+    }
+
+    internal static IEnumerable<string> WindowsGitCandidatePaths(string? programFiles, string? localAppData)
+    {
+        if (!string.IsNullOrEmpty(programFiles)) yield return Path.Combine(programFiles, "Git", "cmd", "git.exe");
+        if (!string.IsNullOrEmpty(localAppData)) yield return Path.Combine(localAppData, "Programs", "Git", "cmd", "git.exe");
+    }
+
+    /// <summary>
+    /// macOS git locations, most preferred first. /usr/bin/git is a stub until the command-line tools
+    /// are installed, and running it (even for --version) pops up Apple's install dialog, so it is
+    /// listed only when <paramref name="commandLineToolsInstalled"/> says they are there.
+    /// </summary>
+    internal static IEnumerable<string> MacGitCandidatePaths(Func<bool> commandLineToolsInstalled)
+    {
+        yield return "/opt/homebrew/bin/git";
+        yield return "/usr/local/bin/git";
+        if (commandLineToolsInstalled()) yield return "/usr/bin/git";
+    }
+
+    /// <summary>On macOS, /usr/bin/git without the command-line tools behind it: never to be run.</summary>
+    private static bool IsMacGitStub(string toolId, string path) =>
+        RuntimeInformation.IsOSPlatform(OSPlatform.OSX)
+        && string.Equals(toolId, Git, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(path, "/usr/bin/git", StringComparison.Ordinal)
+        && !MacCommandLineToolsInstalled();
+
+    private static bool? _macCommandLineTools;
+
+    /// <summary><c>xcode-select -p</c> succeeds: a developer folder is chosen, so /usr/bin/git is real.
+    /// (xcode-select itself never shows the install dialog.)</summary>
+    private static bool MacCommandLineToolsInstalled()
+    {
+        if (_macCommandLineTools is { } known) return known;
+        bool installed = false;
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo("/usr/bin/xcode-select", "-p")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+            });
+            if (p is not null)
+            {
+                _ = p.StandardOutput.ReadToEndAsync();
+                _ = p.StandardError.ReadToEndAsync();
+                installed = p.WaitForExit(5000) && p.ExitCode == 0;
+                if (!p.HasExited) try { p.Kill(); } catch { }
+            }
+        }
+        catch { installed = false; }
+        return (_macCommandLineTools = installed).Value;
     }
 
     /// <summary>Distinct Program Files roots on Windows (64-bit + the x86 root), most-specific first.</summary>

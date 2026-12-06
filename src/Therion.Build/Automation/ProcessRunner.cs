@@ -40,7 +40,22 @@ public static class ProcessRunner
     /// Starts the process and waits for it. Never throws for the process's own failures: a command
     /// that cannot start comes back with <see cref="ProcessOutcome.StartError"/>.
     /// </summary>
-    public static async Task<ProcessOutcome> RunAsync(ProcessSpec spec, IProgress<ProcessLine>? lines = null, CancellationToken ct = default)
+    public static Task<ProcessOutcome> RunAsync(ProcessSpec spec, IProgress<ProcessLine>? lines = null, CancellationToken ct = default) =>
+        RunCoreAsync(spec, (proc, token) => Pump(proc.StandardOutput, false, lines, token), lines, ct);
+
+    /// <summary>
+    /// As <see cref="RunAsync"/>, but standard output is copied byte for byte into
+    /// <paramref name="stdout"/>, for output that is not lines of text (NUL-separated records, a file's
+    /// bytes in an encoding only the caller can tell). Standard error is still reported line by line.
+    /// </summary>
+    public static Task<ProcessOutcome> RunToStreamAsync(ProcessSpec spec, Stream stdout, IProgress<ProcessLine>? errorLines = null, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(stdout);
+        return RunCoreAsync(spec, (proc, token) => Copy(proc.StandardOutput.BaseStream, stdout, token), errorLines, ct);
+    }
+
+    private static async Task<ProcessOutcome> RunCoreAsync(ProcessSpec spec, Func<Process, CancellationToken, Task> pumpOut,
+        IProgress<ProcessLine>? errorLines, CancellationToken ct)
     {
         var clock = Stopwatch.StartNew();
         using var proc = new Process();
@@ -57,8 +72,8 @@ public static class ProcessRunner
 
         using var timeout = spec.Timeout is { } t ? new CancellationTokenSource(t) : new CancellationTokenSource();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
-        var outTask = Pump(proc.StandardOutput, false, lines, linked.Token);
-        var errTask = Pump(proc.StandardError, true, lines, linked.Token);
+        var outTask = pumpOut(proc, linked.Token);
+        var errTask = Pump(proc.StandardError, true, errorLines, linked.Token);
 
         bool stopped = false;
         try
@@ -129,6 +144,14 @@ public static class ProcessRunner
         if (spec.UseShell && OperatingSystem.IsWindows())
             psi.Environment["NoDefaultCurrentDirectoryInExePath"] = "1";
         return psi;
+    }
+
+    private static async Task Copy(Stream from, Stream to, CancellationToken ct)
+    {
+        try { await from.CopyToAsync(to, ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) { }
+        catch (IOException) { /* pipe closed */ }
+        catch (ObjectDisposedException) { }
     }
 
     private static async Task Pump(StreamReader reader, bool isError, IProgress<ProcessLine>? lines, CancellationToken ct)

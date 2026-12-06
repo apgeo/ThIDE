@@ -1,5 +1,16 @@
 # Therion.Build — changes for consumers
 
+## 2026-12 — git as an external tool, raw process output
+
+### Additive API
+- `ExternalToolLocator.Git` (`"git"`): found by override, then Git for Windows
+  (`%ProgramFiles%\Git\cmd`, `%LocalAppData%\Programs\Git\cmd`), Homebrew on macOS, then PATH. On
+  macOS `/usr/bin/git` is used only when `xcode-select -p` succeeds: without the command-line tools it
+  is a stub that opens Apple's install dialog when run, even for `--version`. Migration: none.
+- `ProcessRunner.RunToStreamAsync(spec, stdout, errorLines, ct)`: as `RunAsync`, with standard output
+  copied byte for byte into a stream (for NUL-separated records or bytes in an unknown encoding).
+  Standard error is still reported line by line. Migration: none.
+
 ## 2026-12 — tool probes in a folder of the user's own
 
 ### Behaviour changes
