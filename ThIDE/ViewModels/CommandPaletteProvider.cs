@@ -163,6 +163,17 @@ public sealed class CommandPaletteProvider
         list.Add(VmCmd(L("Cmd_Cat_View"), L("Cmd_ToggleOutline"), _vm.ToggleOutlineCommand, "Icon.Map"));
         list.Add(VmCmd(L("Cmd_Cat_View"), L("Cmd_ToggleProject"), _vm.ToggleProjectCommand, "Icon.NodeGraph"));
         list.Add(VmCmd(L("Cmd_Cat_View"), L("Cmd_ToggleLog"), _vm.ToggleLogCommand, "Icon.Search"));
+        list.Add(VmCmd(L("Cmd_Cat_View"), L("Cmd_ToggleSourceControl"), _vm.ToggleSourceControlCommand, "Icon.Branch"));
+        // Git (read-only): allow it here, refresh, compare the active file with the last commit.
+        var git = L("Cmd_Cat_Git");
+        if (_vm.SourceControl.CanAllowGit)
+            list.Add(VmCmd(git, L("Git_Status_AllowHere"), _vm.SourceControl.AllowGitCommand, "Icon.Branch"));
+        if (_vm.SourceControl.IsReady)
+        {
+            list.Add(VmCmd(git, L("Git_Refresh"), _vm.SourceControl.RefreshCommand, "Icon.Refresh"));
+            if (_documents?.CurrentPath is { Length: > 0 } current)
+                list.Add(ParamCmd(git, L("Git_CompareWithLastCommit"), _vm.SourceControl.CompareFileCommand, current, "Icon.Swap"));
+        }
         if (_vm.LivePreviewEnabled)
             list.Add(VmCmd(L("Cmd_Cat_View"), L("Cmd_ToggleLivePreview"), _vm.ToggleLivePreviewCommand, "Icon.Map"));
         if (_vm.MapViewerEnabled)

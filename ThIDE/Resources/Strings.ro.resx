@@ -2679,4 +2679,60 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Flatten_DoneWithProblems" xml:space="preserve"><value>S-a scris {0}, cu probleme de verificat ({1}); prima: {2}</value></data>
   <data name="Flatten_Failed" xml:space="preserve"><value>Exportul într-un singur .th a eșuat</value></data>
   <data name="Flatten_SurveyHint" xml:space="preserve"><value>gol: topografia de nivel superior a proiectului sau numele configurației</value></data>
+  <data name="Tool_SourceControl" xml:space="preserve"><value>Control versiuni</value></data>
+  <data name="Menu_View_SourceControl" xml:space="preserve"><value>Control versiuni</value></data>
+  <data name="Cmd_ToggleSourceControl" xml:space="preserve"><value>Afișează Controlul versiunilor</value></data>
+  <data name="Cmd_Cat_Git" xml:space="preserve"><value>Git</value></data>
+  <data name="Git_DetachedFmt" xml:space="preserve"><value>detașat la {0}</value></data>
+  <data name="Git_ConflictsFmt" xml:space="preserve"><value>{0} în conflict</value></data>
+  <data name="Git_Op_Merge" xml:space="preserve"><value>Îmbinare</value></data>
+  <data name="Git_Op_Rebase" xml:space="preserve"><value>Rebase</value></data>
+  <data name="Git_Op_CherryPick" xml:space="preserve"><value>Cherry-pick</value></data>
+  <data name="Git_Op_Revert" xml:space="preserve"><value>Revert</value></data>
+  <data name="Git_Op_InProgressFmt" xml:space="preserve"><value>{0} în desfășurare, pornită în afara ThIDE. ThIDE nu o continuă și nu o anulează: încheiați-o într-un terminal.</value></data>
+  <data name="Git_Status_AllowHere" xml:space="preserve"><value>Permite git aici</value></data>
+  <data name="Git_Status_AllowHereTip" xml:space="preserve"><value>Acest dosar se află într-un depozit git. ThIDE nu rulează git aici până nu permiteți.</value></data>
+  <data name="Git_Panel_NotAllowed" xml:space="preserve"><value>Acest dosar se află într-un depozit git, dar git nu are încă voie să ruleze aici. Permiteți-i pentru a vedea ramura și fișierele modificate.</value></data>
+  <data name="Git_Status_Missing" xml:space="preserve"><value>git negăsit</value></data>
+  <data name="Git_Panel_Missing" xml:space="preserve"><value>git nu a fost găsit. Instalați-l de pe git-scm.com sau indicați calea lui în Setări ▸ Unelte externe.</value></data>
+  <data name="Git_Status_TooOld" xml:space="preserve"><value>git prea vechi</value></data>
+  <data name="Git_Panel_TooOldFmt" xml:space="preserve"><value>Este instalat git {0}; ThIDE are nevoie de git {1} sau mai nou.</value></data>
+  <data name="Git_Status_Error" xml:space="preserve"><value>eroare git</value></data>
+  <data name="Git_Panel_ErrorFmt" xml:space="preserve"><value>git a raportat o problemă:
+{0}</value></data>
+  <data name="Git_Panel_None" xml:space="preserve"><value>Acest dosar nu se află într-un depozit git.</value></data>
+  <data name="Git_Panel_NoChanges" xml:space="preserve"><value>Nicio modificare de la ultimul commit.</value></data>
+  <data name="Git_Tip_BranchFmt" xml:space="preserve"><value>Ramura {0}</value></data>
+  <data name="Git_Tip_NoUpstream" xml:space="preserve"><value>Fără ramură din amonte</value></data>
+  <data name="Git_Tip_UpstreamGoneFmt" xml:space="preserve"><value>Ramura din amonte {0} nu mai există</value></data>
+  <data name="Git_Tip_UpstreamFmt" xml:space="preserve"><value>Amonte {0}: {1} înainte, {2} în urmă</value></data>
+  <data name="Git_Tip_OpenPanel" xml:space="preserve"><value>Clic pentru a deschide Controlul versiunilor</value></data>
+  <data name="Git_Group_Conflicts" xml:space="preserve"><value>Conflicte</value></data>
+  <data name="Git_Group_InProject" xml:space="preserve"><value>Modificări în proiect</value></data>
+  <data name="Git_Group_Other" xml:space="preserve"><value>Alte modificări în acest depozit</value></data>
+  <data name="Git_Diff_TitleFmt" xml:space="preserve"><value>{0} — comparat cu ultimul commit</value></data>
+  <data name="Git_Diff_Head" xml:space="preserve"><value>Ultimul commit</value></data>
+  <data name="Git_Diff_HeadMissing" xml:space="preserve"><value>Ultimul commit (fișierul nu există)</value></data>
+  <data name="Git_Diff_Editor" xml:space="preserve"><value>În editor</value></data>
+  <data name="Git_Diff_EditorUnsaved" xml:space="preserve"><value>În editor (nesalvat)</value></data>
+  <data name="Git_Diff_Disk" xml:space="preserve"><value>Pe disc</value></data>
+  <data name="Git_Diff_Deleted" xml:space="preserve"><value>Pe disc (șters)</value></data>
+  <data name="Git_State_Modified" xml:space="preserve"><value>Modificat</value></data>
+  <data name="Git_State_Added" xml:space="preserve"><value>Adăugat</value></data>
+  <data name="Git_State_Untracked" xml:space="preserve"><value>Nou, încă neadăugat în git</value></data>
+  <data name="Git_State_Deleted" xml:space="preserve"><value>Șters</value></data>
+  <data name="Git_State_Renamed" xml:space="preserve"><value>Redenumit</value></data>
+  <data name="Git_State_Conflicted" xml:space="preserve"><value>În conflict</value></data>
+  <data name="Git_State_Ignored" xml:space="preserve"><value>Ignorat prin .gitignore</value></data>
+  <data name="Git_State_Unchanged" xml:space="preserve"><value>Nemodificat</value></data>
+  <data name="Git_Allow_Title" xml:space="preserve"><value>Permiteți git în acest dosar?</value></data>
+  <data name="Git_Allow_Message" xml:space="preserve"><value>{0}
+
+se află într-un depozit git. Pentru a arăta ramura și fișierele modificate, ThIDE rulează git aici. Git rulează și programele numite în setările proprii ale depozitului (.git/config), așa că permiteți-l doar pentru un depozit în care aveți încredere.
+
+Aceasta nu acordă încredere hook-urilor, sarcinilor sau macro-urilor proiectului: ele cer în continuare permisiune separat.</value></data>
+  <data name="Git_Allow_Confirm" xml:space="preserve"><value>Permite git</value></data>
+  <data name="Git_Refresh" xml:space="preserve"><value>Reîmprospătează</value></data>
+  <data name="Git_Row_Open" xml:space="preserve"><value>Deschide</value></data>
+  <data name="Git_CompareWithLastCommit" xml:space="preserve"><value>Compară cu ultimul commit</value></data>
 </root>

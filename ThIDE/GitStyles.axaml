@@ -1,0 +1,55 @@
+<!-- Git file states: one colour per state, from theme resources so light and dark both read well;
+     the badge letter carries the same meaning for anyone who cannot tell the colours apart.
+     Used by the Explorer, the Source Control panel and (through GitStateConverters.Brush) the
+     editor tabs. A TextBlock opts in with Classes.gitModified / gitNew / gitDeleted /
+     gitConflicted / gitIgnored. -->
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="Git.ModifiedBrush" Color="#FF9A6700" />
+                    <SolidColorBrush x:Key="Git.NewBrush" Color="#FF1A7F37" />
+                    <SolidColorBrush x:Key="Git.DeletedBrush" Color="#FFCF222E" />
+                    <SolidColorBrush x:Key="Git.ConflictedBrush" Color="#FFCF222E" />
+                    <SolidColorBrush x:Key="Git.IgnoredBrush" Color="#FF8C959F" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="Git.ModifiedBrush" Color="#FFE2C08D" />
+                    <SolidColorBrush x:Key="Git.NewBrush" Color="#FF73C991" />
+                    <SolidColorBrush x:Key="Git.DeletedBrush" Color="#FFF14C4C" />
+                    <SolidColorBrush x:Key="Git.ConflictedBrush" Color="#FFF14C4C" />
+                    <SolidColorBrush x:Key="Git.IgnoredBrush" Color="#FF8C8C8C" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <Style Selector="TextBlock.gitModified">
+        <Setter Property="Foreground" Value="{DynamicResource Git.ModifiedBrush}" />
+    </Style>
+    <Style Selector="TextBlock.gitNew">
+        <Setter Property="Foreground" Value="{DynamicResource Git.NewBrush}" />
+    </Style>
+    <Style Selector="TextBlock.gitDeleted">
+        <Setter Property="Foreground" Value="{DynamicResource Git.DeletedBrush}" />
+        <Setter Property="TextDecorations" Value="Strikethrough" />
+    </Style>
+    <Style Selector="TextBlock.gitConflicted">
+        <Setter Property="Foreground" Value="{DynamicResource Git.ConflictedBrush}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.gitIgnored">
+        <Setter Property="Foreground" Value="{DynamicResource Git.IgnoredBrush}" />
+        <Setter Property="Opacity" Value="0.7" />
+    </Style>
+    <!-- The badge letter after a name: small, fixed width so names stay aligned. -->
+    <Style Selector="TextBlock.gitBadge">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="MinWidth" Value="10" />
+        <Setter Property="TextDecorations" Value="{x:Null}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+</Styles>

@@ -102,6 +102,9 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>clickable breadcrumb of the @-qualified name at the caret (status bar).</summary>
     public BreadcrumbViewModel Breadcrumb { get; }
 
+    /// <summary>Git awareness: the status-bar widget and the Source Control panel's content.</summary>
+    public SourceControlViewModel SourceControl { get; }
+
     // Convenience accessors so menu/toolbar/keyboard bindings stay stable.
     public BuildViewModel Build => CompilerOutputTool.Build;
     public DiagnosticsViewModel Diagnostics => DiagnosticsTool.Diagnostics;
@@ -518,8 +521,11 @@ public partial class MainWindowViewModel : ViewModelBase
         IShellOpener? shell = null,
         IMcpHostService? mcpHost = null,
         ITaskRunnerService? tasks = null,
-        IWorkspaceUndoService? workspaceUndo = null)
+        IWorkspaceUndoService? workspaceUndo = null,
+        SourceControlViewModel? sourceControl = null)
     {
+        SourceControl = sourceControl ?? new SourceControlViewModel();
+        SourceControl.ShowPanelRequested += (_, _) => ToggleSourceControl();
         _shell = shell;
         Tasks = tasks;
         _mcpHost = mcpHost;
@@ -1848,6 +1854,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] private void ToggleProject()           => Activate(ProjectTool);
     [RelayCommand] private void ToggleLog()               => Activate(LogTool);      // #3
     [RelayCommand] private void ToggleAutomation()        => _factory.ShowToolById("Automation");
+    [RelayCommand] private void ToggleSourceControl()     => _factory.ShowToolById("SourceControl");
     [RelayCommand] private void ToggleLivePreview()       => Activate(LivePreviewTool);
     [RelayCommand] private void ToggleMapViewer()         => Activate(MapViewerTool);
     [RelayCommand] private void ToggleAssistant()         => _factory.ShowTool(AssistantTool);   // AI-07 (absent from layouts saved before it existed → add on demand)

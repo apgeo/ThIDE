@@ -212,6 +212,27 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     /// </summary>
     public IBrush? TabBrush { get; }
 
+    /// <summary>
+    /// The file's git state (Unchanged outside a repository). The tab title takes the same colour as
+    /// the file's name in the Explorer, and the tab menu offers Compare with last commit.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Therion.Vcs.GitFileState GitState
+    {
+        get => _gitState;
+        set
+        {
+            if (_gitState == value) return;
+            _gitState = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CanCompareWithLastCommit));
+        }
+    }
+    private Therion.Vcs.GitFileState _gitState;
+
+    /// <summary>The last commit has a version of this file to compare with.</summary>
+    public bool CanCompareWithLastCommit => ThIDE.ViewModels.SourceControlViewModel.HasHeadVersion(_gitState);
+
     private static IBrush? TabBrushForExtension(string ext) => ext.ToLowerInvariant() switch
     {
         ".thconfig" or ".thc" => FadeBrush(Color.FromRgb(0x2E, 0x7D, 0x32)), // green
