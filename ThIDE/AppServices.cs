@@ -199,8 +199,14 @@ internal static class AppServices
         services.AddSingleton<IWorkspaceTrustService>(_ => new WorkspaceTrustService(ask: TrustPrompt.AskAsync));
         // Same store, separate answer: the folders where git may run.
         services.AddSingleton<IGitPermission>(sp => (IGitPermission)sp.GetRequiredService<IWorkspaceTrustService>());
-        // Read-only git awareness of the workspace's repository (status, last-commit versions).
+        // Where git's and ssh's questions (sign-in, passphrase, host key) are shown: the askpass bridge.
+        services.AddSingleton<IAskpassBridge, AskpassBridge>();
+        // Git awareness of the workspace's repository (status, last-commit versions).
         services.AddSingleton<IGitService, GitService>();
+        // Sync, commit, fetch, pull, push, clone, put under git; its questions are windows.
+        services.AddSingleton<IGitDialogs, Views.GitDialogs>();
+        services.AddSingleton<IGitRemoteMemory, GitRemoteMemory>();
+        services.AddSingleton<IGitSyncService, GitSyncService>();
         // Same instance, narrow view: the in-app MCP host reads unsaved buffers through this (T-03.2).
         services.AddSingleton<IUnsavedBufferProvider>(sp => (IUnsavedBufferProvider)sp.GetRequiredService<IDocumentService>());
         // Same instance, narrow view: the assistant pane drops code snippets into the active editor (CAP-03).

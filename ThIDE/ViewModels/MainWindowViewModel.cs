@@ -780,6 +780,7 @@ public partial class MainWindowViewModel : ViewModelBase
         WelcomeTool.Welcome.NewProjectRequested += (_, _) => NewProjectRequested?.Invoke(this, EventArgs.Empty);
         WelcomeTool.Welcome.OpenFileRequested += (_, _) => OpenFileCommand.Execute(null);
         WelcomeTool.Welcome.OpenFolderRequested += (_, _) => OpenFolderCommand.Execute(null);
+        WelcomeTool.Welcome.CloneRequested += (_, _) => SourceControl.CloneCommand.Execute(null);
         WelcomeTool.Welcome.ShowExternalToolsSettingsRequested += (_, _) => ShowPreferencesRequested?.Invoke(this, "external");
         // #3: the "N artifact(s)" status link surfaces + flashes the Generated Files panel.
         Build.ShowOutputsRequested += (_, _) => OnUiThread(() =>

@@ -2735,4 +2735,164 @@ Aceasta nu acordă încredere hook-urilor, sarcinilor sau macro-urilor proiectul
   <data name="Git_Refresh" xml:space="preserve"><value>Reîmprospătează</value></data>
   <data name="Git_Row_Open" xml:space="preserve"><value>Deschide</value></data>
   <data name="Git_CompareWithLastCommit" xml:space="preserve"><value>Compară cu ultimul commit</value></data>
+  <data name="Menu_Git" xml:space="preserve"><value>_Git</value></data>
+  <data name="Menu_File_Clone" xml:space="preserve"><value>Clonează un depozit…</value></data>
+  <data name="Welcome_Clone" xml:space="preserve"><value>Clonează un depozit…</value></data>
+  <data name="Git_Title" xml:space="preserve"><value>Git</value></data>
+  <data name="Git_Sync" xml:space="preserve"><value>Sincronizează</value></data>
+  <data name="Git_Sync_Tip" xml:space="preserve"><value>Salvează, face commit cu modificările dumneavoastră, aduce modificările celorlalți și le trimite pe ale dumneavoastră (fetch, merge, push).</value></data>
+  <data name="Git_More" xml:space="preserve"><value>Alte comenzi git</value></data>
+  <data name="Git_Commit" xml:space="preserve"><value>Commit…</value></data>
+  <data name="Git_Fetch" xml:space="preserve"><value>Preia (fetch)</value></data>
+  <data name="Git_Pull" xml:space="preserve"><value>Aduce (pull)</value></data>
+  <data name="Git_Push" xml:space="preserve"><value>Trimite (push)</value></data>
+  <data name="Git_PublishBranch" xml:space="preserve"><value>Publică ramura</value></data>
+  <data name="Git_AddRemote" xml:space="preserve"><value>Adaugă un depozit la distanță…</value></data>
+  <data name="Git_OpenRepositoryFolder" xml:space="preserve"><value>Deschide dosarul depozitului</value></data>
+  <data name="Git_AbortMerge" xml:space="preserve"><value>Renunță la îmbinare</value></data>
+  <data name="Git_AbortMergeTip" xml:space="preserve"><value>Oprește îmbinarea și revine la ultimul dumneavoastră commit (git merge --abort). Munca pentru care ați făcut commit rămâne în istoric.</value></data>
+  <data name="Git_Clone" xml:space="preserve"><value>Clonează…</value></data>
+  <data name="Git_PutUnderGit" xml:space="preserve"><value>Pune proiectul în git…</value></data>
+  <data name="Git_Discard" xml:space="preserve"><value>Renunță la modificări</value></data>
+  <data name="Git_Offline" xml:space="preserve"><value>offline</value></data>
+  <data name="Git_OfflineTip" xml:space="preserve"><value>Depozitul la distanță nu a putut fi contactat la ultimul fetch sau push. Munca dumneavoastră este în siguranță în commiturile locale; sincronizați din nou când reveniți online.</value></data>
+  <data name="Git_Busy" xml:space="preserve"><value>O altă operație git încă rulează. Așteptați să se termine sau opriți-o din panoul Control versiuni.</value></data>
+  <data name="Git_NotReady" xml:space="preserve"><value>Git nu este pregătit în acest dosar. Deschideți panoul Control versiuni pentru a vedea de ce.</value></data>
+  <data name="Git_FailedFmt" xml:space="preserve"><value>git a raportat o problemă:
+{0}</value></data>
+  <data name="Git_SignInCancelled" xml:space="preserve"><value>Autentificare anulată.</value></data>
+  <data name="Git_SignInNeeded" xml:space="preserve"><value>Depozitul la distanță cere autentificare. Folosiți Preia (fetch) sau Sincronizează pentru a vă autentifica.</value></data>
+  <data name="Git_SignInNeededShort" xml:space="preserve"><value>Preluarea la deschidere cere autentificare: apăsați Preia (fetch) sau Sincronizează.</value></data>
+  <data name="Git_PushRejected" xml:space="preserve"><value>Depozitul la distanță are commituri pe care nu le aveți încă. Faceți întâi Aduce (pull) sau Sincronizează, apoi trimiteți din nou.</value></data>
+  <data name="Git_PushRejectedAgain" xml:space="preserve"><value>Depozitul la distanță a refuzat trimiterea de două ori: cineva tot trimite sau ramura a fost rescrisă acolo. Încercați din nou Sincronizează peste puțin timp.</value></data>
+  <data name="Git_ConflictsLeft" xml:space="preserve"><value>Îmbinarea așteaptă: unele fișiere sunt în conflict. Renunțați la îmbinare sau rezolvați conflictele într-un terminal.</value></data>
+  <data name="Git_Done_Synced" xml:space="preserve"><value>Sincronizat.</value></data>
+  <data name="Git_Done_Committed" xml:space="preserve"><value>Commit făcut.</value></data>
+  <data name="Git_Done_NothingToCommit" xml:space="preserve"><value>Nimic de pus în commit în acest proiect.</value></data>
+  <data name="Git_Done_Fetched" xml:space="preserve"><value>Preluat.</value></data>
+  <data name="Git_Done_Pulled" xml:space="preserve"><value>Adus: modificările celorlalți au fost integrate.</value></data>
+  <data name="Git_Done_UpToDate" xml:space="preserve"><value>Deja la zi.</value></data>
+  <data name="Git_Done_Pushed" xml:space="preserve"><value>Trimis.</value></data>
+  <data name="Git_Done_NothingToPush" xml:space="preserve"><value>Nimic de trimis.</value></data>
+  <data name="Git_Done_Aborted" xml:space="preserve"><value>S-a renunțat la îmbinare: ați revenit la ultimul dumneavoastră commit.</value></data>
+  <data name="Git_Done_Discarded" xml:space="preserve"><value>Modificările au fost abandonate.</value></data>
+  <data name="Git_Done_ClonedFmt" xml:space="preserve"><value>Clonat în {0}.</value></data>
+  <data name="Git_Title_Sync" xml:space="preserve"><value>Sincronizare</value></data>
+  <data name="Git_Title_Commit" xml:space="preserve"><value>Commit</value></data>
+  <data name="Git_Title_Fetch" xml:space="preserve"><value>Preluare (fetch)</value></data>
+  <data name="Git_Title_FetchOnOpen" xml:space="preserve"><value>Preluare (fetch)</value></data>
+  <data name="Git_Title_Pull" xml:space="preserve"><value>Aducere (pull)</value></data>
+  <data name="Git_Title_Push" xml:space="preserve"><value>Trimitere (push)</value></data>
+  <data name="Git_Title_Publish" xml:space="preserve"><value>Publicarea ramurii</value></data>
+  <data name="Git_Title_Abort" xml:space="preserve"><value>Renunțarea la îmbinare</value></data>
+  <data name="Git_Title_Discard" xml:space="preserve"><value>Renunțare la modificări</value></data>
+  <data name="Git_Title_Clone" xml:space="preserve"><value>Clonare</value></data>
+  <data name="Git_Title_PutUnderGit" xml:space="preserve"><value>Punerea proiectului în git</value></data>
+  <data name="Git_Stage_Saving" xml:space="preserve"><value>Se salvează…</value></data>
+  <data name="Git_Stage_Committing" xml:space="preserve"><value>Se face commit…</value></data>
+  <data name="Git_Stage_Fetching" xml:space="preserve"><value>Se preia (fetch)…</value></data>
+  <data name="Git_Stage_Merging" xml:space="preserve"><value>Se îmbină…</value></data>
+  <data name="Git_Stage_CheckingRemote" xml:space="preserve"><value>Se verifică cine poate citi depozitul la distanță…</value></data>
+  <data name="Git_Stage_Pushing" xml:space="preserve"><value>Se trimite (push)…</value></data>
+  <data name="Git_Stage_Aborting" xml:space="preserve"><value>Se renunță la îmbinare…</value></data>
+  <data name="Git_Stage_Discarding" xml:space="preserve"><value>Se renunță la modificări…</value></data>
+  <data name="Git_Stage_Cloning" xml:space="preserve"><value>Se clonează…</value></data>
+  <data name="Git_Block_Detached" xml:space="preserve"><value>Nu este activă nicio ramură (HEAD detașat). Treceți întâi pe o ramură, într-un terminal.</value></data>
+  <data name="Git_Block_OperationInProgress" xml:space="preserve"><value>O îmbinare, un rebase sau un cherry-pick nu este terminat. Renunțați la el sau încheiați-l întâi.</value></data>
+  <data name="Git_Block_Conflicts" xml:space="preserve"><value>Unele fișiere sunt în conflict. Rezolvați-le sau renunțați întâi la îmbinare.</value></data>
+  <data name="Git_Block_NoUpstream" xml:space="preserve"><value>Această ramură nu are încă o ramură din amonte. Folosiți Publică ramura (sau întâi Adaugă un depozit la distanță…).</value></data>
+  <data name="Git_Block_UpstreamGone" xml:space="preserve"><value>Ramura din amonte nu mai există în depozitul la distanță. Publicați din nou ramura sau stabiliți alt amonte într-un terminal.</value></data>
+  <data name="Git_Block_NoRemote" xml:space="preserve"><value>Acest depozit nu are un depozit la distanță. Folosiți întâi Adaugă un depozit la distanță….</value></data>
+  <data name="Git_Block_NoCommit" xml:space="preserve"><value>Nu există încă niciun commit. Faceți întâi un commit.</value></data>
+  <data name="Git_Msg_Add" xml:space="preserve"><value>Adaugă</value></data>
+  <data name="Git_Msg_Update" xml:space="preserve"><value>Actualizează</value></data>
+  <data name="Git_Msg_Delete" xml:space="preserve"><value>Șterge</value></data>
+  <data name="Git_Msg_Rename" xml:space="preserve"><value>Redenumește</value></data>
+  <data name="Git_Msg_AndMoreFmt" xml:space="preserve"><value>și încă {0}</value></data>
+  <data name="Git_Save_Title" xml:space="preserve"><value>Salvare înainte de sincronizare</value></data>
+  <data name="Git_Save_Message" xml:space="preserve"><value>Aceste fișiere au modificări nesalvate. Ele se salvează întâi, ca să intre în commit ceea ce vedeți.</value></data>
+  <data name="Git_Save_Confirm" xml:space="preserve"><value>Salvează</value></data>
+  <data name="Git_Commit_Title" xml:space="preserve"><value>Commit</value></data>
+  <data name="Git_Commit_Intro" xml:space="preserve"><value>Fișierele modificate din acest proiect. Cele bifate intră în commit; celelalte rămân cum sunt.</value></data>
+  <data name="Git_Commit_All" xml:space="preserve"><value>Toate fișierele</value></data>
+  <data name="Git_Commit_MessageLabel" xml:space="preserve"><value>Mesaj (ce s-a schimbat, pentru ceilalți)</value></data>
+  <data name="Git_Commit_Confirm" xml:space="preserve"><value>Commit</value></data>
+  <data name="Git_Commit_LargeFmt" xml:space="preserve"><value>{0:0.#} MB, peste 50 MB</value></data>
+  <data name="Git_Commit_LargeWarningFmt" xml:space="preserve"><value>Fișiere de peste 50 MB: {0}. Serviciile de găzduire avertizează la 50 MB și refuză fișierele de peste 100 MB; luați în calcul să le lăsați deoparte.</value></data>
+  <data name="Git_Identity_Title" xml:space="preserve"><value>Numele dumneavoastră pentru commituri</value></data>
+  <data name="Git_Identity_Intro" xml:space="preserve"><value>Git înregistrează cine a făcut fiecare commit. Introduceți numele și adresa de email pe care ceilalți trebuie să le vadă. Implicit se salvează în setările git pentru toate proiectele.</value></data>
+  <data name="Git_Identity_Name" xml:space="preserve"><value>Nume</value></data>
+  <data name="Git_Identity_Email" xml:space="preserve"><value>Email</value></data>
+  <data name="Git_Identity_OnlyProject" xml:space="preserve"><value>Doar pentru acest proiect</value></data>
+  <data name="Git_Public_Title" xml:space="preserve"><value>Oricine poate citi acest depozit la distanță</value></data>
+  <data name="Git_Public_MessageFmt" xml:space="preserve"><value>{0}
+
+poate fi citit fără autentificare, deci oricine poate descărca ce trimiteți, inclusiv coordonatele intrărilor în peșteri. Verificarea este orientativă.
+
+Trimiteți totuși? Întrebarea apare o singură dată pentru fiecare depozit la distanță.</value></data>
+  <data name="Git_Public_Confirm" xml:space="preserve"><value>Trimite totuși</value></data>
+  <data name="Git_Retrust_Title" xml:space="preserve"><value>Automatizarea proiectului s-a schimbat</value></data>
+  <data name="Git_Retrust_MessageFmt" xml:space="preserve"><value>Modificările tocmai aduse schimbă automatizarea acestui proiect (hook-urile, sarcinile sau macro-urile rulează comenzi pe calculatorul dumneavoastră):
+{1}
+
+{0} nu mai este de încredere. Citiți modificările de mai jos, apoi acordați din nou încrederea sau lăsați-l fără încredere (nimic definit de proiect nu rulează până nu îl marcați de încredere).</value></data>
+  <data name="Git_Retrust_Confirm" xml:space="preserve"><value>Acordă din nou încrederea</value></data>
+  <data name="Git_Retrust_Later" xml:space="preserve"><value>Nu acum</value></data>
+  <data name="Git_Overwrite_Title" xml:space="preserve"><value>Modificări care împiedică îmbinarea</value></data>
+  <data name="Git_Overwrite_Message" xml:space="preserve"><value>Modificările care sosesc ating fișiere modificate de dumneavoastră, dar fără commit. Git nu le suprascrie, așa că nu s-a îmbinat nimic:</value></data>
+  <data name="Git_Overwrite_Confirm" xml:space="preserve"><value>Fă commit cu ele și continuă</value></data>
+  <data name="Git_Conflicts_Title" xml:space="preserve"><value>Conflicte la îmbinare</value></data>
+  <data name="Git_Conflicts_Message" xml:space="preserve"><value>Și dumneavoastră, și altcineva ați modificat aceleași rânduri din aceste fișiere. Munca dumneavoastră are commit și este în siguranță. Renunțați la îmbinare pentru a reveni la ea; rezolvarea conflictelor în ThIDE va veni într-o versiune ulterioară.</value></data>
+  <data name="Git_Conflicts_Leave" xml:space="preserve"><value>Păstrează așa</value></data>
+  <data name="Git_Discard_Title" xml:space="preserve"><value>Renunțare la modificări</value></data>
+  <data name="Git_Discard_Message" xml:space="preserve"><value>Readuceți aceste fișiere la forma din ultimul commit? Modificările de atunci se pierd (un editor cu modificări nesalvate le păstrează până îl închideți).</value></data>
+  <data name="Git_Askpass_Title" xml:space="preserve"><value>Git întreabă</value></data>
+  <data name="Git_Askpass_Intro" xml:space="preserve"><value>Git sau ssh are nevoie de un răspuns ca să continue. Întrebarea, cuvânt cu cuvânt:</value></data>
+  <data name="Git_Askpass_Show" xml:space="preserve"><value>Arată ce scriu</value></data>
+  <data name="Git_Askpass_NotStored" xml:space="preserve"><value>ThIDE nu stochează răspunsul. Asistentul de credențiale al git sau agentul SSH îl pot reține.</value></data>
+  <data name="Git_Askpass_Yes" xml:space="preserve"><value>Da</value></data>
+  <data name="Git_Clone_Title" xml:space="preserve"><value>Clonarea unui depozit</value></data>
+  <data name="Git_Clone_Intro" xml:space="preserve"><value>Copiază pe acest calculator un proiect păstrat în git. Sursa poate fi o adresă (https sau ssh) sau un dosar, de exemplu un stick USB sau o unitate partajată.</value></data>
+  <data name="Git_Clone_Source" xml:space="preserve"><value>Adresă sau dosar</value></data>
+  <data name="Git_Clone_SourceFolder" xml:space="preserve"><value>Dosar…</value></data>
+  <data name="Git_Clone_Parent" xml:space="preserve"><value>Pune-l în</value></data>
+  <data name="Git_Clone_Browse" xml:space="preserve"><value>Răsfoiește…</value></data>
+  <data name="Git_Clone_Name" xml:space="preserve"><value>Numele dosarului</value></data>
+  <data name="Git_Clone_TargetFmt" xml:space="preserve"><value>Proiectul va fi în {0}</value></data>
+  <data name="Git_Clone_BadSource" xml:space="preserve"><value>Această adresă nu poate fi folosită (ThIDE nu permite adrese care rulează comenzi).</value></data>
+  <data name="Git_Clone_PlainHttp" xml:space="preserve"><value>http simplu: parolele și tokenurile circulă necriptate. Preferați https.</value></data>
+  <data name="Git_Clone_NotEmpty" xml:space="preserve"><value>Dosarul există și nu este gol. Alegeți alt nume.</value></data>
+  <data name="Git_Clone_Confirm" xml:space="preserve"><value>Clonează</value></data>
+  <data name="Git_Init_Title" xml:space="preserve"><value>Punerea proiectului în git</value></data>
+  <data name="Git_Init_IntroFmt" xml:space="preserve"><value>ThIDE transformă {0} într-un depozit git, scrie cele două fișiere de mai jos și propune un prim commit. Le puteți modifica; nu se scrie nimic înainte să confirmați.</value></data>
+  <data name="Git_Init_IgnoreHelp" xml:space="preserve"><value>Fișierele pe care git le lasă deoparte: rezultatele Therion ale acestui proiect (din liniile export), jurnalul Therion și configurările temporare ThIDE.</value></data>
+  <data name="Git_Init_AttributesHelp" xml:space="preserve"><value>Sfârșiturile de linie rămân la fel pe orice calculator pentru fișierele text Therion; scanările și hărțile sunt marcate binare. Stocarea fișierelor mari (LFS) nu se configurează.</value></data>
+  <data name="Git_Init_Confirm" xml:space="preserve"><value>Pune în git</value></data>
+  <data name="Git_Init_NoFolder" xml:space="preserve"><value>Deschideți întâi dosarul unui proiect.</value></data>
+  <data name="Git_Init_AlreadyFmt" xml:space="preserve"><value>Acest dosar se află deja într-un depozit git ({0}).</value></data>
+  <data name="Git_Init_AddRemoteNow" xml:space="preserve"><value>Proiectul este acum în git. Adăugați un depozit la distanță, ca alții să se poată sincroniza cu dumneavoastră?</value></data>
+  <data name="Git_Remote_Intro" xml:space="preserve"><value>Unde se află copia comună a proiectului: un serviciu de găzduire, un server al clubului sau un dosar (un stick USB sau o unitate partajată).</value></data>
+  <data name="Git_Remote_Name" xml:space="preserve"><value>Nume</value></data>
+  <data name="Git_Remote_Url" xml:space="preserve"><value>Adresă sau dosar</value></data>
+  <data name="Git_Remote_Confirm" xml:space="preserve"><value>Adaugă</value></data>
+  <data name="Git_Remote_BadName" xml:space="preserve"><value>Numele unui depozit la distanță folosește doar litere, cifre, „.”, „_” și „-”.</value></data>
+  <data name="Git_Remote_Exists" xml:space="preserve"><value>Există deja un depozit la distanță cu acest nume.</value></data>
+  <data name="Git_Remote_Invalid" xml:space="preserve"><value>Acest nume sau această adresă nu pot fi folosite.</value></data>
+  <data name="Git_Remote_PublishNowFmt" xml:space="preserve"><value>Publicați acum această ramură în {0}?</value></data>
+  <data name="Pref_Git" xml:space="preserve"><value>Git</value></data>
+  <data name="Pref_Git_Path" xml:space="preserve"><value>Programul git</value></data>
+  <data name="Pref_Git_PathWm" xml:space="preserve"><value>Găsit automat când este gol</value></data>
+  <data name="Pref_Git_PathHelp" xml:space="preserve"><value>Calea completă a git, dacă ThIDE nu îl găsește singur (aceeași setare ca în Unelte externe).</value></data>
+  <data name="Pref_Git_Identity" xml:space="preserve"><value>Numele și emailul pentru commituri</value></data>
+  <data name="Pref_Git_IdentityHelp" xml:space="preserve"><value>Se salvează în configurația git globală, pentru toate proiectele.</value></data>
+  <data name="Pref_Git_IdentityLoading" xml:space="preserve"><value>Se citește configurația git…</value></data>
+  <data name="Pref_Git_IdentityNoGit" xml:space="preserve"><value>git nu a fost găsit, deci numele și emailul nu pot fi citite.</value></data>
+  <data name="Pref_Git_FetchOnOpen" xml:space="preserve"><value>Preia (fetch) la deschiderea unui proiect</value></data>
+  <data name="Pref_Git_FetchOnOpenHelp" xml:space="preserve"><value>Arată „în urmă” înainte să începeți editarea, ceea ce evită cele mai multe conflicte. Nu cere niciodată autentificare.</value></data>
+  <data name="Pref_Git_CheckPublic" xml:space="preserve"><value>Înainte de prima trimitere către un depozit la distanță, verifică dacă oricine îl poate citi</value></data>
+  <data name="Pref_Git_CheckPublicHelp" xml:space="preserve"><value>Un depozit public publică coordonatele intrărilor. ThIDE avertizează o dată pentru fiecare depozit la distanță; verificarea este orientativă.</value></data>
+  <data name="Pref_Git_CheckedRemotesFmt" xml:space="preserve"><value>Depozite la distanță deja verificate: {0}</value></data>
+  <data name="Pref_Git_ForgetRemotes" xml:space="preserve"><value>Verifică-le pe toate din nou</value></data>
+  <data name="Pref_Git_AllowedFolders" xml:space="preserve"><value>Dosarele în care git poate rula</value></data>
+  <data name="Pref_Git_AllowedFoldersHelp" xml:space="preserve"><value>Git rulează doar în dosarele permise de dumneavoastră și în cele clonate sau puse în git de ThIDE. Eliminarea unui dosar oprește git acolo până îl permiteți din nou.</value></data>
 </root>

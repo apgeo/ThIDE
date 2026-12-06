@@ -79,6 +79,15 @@ public partial class PreferencesViewModel : ObservableObject
     private IWorkspaceTrustService? _trust;
 
     /// <summary>Hands the trust store to the dialog (it lists and forgets trusted folders).</summary>
+    /// <summary>Preferences ▸ Git (null when the window was opened without the git services).</summary>
+    [ObservableProperty] private GitPreferencesViewModel? _git;
+
+    public void AttachGit(GitPreferencesViewModel git)
+    {
+        Git = git;
+        _ = git.LoadIdentityAsync();
+    }
+
     public void AttachTrust(IWorkspaceTrustService trust)
     {
         _trust = trust;
@@ -341,6 +350,7 @@ public partial class PreferencesViewModel : ObservableObject
             new("build",    Resources.Tr.Get("Pref_Build"),       "build output open lox 3d pdf survex aven loch compile on save"),
             new("visualization", Resources.Tr.Get("Pref_Visualization"), "preview map viewer pdf svg png live centreline plan elevation render"),
             new("external", Resources.Tr.Get("Pref_External"),    "therion loch aven survex path detect tool executable"),
+            new("git",      Resources.Tr.Get("Pref_Git"),         "git sync commit push pull fetch remote clone identity name email repository allowed folder public offline"),
             new("associations", Resources.Tr.Get("Pref_Associations"), "file association open with default extension .th .th2 thconfig register associate double click"),
             new("extensions", Resources.Tr.Get("Pref_Extensions"), "extension plugin hook script macro on save build open command run lsp cli enable disable performance mcp model context protocol server llm ai agent local token loopback"),
             new("debug",    Resources.Tr.Get("Pref_Debug"),       "debug webview webkit linux dmabuf compositing renderer blank white black box 3d viewer devtools inspector offscreen wayland nvidia"),
@@ -362,6 +372,7 @@ public partial class PreferencesViewModel : ObservableObject
     public bool IsBuild       => SelectedSection?.Id == "build";
     public bool IsVisualization => SelectedSection?.Id == "visualization";
     public bool IsExternal    => SelectedSection?.Id == "external";
+    public bool IsGit         => SelectedSection?.Id == "git";
     public bool IsAssociations => SelectedSection?.Id == "associations";
     public bool IsExtensions  => SelectedSection?.Id == "extensions";
     public bool IsDebug       => SelectedSection?.Id == "debug";
@@ -380,6 +391,7 @@ public partial class PreferencesViewModel : ObservableObject
         OnPropertyChanged(nameof(IsBuild));
         OnPropertyChanged(nameof(IsVisualization));
         OnPropertyChanged(nameof(IsExternal));
+        OnPropertyChanged(nameof(IsGit));
         OnPropertyChanged(nameof(IsAssociations));
         OnPropertyChanged(nameof(IsExtensions));
         OnPropertyChanged(nameof(IsDebug));
@@ -418,6 +430,7 @@ public partial class PreferencesViewModel : ObservableObject
     /// <summary>Persists the edited values (keeps the existing session file list) and applies language live.</summary>
     public void Apply()
     {
+        Git?.Apply();
         var code = LanguageCode;
         var editorFeatures = _settings.Current.EditorFeatures;
         foreach (var row in EditorFeatureRows)
