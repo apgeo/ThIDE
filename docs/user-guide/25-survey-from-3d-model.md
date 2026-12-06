@@ -168,7 +168,7 @@ an assistant the same, returning numbers only (see [MCP host setup](../mcp-host-
   legs and ordinary passages are taken for chambers.
 - Big scans need memory: the Model tab says how much. Raise the voxel size (or the narrowest passage)
   to need less.
-- A point cloud keeps one point per 2 cm cube (`input.pointSpacing`; `--point-spacing` on the command
-  line, 0 keeps every point), so a scan of hundreds of millions of points still fits. The Model tab
+- A point cloud keeps one point per 2 cm cube (**Point spacing** on the Model tab, empty keeps every
+  point; `--point-spacing` on the command line), so a scan of hundreds of millions of points still fits. The Model tab
   says how many it kept when it leaves some out.
 - The derived file is a starting point. Rename stations, add a `team` and dates, and keep its header.

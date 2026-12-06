@@ -2608,6 +2608,9 @@ This cannot be undone.</value></data>
   <data name="MeshSurvey_Input_Up" xml:space="preserve"><value>Up axis</value></data>
   <data name="MeshSurvey_Input_North" xml:space="preserve"><value>North rotation (°)</value></data>
   <data name="MeshSurvey_Input_Cs" xml:space="preserve"><value>Coordinate system</value></data>
+  <data name="MeshSurvey_Input_PointSpacing" xml:space="preserve"><value>Point spacing (m)</value></data>
+  <data name="MeshSurvey_Input_PointSpacingHint" xml:space="preserve"><value>empty = every point</value></data>
+  <data name="MeshSurvey_Input_PointSpacingTip" xml:space="preserve"><value>A point cloud keeps one point per cube of this size, so large scans fit in memory. 0.02 m is well below any voxel size.</value></data>
   <data name="MeshSurvey_Input_CsHint" xml:space="preserve"><value>e.g. UTM34N (empty = local)</value></data>
   <data name="MeshSurvey_InputChanged" xml:space="preserve"><value>The input settings changed: press Open to read the model again.</value></data>
   <data name="MeshSurvey_Inspect" xml:space="preserve"><value>What the model looks like</value></data>

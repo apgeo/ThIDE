@@ -61,7 +61,7 @@
                         <TextBlock Classes="hint" Text="{l:Loc MeshSurvey_FormatsHint}" />
 
                         <TextBlock Text="{l:Loc MeshSurvey_Input}" FontWeight="SemiBold" />
-                        <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+                        <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
                             <TextBlock Text="{l:Loc MeshSurvey_Input_Units}" />
                             <ComboBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.Units" AutomationProperties.Name="{l:Loc MeshSurvey_Input_Units}" HorizontalAlignment="Stretch"
                                       ItemsSource="{Binding UnitChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Units, Mode=TwoWay}" />
@@ -72,6 +72,9 @@
                             <TextBox Grid.Row="1" Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.North" AutomationProperties.Name="{l:Loc MeshSurvey_Input_North}" Text="{Binding NorthRotation, Mode=TwoWay}" />
                             <TextBlock Grid.Row="1" Grid.Column="2" Text="{l:Loc MeshSurvey_Input_Cs}" />
                             <TextBox Grid.Row="1" Grid.Column="3" AutomationProperties.AutomationId="MeshSurvey.CoordinateSystem" AutomationProperties.Name="{l:Loc MeshSurvey_Input_Cs}" Text="{Binding CoordinateSystem, Mode=TwoWay}" PlaceholderText="{l:Loc MeshSurvey_Input_CsHint}" />
+                            <TextBlock Grid.Row="2" Text="{l:Loc MeshSurvey_Input_PointSpacing}" />
+                            <TextBox Grid.Row="2" Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.PointSpacing" AutomationProperties.Name="{l:Loc MeshSurvey_Input_PointSpacing}"
+                                     Text="{Binding PointSpacing, Mode=TwoWay}" PlaceholderText="{l:Loc MeshSurvey_Input_PointSpacingHint}" ToolTip.Tip="{l:Loc MeshSurvey_Input_PointSpacingTip}" />
                         </Grid>
                         <TextBlock Classes="hint" Foreground="#E0A100" IsVisible="{Binding InputChanged}" Text="{l:Loc MeshSurvey_InputChanged}" />
 

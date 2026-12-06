@@ -2608,6 +2608,9 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="MeshSurvey_Input_Up" xml:space="preserve"><value>Axa verticală</value></data>
   <data name="MeshSurvey_Input_North" xml:space="preserve"><value>Rotația nordului (°)</value></data>
   <data name="MeshSurvey_Input_Cs" xml:space="preserve"><value>Sistem de coordonate</value></data>
+  <data name="MeshSurvey_Input_PointSpacing" xml:space="preserve"><value>Distanța între puncte (m)</value></data>
+  <data name="MeshSurvey_Input_PointSpacingHint" xml:space="preserve"><value>gol = toate punctele</value></data>
+  <data name="MeshSurvey_Input_PointSpacingTip" xml:space="preserve"><value>Un nor de puncte păstrează câte un punct pe cub de această mărime, ca scanările mari să încapă în memorie. 0,02 m este cu mult sub orice mărime de voxel.</value></data>
   <data name="MeshSurvey_Input_CsHint" xml:space="preserve"><value>ex. UTM34N (gol = local)</value></data>
   <data name="MeshSurvey_InputChanged" xml:space="preserve"><value>Setările de intrare s-au schimbat: apăsați Deschide pentru a citi din nou modelul.</value></data>
   <data name="MeshSurvey_Inspect" xml:space="preserve"><value>Cum arată modelul</value></data>

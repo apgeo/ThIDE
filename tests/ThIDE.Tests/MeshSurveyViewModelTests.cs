@@ -332,4 +332,20 @@ public class MeshSurveyViewModelTests : IDisposable
         foreach (var stop in Enum.GetValues<StopReason>())
             Assert.DoesNotContain("MeshSurvey_", ThIDE.ViewModels.MeshSurveyChoices.Label("Stop", stop.ToString()));
     }
+
+    [Fact]
+    public void Point_spacing_defaults_to_2_cm_and_empty_keeps_every_point()
+    {
+        var vm = Make();
+        var issues = new List<string>();
+        Assert.Equal(0.02, vm.BuildInput(issues).PointSpacing);
+        vm.PointSpacing = "";
+        Assert.Equal(0, vm.BuildInput(issues).PointSpacing);
+        vm.PointSpacing = "0,05";
+        Assert.Equal(0.05, vm.BuildInput(issues).PointSpacing, 9);
+        Assert.Empty(issues);
+        vm.PointSpacing = "abc";
+        vm.BuildInput(issues);
+        Assert.Single(issues);
+    }
 }

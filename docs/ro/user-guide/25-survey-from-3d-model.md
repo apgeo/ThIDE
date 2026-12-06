@@ -180,8 +180,8 @@ argumente, arată opțiunile. Instrumentele MCP `mesh_survey_inspect`, `mesh_sur
   ori mai multe vize, iar galeriile obișnuite sunt luate drept săli.
 - Scanările mari cer memorie: fila Model spune cât. Măriți dimensiunea voxelului (sau lățimea minimă a
   unei galerii) ca să ceară mai puțin.
-- Dintr-un nor de puncte se păstrează câte un punct la fiecare cub de 2 cm (`input.pointSpacing`;
-  `--point-spacing` în linia de comandă, 0 le păstrează pe toate), așa că încape și o scanare de sute de
+- Dintr-un nor de puncte se păstrează câte un punct la fiecare cub de 2 cm (**Distanța între puncte** în
+  fila Model, gol le păstrează pe toate; `--point-spacing` în linia de comandă), așa că încape și o scanare de sute de
   milioane de puncte. Când lasă puncte deoparte, fila Model spune câte a păstrat.
 - Fișierul derivat este un punct de plecare. Redenumiți stațiile, adăugați `team` și date, și păstrați-i
   antetul.

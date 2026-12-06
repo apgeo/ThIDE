@@ -31,6 +31,8 @@ public sealed partial class MeshSurveyViewModel
     [ObservableProperty] private ModelUpAxisChoice _upAxis = ModelUpAxisChoice.Auto;
     [ObservableProperty] private string _northRotation = "0";
     [ObservableProperty] private string _coordinateSystem = "";
+    /// <summary>A point cloud keeps one point per cube of this edge (m); empty or 0 keeps every point.</summary>
+    [ObservableProperty] private string _pointSpacing = Num(InputOptions.DefaultPointSpacing);
 
     // ----- preset -----
     [ObservableProperty] private string? _selectedPreset;
@@ -92,7 +94,7 @@ public sealed partial class MeshSurveyViewModel
     // Properties whose change means the options (or the model's input) must be read again.
     private static readonly HashSet<string> SettingNames =
     [
-        nameof(Units), nameof(UpAxis), nameof(NorthRotation), nameof(CoordinateSystem),
+        nameof(Units), nameof(UpAxis), nameof(NorthRotation), nameof(CoordinateSystem), nameof(PointSpacing),
         nameof(LegPreferred), nameof(LegMin), nameof(LegMax), nameof(LegMaxVertical), nameof(LegStrategy), nameof(LegClearance),
         nameof(AnchorMode), nameof(FloorOffset),
         nameof(LateralDepth), nameof(LateralMinLength), nameof(LateralMinWidth), nameof(LateralMaxCount), nameof(LateralLengthBudget),
@@ -103,7 +105,7 @@ public sealed partial class MeshSurveyViewModel
         nameof(SyntheticNoise), nameof(Naming), nameof(StationsPerSurvey), nameof(CartesianReadings),
     ];
 
-    private static readonly HashSet<string> InputNames = [nameof(Units), nameof(UpAxis), nameof(NorthRotation), nameof(CoordinateSystem)];
+    private static readonly HashSet<string> InputNames = [nameof(Units), nameof(UpAxis), nameof(NorthRotation), nameof(CoordinateSystem), nameof(PointSpacing)];
 
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -190,12 +192,16 @@ public sealed partial class MeshSurveyViewModel
         var rotation = _baseline.Input.NorthRotation;
         if (GuidePointRow.TryParse(NorthRotation, out var r)) rotation = r;
         else issues.Add(NotANumber("MeshSurvey_Input_North"));
+        double spacing = 0;
+        if (!string.IsNullOrWhiteSpace(PointSpacing) && !GuidePointRow.TryParse(PointSpacing, out spacing))
+            issues.Add(NotANumber("MeshSurvey_Input_PointSpacing"));
         return _baseline.Input with
         {
             Units = Units,
             UpAxis = UpAxis,
             NorthRotation = rotation,
             CoordinateSystem = string.IsNullOrWhiteSpace(CoordinateSystem) ? null : CoordinateSystem.Trim(),
+            PointSpacing = spacing,
         };
     }
 
