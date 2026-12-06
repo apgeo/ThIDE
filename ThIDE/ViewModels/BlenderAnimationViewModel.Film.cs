@@ -181,6 +181,31 @@ public sealed partial class BlenderAnimationViewModel
         NewCompositeName = "";
         NewCompositeDescription = "";
     }
+
+    // ---- deleting a composite of the user's ----
+
+    /// <summary>Deletes the selected composite preset, when it is one of the user's (a built-in
+    /// one cannot be). The film on the tab stays as it is.</summary>
+    [RelayCommand(CanExecute = nameof(CanDeleteComposite))]
+    private void DeleteComposite()
+    {
+        if (_presetStore is null || SelectedComposite is not { CanDelete: true } item) return;
+        string name = item.Composite.Name;
+        try { _presetStore.DeleteComposite(name); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            LastError = string.Format(CultureInfo.CurrentCulture, Tr.Get("Blender_Composite_NotDeleted"), name, ex is ArgumentException ? ex.Message : IoErrorText.Reason(ex));
+            return;
+        }
+        LastError = null;
+        SelectedComposite = null;
+        LoadComposites();
+        StatusMessage = string.Format(CultureInfo.CurrentCulture, Tr.Get("Blender_Status_CompositeDeleted"), name);
+    }
+
+    private bool CanDeleteComposite => _presetStore is not null && SelectedComposite is { CanDelete: true };
+
+    partial void OnSelectedCompositeChanged(CompositeItem? value) => DeleteCompositeCommand.NotifyCanExecuteChanged();
 }
 
 /// <summary>A language of the film's own texts in the tab's list; a null code follows the

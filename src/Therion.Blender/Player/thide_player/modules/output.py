@@ -119,7 +119,10 @@ def render_frames(ctx, output):
     # A range reports its own frames: frames=N is the range's count, frame=k/N the place in it.
     if there < wanted:
         keep_render_data(ctx, wanted - there > 1)
-        render_reporting(scene, wanted, still=False, first=first)
+        # A render that failed at its start and is tried again on another device: the frame it
+        # was at is an empty file, which must not count as rendered.
+        render_reporting(scene, wanted, still=False, first=first,
+                         before_again=lambda: ctx.frames.begin(count, first, last))
     else:
         api.report("frames", wanted)
     missing = ctx.frames.missing()
@@ -138,27 +141,47 @@ def keep_render_data(ctx, several):
         api.report("persistent-data", "1")
 
 
-def render_reporting(scene, total, still, first=1):
+def render_reporting(scene, total, still, first=1, before_again=None):
     """Renders, and reports every frame as it is written: its place among the total frames that
-    start at the scene's frame first."""
+    start at the scene's frame first. A render on OptiX that fails is tried again on CUDA (see
+    api.fall_back_from_optix); before_again, when given, runs before it is."""
     # Blender has changed what it passes to handlers; take anything.
     def frame_written(*_):
         api.report("frame", "%d/%d" % (bpy.context.scene.frame_current - first + 1, total))
 
+    # Blender calls a render that fails cancelled as well: that is said only once it is known
+    # that the render is not tried again.
+    cancels = []
+
     def cancelled(*_):
-        api.report("render-cancel", "1")
+        cancels.append(1)
 
     bpy.app.handlers.render_write.append(frame_written)
     bpy.app.handlers.render_cancel.append(cancelled)
     api.report("frames", total)
     try:
-        if still:
-            bpy.ops.render.render(write_still=True)
-        else:
-            bpy.ops.render.render(animation=True)
+        try:
+            render_scene(still)
+        except RuntimeError as error:
+            if not api.fall_back_from_optix(scene, error):
+                raise
+            del cancels[:]
+            if before_again is not None:
+                before_again()
+            render_scene(still)
     finally:
         bpy.app.handlers.render_write.remove(frame_written)
         bpy.app.handlers.render_cancel.remove(cancelled)
+        if cancels:
+            api.report("render-cancel", "1")
+
+
+def render_scene(still):
+    """Blender's render of the scene: its one frame, or all of them."""
+    if still:
+        bpy.ops.render.render(write_still=True)
+    else:
+        bpy.ops.render.render(animation=True)
 
 
 # ---- the second stage ----

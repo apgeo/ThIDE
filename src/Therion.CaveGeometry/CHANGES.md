@@ -1,5 +1,18 @@
 # Therion.CaveGeometry — changes for consumers
 
+## 2026-12-04 — the dates of one model on the legs of another; priority within the count
+
+### Additive API
+- **`SurveyLegDates`**: the dated legs of one model of a cave (a `.3d`), to look up by the positions
+  of a leg's two stations, to the centimetre either way, in either direction; splays, surface legs
+  and duplicates left out, a leg surveyed twice at its earliest date. `DateOf(from, to)`,
+  `DatesOf(from, to)`, `Count`, and `SurveyLegDates.CopyDates(shots, dated, out matched)`: the legs
+  with the dates of the dated model on those that have none. The reveal by date
+  (`RevealOptions.Dates`) matches its legs by it, as it did before.
+- **`TourOptions.Priority`**: branch ids, the most wanted first. When more side systems are long
+  enough than `MaxCount` takes, those named are chosen first, in the list's order; the places left
+  go by rank.
+
 ## 2026-11-27 — model readers
 
 Additive only. Readers for 3-D model files, in `Therion.CaveGeometry` (`Readers/`). Coordinates come

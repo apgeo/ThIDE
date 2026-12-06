@@ -1,7 +1,8 @@
 // Stand-alone page for a cave survey model: a CaveView.js viewer filling the page, its toolbar,
 // a list of places that fly the camera to a station, and links (#station=<name>) that open the
 // page on one. The page is configured by the JSON block #cave-page-config written into index.html;
-// nothing here is specific to the cave shown. Needs station-mark.js and the CaveView bundle.
+// nothing here is specific to the cave shown. Needs the CaveView bundle, 2.9.0-slx.24 or later
+// (showStation() and markStation(), the crosshair that marks a place).
 (function () {
     "use strict";
 
@@ -67,16 +68,15 @@
         });
     }
 
-    var mark = new CaveStationMark(viewer, document.getElementById("cp-overlay"));
     var closeUp = config.closeUp !== false;
     var loaded = false;
     var pending = null;   // a station asked for (by the address) before the model arrived
 
     function go(ref, label) {
         if (!loaded) { pending = { ref: ref, label: label }; return; }
-        mark.show(ref, { zoom: closeUp, span: config.closeUpSpan, label: label }).then(function (r) {
+        viewer.showStation(ref, { closeUp: closeUp, span: config.closeUpSpan || undefined, label: label }).then(function (r) {
             say(r.kind === "none" ? text.notFound.replace("{0}", ref) : "");
-        });
+        }, function () { say(text.notFound.replace("{0}", ref)); });
     }
 
     // #station=<name> opens the page on a station; a place in the list writes it, so a link
@@ -139,7 +139,7 @@
     viewer.addEventListener("station", function (e) {
         var n = e && e.node;
         var name = n && (typeof n.name === "function" ? n.name() : n.name);
-        if (name) mark.mark(name);
+        if (name) viewer.markStation(name);
     });
 
     viewer.addEventListener("newCave", function () {
@@ -167,7 +167,7 @@
     }
 
     // for a page author's own script: the viewer, and going to a station as the list does
-    window.CavePage = { viewer: viewer, show: go, mark: mark };
+    window.CavePage = { viewer: viewer, show: go };
 
     buildPlaces();
     say(text.loading);

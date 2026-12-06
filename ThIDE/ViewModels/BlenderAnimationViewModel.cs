@@ -54,6 +54,7 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
         nameof(LightRig), nameof(LightStrength), nameof(HdriPath), nameof(HdriRotation), nameof(LampReach),
         nameof(RevealMode), nameof(RevealFrom), nameof(RevealDatesPath), nameof(RevealStart),
         nameof(RevealToClipEnd), nameof(RevealEnd), nameof(RevealEdge), nameof(RevealGlow),
+        nameof(RevealCountMonths), nameof(RevealPerDate),
     };
 
     private SceneSpec _spec;
@@ -269,6 +270,13 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
 
     /// <summary>Whether what has just appeared glows.</summary>
     [ObservableProperty] private bool _revealGlow = new RevealSpec().Glow;
+
+    /// <summary>By date: the counter shows the year and the month (2019-03), not the year alone.</summary>
+    [ObservableProperty] private bool _revealCountMonths;
+
+    /// <summary>By date: every survey date takes as long, and the years without one are passed
+    /// over; unticked, the years run evenly.</summary>
+    [ObservableProperty] private bool _revealPerDate;
 
     public bool HasReveal => RevealMode != RevealChoice.Off;
     public bool RevealsByDistance => RevealMode == RevealChoice.Distance;
@@ -492,12 +500,15 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
     /// <summary>What builds the scene in Blender, for a render, an export and a scene opened
     /// in Blender; a preview is always the player's.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanEmbedMesh))]
+    [NotifyPropertyChangedFor(nameof(CanEmbedMesh), nameof(GeneratorChosen))]
     private SceneBuilder _builder = SceneBuilder.Auto;
 
     /// <summary>True when "Embed the meshes" can be chosen: for the script generator's
     /// self-contained script. The player's one file always carries them.</summary>
     public bool CanEmbedMesh => SelfContained && Builder == SceneBuilder.Generator;
+
+    /// <summary>The script generator is chosen: the panel says it is deprecated.</summary>
+    public bool GeneratorChosen => Builder == SceneBuilder.Generator;
 
     // ---- export target ----
     [ObservableProperty] private string? _exportDirectory;
@@ -682,6 +693,10 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
             End = RevealToClipEnd ? null : RevealEnd,
             Edge = RevealEdge,
             Glow = RevealGlow,
+            CounterUnit = by == RevealBy.Date && RevealCountMonths ? RevealCounterUnit.Month : RevealCounterUnit.Year,
+            // A counter of months has no decimals.
+            CounterDecimals = by == RevealBy.Date && RevealCountMonths ? 0 : (_spec.Reveal ?? _revealKept).CounterDecimals,
+            Pacing = by == RevealBy.Date && RevealPerDate ? RevealPacing.PerDate : RevealPacing.Even,
         };
     }
 
@@ -758,6 +773,8 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
         RevealEnd = reveal?.End ?? spec.Animation.DurationSeconds;
         RevealEdge = _revealKept.Edge;
         RevealGlow = _revealKept.Glow;
+        RevealCountMonths = _revealKept.CounterUnit == RevealCounterUnit.Month;
+        RevealPerDate = _revealKept.Pacing == RevealPacing.PerDate;
 
         _annotations = spec.Annotations;
         _annotationsNotLoaded = null;
@@ -953,11 +970,16 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
 
     private bool CanExport => CanStart && !string.IsNullOrWhiteSpace(ExportDirectory);
 
+    /// <summary>A warning of the library in the interface's language, where the panel has its own
+    /// words for it: that the script generator is deprecated.</summary>
+    private static string Localised(string warning)
+        => warning == SceneBuilders.GeneratorDeprecation ? Tr.Get("Blender_Builder_Deprecated") : warning;
+
     /// <summary>What an export says of its scene: what it shows less of than was asked for,
     /// and what the script generator does not draw.</summary>
     private void AddExportWarnings(RenderExport export)
     {
-        foreach (string notice in export.Notices) Warnings.Add(notice);
+        foreach (string notice in export.Notices) Warnings.Add(Localised(notice));
         if (export.LeftOut.Count > 0)
             Warnings.Add(string.Format(Tr.Get("Blender_Builder_LeftOutGenerator"), string.Join(", ", export.LeftOut)));
     }
@@ -1105,7 +1127,7 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
         Device = result.Device;
         _lastJobLogPath = result.JobLogPath;
         BlenderMissing = result.FailureKind is RenderFailureKind.BlenderNotFound or RenderFailureKind.BlenderTooOld;
-        foreach (var warning in result.Warnings) Warnings.Add(warning);
+        foreach (var warning in result.Warnings) Warnings.Add(Localised(warning));
         // Which builder built the scene when it was not the one to expect, and what is not shown.
         if (result.Builder == SceneBuilder.Generator && result.NotCarried.Count > 0)
             Warnings.Add(string.Format(Tr.Get("Blender_Builder_Fallback"), string.Join(", ", result.NotCarried)));

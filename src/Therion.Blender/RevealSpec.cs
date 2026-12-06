@@ -21,6 +21,29 @@ public enum RevealBy
     Distance,
 }
 
+/// <summary>What the counter of a reveal by date shows.</summary>
+public enum RevealCounterUnit
+{
+    /// <summary>The year: <c>1987</c>.</summary>
+    Year,
+
+    /// <summary>The year and the month: <c>1987-03</c>, the same in every language.</summary>
+    Month,
+}
+
+/// <summary>How the time of a reveal is shared out.</summary>
+public enum RevealPacing
+{
+    /// <summary>The threshold runs evenly over the reveal's window: by date, every year takes
+    /// as long, the years nothing was surveyed in too.</summary>
+    Even,
+
+    /// <summary>By date: every day something was surveyed on takes as long, however far it is
+    /// from the one before, so that the years nothing was surveyed in are passed over in a
+    /// moment.</summary>
+    PerDate,
+}
+
 /// <summary>How a cave appears part by part while the clip runs.</summary>
 public sealed record RevealSpec
 {
@@ -64,4 +87,15 @@ public sealed record RevealSpec
 
     /// <summary>How many decimals the counter's number has, from 0 to 6.</summary>
     public int CounterDecimals { get; init; }
+
+    /// <summary>For <see cref="RevealBy.Date"/>: whether the counter shows the year (the
+    /// default) or the year and the month (<c>2019-03</c>). The month goes with a reveal by date
+    /// and no <see cref="CounterDecimals"/>.</summary>
+    public RevealCounterUnit CounterUnit { get; init; }
+
+    /// <summary>For <see cref="RevealBy.Date"/>: how the reveal's window is shared out between
+    /// the dates. <see cref="RevealPacing.Even"/> (the default) runs the years evenly;
+    /// <see cref="RevealPacing.PerDate"/> gives every survey date as long, and passes over the
+    /// years without one.</summary>
+    public RevealPacing Pacing { get; init; }
 }

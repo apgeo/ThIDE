@@ -22,7 +22,8 @@ of an exploration). The number is worked out here from the same keys the reveal 
 the way Blender works out the curve, and is written as one strip for every stretch of frames it
 stays the same over. A counter with "keys" of its own counts those instead: in a movie of several
 scenes the reveal runs in the scenes' plans, and the movie's plan has its threshold as keys in the
-movie's time.
+movie's time. A counter whose "unit" is "month" reads its number as a decimal year and shows the
+year and the month it falls in ("2019-03") in place of the number.
 """
 
 import math
@@ -41,7 +42,7 @@ KEYS = {
         "wrap": None, "start": None, "end": None, "fadeIn": None, "fadeOut": None, "slot": None,
         "turn": [{"t": None, "degrees": None}],
         "counter": {"target": {"id": None, "role": None}, "keys": [{"t": None, "value": None, "easing": None}],
-                    "decimals": None, "min": None, "max": None},
+                    "decimals": None, "unit": None, "min": None, "max": None},
     }],
 }
 # A text changes no frame of the first stage: only the second stage runs again.
@@ -57,6 +58,7 @@ FRAMES_CHANNEL = 1
 LAST_CHANNEL = 128
 
 COUNTER_PLACE = "{}"  # where the number of a counter goes in its text
+COUNTER_UNITS = ("number", "month")  # what the number of a counter is shown as
 
 DARK = (0.0, 0.0, 0.0)
 ARROW_PIXELS = 128    # the side of the arrow's picture; it is drawn larger or smaller as needed
@@ -234,6 +236,11 @@ def counted(ctx, item, where):
     decimals = counter.get("decimals", 0)
     if isinstance(decimals, bool) or not isinstance(decimals, int) or not 0 <= decimals <= 6:
         raise api.PlanError("%s.counter.decimals: a counter shows from 0 to 6 decimals" % where)
+    unit = counter.get("unit", "number")
+    if unit not in COUNTER_UNITS:
+        raise api.PlanError('%s.counter.unit: unknown unit "%s"' % (where, unit))
+    if unit == "month" and decimals != 0:
+        raise api.PlanError("%s.counter.decimals: a counter of months shows the year and the month, without decimals" % where)
     low, high = counter.get("min"), counter.get("max")
     for name, limit in (("min", low), ("max", high)):
         if limit is not None:
@@ -246,12 +253,35 @@ def counted(ctx, item, where):
             value = max(value, low)
         if high is not None:
             value = min(value, high)
+        if unit == "month":
+            return item["text"].replace(COUNTER_PLACE, year_and_month(value))
         # Cut down, not rounded: 1987.9 is still 1987. A number that is a whole one but for the
         # last bit of the arithmetic counts as that whole one.
         value = math.floor(value * steps + 1.0e-6) / steps
         return item["text"].replace(COUNTER_PLACE, "%.*f" % (decimals, value))
 
     return say
+
+
+def year_and_month(value):
+    """A decimal year (the first of January is the year itself, a day a 365th of it, a 366th in a
+    leap year) as the year and the month of the day it falls on: 2019.2 is "2019-03". Cut down,
+    as the number of a counter is: the day is the one the value has got to. A value that is a day
+    but for the last bit of the arithmetic counts as that day."""
+    year = int(math.floor(value))
+    leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+    days = 366 if leap else 365
+    day = int(math.floor((value - year) * days + 1.0e-3))
+    if day >= days:
+        year, day = year + 1, 0
+        leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+    month = 1
+    for length in (31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31):
+        if day < length:
+            break
+        day -= length
+        month += 1
+    return "%04d-%02d" % (year, month)
 
 
 def place_box(ctx, item, channel, first, last):

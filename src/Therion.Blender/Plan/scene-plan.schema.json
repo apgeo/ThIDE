@@ -166,7 +166,7 @@
         "engine": { "enum": ["cycles", "eevee", "workbench"], "description": "workbench is Blender's solid view, for a draft: no lights, shadows or noise; every model in the colours of its material, a ramp over height included. Default cycles." },
         "samples": { "type": "integer", "minimum": 1, "maximum": 16384, "description": "For workbench the anti-aliasing: 1 is none, up to 4 a fast approximation, then the largest of 5, 8, 11, 16 and 32 that it reaches." },
         "denoise": { "type": "boolean" },
-        "device": { "enum": ["auto", "cpu", "optix", "cuda", "hip", "oneapi", "metal"], "description": "For Cycles; falls back to the CPU." },
+        "device": { "enum": ["auto", "cpu", "optix", "cuda", "hip", "oneapi", "metal"], "description": "For Cycles; falls back to the CPU. 'optix' (and 'auto' when it picks OptiX) falls back to CUDA first, also when OptiX fails as the render starts. Since player 1.17 for the fallback to CUDA." },
         "seed": { "type": "integer" },
         "transparent": { "type": "boolean" },
         "width": { "type": "integer", "minimum": 16, "maximum": 16384 },
@@ -761,6 +761,7 @@
                     }
                   },
                   "decimals": { "type": "integer", "minimum": 0, "maximum": 6, "description": "Default 0: whole numbers." },
+                  "unit": { "enum": ["number", "month"], "description": "What the number is shown as. 'number' (the default): itself, with 'decimals' decimals. 'month': the number read as a decimal year (the first of January is the year itself; a day is a 365th of it, a 366th in a leap year), shown as the year and the month it falls in, as 2019-03, the same in every language; 'decimals' is then 0. Since player 1.16." },
                   "min": { "type": "number", "description": "The least the counter shows. A threshold starts below the first value there is; a counter of years should not." },
                   "max": { "type": "number", "description": "The most the counter shows." }
                 }

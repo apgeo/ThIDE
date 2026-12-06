@@ -123,6 +123,8 @@ public static partial class BlenderVerb
             stderr.WriteLine($"error: --builder takes auto, player or generator, not '{builderName}'.");
             return 2;
         }
+        // Said once, before anything is converted, and not again with the render's warnings.
+        if (builder == SceneBuilder.Generator) stderr.WriteLine($"warning: {SceneBuilders.GeneratorDeprecation}");
         if (!TryRenderPlans(renderPlan, draft, render, stderr, out var plans)) return 2;
         if (!TryParts(args, stderr, out var parts)) return 2;
         FrameRange? range = null;
@@ -188,7 +190,7 @@ public static partial class BlenderVerb
                 var export = await service.ExportAsync(
                         spec, renderSource, exportDir, new ExportOptions { Builder = builder, SingleFile = Flag(args, "--one-file"), Language = readme }, progress, ct)
                     .ConfigureAwait(false);
-                foreach (string notice in export.Notices) stderr.WriteLine($"warning: {notice}");
+                foreach (string notice in export.Notices.Where(n => n != SceneBuilders.GeneratorDeprecation)) stderr.WriteLine($"warning: {notice}");
                 if (export.LeftOut.Count > 0)
                     stderr.WriteLine($"warning: the exported script does not show {string.Join(", ", export.LeftOut)}");
                 stdout.WriteLine(export.ScriptPath);
@@ -218,7 +220,7 @@ public static partial class BlenderVerb
                 return 0;
             }
             var result = await service.RenderAsync(spec, renderSource, options, progress, ct).ConfigureAwait(false);
-            foreach (string warning in result.Warnings) stderr.WriteLine($"warning: {warning}");
+            foreach (string warning in result.Warnings.Where(w => w != SceneBuilders.GeneratorDeprecation)) stderr.WriteLine($"warning: {warning}");
             if (result.Builder == SceneBuilder.Generator && result.NotCarried.Count > 0)
                 stderr.WriteLine($"built by the script generator: the player does not carry {string.Join(", ", result.NotCarried)}");
             if (result.LeftOut.Count > 0)
@@ -442,7 +444,7 @@ public static partial class BlenderVerb
     private static readonly string[] SceneOptions =
     [
         "--title", "--credits", "--end-card", "--end-card-seconds", "--caption", "--annotations", "--reveal", "--reveal-from",
-        "--reveal-dates", "--reveal-seconds", "--hdri", "--hdri-rotation", "--hdri-strength", "--lamp-reach", "--route", "--route-seconds",
+        "--reveal-dates", "--reveal-seconds", "--reveal-counter", "--reveal-pacing", "--hdri", "--hdri-rotation", "--hdri-strength", "--lamp-reach", "--route", "--route-seconds",
     ];
 
     /// <summary>
@@ -906,13 +908,23 @@ public static partial class BlenderVerb
     /// survey, by the survey's order or by the distance from an entrance;
     /// <c>--reveal-from &lt;station&gt;</c> measures the distance from a station,
     /// <c>--reveal-dates &lt;file.3d&gt;</c> names the file that has the dates, and
-    /// <c>--reveal-seconds &lt;start&gt;-&lt;end&gt;</c> says when it runs.
+    /// <c>--reveal-seconds &lt;start&gt;-&lt;end&gt;</c> says when it runs. By date,
+    /// <c>--reveal-counter year|month</c> says what the counter shows and
+    /// <c>--reveal-pacing even|per-date</c> how the time is shared out between the dates.
     /// </summary>
     private static bool TryAddReveal(IReadOnlyList<string> args, TextWriter stderr, ref SceneSpec spec)
     {
         string? by = Option(args, "--reveal"), from = Option(args, "--reveal-from"), dates = Option(args, "--reveal-dates"),
-                seconds = Option(args, "--reveal-seconds");
-        if (by is null && from is null && dates is null && seconds is null) return true;
+                seconds = Option(args, "--reveal-seconds"), counter = Option(args, "--reveal-counter"), pacing = Option(args, "--reveal-pacing");
+        foreach (var (name, value) in new[] { ("--reveal-counter", counter), ("--reveal-pacing", pacing) })
+            if (value is null && Flag(args, name))
+            {
+                stderr.WriteLine(name == "--reveal-counter"
+                    ? "error: --reveal-counter takes year or month."
+                    : "error: --reveal-pacing takes even or per-date.");
+                return false;
+            }
+        if (by is null && from is null && dates is null && seconds is null && counter is null && pacing is null) return true;
 
         var reveal = spec.Reveal ?? new RevealSpec();
         if (by is not null)
@@ -927,7 +939,7 @@ public static partial class BlenderVerb
         }
         else if (spec.Reveal is null)
         {
-            stderr.WriteLine("error: --reveal-from, --reveal-dates and --reveal-seconds go with a reveal (--reveal date|order|distance).");
+            stderr.WriteLine("error: --reveal-from, --reveal-dates, --reveal-seconds, --reveal-counter and --reveal-pacing go with a reveal (--reveal date|order|distance).");
             return false;
         }
         if (from is not null)
@@ -965,6 +977,36 @@ public static partial class BlenderVerb
                 return false;
             }
             reveal = reveal with { Start = start, End = end };
+        }
+        if (counter is not null)
+        {
+            RevealCounterUnit? unit = counter.ToLowerInvariant() switch { "year" => RevealCounterUnit.Year, "month" => RevealCounterUnit.Month, _ => null };
+            if (unit is null)
+            {
+                stderr.WriteLine($"error: --reveal-counter takes year or month, not '{counter}'.");
+                return false;
+            }
+            if (reveal.By != RevealBy.Date)
+            {
+                stderr.WriteLine("error: --reveal-counter says what the counter of a reveal by date shows (--reveal date).");
+                return false;
+            }
+            reveal = reveal with { CounterUnit = unit.Value };
+        }
+        if (pacing is not null)
+        {
+            RevealPacing? paced = pacing.ToLowerInvariant() switch { "even" => RevealPacing.Even, "per-date" => RevealPacing.PerDate, _ => null };
+            if (paced is null)
+            {
+                stderr.WriteLine($"error: --reveal-pacing takes even or per-date, not '{pacing}'.");
+                return false;
+            }
+            if (reveal.By != RevealBy.Date)
+            {
+                stderr.WriteLine("error: --reveal-pacing shares out the time of a reveal by date between its dates (--reveal date).");
+                return false;
+            }
+            reveal = reveal with { Pacing = paced.Value };
         }
         spec = spec with { Reveal = reveal };
         return true;

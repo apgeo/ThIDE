@@ -109,6 +109,12 @@ public sealed record SceneMetaReveal
 
     /// <summary>For <c>distance</c>: the stations the distances are measured from.</summary>
     public IReadOnlyList<string>? From { get; init; }
+
+    /// <summary>For <c>date</c>: every date the legs have, as decimal years, in rising order,
+    /// each once; the legs without a date have the earliest. What a reveal that gives every
+    /// date as long is keyed by (<see cref="RevealPacing.PerDate"/>). Null in a document written
+    /// before it was kept.</summary>
+    public IReadOnlyList<double>? Dates { get; init; }
 }
 
 /// <summary>
@@ -232,6 +238,9 @@ public sealed record SceneMeta
                     Max = reveal.Max,
                     LegsWithoutDate = reveal.Source == RevealSource.Date ? reveal.LegsWithoutDate : null,
                     From = reveal.Source == RevealSource.Distance ? reveal.Starts : null,
+                    Dates = reveal.Source == RevealSource.Date
+                        ? reveal.Legs.SelectMany(leg => new[] { leg.FromValue, leg.ToValue }).Select(v => Math.Round(v, 6)).Distinct().Order().ToList()
+                        : null,
                 }
                 : null,
         };

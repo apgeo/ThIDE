@@ -1,5 +1,75 @@
 # Therion.Blender — changes for consumers
 
+## 2026-12-05 — player 1.17: OptiX falls back to CUDA
+
+The plan stays **version 1**; this is player **1.17**.
+
+### Breaking changes
+- None in the API. **`THIDE:device=`** can now be reported twice in one render: `OPTIX`, then
+  `CUDA` when the render falls back (below). A reader should take the last one.
+
+### Player 1.17
+- **A render that OptiX fails as it starts is rendered again on CUDA.** OptiX can list a card and
+  still fail when the render starts, where Blender compiles its OptiX kernels (it raises
+  "Unable to compile OptiX kernels…"): after a driver update, or a host driver update under a
+  virtual machine's GPU partition. The render then failed. Now the player switches to CUDA, which
+  drives the same card, warns (`THIDE:warning=OptiX failed to render (…); rendering on CUDA
+  instead`) and renders the range again; an empty frame the failed start left is rendered again
+  too. Only an error that names OptiX is retried, once; with no CUDA card the render fails as it
+  did.
+- **A failed start is not reported as cancelled when it is retried.** Blender calls a render that
+  fails cancelled; `THIDE:render-cancel=1` is now said once the render is over, and not at all when
+  the retry took over (a runner would otherwise call a render that succeeded on CUDA cancelled).
+- **`look.device: "optix"` falls back to CUDA, then the CPU,** when OptiX lists no card; it fell
+  back to the CPU straight away, which on a card measured about 25 times slower than CUDA. A named
+  device that is not used now gives a warning (`look.device: this computer has no OPTIX device;
+  rendering on CUDA`). `auto` is unchanged: it already went on to CUDA.
+- `FRAMES_VERSION` stays 1.14: the device changes how fast a frame is made, not what it shows.
+
+## 2026-12-04 — player 1.16: a counter of months, time per survey date; tours in Romanian; the script generator deprecated
+
+The plan stays **version 1**; this is player **1.16**.
+
+### Breaking changes
+- **`RevealPlanner.Counter`** has one more optional parameter, `unit` (`PlanCounterUnit`): source
+  compatible, a rebuild is needed.
+- **`SceneMetaReveal`** has `Dates` (a list): two records read from the same JSON are no longer
+  `Equals`; compare `Dates` with `SequenceEqual`.
+- **`Tour.TableText()`, `ReadmeText()` and `Notices`** are in the tour's language
+  (`TourSpec.Language`): a tour in `ro` writes them in Romanian. English is as before.
+- **`BuiltInComposites.ByName`** also finds a built-in composite by its Romanian name (`Prezentare`,
+  `Parcurs complet`, `Istoria explorării`), so a user's composite can no longer take those names.
+
+### Deprecated
+- **The script generator** (`SceneBuilder.Generator`, `--builder generator`, the panel's *Script
+  generator*, MCP `builder: generator`) is deprecated and will be removed after the review of
+  2026-12-15. A render by it says so first in `RenderResult.Warnings`, an export in
+  `RenderExport.Notices` (`SceneBuilders.GeneratorDeprecation`, `GeneratorRemovalReview`). Nothing
+  else changes until then. Migrate: choose `auto` or `player`, which build every scene.
+
+### Additive API
+- **`PlanCounter.Unit`** (`PlanCounterUnit.Number`, the default, or `Month`): a counter of months
+  reads its number as a decimal year and shows the year and the month it falls in, as `2019-03`, the
+  same in every language; it has no decimals. Written as `"unit": "month"` only when it is months,
+  so a plan without it is read by players before 1.16, and one with it is refused by them as unknown.
+- **`RevealSpec.CounterUnit`** (`RevealCounterUnit.Year`, the default, or `Month`) and
+  **`RevealSpec.Pacing`** (`RevealPacing.Even`, the default: the years run evenly; or `PerDate`:
+  every survey date takes as long, so the years without one pass in a moment). Both go with a reveal
+  by date only, and a spec without them is the same JSON, and has the same hash, as before.
+- **`RevealPlanner.ChangePerValue(target, values, start, end, edge, glow, glowColor, fps)`**: the
+  change of `Change`, with every distinct value (a survey date as a decimal year) given an equal
+  stretch of the window; keys on whole frames, the values thinned evenly when there are more than
+  frames. It needs no new plan key.
+- **`SceneMetaReveal.Dates`**: by date, every date the legs have, as decimal years, in rising order.
+- **`TourSpec.Priority`** now also decides which side passages a count of them takes
+  (`TourOptions.Priority`, see Therion.CaveGeometry). `Tour.Language`, `Tour.SummaryText()`.
+- **`BuiltInComposites.LocalName(composite, language)`** and **`LocalDescription`**.
+
+### Player 1.16
+- A counter's `unit`: `"month"` writes the year and the month of the threshold (`2019-03`), cut down
+  as a number is (the day it has got to). It is written in the second stage: no frame changes, so
+  `FRAMES_VERSION` stays 1.14.
+
 ## 2026-12-03 — player 1.15: a range reports its own frames; a safer frames lock
 
 The plan stays **version 1**; this is player **1.15**.

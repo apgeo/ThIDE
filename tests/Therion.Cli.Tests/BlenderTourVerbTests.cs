@@ -82,7 +82,8 @@ public class BlenderTourVerbTests : IDisposable
         var back = chosen.Shots.Single(s => s.Name == "B5").Camera!.Route!;
         Assert.Equal(("t16", "x3", "t16"), (back.From, back.Via.Single(), back.To));
         Assert.Equal("Galerie laterală B1 · 60 m", chosen.Shots.Single(s => s.Name == "B1").Texts!.Corner);
-        Assert.Matches(@"B3\s.*no \(excluded\)\s+skip", err);
+        // The table is in the tour's language too.
+        Assert.Matches(@"B3\s.*nu \(exclusă\)\s+skip", err);
 
         var (few, _) = await Written("--max-branches", "1", "--no-lead-branches", "--min-length", "10", "--branch-mode", "cut");
         Assert.Equal(["B3"], few.Shots.Select(s => s.Name!).Where(n => n.StartsWith('B')));

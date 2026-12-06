@@ -2,7 +2,7 @@
 //
 // CaveView fetch()es its model from `surveyDirectory` over a *real* HTTP origin, so a
 // file:// page is CORS-blocked (plan risk R1). This service serves the host viewer.html (an
-// avares: resource), the CaveView.js runtime and the shared station-mark script (embedded in
+// avares: resource), the CaveView.js runtime and the shared page scripts (embedded in
 // Therion.CaveView, the one copy the web-page export uses too) and the currently-staged model
 // file (from a folder of the user's own) over a loopback HttpListener bound to 127.0.0.1 on a random free port.
 //

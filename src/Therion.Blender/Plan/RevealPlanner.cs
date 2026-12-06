@@ -156,12 +156,15 @@ public static class RevealPlanner
         var reveal = spec.Reveal!;
         int fps = spec.Animation.Fps;
 
-        var change = Change(target, values.Min, values.Max, reveal.Start, reveal.End ?? (frameCount - 1) / (double)fps,
-            reveal.Edge, reveal.Glow, reveal.GlowColor, fps);
+        double end = reveal.End ?? (frameCount - 1) / (double)fps;
+        var change = reveal.By == RevealBy.Date && reveal.Pacing == RevealPacing.PerDate && values.Dates is { Count: > 1 } dates
+            ? ChangePerValue(target, dates, reveal.Start, end, reveal.Edge, reveal.Glow, reveal.GlowColor, fps)
+            : Change(target, values.Min, values.Max, reveal.Start, end, reveal.Edge, reveal.Glow, reveal.GlowColor, fps);
         PlanScreenItem? counter = null;
         if (reveal.Counter && (reveal.By == RevealBy.Date || reveal.CounterFormat is not null))
             counter = Counter(target, values.Min, values.Max, reveal.CounterFormat ?? ScenePlanValidator.CounterPlace,
-                reveal.CounterDecimals);
+                reveal.CounterDecimals,
+                reveal.By == RevealBy.Date && reveal.CounterUnit == RevealCounterUnit.Month ? PlanCounterUnit.Month : PlanCounterUnit.Number);
         return (change, counter);
     }
 
@@ -213,6 +216,48 @@ public static class RevealPlanner
         };
     }
 
+    /// <summary>
+    /// The change that reveals what <paramref name="target"/> names with every one of
+    /// <paramref name="values"/> given as long: the survey dates of a reveal by date
+    /// (<see cref="RevealPacing.PerDate"/>), so that the years without one are passed over in a
+    /// moment. The window from <paramref name="start"/> to <paramref name="end"/> is cut into as
+    /// many equal stretches as there are values; in each, the threshold runs from one value to the
+    /// next, and in the last from the highest to past it, as in <see cref="Change"/>. The keys lie
+    /// on whole frames; when there are more values than frames, the values are thinned evenly
+    /// (the lowest and the highest kept). The edge, the glow and where the threshold starts and
+    /// ends are those of <see cref="Change"/> for the same lowest and highest value.
+    /// </summary>
+    /// <param name="values">The values to give as long each, in any order; repeats count once.
+    /// Fewer than two distinct ones: the same as <see cref="Change"/>.</param>
+    public static PlanChange ChangePerValue(
+        PlanChangeTarget target, IEnumerable<double> values, double start, double end, double edge = 0.03, bool glow = true,
+        ColorRgb? glowColor = null, int fps = 30)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(values);
+        var distinct = values.Where(double.IsFinite).Select(Rounded).Distinct().Order().ToList();
+        if (distinct.Count == 0) throw new ArgumentException("At least one finite value is needed.", nameof(values));
+        var even = Change(target, distinct[0], distinct[^1], start, end, edge, glow, glowColor, fps);
+        if (distinct.Count < 2) return even;
+
+        // The frames the window spans, as the plan puts its keys on them; at least one a value.
+        var keys = even.Reveal!;
+        int first = (int)Math.Round(keys[0].T * fps), last = (int)Math.Round(keys[^1].T * fps);
+        int stretches = Math.Min(distinct.Count, last - first);
+        if (stretches < 2) return even;
+        var kept = stretches == distinct.Count
+            ? distinct
+            : Enumerable.Range(0, stretches).Select(i => distinct[(int)Math.Round(i * (distinct.Count - 1) / (double)(stretches - 1))]).ToList();
+        var paced = new List<PlanNumberKey>(stretches + 1);
+        for (int i = 0; i < stretches; i++)
+        {
+            int frame = first + (int)Math.Round(i * (last - first) / (double)stretches);
+            paced.Add(new PlanNumberKey(Rounded(frame / (double)fps), kept[i]));
+        }
+        paced.Add(keys[^1]);
+        return even with { Reveal = paced };
+    }
+
     /// <summary>The target that names every model and line of a role: the parts of one cave (its
     /// walls and its centreline) revealed from one threshold track, in step. Give them one role
     /// in the plan and key them with one <see cref="Change"/> of this target.</summary>
@@ -229,10 +274,17 @@ public static class RevealPlanner
     /// counter is <c>"{}"</c>; metres from an entrance <c>"{} m"</c> over a reveal by distance;
     /// the number of the leg over a reveal by order.
     /// </summary>
-    public static PlanScreenItem Counter(PlanChangeTarget target, double min, double max, string format = ScenePlanValidator.CounterPlace, int decimals = 0)
+    /// <param name="unit">What the number is shown as: <see cref="PlanCounterUnit.Month"/> reads it
+    /// as a decimal year and shows the year and the month (<c>2019-03</c>), from the month of
+    /// <paramref name="min"/> to that of <paramref name="max"/>; it takes no decimals.</param>
+    public static PlanScreenItem Counter(
+        PlanChangeTarget target, double min, double max, string format = ScenePlanValidator.CounterPlace, int decimals = 0,
+        PlanCounterUnit unit = PlanCounterUnit.Number)
     {
         ArgumentNullException.ThrowIfNull(target);
         ArgumentException.ThrowIfNullOrEmpty(format);
+        if (unit == PlanCounterUnit.Month && decimals != 0)
+            throw new ArgumentException("A counter of months shows the year and the month, without decimals.", nameof(decimals));
         double scale = Math.Pow(10, decimals);
         return new PlanScreenItem
         {
@@ -242,10 +294,11 @@ public static class RevealPlanner
             AlignX = PlanAlignX.Left, AlignY = PlanAlignY.Bottom,
             Counter = new PlanCounter
             {
-                Target = target, Decimals = decimals,
+                Target = target, Decimals = decimals, Unit = unit,
                 // The first and the last value there is: the threshold starts below the first and
-                // ends past the last.
-                Min = Math.Floor(min * scale) / scale, Max = Math.Floor(max * scale) / scale,
+                // ends past the last. Months are kept to the days themselves.
+                Min = unit == PlanCounterUnit.Month ? Rounded(min) : Math.Floor(min * scale) / scale,
+                Max = unit == PlanCounterUnit.Month ? Rounded(max) : Math.Floor(max * scale) / scale,
             },
         };
     }

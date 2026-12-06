@@ -101,7 +101,8 @@ static void PrintHelp()
     Console.WriteLine("                     [--draft] [--builder auto|player|generator] [--keep-frames] [--compose-only] [--frames <dir>]");
     Console.WriteLine("                     [--title <text>] [--credits <text>] [--end-card <text> [--end-card-seconds <n>]] [--caption \"<start>-<end>:<text>\"]…");
     Console.WriteLine("                     [--annotations <file.json>]… [--reveal date|order|distance [--reveal-from <station>] [--reveal-dates <file.3d>]");
-    Console.WriteLine("                     [--reveal-seconds <start>-<end>]] [--hdri <image.hdr|.exr> [--hdri-rotation <degrees>] [--hdri-strength <n>]]");
+    Console.WriteLine("                     [--reveal-seconds <start>-<end>] [--reveal-counter year|month] [--reveal-pacing even|per-date]]");
+    Console.WriteLine("                     [--hdri <image.hdr|.exr> [--hdri-rotation <degrees>] [--hdri-strength <n>]]");
     Console.WriteLine("                     [--leads <file.json>]… [--lamp-reach] [--route <from>[:<via>…]:<to> [--route-seconds <n>]]");
     Console.WriteLine("                                         Render (or --export) a Blender presentation of a 3D model, headless. --draft renders a quick");
     Console.WriteLine("                                         preview instead. A render with texts over the picture takes two stages: its frames, then the");
@@ -117,6 +118,9 @@ static void PrintHelp()
     Console.WriteLine("                                         counter of the years; the dates are those of a .3d: the model itself, one of the same name");
     Console.WriteLine("                                         beside a .lox, or --reveal-dates), by the survey's order, or by the distance from its");
     Console.WriteLine("                                         entrances (or from --reveal-from). It goes with --bundle too; only the player draws it.");
+    Console.WriteLine("                                         By date, --reveal-counter month counts the year and the month (2019-03) instead of the year,");
+    Console.WriteLine("                                         and --reveal-pacing per-date gives every survey date as long, passing over the years without");
+    Console.WriteLine("                                         one (even, the default, runs the years evenly).");
     Console.WriteLine("                                         --hdri lights the scene by an image all round it (a Radiance .hdr or an OpenEXR .exr file), which");
     Console.WriteLine("                                         is the background too; --hdri-rotation turns it about the vertical (anticlockwise seen from");
     Console.WriteLine("                                         above) and --hdri-strength makes it brighter or dimmer. A bundle carries the image.");
@@ -144,13 +148,17 @@ static void PrintHelp()
     Console.WriteLine("  therion-cli blender <model.lox|.3d> --tour [--tour-file <tour.json>] [--trunk auto|longest|farthest|deepest|through|via]");
     Console.WriteLine("                     [--tour-start <station>] [--tour-via <station>]… [--tour-end <station>] [--tour-seconds <n>] [--branch-seconds <n>]");
     Console.WriteLine("                     [--branch-mode cut|return|peek|skip] [--branch <id>=<mode>]… [--peek-short] [--min-length <m>] [--max-branches <n>]");
-    Console.WriteLine("                     [--no-lead-branches] [--include <id|station|survey>]… [--exclude <…>]… [--tour-depth <n>] [--tour-language en|ro]");
+    Console.WriteLine("                     [--no-lead-branches] [--include <id|station|survey>]… [--exclude <…>]… [--branch-order <id>,<id>…]");
+    Console.WriteLine("                     [--tour-depth <n>] [--tour-language en|ro]");
     Console.WriteLine("                     [--preset \"<name>\"] [--leads <file.json>] [--write-storyboard <file.json>] [--draft] [--bundle <file.zip|folder>]");
     Console.WriteLine("                                         A tour of the cave's branches: the main passage from the entrance to the farthest station,");
     Console.WriteLine("                                         with the side passages worth a visit flown into at their junctions (B1, B2 … in the table");
     Console.WriteLine("                                         it prints), within 180 s for the film and 20 s for each. It is made as a storyboard and");
     Console.WriteLine("                                         rendered, drafted or bundled like one; --write-storyboard keeps the storyboard, and alone");
     Console.WriteLine("                                         writes it without rendering, to edit by hand and render with --storyboard.");
+    Console.WriteLine("                                         --branch-order names the side passages most wanted first: within --max-branches they");
+    Console.WriteLine("                                         are chosen first, and over the time they are left out last. --tour-language ro writes");
+    Console.WriteLine("                                         the table, the notes and the texts over the picture in Romanian.");
     Console.WriteLine("  therion-cli blender <model.lox|.3d> --composite <file.composite.json|\"<name>\"> [--tour-language en|ro] [--shot <n>] [--draft]");
     Console.WriteLine("                     [--out <dir>] [--bundle <file.zip|folder>] ...");
     Console.WriteLine("                                         A composite preset made into this cave's film: a built-in one by its name (Showcase,");

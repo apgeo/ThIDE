@@ -91,8 +91,39 @@ public static class BuiltInComposites
 
     public static IReadOnlyList<CompositePreset> All { get; } = [Showcase(), GrandTour(), ExplorationHistory()];
 
+    /// <summary>The built-in composite of a name, in any case: its own (English) name, or its
+    /// name in another language of the interface (<see cref="LocalName"/>).</summary>
     public static CompositePreset? ByName(string name)
-        => All.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+        => All.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)
+                                   || Local.Any(l => l.Key.Name == p.Name && string.Equals(l.Value.Name, name, StringComparison.OrdinalIgnoreCase)));
+
+    // The names and descriptions of the built-in composites in the other languages of the
+    // interface. The English name stays the composite's own: files and the command line keep it.
+    private static readonly Dictionary<(string Name, string Language), (string Name, string Description)> Local = new()
+    {
+        [("Showcase", "ro")] = ("Prezentare",
+            "O orbită, apoi galeria principală de la intrare până la stația cea mai îndepărtată, apoi o coborâre în spirală."),
+        [("Grand tour", "ro")] = ("Parcurs complet",
+            "O orbită, apoi un parcurs al galeriei principale și al galeriilor ei laterale (cel mult două minute), apoi un cadru de final."),
+        [("Exploration history", "ro")] = ("Istoria explorării",
+            "Harta dezvăluită în ordinea datelor topografierii, cu un contor al anilor, apoi un zbor de-a lungul galeriei topografiate ultima."),
+    };
+
+    /// <summary>The name a composite is shown under in <paramref name="language"/> (<c>en</c>,
+    /// <c>ro</c>): a built-in one's name in that language, else its own name.</summary>
+    public static string LocalName(CompositePreset composite, string? language)
+    {
+        ArgumentNullException.ThrowIfNull(composite);
+        return composite.BuiltIn && language is not null && Local.TryGetValue((composite.Name, language), out var local) ? local.Name : composite.Name;
+    }
+
+    /// <summary>The description of a composite in <paramref name="language"/>, as
+    /// <see cref="LocalName"/>.</summary>
+    public static string? LocalDescription(CompositePreset composite, string? language)
+    {
+        ArgumentNullException.ThrowIfNull(composite);
+        return composite.BuiltIn && language is not null && Local.TryGetValue((composite.Name, language), out var local) ? local.Description : composite.Description;
+    }
 
     /// <summary>Round the cave from outside, along its main passage, and down round it.</summary>
     public static CompositePreset Showcase() => new()
