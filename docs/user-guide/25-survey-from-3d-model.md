@@ -170,5 +170,9 @@ an assistant the same, returning numbers only (see [MCP host setup](../mcp-host-
   to need less.
 - A point cloud keeps one point per 2 cm cube (**Point spacing** on the Model tab, empty keeps every
   point; `--point-spacing` on the command line), so a scan of hundreds of millions of points still fits. The Model tab
-  says how many it kept when it leaves some out.
+  says how many it kept when it leaves some out. A compressed LAZ is decompressed on all processor cores at once.
+- A LAS/LAZ point the file classifies as noise, or flags as withheld, is left out: noise is usually
+  stray returns from dust, water drops or people, and kept it puts rock in the air. Tick **Keep noise**
+  or **Keep withheld** on the Model tab (`--keep-noise`, `--keep-withheld`) when the classification is
+  wrong.
 - The derived file is a starting point. Rename stations, add a `team` and dates, and keep its header.

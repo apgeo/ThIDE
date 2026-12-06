@@ -45,6 +45,9 @@ Therion.CaveGeometry and starts no process, so any application can take it as it
   cloud keeps one point per cube of that edge, the first in the file. LAS/LAZ are thinned while
   they are read, so a scan of 10^8 points no longer needs tens of GB; the kept and read counts are
   in the read warnings. Validated (`input.pointSpacing`).
+- **`InputOptions.KeepNoise`, `KeepWithheld`** (default false): keep the LAS/LAZ points classified as
+  noise (7, 18) or flagged withheld. CLI `--keep-noise`, `--keep-withheld`; MCP `mesh_survey_inspect`
+  `keepNoise`, `keepWithheld`; dialog check boxes on the Model tab.
 - **Units the file states** (a LAS/LAZ coordinate system in metres, feet or US survey feet) are taken
   instead of guessed, exactly (`RawModel.MetresPerUnit`; the US survey foot reports as `Feet` with its
   own scale).

@@ -3,7 +3,9 @@
 // withheld points unless asked to keep them, and can keep only one point per cell of a given size
 // as it reads, so a scan of hundreds of millions of points fits. Colours become 8-bit. The CRS
 // (an OGC WKT or GeoTIFF-keys VLR or EVLR) gives the EPSG code and the length unit when it states
-// them. Up is +Z. LAZ is decompressed by the LASzip port in Laz/ (Apache-2.0).
+// them. Up is +Z. LAZ is decompressed by the LASzip port in Laz/ (Apache-2.0); a LAZ whose chunk
+// table lists its chunks has several chunks decompressed at once, and the points still come out in
+// file order (the thinning keeps the same ones).
 
 using System.Buffers.Binary;
 using System.Globalization;
@@ -103,6 +105,8 @@ public static class LasReader
             crs = LasCrs.FromGeoKeys(geoKeys, geoDoubles);
 
         LazDecompressor? laz = null;
+        LazVlr? lazVlr = null;
+        IReadOnlyList<LazChunk>? chunks = null;
         string? compression = null;
         stream.Position = start + h.PointDataOffset;
         if (h.Compressed)
@@ -114,6 +118,14 @@ public static class LasReader
             if (vlr.Items.Any(i => i.Type == LazItem.WavePacket14))
                 warnings.Add("waveform packets are not read");
             laz = new LazDecompressor(stream, vlr, decodeAll: options.DecodeEveryField, wantColour: HasRgb(h.PointFormat));
+            lazVlr = vlr;
+            if (options.DecodeThreads != 1 && !options.DecodeEveryField)
+            {
+                long at = stream.Position;
+                chunks = LazDecompressor.ReadChunks(stream, vlr, start + h.PointDataOffset, h.PointCount);
+                stream.Position = at;
+                if (chunks is { Count: < 2 }) chunks = null;
+            }
             compression = (vlr.Compressor == 3 ? "layered" : "point-wise") + ", LASzip " + vlr.Version
                 + (vlr.Compressor == 1 ? "" : vlr.VariableChunks ? ", variable-size chunks" : $", chunks of {vlr.ChunkSize}");
         }
@@ -128,7 +140,9 @@ public static class LasReader
         double? metresPerUnit = crs?.MetresPerUnit;
         double cellMetres = options.PointSpacing;
         double cell = cellMetres > 0 ? cellMetres / (options.MetresPerUnit ?? metresPerUnit ?? 1.0) : 0;
-        var result = ReadPoints(stream, h, laz, options, cell);
+        var result = chunks is not null
+            ? ReadChunksAtOnce(stream, h, lazVlr!, chunks, options, cell)
+            : ReadPoints(stream, h, laz, options, cell);
 
         if (result.Noise > 0) warnings.Add($"dropped {result.Noise:N0} noise points (classes 7 and 18)");
         if (result.Withheld > 0) warnings.Add($"dropped {result.Withheld:N0} withheld points");
@@ -347,18 +361,88 @@ public static class LasReader
         public long Read, Noise, Withheld, Thinned;
     }
 
+    // What the reader takes from a record: the point (scale and offset applied) and the 16-bit colour,
+    // unless it is noise or withheld and those are not kept.
+    private sealed class RecordFilter(Header h, ModelReadOptions options)
+    {
+        private readonly bool _legacy = h.PointFormat < 6;
+        private readonly int _rgbAt = RgbOffset(h.PointFormat);
+        public readonly bool Rgb = HasRgb(h.PointFormat) && options.ReadColors;
+        public long Noise, Withheld;
+
+        public bool Take(ReadOnlySpan<byte> r, out CaveVector3 p, out Rgb16 colour)
+        {
+            int cls = _legacy ? r[15] & 0x1F : r[16];
+            bool withheld = _legacy ? (r[15] & 0x80) != 0 : (r[15] & 0x04) != 0;
+            p = default;
+            colour = default;
+            if (!options.KeepNoise && cls is 7 or 18) { Noise++; return false; }
+            if (!options.KeepWithheld && withheld) { Withheld++; return false; }
+            p = new CaveVector3(
+                BinaryPrimitives.ReadInt32LittleEndian(r) * h.Scale.X + h.Offset.X,
+                BinaryPrimitives.ReadInt32LittleEndian(r[4..]) * h.Scale.Y + h.Offset.Y,
+                BinaryPrimitives.ReadInt32LittleEndian(r[8..]) * h.Scale.Z + h.Offset.Z);
+            if (Rgb)
+            {
+                var c = r[_rgbAt..];
+                colour = new Rgb16(BinaryPrimitives.ReadUInt16LittleEndian(c), BinaryPrimitives.ReadUInt16LittleEndian(c[2..]), BinaryPrimitives.ReadUInt16LittleEndian(c[4..]));
+            }
+            return true;
+        }
+    }
+
+    private readonly record struct Rgb16(ushort R, ushort G, ushort B);
+
+    // The points kept, in file order, after the thinning.
+    private sealed class PointSink
+    {
+        private readonly CellThinner? _thinner;
+        private int _maxChannel;
+        public readonly List<CaveVector3> Points;
+        public readonly List<Rgb16>? Colors16;
+        public long Thinned;
+
+        public PointSink(long count, double cell, bool rgb)
+        {
+            _thinner = cell > 0 ? new CellThinner(cell) : null;
+            Points = new List<CaveVector3>((int)Math.Min(count, cell > 0 ? 1 << 20 : 1 << 24));
+            Colors16 = rgb ? new List<Rgb16>(Points.Capacity) : null;
+        }
+
+        public void Add(CaveVector3 p, Rgb16 colour)
+        {
+            if (_thinner is not null && !_thinner.Keep(p)) { Thinned++; return; }
+            if (Points.Count >= Array.MaxLength - 1)
+                throw new CaveFileFormatException($"LAS: more than {Points.Count:N0} points to keep; read it with a point spacing (thinning).");
+            Points.Add(p);
+            if (Colors16 is not null)
+            {
+                _maxChannel = Math.Max(_maxChannel, Math.Max(colour.R, Math.Max(colour.G, colour.B)));
+                Colors16.Add(colour);
+            }
+        }
+
+        public PointsRead Result(long read, RecordFilter filter)
+        {
+            var result = new PointsRead { Points = Points, Read = read, Noise = filter.Noise, Withheld = filter.Withheld, Thinned = Thinned };
+            if (Colors16 is { Count: > 0 })
+            {
+                // 16-bit colours as the spec says; some writers store 8-bit values in them.
+                int shift = _maxChannel > 255 ? 8 : 0;
+                var colors = new List<CaveColor>(Colors16.Count);
+                foreach (var (r, g, b) in Colors16) colors.Add(new CaveColor((byte)(r >> shift), (byte)(g >> shift), (byte)(b >> shift)));
+                result.Colors = colors;
+            }
+            return result;
+        }
+    }
+
     private static PointsRead ReadPoints(Stream stream, Header h, LazDecompressor? laz, ModelReadOptions options, double cell)
     {
         long count = h.PointCount;
         int rec = h.RecordLength;
-        bool legacy = h.PointFormat < 6;
-        bool rgb = HasRgb(h.PointFormat) && options.ReadColors;
-        int rgbAt = RgbOffset(h.PointFormat);
-        var points = new List<CaveVector3>((int)Math.Min(count, cell > 0 ? 1 << 20 : 1 << 24));
-        var colors16 = rgb ? new List<(ushort R, ushort G, ushort B)>(points.Capacity) : null;
-        int maxChannel = 0;
-        var thinner = cell > 0 ? new CellThinner(cell) : null;
-        var result = new PointsRead { Points = points };
+        var filter = new RecordFilter(h, options);
+        var sink = new PointSink(count, cell, filter.Rgb);
 
         const int Batch = 4096;
         var buffer = new byte[rec * Batch];
@@ -372,30 +456,8 @@ public static class LasReader
                 if (laz is null) input!.ReadExactly(buffer.AsSpan(0, n * rec));
                 else for (int i = 0; i < n; i++) laz.Next(buffer.AsSpan(i * rec, rec));
                 for (int i = 0; i < n; i++)
-                {
-                    var r = buffer.AsSpan(i * rec, rec);
-                    int cls = legacy ? r[15] & 0x1F : r[16];
-                    bool withheld = legacy ? (r[15] & 0x80) != 0 : (r[15] & 0x04) != 0;
-                    if (!options.KeepNoise && cls is 7 or 18) { result.Noise++; continue; }
-                    if (!options.KeepWithheld && withheld) { result.Withheld++; continue; }
-                    var p = new CaveVector3(
-                        BinaryPrimitives.ReadInt32LittleEndian(r) * h.Scale.X + h.Offset.X,
-                        BinaryPrimitives.ReadInt32LittleEndian(r[4..]) * h.Scale.Y + h.Offset.Y,
-                        BinaryPrimitives.ReadInt32LittleEndian(r[8..]) * h.Scale.Z + h.Offset.Z);
-                    if (thinner is not null && !thinner.Keep(p)) { result.Thinned++; continue; }
-                    if (points.Count >= Array.MaxLength - 1)
-                        throw new CaveFileFormatException($"LAS: more than {points.Count:N0} points to keep; read it with a point spacing (thinning).");
-                    points.Add(p);
-                    if (colors16 is not null)
-                    {
-                        var c = r[rgbAt..];
-                        ushort red = BinaryPrimitives.ReadUInt16LittleEndian(c), green = BinaryPrimitives.ReadUInt16LittleEndian(c[2..]), blue = BinaryPrimitives.ReadUInt16LittleEndian(c[4..]);
-                        maxChannel = Math.Max(maxChannel, Math.Max(red, Math.Max(green, blue)));
-                        colors16.Add((red, green, blue));
-                    }
-                }
+                    if (filter.Take(buffer.AsSpan(i * rec, rec), out var p, out var colour)) sink.Add(p, colour);
                 done += n;
-                result.Read = done;
             }
         }
         catch (EndOfStreamException)
@@ -406,16 +468,118 @@ public static class LasReader
         {
             throw new CaveFileFormatException($"LAZ: the compressed data is corrupt after {done:N0} of {count:N0} points ({e.Message}).");
         }
+        return sink.Result(done, filter);
+    }
 
-        if (colors16 is not null && colors16.Count > 0)
+    // A LAZ whose chunk table lists the chunks: a window of chunks is read, decompressed and filtered
+    // at once. The thinning is shared out by cell: each cell belongs to one shard, and each shard walks
+    // the window in file order, so every cell still keeps the first point the file gives it and the
+    // result is what reading in order gives.
+    private static PointsRead ReadChunksAtOnce(Stream stream, Header h, LazVlr vlr, IReadOnlyList<LazChunk> chunks, ModelReadOptions options, double cell)
+    {
+        int threads = Math.Min(256, options.DecodeThreads > 0 ? options.DecodeThreads : Environment.ProcessorCount);
+        int window = Math.Max(2, threads * 2);
+        var total = new RecordFilter(h, options);
+        var sink = new PointSink(h.PointCount, 0, total.Rgb);
+        int shards = cell > 0 ? threads : 0;
+        var thinners = Enumerable.Range(0, shards).Select(_ => new CellThinner(cell)).ToArray();
+        long thinned = 0;
+        bool wantColour = HasRgb(h.PointFormat);
+        long done = 0;
+        var parallel = new ParallelOptions { MaxDegreeOfParallelism = threads };
+        for (int first = 0; first < chunks.Count; first += window)
         {
-            // 16-bit colours as the spec says; some writers store 8-bit values in them.
-            int shift = maxChannel > 255 ? 8 : 0;
-            var colors = new List<CaveColor>(colors16.Count);
-            foreach (var (r, g, b) in colors16) colors.Add(new CaveColor((byte)(r >> shift), (byte)(g >> shift), (byte)(b >> shift)));
-            result.Colors = colors;
+            int n = Math.Min(window, chunks.Count - first);
+            var bytes = new byte[n][];
+            for (int i = 0; i < n; i++)
+            {
+                var c = chunks[first + i];
+                bytes[i] = new byte[c.Bytes];
+                stream.Position = c.Offset;
+                try { stream.ReadExactly(bytes[i]); }
+                catch (EndOfStreamException) { throw new CaveFileFormatException($"LAZ: the file ends inside chunk {first + i + 1} of {chunks.Count} (truncated?)."); }
+            }
+            var points = new List<CaveVector3>[n];
+            var colours = new List<Rgb16>?[n];
+            var filters = new RecordFilter[n];
+            var errors = new Exception?[n];
+            Parallel.For(0, n, parallel, i =>
+            {
+                var c = chunks[first + i];
+                var filter = filters[i] = new RecordFilter(h, options);
+                int capacity = (int)Math.Min(c.Points, 1 << 20);
+                var pts = points[i] = new List<CaveVector3>(capacity);
+                var cols = colours[i] = filter.Rgb ? new List<Rgb16>(capacity) : null;
+                try
+                {
+                    var laz = new LazDecompressor(new MemoryStream(bytes[i], writable: false), vlr, decodeAll: false, wantColour, oneChunk: true);
+                    var r = new byte[h.RecordLength];
+                    for (long k = 0; k < c.Points; k++)
+                    {
+                        laz.Next(r);
+                        if (!filter.Take(r, out var p, out var colour)) continue;
+                        pts.Add(p);
+                        cols?.Add(colour);
+                    }
+                }
+                catch (Exception e) when (e is EndOfStreamException or CaveFileFormatException or IndexOutOfRangeException or ArgumentException
+                                              or OverflowException or DivideByZeroException)
+                {
+                    errors[i] = e;
+                }
+            });
+            for (int i = 0; i < n; i++)
+                if (errors[i] is { } e)
+                {
+                    long before = done;
+                    for (int j = 0; j < i; j++) before += chunks[first + j].Points;
+                    throw new CaveFileFormatException($"LAZ: the compressed data is corrupt in chunk {first + i + 1} of {chunks.Count}, after {before:N0} of {h.PointCount:N0} points ({e.Message}).");
+                }
+
+            bool[][]? keep = null;
+            if (shards > 0)
+            {
+                // Which shard owns each point's cell, then each shard thins its own points in file order.
+                var owner = new byte[n][];
+                Parallel.For(0, n, parallel, i =>
+                {
+                    var pts = points[i];
+                    var o = owner[i] = new byte[pts.Count];
+                    for (int k = 0; k < pts.Count; k++) o[k] = (byte)CellThinner.Shard(pts[k], cell, shards);
+                });
+                keep = new bool[n][];
+                for (int i = 0; i < n; i++) keep[i] = new bool[points[i].Count];
+                Parallel.For(0, shards, parallel, shard =>
+                {
+                    var thinner = thinners[shard];
+                    for (int i = 0; i < n; i++)
+                    {
+                        var pts = points[i];
+                        var o = owner[i];
+                        var kept = keep[i];
+                        for (int k = 0; k < pts.Count; k++)
+                            if (o[k] == shard) kept[k] = thinner.Keep(pts[k]);
+                    }
+                });
+            }
+
+            for (int i = 0; i < n; i++)
+            {
+                total.Noise += filters[i].Noise;
+                total.Withheld += filters[i].Withheld;
+                var pts = points[i];
+                var cols = colours[i];
+                var kept = keep?[i];
+                for (int k = 0; k < pts.Count; k++)
+                {
+                    if (kept is not null && !kept[k]) { thinned++; continue; }
+                    sink.Add(pts[k], cols is not null ? cols[k] : default);
+                }
+                done += chunks[first + i].Points;
+            }
         }
-        return result;
+        sink.Thinned = thinned;
+        return sink.Result(done, total);
     }
 }
 
@@ -426,6 +590,16 @@ internal sealed class CellThinner(double cell)
     private readonly HashSet<(long, long, long)> _far = [];
     private bool _haveOrigin;
     private long _oi, _oj, _ok;
+
+    /// <summary>Which of <paramref name="shards"/> (at most 256) owns the cell of <paramref name="p"/>:
+    /// always the same one for a cell, so shards can thin at once.</summary>
+    public static int Shard(CaveVector3 p, double cell, int shards)
+    {
+        long i = (long)Math.Floor(p.X / cell), j = (long)Math.Floor(p.Y / cell), k = (long)Math.Floor(p.Z / cell);
+        ulong h = unchecked((ulong)i * 0x9E3779B97F4A7C15UL ^ (ulong)j * 0xC2B2AE3D27D4EB4FUL ^ (ulong)k * 0x165667B19E3779F9UL);
+        h ^= h >> 29;
+        return (int)(h % (ulong)shards);
+    }
 
     public bool Keep(CaveVector3 p)
     {

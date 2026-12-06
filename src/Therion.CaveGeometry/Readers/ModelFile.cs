@@ -91,6 +91,10 @@ public sealed record ModelReadOptions
     /// <summary>LAS/LAZ: read the colours.</summary>
     public bool ReadColors { get; init; } = true;
 
+    /// <summary>LAZ: how many chunks are decompressed at once; 0 = one per processor, 1 = in order on
+    /// one thread. The points come out the same either way.</summary>
+    public int DecodeThreads { get; init; }
+
     /// <summary>LAZ: decode every field of every point, not only those the reader uses (for checks).</summary>
     internal bool DecodeEveryField { get; init; }
 }

@@ -76,7 +76,8 @@ public sealed partial class MeshSurveySession
     }
 
     /// <summary>Reads and opens a model file (STL, PLY, OBJ, glb, XYZ, LAS, LAZ). A point cloud is
-    /// thinned to <see cref="InputOptions.PointSpacing"/> as it is read.</summary>
+    /// thinned to <see cref="InputOptions.PointSpacing"/> as it is read; LAS/LAZ noise and withheld
+    /// points are left out unless <see cref="InputOptions.KeepNoise"/> / <see cref="InputOptions.KeepWithheld"/>.</summary>
     public static MeshSurveySession Open(string path, InputOptions? input = null)
     {
         ArgumentNullException.ThrowIfNull(path);
@@ -86,6 +87,8 @@ public sealed partial class MeshSurveySession
         {
             PointSpacing = input.PointSpacing,
             MetresPerUnit = ModelNormalizer.MetresPer(input.Units),
+            KeepNoise = input.KeepNoise,
+            KeepWithheld = input.KeepWithheld,
         });
         string sha;
         using (var stream = File.OpenRead(path)) sha = Convert.ToHexString(SHA256.HashData(stream)).ToLowerInvariant();

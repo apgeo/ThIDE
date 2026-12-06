@@ -165,6 +165,13 @@ public sealed record InputOptions
 
     /// <summary>The default <see cref="PointSpacing"/>: 2 cm.</summary>
     public const double DefaultPointSpacing = 0.02;
+
+    /// <summary>LAS/LAZ: keep the points the file classifies as noise (classes 7 and 18). Off by default:
+    /// stray returns (dust, water drops, people) would put rock in the air.</summary>
+    public bool KeepNoise { get; init; }
+
+    /// <summary>LAS/LAZ: keep the points the file flags as withheld (marked to be left out).</summary>
+    public bool KeepWithheld { get; init; }
 }
 
 /// <summary>How the void (the air inside the model) is built.</summary>

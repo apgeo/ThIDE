@@ -9,7 +9,8 @@
 // (c) 2014 Uday Verma, Hobu, Inc.; (c) 2019-2023 Thomas Montaigu. Licensed under the Apache License,
 // Version 2.0 (LICENSE and NOTICE in this folder), not the MPL-2.0 of the rest of this library.
 // Changed: translated to C#, decoder side only, no seeking to a point, wave packet items of the
-// point-wise compressor refused.
+// point-wise compressor refused; chunks can be decoded on their own (from the chunk table) so that
+// several are decoded at once.
 
 using System.Buffers.Binary;
 using Therion.Cave3D.Parsing;
@@ -73,6 +74,9 @@ internal sealed record LazVlr
     }
 }
 
+/// <summary>A chunk of a LAZ file: where its bytes are and how many points it holds.</summary>
+internal readonly record struct LazChunk(long Offset, int Bytes, long Points);
+
 /// <summary>Decompresses the point records of a LAZ file in order.</summary>
 internal sealed class LazDecompressor
 {
@@ -91,7 +95,9 @@ internal sealed class LazDecompressor
     /// <param name="decodeAll">Decode every field (else the layers of fields the model reader does not
     /// use are skipped, and those fields keep the chunk's first value).</param>
     /// <param name="wantColour">Decode the RGB layer (layered files only).</param>
-    public LazDecompressor(Stream stream, LazVlr vlr, bool decodeAll, bool wantColour = true)
+    /// <param name="oneChunk">The stream holds one chunk's bytes only (see <see cref="ReadChunks"/>), not
+    /// the point data with its chunk table offset in front.</param>
+    public LazDecompressor(Stream stream, LazVlr vlr, bool decodeAll, bool wantColour = true, bool oneChunk = false)
     {
         _vlr = vlr;
         _decodeAll = decodeAll;
@@ -101,14 +107,15 @@ internal sealed class LazDecompressor
         foreach (var item in vlr.Items)
         {
             bool pointwise = vlr.Compressor is 1 or 2;
-            if (pointwise && item.Version != 2 || !pointwise && item.Version is not (3 or 4))
-                throw new CaveFileFormatException($"LAZ: {item.Name} version {item.Version} is not supported (LASzip 2 and later write versions 2, 3 and 4).");
+            // Before the version: LASzip writes WAVEPACKET13 as version 1 even in LASzip 2 files.
             if (item.Type == LazItem.WavePacket13)
                 throw new CaveFileFormatException("LAZ: point formats 4 and 5 (with waveform packets) are not supported compressed; decompress the file to LAS, or convert it to format 1 or 3.");
+            if (pointwise && item.Version != 2 || !pointwise && item.Version is not (3 or 4))
+                throw new CaveFileFormatException($"LAZ: {item.Name} version {item.Version} is not supported (LASzip 2 and later write versions 2, 3 and 4).");
         }
 
         long dataStart = stream.Position;
-        if (vlr.Compressor is 2 or 3)
+        if (vlr.Compressor is 2 or 3 && !oneChunk)
         {
             // The offset of the chunk table; only variable-size point-wise chunks need the table.
             Span<byte> b = stackalloc byte[8];
@@ -208,38 +215,89 @@ internal sealed class LazDecompressor
         _ => throw new CaveFileFormatException($"LAZ: {item.Name} cannot be in a layered compressed file."),
     };
 
-    // The chunk table: a version, a count, then point and byte counts coded as differences.
+    // The chunk table: a version, a count, then point counts (variable-size chunks only) and byte
+    // counts coded as differences.
     private static long[] ReadChunkPointCounts(Stream stream, long dataStart, long tableOffset)
+    {
+        tableOffset = TableOffset(stream, dataStart, tableOffset) ?? throw MissingTable();
+        return ReadChunkTable(stream, tableOffset, variable: true).Points;
+    }
+
+    // Where the chunk table is: the offset in front of the point data, or (written by a streaming
+    // writer) the copy in the last 8 bytes of the file; null when there is none.
+    private static long? TableOffset(Stream stream, long dataStart, long tableOffset)
     {
         if (tableOffset <= dataStart)
         {
-            // Written by a streaming writer: the offset is repeated in the last 8 bytes of the file.
-            if (stream.Length < dataStart + 16) throw MissingTable();
+            if (stream.Length < dataStart + 16) return null;
             stream.Position = stream.Length - 8;
             Span<byte> b = stackalloc byte[8];
             stream.ReadExactly(b);
             tableOffset = BinaryPrimitives.ReadInt64LittleEndian(b);
-            if (tableOffset <= dataStart) throw MissingTable();
+            if (tableOffset <= dataStart) return null;
         }
-        if (tableOffset + 8 > stream.Length) throw MissingTable();
+        return tableOffset + 8 > stream.Length ? null : tableOffset;
+    }
+
+    private static (long[] Points, long[] Bytes) ReadChunkTable(Stream stream, long tableOffset, bool variable)
+    {
         stream.Position = tableOffset;
         var input = new LazInput(stream, 4096);
         input.ReadUInt32(); // version
         uint count = input.ReadUInt32();
         if (count > (stream.Length - tableOffset) * 8) throw LazErrors.Corrupt("the chunk table counts more chunks than it can hold");
         var points = new long[count];
-        if (count == 0) return points;
+        var bytes = new long[count];
+        if (count == 0) return (points, bytes);
         var dec = new ArithmeticDecoder(input);
         dec.Init();
         var ic = new IntegerDecompressor(32, 2);
         int lastPoints = 0, lastBytes = 0;
         for (int i = 0; i < count; i++)
         {
-            lastPoints = ic.Decompress(dec, lastPoints, 0);
+            if (variable) lastPoints = ic.Decompress(dec, lastPoints, 0);
             lastBytes = ic.Decompress(dec, lastBytes, 1);
             points[i] = (uint)lastPoints;
+            bytes[i] = (uint)lastBytes;
         }
-        return points;
+        return (points, bytes);
+    }
+
+    /// <summary>The chunks of the point data that starts at <paramref name="dataStart"/>, from the
+    /// chunk table; null when they cannot be told apart (no chunks, no table, or a table that does not
+    /// add up to <paramref name="pointCount"/> points), and then the file is read in order.</summary>
+    public static IReadOnlyList<LazChunk>? ReadChunks(Stream stream, LazVlr vlr, long dataStart, long pointCount)
+    {
+        if (vlr.Compressor is not (2 or 3) || pointCount <= 0) return null;
+        long saved = stream.Position;
+        try
+        {
+            stream.Position = dataStart;
+            Span<byte> b = stackalloc byte[8];
+            stream.ReadExactly(b);
+            if (TableOffset(stream, dataStart, BinaryPrimitives.ReadInt64LittleEndian(b)) is not { } tableOffset) return null;
+            var (points, bytes) = ReadChunkTable(stream, tableOffset, vlr.VariableChunks);
+            var chunks = new List<LazChunk>(points.Length);
+            long at = dataStart + 8, left = pointCount;
+            for (int i = 0; i < points.Length && left > 0; i++)
+            {
+                long n = vlr.VariableChunks ? points[i] : Math.Min(vlr.ChunkSize, left);
+                if (n <= 0 || n > left || bytes[i] <= 0 || bytes[i] > int.MaxValue || at + bytes[i] > tableOffset) return null;
+                chunks.Add(new LazChunk(at, (int)bytes[i], n));
+                at += bytes[i];
+                left -= n;
+            }
+            return left == 0 ? chunks : null;
+        }
+        catch (Exception e) when (e is EndOfStreamException or IOException or CaveFileFormatException or IndexOutOfRangeException
+                                      or ArgumentException or OverflowException or DivideByZeroException)
+        {
+            return null;
+        }
+        finally
+        {
+            stream.Position = saved;
+        }
     }
 
     private static CaveFileFormatException MissingTable()

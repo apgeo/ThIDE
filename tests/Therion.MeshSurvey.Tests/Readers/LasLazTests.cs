@@ -7,6 +7,7 @@ using System.Diagnostics;
 using Therion.Cave3D;
 using Therion.Cave3D.Parsing;
 using Therion.CaveGeometry;
+using Therion.CaveGeometry.Laz;
 using Therion.MeshSurvey.Tests.Synthetic;
 using Xunit.Abstractions;
 
@@ -120,6 +121,90 @@ public sealed class LasLazTests(ITestOutputHelper output) : ReaderTestBase
         Assert.Contains(file.Warnings, w => w.StartsWith($"dropped {noise} noise points", StringComparison.Ordinal));
         Assert.Contains(file.Warnings, w => w.StartsWith($"dropped {withheld} withheld points", StringComparison.Ordinal));
         Assert.Equal(ModelUpAxis.Z, file.UpAxisHint);
+    }
+
+    [Theory]
+    [InlineData("las12-f1.laz", new long[] { 150, 150, 100 })]
+    [InlineData("las14-f8.laz", new long[] { 150, 150, 100 })]
+    [InlineData("las13-f3-varchunks.laz", new long[] { 50, 170, 1, 179 })]
+    [InlineData("las14-f7-varchunks.laz", new long[] { 120, 30, 250 })]
+    public void The_chunk_table_lists_the_chunks(string name, long[] expected)
+    {
+        using var s = File.OpenRead(Fixture(name));
+        var (vlr, dataStart) = LazHead(s);
+        var chunks = LazDecompressor.ReadChunks(s, vlr, dataStart, 400)!;
+        Assert.Equal(expected, chunks.Select(c => c.Points));
+        Assert.Equal(dataStart + 8, chunks[0].Offset);
+        for (int i = 1; i < chunks.Count; i++) Assert.Equal(chunks[i - 1].Offset + chunks[i - 1].Bytes, chunks[i].Offset);
+        // More points than the chunks listed hold: read in order instead.
+        Assert.Null(LazDecompressor.ReadChunks(s, vlr, dataStart, 451));
+    }
+
+    private static (LazVlr Vlr, long DataStart) LazHead(Stream s)
+    {
+        var head = new byte[227];
+        s.ReadExactly(head);
+        long dataStart = BitConverter.ToUInt32(head, 96);
+        int vlrs = (int)BitConverter.ToUInt32(head, 100);
+        long at = BitConverter.ToUInt16(head, 94);
+        for (int i = 0; i < vlrs; i++)
+        {
+            var vh = new byte[54];
+            s.Position = at;
+            s.ReadExactly(vh);
+            int length = BitConverter.ToUInt16(vh, 20);
+            if (System.Text.Encoding.ASCII.GetString(vh, 2, 16).TrimEnd('\0') == LazVlr.UserId)
+            {
+                var data = new byte[length];
+                s.ReadExactly(data);
+                return (LazVlr.Parse(data), dataStart);
+            }
+            at += 54 + length;
+        }
+        throw new InvalidOperationException("no LASzip VLR");
+    }
+
+    public static TheoryData<string> LazFiles => new()
+    {
+        "las12-f0.laz", "las12-f1.laz", "las12-f2.laz", "las13-f3.laz", "las14-f6.laz", "las14-f7.laz", "las14-f8.laz",
+        "las13-f3-varchunks.laz", "las14-f7-varchunks.laz", "passage.laz",
+    };
+
+    [Theory]
+    [MemberData(nameof(LazFiles))]
+    public void Chunks_decoded_at_once_give_what_reading_in_order_gives(string name)
+    {
+        foreach (bool keep in new[] { false, true })
+            foreach (double spacing in new[] { 0.0, 0.05 })
+            {
+                ModelFile Read(int threads) => ModelReader.Read(Fixture(name),
+                    new ModelReadOptions { KeepNoise = keep, KeepWithheld = !keep, PointSpacing = spacing, DecodeThreads = threads });
+                var inOrder = Read(1);
+                foreach (int threads in new[] { 0, 2, 3 })
+                {
+                    var atOnce = Read(threads);
+                    Assert.Equal(inOrder.Points!.Points, atOnce.Points!.Points);
+                    Assert.Equal(inOrder.Points.Colors, atOnce.Points.Colors);
+                    Assert.Equal(inOrder.Warnings, atOnce.Warnings);
+                    Assert.Equal(inOrder.Las, atOnce.Las);
+                }
+            }
+    }
+
+    [Fact]
+    public void A_corrupt_chunk_decoded_at_once_is_a_format_error()
+    {
+        var data = File.ReadAllBytes(Fixture("las14-f8.laz"));
+        using (var s = new MemoryStream(data))
+        {
+            var (vlr, dataStart) = LazHead(s);
+            var chunks = LazDecompressor.ReadChunks(s, vlr, dataStart, 400)!;
+            // Overwrite the second chunk: its point count and layer sizes now run past its bytes.
+            var c = chunks[1];
+            for (int i = 0; i < c.Bytes; i++) data[c.Offset + i] = 0xFF;
+        }
+        var ex = Assert.Throws<CaveFileFormatException>(() => ModelReader.Read(new MemoryStream(data), ModelFileFormat.Laz, new ModelReadOptions { DecodeThreads = 2 }));
+        output.WriteLine(ex.Message);
     }
 
     [Fact]
@@ -334,6 +419,51 @@ public sealed class LasLazTests(ITestOutputHelper output) : ReaderTestBase
         Assert.All(survey.Stations, s => Assert.InRange(s.Position.Y, 6998.6, 7001.4));
     }
 
+    private static LazVlr Vlr(params (int Type, int Size, int Version)[] items)
+    {
+        var data = new byte[34 + 6 * items.Length];
+        data[0] = 2; // point-wise, chunked
+        data[4] = 2; data[5] = 2;
+        BitConverter.GetBytes(50_000u).CopyTo(data, 12);
+        BitConverter.GetBytes((ushort)items.Length).CopyTo(data, 32);
+        for (int i = 0; i < items.Length; i++)
+        {
+            BitConverter.GetBytes((ushort)items[i].Type).CopyTo(data, 34 + 6 * i);
+            BitConverter.GetBytes((ushort)items[i].Size).CopyTo(data, 36 + 6 * i);
+            BitConverter.GetBytes((ushort)items[i].Version).CopyTo(data, 38 + 6 * i);
+        }
+        return LazVlr.Parse(data);
+    }
+
+    [Fact]
+    public void Waveform_LAZ_and_LASzip_1_files_are_refused_with_what_to_do()
+    {
+        var stream = new MemoryStream(new byte[64]);
+        // Format 4 as LASzip 2 and later write it: the wave packet item is version 1.
+        var format4 = Vlr((LazItem.Point10, 20, 2), (LazItem.GpsTime11, 8, 2), (LazItem.WavePacket13, 29, 1));
+        var ex = Assert.Throws<CaveFileFormatException>(() => new LazDecompressor(stream, format4, decodeAll: false));
+        Assert.Contains("point formats 4 and 5", ex.Message);
+        // LASzip 1 (2011): version 1 of the point-wise items.
+        stream.Position = 0;
+        var old = Vlr((LazItem.Point10, 20, 1), (LazItem.GpsTime11, 8, 1));
+        ex = Assert.Throws<CaveFileFormatException>(() => new LazDecompressor(stream, old, decodeAll: false));
+        Assert.Contains("POINT10 version 1", ex.Message);
+    }
+
+    [Fact]
+    public void A_session_keeps_noise_and_withheld_points_when_asked()
+    {
+        var path = Fixture("las14-f8.laz");
+        var dropped = MeshSurveySession.Open(path, new InputOptions { PointSpacing = 0 }).SourceLas!;
+        Assert.True(dropped.NoiseDropped > 0 && dropped.WithheldDropped > 0);
+        var noise = MeshSurveySession.Open(path, new InputOptions { PointSpacing = 0, KeepNoise = true }).SourceLas!;
+        Assert.Equal(0, noise.NoiseDropped);
+        Assert.True(noise.PointsKept > dropped.PointsKept);
+        Assert.Equal(400, noise.PointsKept + noise.WithheldDropped);
+        var all = MeshSurveySession.Open(path, new InputOptions { PointSpacing = 0, KeepNoise = true, KeepWithheld = true }).SourceLas!;
+        Assert.Equal(400, all.PointsKept);
+    }
+
     [Fact]
     public void The_file_coordinate_system_is_written_with_the_fix()
     {
@@ -376,12 +506,13 @@ public sealed class LasLazTests(ITestOutputHelper output) : ReaderTestBase
             output.WriteLine($"{n:N0} records, every field, match the expected digest ({n / sw0.Elapsed.TotalSeconds:N0} records/s)");
         }
         foreach (double spacing in new[] { 0.0, 0.02 })
+        foreach (int threads in new[] { 1, 0 })
         {
             var sw = Stopwatch.StartNew();
-            var file = ModelReader.Read(path, new ModelReadOptions { PointSpacing = spacing });
+            var file = ModelReader.Read(path, new ModelReadOptions { PointSpacing = spacing, DecodeThreads = threads });
             sw.Stop();
             var info = file.Las!;
-            output.WriteLine($"{Path.GetFileName(path)} spacing {spacing}: {info.PointsRead:N0} read, {info.PointsKept:N0} kept in {sw.Elapsed.TotalSeconds:0.00} s "
+            output.WriteLine($"{Path.GetFileName(path)} spacing {spacing}, {(threads == 1 ? "one thread" : "all processors")}: {info.PointsRead:N0} read, {info.PointsKept:N0} kept in {sw.Elapsed.TotalSeconds:0.00} s "
                 + $"= {info.PointsRead / sw.Elapsed.TotalSeconds:N0} points/s; managed heap {GC.GetTotalMemory(false) / 1048576.0:N0} MiB");
         }
     }

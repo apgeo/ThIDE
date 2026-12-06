@@ -44,6 +44,7 @@ public class MeshSurveyVerbTests : IDisposable
         Assert.Contains("crs          none given; unit not given", text);
         Assert.Contains("units        metres (guessed)", text);
         Assert.Equal(2, Run("inspect", path, "--point-spacing", "-1"));
+        Assert.Equal(0, Run("inspect", path, "--keep-noise", "--keep-withheld"));
     }
 
     [Fact]

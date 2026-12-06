@@ -2611,6 +2611,11 @@ This cannot be undone.</value></data>
   <data name="MeshSurvey_Input_PointSpacing" xml:space="preserve"><value>Point spacing (m)</value></data>
   <data name="MeshSurvey_Input_PointSpacingHint" xml:space="preserve"><value>empty = every point</value></data>
   <data name="MeshSurvey_Input_PointSpacingTip" xml:space="preserve"><value>A point cloud keeps one point per cube of this size, so large scans fit in memory. 0.02 m is well below any voxel size.</value></data>
+  <data name="MeshSurvey_Input_LasPoints" xml:space="preserve"><value>LAS/LAZ points</value></data>
+  <data name="MeshSurvey_Input_KeepNoise" xml:space="preserve"><value>Keep noise</value></data>
+  <data name="MeshSurvey_Input_KeepNoiseTip" xml:space="preserve"><value>Keep the points the file classifies as noise (classes 7 and 18). Usually stray returns from dust, water drops or people; kept, they put rock in the air.</value></data>
+  <data name="MeshSurvey_Input_KeepWithheld" xml:space="preserve"><value>Keep withheld</value></data>
+  <data name="MeshSurvey_Input_KeepWithheldTip" xml:space="preserve"><value>Keep the points the file flags as withheld, which the program that wrote it marked to be left out.</value></data>
   <data name="MeshSurvey_Input_CsHint" xml:space="preserve"><value>e.g. UTM34N (empty = local)</value></data>
   <data name="MeshSurvey_InputChanged" xml:space="preserve"><value>The input settings changed: press Open to read the model again.</value></data>
   <data name="MeshSurvey_Inspect" xml:space="preserve"><value>What the model looks like</value></data>

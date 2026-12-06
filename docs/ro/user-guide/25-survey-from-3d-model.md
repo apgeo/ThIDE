@@ -182,6 +182,11 @@ argumente, arată opțiunile. Instrumentele MCP `mesh_survey_inspect`, `mesh_sur
   unei galerii) ca să ceară mai puțin.
 - Dintr-un nor de puncte se păstrează câte un punct la fiecare cub de 2 cm (**Distanța între puncte** în
   fila Model, gol le păstrează pe toate; `--point-spacing` în linia de comandă), așa că încape și o scanare de sute de
-  milioane de puncte. Când lasă puncte deoparte, fila Model spune câte a păstrat.
+  milioane de puncte. Când lasă puncte deoparte, fila Model spune câte a păstrat. Un LAZ comprimat este
+  decomprimat pe toate nucleele procesorului deodată.
+- Un punct LAS/LAZ pe care fișierul îl clasifică drept zgomot sau îl marchează „withheld” (reținut) este
+  lăsat deoparte: zgomotul vine de obicei din praf, picături de apă sau oameni și, păstrat, pune rocă în
+  aer. Bifați **Păstrează zgomotul** sau **Păstrează punctele reținute** în fila Model (`--keep-noise`,
+  `--keep-withheld`) când clasificarea este greșită.
 - Fișierul derivat este un punct de plecare. Redenumiți stațiile, adăugați `team` și date, și păstrați-i
   antetul.

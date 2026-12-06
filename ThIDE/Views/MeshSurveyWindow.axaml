@@ -61,7 +61,7 @@
                         <TextBlock Classes="hint" Text="{l:Loc MeshSurvey_FormatsHint}" />
 
                         <TextBlock Text="{l:Loc MeshSurvey_Input}" FontWeight="SemiBold" />
-                        <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                        <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
                             <TextBlock Text="{l:Loc MeshSurvey_Input_Units}" />
                             <ComboBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.Units" AutomationProperties.Name="{l:Loc MeshSurvey_Input_Units}" HorizontalAlignment="Stretch"
                                       ItemsSource="{Binding UnitChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Units, Mode=TwoWay}" />
@@ -75,6 +75,13 @@
                             <TextBlock Grid.Row="2" Text="{l:Loc MeshSurvey_Input_PointSpacing}" />
                             <TextBox Grid.Row="2" Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.PointSpacing" AutomationProperties.Name="{l:Loc MeshSurvey_Input_PointSpacing}"
                                      Text="{Binding PointSpacing, Mode=TwoWay}" PlaceholderText="{l:Loc MeshSurvey_Input_PointSpacingHint}" ToolTip.Tip="{l:Loc MeshSurvey_Input_PointSpacingTip}" />
+                            <TextBlock Grid.Row="3" Text="{l:Loc MeshSurvey_Input_LasPoints}" />
+                            <StackPanel Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Spacing="24">
+                                <CheckBox AutomationProperties.AutomationId="MeshSurvey.KeepNoise" Content="{l:Loc MeshSurvey_Input_KeepNoise}"
+                                          IsChecked="{Binding KeepNoise, Mode=TwoWay}" ToolTip.Tip="{l:Loc MeshSurvey_Input_KeepNoiseTip}" />
+                                <CheckBox AutomationProperties.AutomationId="MeshSurvey.KeepWithheld" Content="{l:Loc MeshSurvey_Input_KeepWithheld}"
+                                          IsChecked="{Binding KeepWithheld, Mode=TwoWay}" ToolTip.Tip="{l:Loc MeshSurvey_Input_KeepWithheldTip}" />
+                            </StackPanel>
                         </Grid>
                         <TextBlock Classes="hint" Foreground="#E0A100" IsVisible="{Binding InputChanged}" Text="{l:Loc MeshSurvey_InputChanged}" />
 

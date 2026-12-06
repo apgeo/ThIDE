@@ -62,6 +62,8 @@ public sealed class MeshSurveyReadTools(IWorkspaceHost host)
         [Description("auto, z or y. Default auto (glb is y-up, others z-up).")] string? upAxis = null,
         [Description("Azimuth (degrees clockwise from north) the model's +Y axis points to. Default 0.")] double northRotation = 0,
         [Description("A point cloud keeps one point per cube of this edge, metres; 0 keeps every point. Default 0.02.")] double? pointSpacing = null,
+        [Description("LAS/LAZ: keep the points classified as noise (classes 7 and 18). Default false.")] bool keepNoise = false,
+        [Description("LAS/LAZ: keep the points flagged as withheld. Default false.")] bool keepWithheld = false,
         CancellationToken ct = default)
     {
         var (path, input, error) = await Resolve(model, units, upAxis, northRotation, ct);
@@ -71,6 +73,7 @@ public sealed class MeshSurveyReadTools(IWorkspaceHost host)
             if (!(spacing >= 0)) return ToolResult<MeshInspectResult>.Failure(ToolErrorCodes.InvalidArgument, "pointSpacing must not be negative.");
             input = input with { PointSpacing = spacing };
         }
+        input = input with { KeepNoise = keepNoise, KeepWithheld = keepWithheld };
         try
         {
             var session = MeshSurveySession.Open(path!, input);

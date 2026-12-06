@@ -53,6 +53,9 @@ public class MeshSurveyToolsTests
         Assert.Equal(0, r.Data.Las.PointFormat);
         Assert.Equal(r.Data.Las.HeaderPoints, r.Data.Las.PointsKept);
         Assert.Equal(ToolErrorCodes.InvalidArgument, (await tools.Inspect("scans/scan.las", pointSpacing: -1)).Error!.Code);
+        var kept = await tools.Inspect("scans/scan.las", pointSpacing: 0, keepNoise: true, keepWithheld: true);
+        Assert.True(kept.Ok, kept.Error?.Message);
+        Assert.Equal(0, kept.Data!.Las!.NoiseDropped);
     }
 
     [Fact]

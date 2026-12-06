@@ -33,6 +33,10 @@ public sealed partial class MeshSurveyViewModel
     [ObservableProperty] private string _coordinateSystem = "";
     /// <summary>A point cloud keeps one point per cube of this edge (m); empty or 0 keeps every point.</summary>
     [ObservableProperty] private string _pointSpacing = Num(InputOptions.DefaultPointSpacing);
+    /// <summary>LAS/LAZ: keep the points classified as noise.</summary>
+    [ObservableProperty] private bool _keepNoise;
+    /// <summary>LAS/LAZ: keep the points flagged as withheld.</summary>
+    [ObservableProperty] private bool _keepWithheld;
 
     // ----- preset -----
     [ObservableProperty] private string? _selectedPreset;
@@ -95,6 +99,7 @@ public sealed partial class MeshSurveyViewModel
     private static readonly HashSet<string> SettingNames =
     [
         nameof(Units), nameof(UpAxis), nameof(NorthRotation), nameof(CoordinateSystem), nameof(PointSpacing),
+        nameof(KeepNoise), nameof(KeepWithheld),
         nameof(LegPreferred), nameof(LegMin), nameof(LegMax), nameof(LegMaxVertical), nameof(LegStrategy), nameof(LegClearance),
         nameof(AnchorMode), nameof(FloorOffset),
         nameof(LateralDepth), nameof(LateralMinLength), nameof(LateralMinWidth), nameof(LateralMaxCount), nameof(LateralLengthBudget),
@@ -105,7 +110,8 @@ public sealed partial class MeshSurveyViewModel
         nameof(SyntheticNoise), nameof(Naming), nameof(StationsPerSurvey), nameof(CartesianReadings),
     ];
 
-    private static readonly HashSet<string> InputNames = [nameof(Units), nameof(UpAxis), nameof(NorthRotation), nameof(CoordinateSystem), nameof(PointSpacing)];
+    private static readonly HashSet<string> InputNames =
+        [nameof(Units), nameof(UpAxis), nameof(NorthRotation), nameof(CoordinateSystem), nameof(PointSpacing), nameof(KeepNoise), nameof(KeepWithheld)];
 
     protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -202,6 +208,8 @@ public sealed partial class MeshSurveyViewModel
             NorthRotation = rotation,
             CoordinateSystem = string.IsNullOrWhiteSpace(CoordinateSystem) ? null : CoordinateSystem.Trim(),
             PointSpacing = spacing,
+            KeepNoise = KeepNoise,
+            KeepWithheld = KeepWithheld,
         };
     }
 

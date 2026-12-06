@@ -28,7 +28,8 @@ public static class MeshSurveyVerb
         "            [--splays none|lrud|ring|sphere|adaptive|walluniform[:count]] [--chambers hub|axis|perimeter|keep]\n" +
         "            [--voxel m] [--min-width m] [--pillar m] [--noise] [--seed n] [--naming sequential|branch]\n" +
         "            [--stations-per-survey n] [--cartesian] [--debug]\n" +
-        "  input options: [--units auto|m|dm|cm|mm|ft] [--up auto|z|y] [--north deg] [--cs CS] [--point-spacing m]";
+        "  input options: [--units auto|m|dm|cm|mm|ft] [--up auto|z|y] [--north deg] [--cs CS] [--point-spacing m]\n" +
+        "                 [--keep-noise] [--keep-withheld]   (LAS/LAZ: keep points classified as noise / flagged withheld)";
 
     public static int Run(IReadOnlyList<string> args, TextWriter stdout, TextWriter stderr, CancellationToken ct = default)
     {
@@ -158,6 +159,8 @@ public static class MeshSurveyVerb
             if (!(spacing >= 0)) throw new UsageException("--point-spacing must not be negative (0 keeps every point).");
             input = input with { PointSpacing = spacing };
         }
+        if (a.Flag("--keep-noise")) input = input with { KeepNoise = true };
+        if (a.Flag("--keep-withheld")) input = input with { KeepWithheld = true };
         return input;
     }
 

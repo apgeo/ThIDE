@@ -2611,6 +2611,11 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="MeshSurvey_Input_PointSpacing" xml:space="preserve"><value>Distanța între puncte (m)</value></data>
   <data name="MeshSurvey_Input_PointSpacingHint" xml:space="preserve"><value>gol = toate punctele</value></data>
   <data name="MeshSurvey_Input_PointSpacingTip" xml:space="preserve"><value>Un nor de puncte păstrează câte un punct pe cub de această mărime, ca scanările mari să încapă în memorie. 0,02 m este cu mult sub orice mărime de voxel.</value></data>
+  <data name="MeshSurvey_Input_LasPoints" xml:space="preserve"><value>Puncte LAS/LAZ</value></data>
+  <data name="MeshSurvey_Input_KeepNoise" xml:space="preserve"><value>Păstrează zgomotul</value></data>
+  <data name="MeshSurvey_Input_KeepNoiseTip" xml:space="preserve"><value>Păstrează punctele pe care fișierul le clasifică drept zgomot (clasele 7 și 18). De obicei sunt reflexii întâmplătoare din praf, picături de apă sau oameni; păstrate, pun rocă în aer.</value></data>
+  <data name="MeshSurvey_Input_KeepWithheld" xml:space="preserve"><value>Păstrează punctele reținute</value></data>
+  <data name="MeshSurvey_Input_KeepWithheldTip" xml:space="preserve"><value>Păstrează punctele marcate „withheld”, pe care programul care a scris fișierul le-a marcat ca de lăsat deoparte.</value></data>
   <data name="MeshSurvey_Input_CsHint" xml:space="preserve"><value>ex. UTM34N (gol = local)</value></data>
   <data name="MeshSurvey_InputChanged" xml:space="preserve"><value>Setările de intrare s-au schimbat: apăsați Deschide pentru a citi din nou modelul.</value></data>
   <data name="MeshSurvey_Inspect" xml:space="preserve"><value>Cum arată modelul</value></data>

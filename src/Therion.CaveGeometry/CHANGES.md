@@ -12,7 +12,7 @@ Additive only.
 - **LAZ** (`Readers/Laz/`, **Apache-2.0**, a translation of laz-rs/LASzip's decompressor): point-wise
   compressor version 2 (POINT10, GPSTIME11, RGB12, BYTE) and layered versions 3 and 4 (POINT14,
   RGB14, RGBNIR14, BYTE14; WAVEPACKET14 skipped); fixed and variable-size chunks, the chunk table
-  (read only when variable point-wise chunks need it). Bit-exact with LASzip; layers the reader does
+  (read to find the chunks for parallel decoding; required for variable point-wise chunks). Bit-exact with LASzip; layers the reader does
   not use (intensity, scan angle, user data, point source, GPS time, NIR, extra bytes) are skipped.
 - **CRS**: an OGC WKT (1 or 2, compound systems by their horizontal part) or GeoTIFF GeoKeyDirectory
   VLR/EVLR gives the EPSG code and the length unit (metre, foot, US survey foot).
@@ -24,7 +24,13 @@ Additive only.
 - **`ModelReadOptions`** and `ModelReader.Read(path, options)`, `Read(stream, format, options)`:
   `PointSpacing` (metres; keep the first point of each cube of that edge — LAS/LAZ while reading,
   other point clouds after), `MetresPerUnit` (the unit for that spacing when the file states none),
-  `KeepNoise`, `KeepWithheld`, `ReadColors`. `ModelReader.KnownFormats`.
+  `KeepNoise`, `KeepWithheld`, `ReadColors`, `DecodeThreads` (LAZ: chunks decompressed at once, 0 = one
+  per processor, 1 = in order). `ModelReader.KnownFormats`.
+- **Parallel LAZ**: a LAZ whose chunk table lists its chunks (fixed or variable size, point-wise or
+  layered) is decompressed several chunks at once, and thinned at once (each cell owned by one shard,
+  walked in file order), so the points are exactly what reading in order gives. Measured on an
+  invented 20 M-point layered file: 0.86 → 4.5 M points/s unthinned, 0.67 → 3.8 M points/s at 2 cm.
+  A file without a usable chunk table is read in order as before.
 - **`ModelReader.TryDetectFormat`**: the `LASF` signature (LAZ when the point format byte has bit 7
   or 6 set); `.las`/`.laz` as the extension fallback.
 - Truncated or malformed LAS/LAZ (a count the file cannot hold, a missing chunk table for variable

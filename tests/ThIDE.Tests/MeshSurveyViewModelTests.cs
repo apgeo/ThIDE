@@ -348,4 +348,20 @@ public class MeshSurveyViewModelTests : IDisposable
         vm.BuildInput(issues);
         Assert.Single(issues);
     }
+
+    [Fact]
+    public void Noise_and_withheld_points_are_left_out_unless_ticked()
+    {
+        var vm = Make();
+        var issues = new List<string>();
+        var input = vm.BuildInput(issues);
+        Assert.False(input.KeepNoise);
+        Assert.False(input.KeepWithheld);
+        vm.KeepNoise = true;
+        Assert.True(vm.BuildInput(issues).KeepNoise);
+        Assert.False(vm.BuildInput(issues).KeepWithheld);
+        vm.KeepWithheld = true;
+        Assert.True(vm.BuildInput(issues).KeepWithheld);
+        Assert.Empty(issues);
+    }
 }
