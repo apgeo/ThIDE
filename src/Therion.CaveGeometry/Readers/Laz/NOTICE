@@ -1,0 +1,19 @@
+LAZ decompressor in Therion.CaveGeometry (the files in this folder)
+
+The C# files in this folder are a translation of the decompression side of laz-rs
+(https://github.com/laz-rs/laz-rs, Apache License 2.0, Copyright 2019-2023 Thomas Montaigu),
+which is itself a Rust port of LASzip (https://github.com/LASzip/LASzip, relicensed to the
+Apache License 2.0 in January 2022):
+
+  (c) 2007-2022, martin isenburg, rapidlasso - fast tools to catch reality
+  (c) 2014, Uday Verma, Hobu, Inc.
+  (c) 2019-2023, Thomas Montaigu
+
+They are distributed under the Apache License, Version 2.0 (the LICENSE file in this folder), not
+under the MPL-2.0 that covers the rest of Therion.CaveGeometry. Each file names the upstream files it
+was translated from.
+
+Changes from upstream: translated from Rust to C#; decompression only (no compressor); the point
+record items of LAS point formats 0-10 (compressor versions 2, 3 and 4) without the version 1 items;
+wave packet items of the layered compressor are skipped, not decoded; errors are reported as
+Therion.Cave3D.Parsing.CaveFileFormatException.
