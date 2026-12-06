@@ -87,6 +87,9 @@ public partial class MainWindow : Window
         AddHandler(KeyDownEvent, OnTunnelKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
         // Ctrl release commits the switcher selection (Alt+Tab style); also tunnelled.
         AddHandler(KeyUpEvent, OnTunnelKeyUp, Avalonia.Interactivity.RoutingStrategies.Tunnel);
+        // Back in the window: someone may have used git in a terminal meanwhile. This refresh may
+        // write back git's index, which keeps later background status runs fast.
+        Activated += (_, _) => AppServices.Provider.GetService<IGitService>()?.RequestRefresh(refreshIndex: true);
         Opened += (_, _) =>
         {
             if (DataContext is MainWindowViewModel vm)
@@ -131,6 +134,11 @@ public partial class MainWindow : Window
                 vm.NormalizeProjectRequested += (_, _) => _ = NormalizeProjectAsync();
                 vm.RenumberStationsRequested += (_, _) => _ = RenumberStationsAsync();
                 vm.ExportSingleThRequested += (_, _) => _ = ExportSingleThAsync(vm);
+                // Compare with last commit (from the Explorer, the Source Control panel or a tab).
+                vm.SourceControl.CompareRequested += (_, c) =>
+                    new DiffDialog(c.Title, c.LeftLabel, c.LeftText, c.RightLabel, c.RightText).ShowDialog(this);
+                vm.SourceControl.CompareFailed += (_, message) =>
+                    _ = new MessageDialog(ThIDE.Resources.Tr.Get("Git_CompareWithLastCommit"), message).ShowAsync(this);
                 if (AppServices.Provider.GetService<IMacroService>() is MacroService macroService)
                 {
                     macroService.AskVariables = m => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => AskMacroVariablesAsync(m));

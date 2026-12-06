@@ -97,3 +97,26 @@ public class ProcessRunnerTests
         Assert.Equal("1", psi.Environment["NoDefaultCurrentDirectoryInExePath"]);
     }
 }
+
+public class ProcessRunnerStreamTests
+{
+    [Fact]
+    public async Task Standard_output_can_be_taken_as_raw_bytes()
+    {
+        // A NUL and a byte that is not valid UTF-8: neither may be changed on the way.
+        byte[] bytes = [97, 0, 233, 10, 13, 10];
+        var file = Path.Combine(Path.GetTempPath(), "thide-raw-" + Guid.NewGuid().ToString("N") + ".bin");
+        File.WriteAllBytes(file, bytes);
+        try
+        {
+            var spec = new ProcessSpec((OperatingSystem.IsWindows() ? "type " : "cat ") + ShellQuote.ForArgument(file), [], UseShell: true);
+            using var stdout = new MemoryStream();
+
+            var outcome = await ProcessRunner.RunToStreamAsync(spec, stdout);
+
+            Assert.True(outcome.Succeeded);
+            Assert.Equal(bytes, stdout.ToArray());
+        }
+        finally { File.Delete(file); }
+    }
+}

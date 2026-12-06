@@ -34,6 +34,8 @@
             <Setter Property="ToolTip.Tip" Value="{Binding TabTooltip}" />
             <!-- Fade tint by file type (.th/.th2/.thconfig), task 2. -->
             <Setter Property="Background" Value="{Binding TabBrush}" />
+            <!-- Title in the file's git colour (as in the Explorer); unset when unchanged. -->
+            <Setter Property="Foreground" Value="{Binding GitState, Converter={x:Static conv:GitStateConverters.Brush}}" />
         </Style>
         <!-- tab-management context menu on document tabs (pin / close others / close right /
              reopen). Reflection-bound (the tab item's DataContext is the FileDocumentViewModel,
@@ -54,6 +56,10 @@
                               Command="{Binding $parent[Window].DataContext.ReopenClosedTabCommand}" />
                     <MenuItem AutomationProperties.AutomationId="TabMenu.Float" Header="{l:Loc Tab_Float}" Command="{Binding FloatTabCommand}" />
                     <Separator />
+                    <MenuItem AutomationProperties.AutomationId="TabMenu.CompareWithLastCommit" Header="{l:Loc Git_CompareWithLastCommit}"
+                              IsVisible="{Binding CanCompareWithLastCommit}"
+                              Command="{Binding $parent[Window].DataContext.SourceControl.CompareFileCommand}"
+                              CommandParameter="{Binding FilePath}" />
                     <MenuItem AutomationProperties.AutomationId="TabMenu.Reveal" Header="{l:Loc Gen_Reveal}" Command="{Binding RevealInFileManagerCommand}" />
                     <MenuItem AutomationProperties.AutomationId="TabMenu.CopyFullPath" Header="{l:Loc Ctx_CopyFull}" Command="{Binding CopyFullPathCommand}" />
                     <MenuItem AutomationProperties.AutomationId="TabMenu.CopyRelativePath" Header="{l:Loc Ctx_CopyRel}" Command="{Binding CopyRelativePathCommand}" />
@@ -195,6 +201,8 @@
                 <MenuItem AutomationProperties.AutomationId="Menu.View.Assistant" Header="{l:Loc Menu_View_Assistant}" Command="{Binding ToggleAssistantCommand}" />
                 <MenuItem Header="{l:Loc Menu_View_Automation}" Command="{Binding ToggleAutomationCommand}"
                           AutomationProperties.AutomationId="Menu.View.Automation" />
+                <MenuItem Header="{l:Loc Menu_View_SourceControl}" Command="{Binding ToggleSourceControlCommand}"
+                          AutomationProperties.AutomationId="Menu.View.SourceControl" />
                 <MenuItem Header="{l:Loc Menu_View_LivePreview}" InputGesture="{l:Gesture ToggleLivePreview}" Command="{Binding ToggleLivePreviewCommand}"
                           AutomationProperties.AutomationId="Menu.View.LivePreview"
                           IsVisible="{Binding LivePreviewEnabled}" />
@@ -764,6 +772,25 @@
                 </Style>
             </Border.Styles>
             <DockPanel LastChildFill="False">
+                <!-- Git: branch, ↑ahead ↓behind and conflicts; "Allow git here" before git may run.
+                     A click opens Source Control (after asking, for "Allow git here"). -->
+                <Button DockPanel.Dock="Left" Background="Transparent" BorderThickness="0" Padding="4,0" Margin="0,0,8,0"
+                        Cursor="Hand" VerticalAlignment="Center"
+                        IsVisible="{Binding SourceControl.IsActive}"
+                        Command="{Binding SourceControl.StatusBarClickCommand}"
+                        ToolTip.Tip="{Binding SourceControl.StatusBarTooltip}"
+                        AutomationProperties.Name="{Binding SourceControl.StatusBarText}"
+                        AutomationProperties.AutomationId="StatusBar.Git">
+                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <PathIcon Data="{DynamicResource Icon.Branch}" Width="12" Height="12" Foreground="Gray" />
+                        <TextBlock Text="{Binding SourceControl.StatusBarText}" FontSize="11" VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="StatusBar.Git.Text" />
+                        <TextBlock Text="{Binding SourceControl.ConflictText}" FontSize="11" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Git.ConflictedBrush}" FontWeight="SemiBold"
+                                   IsVisible="{Binding SourceControl.HasConflicts}"
+                                   AutomationProperties.AutomationId="StatusBar.Git.Conflicts" />
+                    </StackPanel>
+                </Button>
                 <TextBlock DockPanel.Dock="Left" Text="{Binding StatusText}" Foreground="Gray"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
 

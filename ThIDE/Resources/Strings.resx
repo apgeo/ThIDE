@@ -2679,4 +2679,60 @@ This cannot be undone.</value></data>
   <data name="Flatten_DoneWithProblems" xml:space="preserve"><value>Wrote {0}, with problems to check ({1}); the first: {2}</value></data>
   <data name="Flatten_Failed" xml:space="preserve"><value>Single .th export failed</value></data>
   <data name="Flatten_SurveyHint" xml:space="preserve"><value>empty: the project's top-level survey, or the configuration's name</value></data>
+  <data name="Tool_SourceControl" xml:space="preserve"><value>Source Control</value></data>
+  <data name="Menu_View_SourceControl" xml:space="preserve"><value>Source Control</value></data>
+  <data name="Cmd_ToggleSourceControl" xml:space="preserve"><value>Show Source Control</value></data>
+  <data name="Cmd_Cat_Git" xml:space="preserve"><value>Git</value></data>
+  <data name="Git_DetachedFmt" xml:space="preserve"><value>detached at {0}</value></data>
+  <data name="Git_ConflictsFmt" xml:space="preserve"><value>{0} in conflict</value></data>
+  <data name="Git_Op_Merge" xml:space="preserve"><value>Merging</value></data>
+  <data name="Git_Op_Rebase" xml:space="preserve"><value>Rebasing</value></data>
+  <data name="Git_Op_CherryPick" xml:space="preserve"><value>Cherry-picking</value></data>
+  <data name="Git_Op_Revert" xml:space="preserve"><value>Reverting</value></data>
+  <data name="Git_Op_InProgressFmt" xml:space="preserve"><value>{0} in progress, started outside ThIDE. ThIDE does not continue or abort it: finish it in a terminal.</value></data>
+  <data name="Git_Status_AllowHere" xml:space="preserve"><value>Allow git here</value></data>
+  <data name="Git_Status_AllowHereTip" xml:space="preserve"><value>This folder is in a git repository. ThIDE runs no git here until you allow it.</value></data>
+  <data name="Git_Panel_NotAllowed" xml:space="preserve"><value>This folder is in a git repository, but git has not been allowed to run here yet. Allow it to see the branch and the changed files.</value></data>
+  <data name="Git_Status_Missing" xml:space="preserve"><value>git not found</value></data>
+  <data name="Git_Panel_Missing" xml:space="preserve"><value>git was not found. Install it from git-scm.com, or give its path in Settings ▸ External Tools.</value></data>
+  <data name="Git_Status_TooOld" xml:space="preserve"><value>git too old</value></data>
+  <data name="Git_Panel_TooOldFmt" xml:space="preserve"><value>git {0} is installed; ThIDE needs git {1} or later.</value></data>
+  <data name="Git_Status_Error" xml:space="preserve"><value>git error</value></data>
+  <data name="Git_Panel_ErrorFmt" xml:space="preserve"><value>git reported a problem:
+{0}</value></data>
+  <data name="Git_Panel_None" xml:space="preserve"><value>This folder is not in a git repository.</value></data>
+  <data name="Git_Panel_NoChanges" xml:space="preserve"><value>No changes since the last commit.</value></data>
+  <data name="Git_Tip_BranchFmt" xml:space="preserve"><value>Branch {0}</value></data>
+  <data name="Git_Tip_NoUpstream" xml:space="preserve"><value>No upstream branch</value></data>
+  <data name="Git_Tip_UpstreamGoneFmt" xml:space="preserve"><value>The upstream branch {0} is gone</value></data>
+  <data name="Git_Tip_UpstreamFmt" xml:space="preserve"><value>Upstream {0}: {1} ahead, {2} behind</value></data>
+  <data name="Git_Tip_OpenPanel" xml:space="preserve"><value>Click to open Source Control</value></data>
+  <data name="Git_Group_Conflicts" xml:space="preserve"><value>Conflicts</value></data>
+  <data name="Git_Group_InProject" xml:space="preserve"><value>Changes in project</value></data>
+  <data name="Git_Group_Other" xml:space="preserve"><value>Other changes in this repository</value></data>
+  <data name="Git_Diff_TitleFmt" xml:space="preserve"><value>{0} — compared with the last commit</value></data>
+  <data name="Git_Diff_Head" xml:space="preserve"><value>Last commit</value></data>
+  <data name="Git_Diff_HeadMissing" xml:space="preserve"><value>Last commit (no such file)</value></data>
+  <data name="Git_Diff_Editor" xml:space="preserve"><value>In editor</value></data>
+  <data name="Git_Diff_EditorUnsaved" xml:space="preserve"><value>In editor (unsaved)</value></data>
+  <data name="Git_Diff_Disk" xml:space="preserve"><value>On disk</value></data>
+  <data name="Git_Diff_Deleted" xml:space="preserve"><value>On disk (deleted)</value></data>
+  <data name="Git_State_Modified" xml:space="preserve"><value>Modified</value></data>
+  <data name="Git_State_Added" xml:space="preserve"><value>Added</value></data>
+  <data name="Git_State_Untracked" xml:space="preserve"><value>New, not yet in git</value></data>
+  <data name="Git_State_Deleted" xml:space="preserve"><value>Deleted</value></data>
+  <data name="Git_State_Renamed" xml:space="preserve"><value>Renamed</value></data>
+  <data name="Git_State_Conflicted" xml:space="preserve"><value>In conflict</value></data>
+  <data name="Git_State_Ignored" xml:space="preserve"><value>Ignored by .gitignore</value></data>
+  <data name="Git_State_Unchanged" xml:space="preserve"><value>Unchanged</value></data>
+  <data name="Git_Allow_Title" xml:space="preserve"><value>Allow git in this folder?</value></data>
+  <data name="Git_Allow_Message" xml:space="preserve"><value>{0}
+
+is in a git repository. To show its branch and changed files, ThIDE runs git here. Git also runs programs that the repository's own settings (.git/config) name, so allow it only for a repository you trust.
+
+This does not trust the project's hooks, tasks or macros: they still ask separately.</value></data>
+  <data name="Git_Allow_Confirm" xml:space="preserve"><value>Allow git</value></data>
+  <data name="Git_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Git_Row_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="Git_CompareWithLastCommit" xml:space="preserve"><value>Compare with Last Commit</value></data>
 </root>

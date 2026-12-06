@@ -289,3 +289,12 @@ public static class AutomationConverters
     public static Avalonia.Data.Converters.IValueConverter ErrorBrush { get; } =
         new Avalonia.Data.Converters.FuncValueConverter<bool, Avalonia.Media.IBrush?>(isError => isError ? Error : null);
 }
+
+/// <summary>Source Control (read-only): the repository's branch and changed files.</summary>
+public sealed class SourceControlToolViewModel : ToolViewModelBase
+{
+    [JsonIgnore] public SourceControlViewModel SourceControl { get; }
+    public SourceControlToolViewModel() : base("SourceControl", "Tool_SourceControl") => SourceControl = new SourceControlViewModel();
+    public SourceControlToolViewModel(SourceControlViewModel sourceControl, ILanguageService? lang = null)
+        : base("SourceControl", "Tool_SourceControl", lang) => SourceControl = sourceControl;
+}

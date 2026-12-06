@@ -35,6 +35,7 @@ public static class AppEnvironmentInfo
         (ExternalToolLocator.Therion, "Therion",       "https://therion.speleo.sk"),
         (ExternalToolLocator.Aven,    "Survex (aven)", "https://survex.com"),
         (ExternalToolLocator.Mapiah,  "Mapiah",        "https://github.com/rsevero/mapiah"),
+        (ExternalToolLocator.Git,     "Git",           "https://git-scm.com/downloads"),
     };
 
     // ---- versions -----------------------------------------------------------

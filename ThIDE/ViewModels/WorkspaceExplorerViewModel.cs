@@ -54,6 +54,25 @@ public sealed partial class WorkspaceTreeNode : ObservableObject
         ? new SolidColorBrush(Color.FromArgb(0x99, 0xFF, 0xEB, 0x3B)) // semi-opaque amber
         : Brushes.Transparent;
 
+    /// <summary>
+    /// The node's git state: a file's own, a folder's most urgent child's (Unchanged outside a
+    /// repository). Drives the name colour and the badge letter after the name.
+    /// </summary>
+    [ObservableProperty] private Therion.Vcs.GitFileState _gitState;
+    partial void OnGitStateChanged(Therion.Vcs.GitFileState value)
+    {
+        OnPropertyChanged(nameof(GitBadge));
+        OnPropertyChanged(nameof(GitStateText));
+    }
+
+    /// <summary>The badge after the name: the state letter for a file, a dot for a folder with changes.</summary>
+    public string GitBadge => Kind == "folder"
+        ? (GitState is Therion.Vcs.GitFileState.Unchanged or Therion.Vcs.GitFileState.Ignored ? "" : "•")
+        : Therion.Vcs.GitFileEntry.BadgeFor(GitState);
+
+    /// <summary>The state in words, for the tooltip and screen readers (empty when unchanged).</summary>
+    public string GitStateText => GitState == Therion.Vcs.GitFileState.Unchanged ? "" : SourceControlViewModel.StateName(GitState);
+
     /// <summary>Lazy child population for file-explorer folder nodes (loaded on first expand).</summary>
     public Action<WorkspaceTreeNode>? LoadChildren { get; init; }
     private bool _childrenLoaded;
@@ -107,6 +126,7 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
     private readonly IDocumentService _documents;
     private readonly IWorkspaceSession? _session;
     private readonly IFileIconProvider? _iconProvider;
+    private readonly IGitService? _git;
 
     [ObservableProperty] private ObservableCollection<WorkspaceTreeNode> _roots = new();
     [ObservableProperty] private string _rootPath = string.Empty;
@@ -217,9 +237,11 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
     public WorkspaceExplorerViewModel() : this(new NullDocumentService()) { }
 
     public WorkspaceExplorerViewModel(IDocumentService documents, IAppSettingsService? settings = null,
-        IWorkspaceSession? session = null, IFileIconProvider? iconProvider = null)
+        IWorkspaceSession? session = null, IFileIconProvider? iconProvider = null, IGitService? git = null)
     {
         _documents = documents;
+        _git = git;
+        if (_git is not null) _git.Changed += (_, _) => OnUi(() => ApplyGitState(Roots));
         _settings = settings;
         _session = session;
         _iconProvider = iconProvider;
@@ -425,6 +447,7 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
 
         RootPath = roots.Count > 0 ? roots[0] : (_documents.CurrentPath ?? string.Empty);
         Roots = result;
+        ApplyGitState(result);
     }
 
     /// <summary>Adds the surveys/maps (.th) or scraps (.th2) declared in <paramref name="path"/>.</summary>
@@ -546,6 +569,7 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
         Roots = result;
 
         if (expanded.Count > 0) RestoreExpansion(result, expanded);
+        ApplyGitState(result);
         if (selectedPath is not null && ExpandToFile(selectedPath) is { } sel) Selected = sel;
     }
 
@@ -586,6 +610,7 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
             {
                 node.Children.Clear();
                 foreach (var c in BuildDirChildren(path)) node.Children.Add(c);
+                ApplyGitState(node.Children);
             },
         };
         folder.Children.Add(new WorkspaceTreeNode { Kind = "file" }); // placeholder so the expander shows
@@ -616,6 +641,28 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
                 InActiveGraph = _session?.Covers(f) ?? false, // blue name when in the graph (#2)
             });
         return list;
+    }
+
+    /// <summary>
+    /// Sets each loaded node's git state from the current status (folders roll up their children).
+    /// Object nodes (surveys, maps, scraps) carry no file path and are left alone.
+    /// </summary>
+    private void ApplyGitState(IEnumerable<WorkspaceTreeNode> nodes)
+    {
+        if (_git is null) return;
+        var snap = _git.Current;
+        var ready = snap.State == GitRepoState.Ready;
+        void Walk(IEnumerable<WorkspaceTreeNode> list)
+        {
+            foreach (var n in list)
+            {
+                if (n.FullPath is { } p)
+                    n.GitState = !ready ? Therion.Vcs.GitFileState.Unchanged
+                        : n.Kind == "folder" ? snap.Index.FolderStateOf(p) : snap.Index.StateOf(p);
+                Walk(n.Children);
+            }
+        }
+        Walk(nodes);
     }
 
     /// <summary>Orders a set of file/folder paths by the active <see cref="SortMode"/> + direction (#15).</summary>

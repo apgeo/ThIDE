@@ -197,6 +197,10 @@ internal static class AppServices
         // Workspace-level undo of multi-file writes (Edit ▸ Undo <operation>).
         services.AddSingleton<IWorkspaceUndoService, WorkspaceUndoService>();
         services.AddSingleton<IWorkspaceTrustService>(_ => new WorkspaceTrustService(ask: TrustPrompt.AskAsync));
+        // Same store, separate answer: the folders where git may run.
+        services.AddSingleton<IGitPermission>(sp => (IGitPermission)sp.GetRequiredService<IWorkspaceTrustService>());
+        // Read-only git awareness of the workspace's repository (status, last-commit versions).
+        services.AddSingleton<IGitService, GitService>();
         // Same instance, narrow view: the in-app MCP host reads unsaved buffers through this (T-03.2).
         services.AddSingleton<IUnsavedBufferProvider>(sp => (IUnsavedBufferProvider)sp.GetRequiredService<IDocumentService>());
         // Same instance, narrow view: the assistant pane drops code snippets into the active editor (CAP-03).
@@ -293,6 +297,8 @@ internal static class AppServices
         services.AddSingleton<ViewModels.AutomationOutputViewModel>();
         services.AddSingleton<ViewModels.IAutomationOutput>(sp => sp.GetRequiredService<ViewModels.AutomationOutputViewModel>());
         services.AddSingleton<ViewModels.Docking.AutomationToolViewModel>();
+        services.AddSingleton<SourceControlViewModel>();
+        services.AddSingleton<ViewModels.Docking.SourceControlToolViewModel>();
         services.AddSingleton<ViewModels.Docking.LivePreviewToolViewModel>();
         services.AddSingleton<ViewModels.Docking.MapViewerToolViewModel>();
         services.AddSingleton<ViewModels.Docking.Model3DViewerToolViewModel>();

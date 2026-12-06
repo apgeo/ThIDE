@@ -97,7 +97,7 @@ public partial class SettingsViewModel : ViewModelBase
     private void BuildRows()
     {
         var rows = new List<ExternalToolRow>();
-        foreach (var id in new[] { ExternalToolLocator.Therion, ExternalToolLocator.Loch, ExternalToolLocator.Aven, ExternalToolLocator.Mapiah, ExternalToolLocator.Blender })
+        foreach (var id in new[] { ExternalToolLocator.Therion, ExternalToolLocator.Loch, ExternalToolLocator.Aven, ExternalToolLocator.Mapiah, ExternalToolLocator.Blender, ExternalToolLocator.Git })
         {
             rows.Add(_overrides is null
                 ? new ExternalToolRow(id)

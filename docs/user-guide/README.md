@@ -4,7 +4,7 @@
      the PDF was generated. Bump it whenever you update the guide (see about-this-guide.md), and
      keep the "**For ThIDE <version>**" shape: build/build-user-guide.* parses this line to put the
      version on the PDF/HTML title page. -->
-> **For ThIDE 0.4.0-alpha.1** — guide content last updated 2026-11-27.
+> **For ThIDE 0.4.0-alpha.1** — guide content last updated 2026-12-06.
 > Check **Help → About ThIDE** for the version you are running; if yours is newer, some screens may have
 > moved.
 
@@ -47,6 +47,8 @@ described in them). If Therion is new to you, keep the **Therion Book** open alo
   at the end of this guide)
 - [Linking a survey file into the project](24-linking-surveys.md) — generated `input` and `equate`
   lines (page 24)
+- [Projects kept in git](25-git.md) — branch, changed files and compare with the last commit
+  (page 25)
 
 ### Analyze your survey
 12. [Object Browser & Outline](12-object-browser-and-outline.md)
