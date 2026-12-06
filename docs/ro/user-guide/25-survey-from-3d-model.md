@@ -21,6 +21,7 @@ pe care îl puteți compila, desena și continua.
 | **STL** (binar sau ASCII), **OBJ**, rețea **PLY** | Fișierul nu are unitate și nici „sus”: ThIDE ghicește (milimetri când modelul e uriaș, altfel metri, Z în sus) și vă spune — verificați. |
 | **glb** (glTF binar) | Metri și Y în sus, după regulile formatului. Fișierele comprimate Draco nu sunt citite. |
 | Nor de puncte **PLY**, **XYZ**, **PTS** | Doar puncte. Golurile dintre punctele scanate mai înguste de circa 0,4 m sunt închise (`void.holeClosing` într-un fișier de setări); dacă nu se găsește niciun spațiu închis, dați un punct de start în peșteră. |
+| **LAS**, **LAZ** (LAS 1.0–1.4, comprimat sau nu) | Nor de puncte, ca mai sus. Punctele clasificate drept zgomot și cele marcate ca reținute (withheld) sunt lăsate deoparte. Când sistemul de coordonate al fișierului spune unitatea (metri sau picioare), ea este folosită, nu ghicită, iar codul lui EPSG este scris la punctul fix. Z este în sus. |
 
 Modelul trebuie să fie suprafața interioară a peșterii — o rețea închisă sau aproape închisă. Găurile
 din scanare nu deranjează; cea mai mare gaură este luată drept intrare.
@@ -158,5 +159,8 @@ argumente, arată opțiunile. Instrumentele MCP `mesh_survey_inspect`, `mesh_sur
   ori mai multe vize, iar galeriile obișnuite sunt luate drept săli.
 - Scanările mari cer memorie: fila Model spune cât. Măriți dimensiunea voxelului (sau lățimea minimă a
   unei galerii) ca să ceară mai puțin.
+- Dintr-un nor de puncte se păstrează câte un punct la fiecare cub de 2 cm (`input.pointSpacing`;
+  `--point-spacing` în linia de comandă, 0 le păstrează pe toate), așa că încape și o scanare de sute de
+  milioane de puncte. Când lasă puncte deoparte, fila Model spune câte a păstrat.
 - Fișierul derivat este un punct de plecare. Redenumiți stațiile, adăugați `team` și date, și păstrați-i
   antetul.

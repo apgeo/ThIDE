@@ -20,6 +20,7 @@ through rock, LRUD and splays — and writes it as a `.th` file you can compile,
 | **STL** (binary or ASCII), **OBJ**, **PLY** mesh | No unit and no "up" in the file: ThIDE guesses (millimetres when the model is huge, metres otherwise, Z up) and tells you — check it. |
 | **glb** (binary glTF) | Metres and Y up by the format's own rules. Draco-compressed files are not read. |
 | **PLY** point cloud, **XYZ**, **PTS** | Points only. Gaps between scan points narrower than about 0.4 m are closed (`void.holeClosing` in a settings file); give a start point inside the cave if no enclosed space is found. |
+| **LAS**, **LAZ** (LAS 1.0–1.4, compressed or not) | A point cloud, as above. Points classified as noise and points marked withheld are left out. When the file's coordinate system states the unit (metres or feet) it is used, not guessed, and its EPSG code is written with the fix. Z is up. |
 
 The model should be the cave's inside surface — a closed or nearly closed mesh. Holes from the scan are
 fine; the largest hole is taken as the entrance.
@@ -146,4 +147,7 @@ an assistant the same, returning numbers only (see [MCP host setup](../mcp-host-
   legs and ordinary passages are taken for chambers.
 - Big scans need memory: the Model tab says how much. Raise the voxel size (or the narrowest passage)
   to need less.
+- A point cloud keeps one point per 2 cm cube (`input.pointSpacing`; `--point-spacing` on the command
+  line, 0 keeps every point), so a scan of hundreds of millions of points still fits. The Model tab
+  says how many it kept when it leaves some out.
 - The derived file is a starting point. Rename stations, add a `team` and dates, and keep its header.

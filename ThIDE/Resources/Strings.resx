@@ -2600,9 +2600,9 @@ This cannot be undone.</value></data>
   <data name="MeshSurvey_Intro" xml:space="preserve"><value>Turns a scanned or modelled cave (a closed or nearly closed 3-D mesh, or a point cloud) into a Therion survey: stations, legs, LRUD and splays that fit the model. You can give a start point and some or all legs yourself.</value></data>
   <data name="MeshSurvey_Model" xml:space="preserve"><value>3-D model</value></data>
   <data name="MeshSurvey_Browse" xml:space="preserve"><value>Browse…</value></data>
-  <data name="MeshSurvey_BrowseTitle" xml:space="preserve"><value>Choose a 3-D model (STL, PLY, OBJ, GLB, XYZ, PTS)</value></data>
+  <data name="MeshSurvey_BrowseTitle" xml:space="preserve"><value>Choose a 3-D model (STL, PLY, OBJ, GLB, XYZ, PTS, LAS, LAZ)</value></data>
   <data name="MeshSurvey_Open" xml:space="preserve"><value>Open</value></data>
-  <data name="MeshSurvey_FormatsHint" xml:space="preserve"><value>Formats: STL, PLY, OBJ, GLB, XYZ, PTS. Opening the model reads it with the input settings below.</value></data>
+  <data name="MeshSurvey_FormatsHint" xml:space="preserve"><value>Formats: STL, PLY, OBJ, GLB, XYZ, PTS, LAS, LAZ. Opening the model reads it with the input settings below.</value></data>
   <data name="MeshSurvey_Input" xml:space="preserve"><value>Input</value></data>
   <data name="MeshSurvey_Input_Units" xml:space="preserve"><value>Units</value></data>
   <data name="MeshSurvey_Input_Up" xml:space="preserve"><value>Up axis</value></data>
