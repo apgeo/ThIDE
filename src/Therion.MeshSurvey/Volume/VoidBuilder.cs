@@ -321,22 +321,35 @@ internal static class VoidBuilder
         double closeR = vo.HoleClosing / frame.H;
         shell.Dilate(Math.Max(1, closeR));
 
-        // Seeds: given ones, or lattice points enclosed by the shell in all six axis directions.
+        // Seeds: given ones, or lattice points enclosed by the shell in all six axis directions. When
+        // the given ones find no void (all in the scan's shell, or outside the cave), the lattice is
+        // tried after them.
         var starts = new List<(int, int, int)>();
         foreach (var s in seeds) starts.Add(frame.Voxel(s));
-        if (starts.Count == 0)
-        {
-            int step = Math.Max(4, (int)Math.Ceiling(Math.Cbrt((double)frame.MaxX * frame.MaxY * frame.MaxZ / 50_000.0)));
-            for (int z = step / 2; z < frame.MaxZ; z += step)
-                for (int y = step / 2; y < frame.MaxY; y += step)
-                    for (int x = step / 2; x < frame.MaxX; x += step)
-                        if (!shell.Contains(x, y, z) && Enclosed(shell, frame, x, y, z)) starts.Add((x, y, z));
-        }
+        if (starts.Count == 0) starts.AddRange(LatticeSeeds(shell, frame));
 
         var voidSet = new VoxelSet();
         var rejected = new VoxelSet();
         int leaks = 0;
-        foreach (var (sx, sy, sz) in starts)
+        Flood(starts);
+        if (voidSet.Count == 0 && seeds.Count > 0)
+        {
+            warnings.Add("No start point given was inside the cave; the void was searched for from points enclosed by the scan instead.");
+            Flood(LatticeSeeds(shell, frame));
+        }
+        if (leaks > 0)
+            warnings.Add($"{leaks} flood{(leaks == 1 ? "" : "s")} escaped through an opening in the scan and were discarded; raise void.holeClosing or crop the model.");
+        if (voidSet.Count == 0)
+            warnings.Add("No enclosed space was found in the point cloud; give a start point inside the cave.");
+
+        // Give back the thickness the shell took, but not the scanned points' own voxels.
+        voidSet.Dilate(Math.Max(0, closeR - 1));
+        foreach (var (x, y, z) in pointVoxels.Enumerate()) voidSet.Remove(x, y, z);
+        return voidSet;
+
+        void Flood(IEnumerable<(int, int, int)> from)
+        {
+        foreach (var (sx, sy, sz) in from)
         {
             ct.ThrowIfCancellationRequested();
             if (shell.Contains(sx, sy, sz) || voidSet.Contains(sx, sy, sz) || rejected.Contains(sx, sy, sz)) continue;
@@ -361,15 +374,18 @@ internal static class VoidBuilder
             foreach (var (x, y, z) in component.Enumerate()) target.Add(x, y, z);
             if (leaked) leaks++;
         }
-        if (leaks > 0)
-            warnings.Add($"{leaks} flood{(leaks == 1 ? "" : "s")} escaped through an opening in the scan and were discarded; raise void.holeClosing or crop the model.");
-        if (voidSet.Count == 0)
-            warnings.Add("No enclosed space was found in the point cloud; give a start point inside the cave.");
+        }
+    }
 
-        // Give back the thickness the shell took, but not the scanned points' own voxels.
-        voidSet.Dilate(Math.Max(0, closeR - 1));
-        foreach (var (x, y, z) in pointVoxels.Enumerate()) voidSet.Remove(x, y, z);
-        return voidSet;
+    private static List<(int, int, int)> LatticeSeeds(VoxelSet shell, Frame frame)
+    {
+        var starts = new List<(int, int, int)>();
+        int step = Math.Max(4, (int)Math.Ceiling(Math.Cbrt((double)frame.MaxX * frame.MaxY * frame.MaxZ / 50_000.0)));
+        for (int z = step / 2; z < frame.MaxZ; z += step)
+            for (int y = step / 2; y < frame.MaxY; y += step)
+                for (int x = step / 2; x < frame.MaxX; x += step)
+                    if (!shell.Contains(x, y, z) && Enclosed(shell, frame, x, y, z)) starts.Add((x, y, z));
+        return starts;
     }
 
     private static bool Enclosed(VoxelSet shell, Frame frame, int x, int y, int z)

@@ -57,3 +57,7 @@ Therion.CaveGeometry and starts no process, so any application can take it as it
 - **`MeshSurveySession.SnapToSurface(point, offset)`**: what `GuideSnap.Surface` does, public — a point
   picked on the wall moved just into the passage. A point cloud's picked point now goes to the nearest
   void voxel (within 2 m) once the void is built; before, it stayed where it was.
+- A point cloud's guide point picked on the wall is no longer a seed of the flood that finds the void
+  while it may lie on the rock side: it is moved into the last void first, or left out. When none of the
+  points given finds a void, the void is searched for from points enclosed by the scan, as with no
+  points (with a warning). The preparation is reused for the same guide as given.

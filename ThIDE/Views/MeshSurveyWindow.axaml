@@ -249,8 +249,10 @@
                             <ComboBox Grid.Column="4" AutomationProperties.AutomationId="MeshSurvey.Start.Snap" AutomationProperties.Name="{l:Loc MeshSurvey_Guide_Snap}" HorizontalAlignment="Stretch"
                                       ItemsSource="{Binding $parent[Window].DataContext.SnapChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Snap, Mode=TwoWay}" />
                         </Grid>
-                        <Button AutomationProperties.AutomationId="MeshSurvey.Start.Pick" AutomationProperties.Name="{l:Loc MeshSurvey_Pick_Into_Tip}" Content="⌖" ToolTip.Tip="{l:Loc MeshSurvey_Pick_Into_Tip}"
-                                IsVisible="{Binding CanPick}" IsEnabled="{Binding HasModel}" Command="{Binding PickIntoCommand}" CommandParameter="{Binding StartPoint}" />
+                        <Button AutomationProperties.AutomationId="MeshSurvey.Start.Pick" AutomationProperties.Name="{l:Loc MeshSurvey_Pick_Into_Tip}" ToolTip.Tip="{l:Loc MeshSurvey_Pick_Into_Tip}"
+                                IsVisible="{Binding CanPick}" IsEnabled="{Binding HasModel}" Command="{Binding PickIntoCommand}" CommandParameter="{Binding StartPoint}">
+                                        <Button.Content><Path Data="M7,0 L7,4 M7,10 L7,14 M0,7 L4,7 M10,7 L14,7 M12,7 A5,5 0 1 1 2,7 A5,5 0 1 1 12,7" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Width="14" Height="14" /></Button.Content>
+                                    </Button>
                         </StackPanel>
 
                         <!-- Points -->
@@ -275,9 +277,11 @@
                                         <TextBox Grid.Column="3" AutomationProperties.AutomationId="MeshSurvey.Point.Z" AutomationProperties.Name="Z" Text="{Binding Z, Mode=TwoWay}" />
                                         <ComboBox Grid.Column="4" AutomationProperties.AutomationId="MeshSurvey.Point.Snap" AutomationProperties.Name="{l:Loc MeshSurvey_Guide_Snap}" HorizontalAlignment="Stretch"
                                                   ItemsSource="{Binding $parent[Window].DataContext.SnapChoices}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding Snap, Mode=TwoWay}" />
-                                        <Button Grid.Column="8" AutomationProperties.AutomationId="MeshSurvey.Point.Pick" AutomationProperties.Name="{l:Loc MeshSurvey_Pick_Into_Tip}" Content="⌖" ToolTip.Tip="{l:Loc MeshSurvey_Pick_Into_Tip}"
+                                        <Button Grid.Column="8" AutomationProperties.AutomationId="MeshSurvey.Point.Pick" AutomationProperties.Name="{l:Loc MeshSurvey_Pick_Into_Tip}" ToolTip.Tip="{l:Loc MeshSurvey_Pick_Into_Tip}"
                                                 IsVisible="{Binding $parent[Window].DataContext.CanPick}" IsEnabled="{Binding $parent[Window].DataContext.HasModel}"
-                                                Command="{Binding $parent[Window].DataContext.PickIntoCommand}" CommandParameter="{Binding}" />
+                                                Command="{Binding $parent[Window].DataContext.PickIntoCommand}" CommandParameter="{Binding}">
+                                        <Button.Content><Path Data="M7,0 L7,4 M7,10 L7,14 M0,7 L4,7 M10,7 L14,7 M12,7 A5,5 0 1 1 2,7 A5,5 0 1 1 12,7" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" Width="14" Height="14" /></Button.Content>
+                                    </Button>
                                         <Button Grid.Column="5" AutomationProperties.AutomationId="MeshSurvey.Point.Up" AutomationProperties.Name="{l:Loc MeshSurvey_Guide_Up}" Content="↑" ToolTip.Tip="{l:Loc MeshSurvey_Guide_Up}"
                                                 Command="{Binding $parent[Window].DataContext.MovePointUpCommand}" CommandParameter="{Binding}" />
                                         <Button Grid.Column="6" AutomationProperties.AutomationId="MeshSurvey.Point.Down" AutomationProperties.Name="{l:Loc MeshSurvey_Guide_Down}" Content="↓" ToolTip.Tip="{l:Loc MeshSurvey_Guide_Down}"

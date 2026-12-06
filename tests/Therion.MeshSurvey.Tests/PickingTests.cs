@@ -108,4 +108,37 @@ public class PickingTests
         Assert.True(prepared.Grid.Contains(session.Model.ToInternal(start)), start.ToString());
         Assert.True((start - wall).Length < 0.5, (start - wall).Length.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
+
+    [Fact]
+    public void A_point_cloud_run_with_a_point_picked_on_the_wall_finds_its_void_even_before_one_was_shown()
+    {
+        var cave = SyntheticCave.YJunction();
+        var o = PlanTests.Base with { Void = PlanTests.Base.Void with { HoleClosing = 0.2 } };
+        var cloud = RobustnessTests.Cloud(cave);
+        // A point of the void's surface, from another session (the dialog's preview of the same cloud).
+        var shown = MeshSurveySession.Open(new RawModel(null, cloud, false, true, "shown"), o.Input);
+        var wall = VoidSurface.Build(shown.VoidForPreview(o), shown).Points
+            .Where(p => Math.Abs(p.X - 10) < 0.3 && Math.Abs(p.Y) < 0.3 && p.Z < 0).OrderBy(p => p.Z).First();
+
+        var session = MeshSurveySession.Open(new RawModel(null, cloud, false, true, "cloud"), o.Input);
+        var guide = new SurveyGuide { Start = new GuidePoint { Name = "a", Position = wall, Snap = GuideSnap.Surface } };
+        var prepared = session.Prepare(o, guide);
+        Assert.Equal(1, prepared.VoidReport.Components);
+        var s = session.Plan(prepared, o, guide);
+        Assert.True(prepared.Grid.Contains(session.Model.ToInternal(s.Stations[s.StartStation].Position)));
+        // The same guide again is the same preparation, though the point now snaps into a void.
+        Assert.Same(prepared, session.Prepare(o, guide));
+    }
+
+    [Fact]
+    public void A_point_cloud_start_point_outside_the_cave_does_not_lose_the_void()
+    {
+        var cave = SyntheticCave.YJunction();
+        var o = PlanTests.Base with { Void = PlanTests.Base.Void with { HoleClosing = 0.2 } };
+        var session = MeshSurveySession.Open(new RawModel(null, RobustnessTests.Cloud(cave), false, true, "cloud"), o.Input);
+        var guide = new SurveyGuide { Start = new GuidePoint { Name = "a", Position = new CaveVector3(10, 0, 4) } };
+        var prepared = session.Prepare(o, guide);
+        Assert.Equal(1, prepared.VoidReport.Components);
+        Assert.Contains(prepared.VoidReport.Warnings, w => w.Contains("No start point given was inside the cave", StringComparison.Ordinal));
+    }
 }

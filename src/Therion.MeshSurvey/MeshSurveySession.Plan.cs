@@ -25,11 +25,32 @@ public sealed partial class MeshSurveySession
 {
     private PreparedCave? _cached;
 
-    private static string PrepareKey(MeshSurveyOptions o, IReadOnlyList<CaveVector3> points) =>
-        MeshSurveyJson.Serialize(new { o.Void, o.Skeleton, Points = points.Select(p => new[] { Math.Round(p.X, 3), Math.Round(p.Y, 3), Math.Round(p.Z, 3) }) });
+    // Keyed by the guide's points as given (with their snap and frame): a picked point is moved into the
+    // void differently once a void exists, and is still the same guide.
+    private static string PrepareKey(MeshSurveyOptions o, SurveyGuide guide) =>
+        MeshSurveyJson.Serialize(new
+        {
+            o.Void, o.Skeleton, guide.Frame,
+            Points = guide.AllPoints.Select(p => new object[] { Math.Round(p.Position.X, 3), Math.Round(p.Position.Y, 3), Math.Round(p.Position.Z, 3), p.Snap.ToString() }),
+        });
 
-    private IReadOnlyList<CaveVector3> GuidePointsInternal(SurveyGuide guide) =>
-        guide.AllPoints.Select(p => Model.ToInternal(guide.Frame == GuideFrame.Source ? Model.SourceToModel(p.Position) : p.Position)).ToList();
+    // The guide's points as seeds of the void. A point picked on the wall lies on it, maybe on the rock
+    // side: it is moved into the void first, or — for a point cloud with no void built yet — left out.
+    private IReadOnlyList<CaveVector3> GuidePointsInternal(SurveyGuide guide)
+    {
+        var points = new List<CaveVector3>();
+        foreach (var p in guide.AllPoints)
+        {
+            var q = Model.ToInternal(guide.Frame == GuideFrame.Source ? Model.SourceToModel(p.Position) : p.Position);
+            if (p.Snap == GuideSnap.Surface)
+            {
+                if (Bvh is null && PreparedVoid is null) continue;
+                q = SnapToSurfaceInternal(q, 0.05, PreparedVoid);
+            }
+            points.Add(q);
+        }
+        return points;
+    }
 
     /// <summary>Builds the void and the skeleton, or returns the cached result when the void and
     /// skeleton settings (and the guide's points) have not changed.</summary>
@@ -41,9 +62,9 @@ public sealed partial class MeshSurveySession
         if (issues.Count > 0) throw new ArgumentException(string.Join(" ", issues), nameof(options));
         if (Model.Mesh is { } mesh ? mesh.Triangles.Count == 0 : (Model.Points?.Count ?? 0) < 10)
             throw new InvalidOperationException("The model has no surface to work on (no triangles, or almost no points).");
-        var points = GuidePointsInternal(guide);
-        string key = PrepareKey(options, points);
+        string key = PrepareKey(options, guide);
         if (_cached is { } c && c.Key == key) return c;
+        var points = GuidePointsInternal(guide);
         var sw = Stopwatch.StartNew();
         var (grid, voidReport) = BuildVoid(options, points, progress, ct);
         var skeleton = BuildSkeleton(grid, options, points, progress, ct);

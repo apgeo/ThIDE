@@ -1,5 +1,5 @@
 // Pointing at the model to place guide points: the dialog shows the model alone in the 3-D viewer, a
-// click on the walls adds a point (snapped onto the passage side) joined to the one before, ⌖ moves a
+// click on the walls adds a point (snapped onto the passage side) joined to the one before, the crosshair button moves a
 // point to the next click, clicks on another model are ignored, the guide's points are marked on the
 // model, and the viewer page is told to pick and to mark. Invented models only.
 

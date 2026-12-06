@@ -2686,7 +2686,7 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="MeshSurvey_Pick_ShowModel" xml:space="preserve"><value>Arată modelul în Vizualizatorul 3D</value></data>
   <data name="MeshSurvey_Pick_Toggle" xml:space="preserve"><value>Alege puncte în Vizualizatorul 3D</value></data>
   <data name="MeshSurvey_Pick_Connect" xml:space="preserve"><value>Unește fiecare punct ales cu cel dinainte</value></data>
-  <data name="MeshSurvey_Pick_Hint" xml:space="preserve"><value>Dați clic pe pereți în Vizualizatorul 3D ca să adăugați un punct acolo; rotirea modelului nu adaugă niciunul. Un punct ales este mutat chiar în interiorul galeriei (fixare: Suprafață). ⌖ la un punct îl mută la următorul clic. Un nor de puncte este arătat prin suprafața golului său, care se construiește întâi.</value></data>
+  <data name="MeshSurvey_Pick_Hint" xml:space="preserve"><value>Dați clic pe pereți în Vizualizatorul 3D ca să adăugați un punct acolo; rotirea modelului nu adaugă niciunul. Un punct ales este mutat chiar în interiorul galeriei (fixare: Suprafață). Butonul cu țintă de lângă un punct îl mută la următorul clic. Un nor de puncte este arătat prin suprafața golului său, care se construiește întâi.</value></data>
   <data name="MeshSurvey_Pick_Adding" xml:space="preserve"><value>Dați clic pe pereți în Vizualizatorul 3D ca să adăugați un punct.</value></data>
   <data name="MeshSurvey_Pick_Into" xml:space="preserve"><value>Dați clic pe pereți în Vizualizatorul 3D ca să mutați {0} acolo.</value></data>
   <data name="MeshSurvey_Pick_Into_Tip" xml:space="preserve"><value>Alege acest punct în Vizualizatorul 3D</value></data>

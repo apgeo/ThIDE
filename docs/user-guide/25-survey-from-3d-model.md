@@ -126,7 +126,7 @@ viewer shows something else). Then:
 - a **click on the walls** adds a point there, joined by a leg to the point before it (clear *Join each
   picked point to the one before* to place points only); turning the model does not add one, and neither
   does a click on nothing;
-- **⌖** beside a point — or beside the start point — moves that point to the next click;
+- the **crosshair button** beside a point — or beside the start point — moves that point to the next click;
 - the guide's points are **marked** on the model, the start point in green.
 
 A picked point lies on the wall, so its **Snap** is set to *Surface*: it is moved just inside the passage,
