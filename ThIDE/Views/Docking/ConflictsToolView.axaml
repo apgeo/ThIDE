@@ -1,0 +1,83 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ThIDE.ViewModels.Docking"
+             xmlns:l="using:ThIDE.Resources"
+             x:Class="ThIDE.Views.Docking.ConflictsToolView"
+             x:CompileBindings="False"
+             AutomationProperties.AutomationId="Conflicts.View"
+             x:DataType="vm:ConflictsToolViewModel">
+    <DockPanel>
+        <!-- What to do now, and the merge's Finish and Abort. Laid out to work at any width: the view
+             may be docked in a narrow side panel. -->
+        <Border DockPanel.Dock="Top" BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="10,6">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{Binding Conflicts.CountText}" FontWeight="SemiBold" Foreground="{DynamicResource Git.ConflictedBrush}"
+                           IsVisible="{Binding Conflicts.HasConflicts}"
+                           AutomationProperties.AutomationId="Conflicts.Count" />
+                <TextBlock Text="{Binding Conflicts.GuidanceText}" TextWrapping="Wrap" FontSize="12"
+                           AutomationProperties.AutomationId="Conflicts.Guidance" />
+                <WrapPanel IsVisible="{Binding Conflicts.IsMerging}">
+                    <Button Content="{l:Loc Git_FinishMerge}" Command="{Binding Conflicts.FinishCommand}" Margin="0,2,6,0"
+                            IsEnabled="{Binding Conflicts.CanFinish}"
+                            ToolTip.Tip="{l:Loc Git_FinishMergeTip}" ToolTip.ShowOnDisabled="True"
+                            AutomationProperties.AutomationId="Conflicts.Finish" />
+                    <Button Content="{l:Loc Git_AbortMerge}" Command="{Binding Conflicts.AbortCommand}" Margin="0,2,6,0"
+                            IsEnabled="{Binding Conflicts.CanAbort}"
+                            ToolTip.Tip="{l:Loc Git_AbortMergeTip}"
+                            AutomationProperties.AutomationId="Conflicts.Abort" />
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding Conflicts.Items}" AutomationProperties.AutomationId="Conflicts.Items">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Classes="conflictRow" Padding="10,5" BorderBrush="#22808080" BorderThickness="0,0,0,1"
+                                ToolTip.Tip="{Binding FullPath}">
+                            <StackPanel Spacing="2">
+                                <WrapPanel>
+                                    <TextBlock Text="{Binding Name}" Classes="gitConflicted" Margin="0,0,8,0"
+                                               AutomationProperties.AutomationId="Conflicts.Row.Name" />
+                                    <TextBlock Text="{Binding Folder}" Foreground="Gray" FontSize="11" VerticalAlignment="Center" />
+                                </WrapPanel>
+                                <WrapPanel>
+                                    <TextBlock Text="{Binding KindText}" FontSize="11" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding DetailText}" FontSize="11" Foreground="Gray" />
+                                </WrapPanel>
+                                <WrapPanel Margin="0,2,0,0">
+                                    <Button Content="{Binding KeepMineLabel}" ToolTip.Tip="{Binding KeepMineTip}"
+                                            Command="{Binding $parent[UserControl].DataContext.Conflicts.KeepMineCommand}" CommandParameter="{Binding}"
+                                            AutomationProperties.AutomationId="Conflicts.Row.KeepMine" />
+                                    <Button Content="{Binding TakeTheirsLabel}" ToolTip.Tip="{Binding TakeTheirsTip}" IsVisible="{Binding CanTakeTheirs}"
+                                            Command="{Binding $parent[UserControl].DataContext.Conflicts.TakeTheirsCommand}" CommandParameter="{Binding}"
+                                            AutomationProperties.AutomationId="Conflicts.Row.TakeTheirs" />
+                                    <Button Content="{l:Loc Git_Conflict_Open}" ToolTip.Tip="{l:Loc Git_Conflict_OpenTip}" IsVisible="{Binding CanEdit}"
+                                            Command="{Binding $parent[UserControl].DataContext.Conflicts.OpenCommand}" CommandParameter="{Binding}"
+                                            AutomationProperties.AutomationId="Conflicts.Row.Open" />
+                                    <Button Content="{l:Loc Git_Conflict_Compare}" ToolTip.Tip="{l:Loc Git_Conflict_CompareTip}" IsVisible="{Binding CanCompare}"
+                                            Command="{Binding $parent[UserControl].DataContext.Conflicts.CompareCommand}" CommandParameter="{Binding}"
+                                            AutomationProperties.AutomationId="Conflicts.Row.Compare" />
+                                    <Button Content="{l:Loc Git_Conflict_MarkResolved}" ToolTip.Tip="{l:Loc Git_Conflict_MarkResolvedTip}" IsVisible="{Binding CanMarkResolved}"
+                                            Command="{Binding $parent[UserControl].DataContext.Conflicts.MarkResolvedCommand}" CommandParameter="{Binding}"
+                                            AutomationProperties.AutomationId="Conflicts.Row.MarkResolved" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+
+    <UserControl.Styles>
+        <Style Selector="Border.conflictRow:pointerover">
+            <Setter Property="Background" Value="#22808080" />
+        </Style>
+        <Style Selector="Border.conflictRow Button">
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="Margin" Value="0,0,4,3" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </UserControl.Styles>
+</UserControl>

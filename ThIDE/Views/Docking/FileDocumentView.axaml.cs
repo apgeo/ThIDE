@@ -47,6 +47,7 @@ public partial class FileDocumentView : UserControl
             editor.StepOutRequested += OnStepOutRequested;
             editor.FoldStateChanged += OnFoldStateChanged;   // #2
             editor.SelectionChanged += OnEditorSelectionChanged;   // CAP-03: track selection for snippet Replace
+            editor.ConflictCompareRequested += OnConflictCompareRequested;
         }
     }
 
@@ -250,6 +251,13 @@ public partial class FileDocumentView : UserControl
         Dispatcher.UIThread.Post(
             () => this.FindControl<TherionTextEditor>("Editor")?.RestoreCaret(offset),
             DispatcherPriority.Loaded);
+    }
+
+    // Compare above a merge conflict block: mine, the common ancestor and theirs of this file.
+    private void OnConflictCompareRequested(object? sender, string path)
+    {
+        try { AppServices.Provider.GetService<ConflictsViewModel>()?.CompareFileCommand.Execute(path); }
+        catch { /* design-time / no container */ }
     }
 
     private void OnOpenFileRequested(object? sender, string path)

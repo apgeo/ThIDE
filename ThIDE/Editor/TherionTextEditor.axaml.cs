@@ -101,6 +101,10 @@ public partial class TherionTextEditor : UserControl
     /// <summary>Find All References for a token; <c>Offset</c> is where the token is written in this file.</summary>
     public event EventHandler<(string Raw, ReferenceKind Kind, int Offset)>? FindAllReferencesRequested;
 
+    /// <summary>Compare above a merge conflict block: the shell shows mine, the common ancestor and
+    /// theirs of this file (the argument is its path).</summary>
+    public event EventHandler<string>? ConflictCompareRequested;
+
     private const string ThbookUrl = "https://therion.speleo.sk/wiki/start";
 
     // Short descriptions for the hover overlay on command keywords (#4).
@@ -139,6 +143,7 @@ public partial class TherionTextEditor : UserControl
     private DiagnosticSquiggleRenderer? _squiggles;
     private DiagnosticOverviewRuler? _overviewRuler;
     private FlashHighlightRenderer? _flash;
+    private readonly ConflictBlockTracker _conflictBlocks = new();
     private OccurrenceHighlightRenderer? _occurrences;
     private Avalonia.Controls.Primitives.Popup? _infoPopup;
     private DispatcherTimer? _infoShowTimer;
@@ -282,6 +287,22 @@ public partial class TherionTextEditor : UserControl
             HideHoverInfo();
         });
 
+    /// <summary>
+    /// Replaces a merge conflict block with my lines, theirs, or both (one undo step). The block is
+    /// looked up again first: the document may have changed since its actions were drawn.
+    /// </summary>
+    private void ResolveConflictBlock(ConflictBlock drawn, ConflictChoice choice)
+    {
+        if (_editor?.Document is not { } doc) return;
+        ConflictBlock? block = null;
+        foreach (var b in _conflictBlocks.Scan(doc).Blocks)
+            if (b.Start.Offset == drawn.Start.Offset && b.End.Offset == drawn.End.Offset) { block = b; break; }
+        if (block is null) return;
+        var edit = ConflictMarkerScanner.Resolve(doc.Text, block, choice);
+        doc.Replace(edit.Offset, edit.Length, edit.Text);
+        _editor.TextArea.Caret.Offset = Math.Min(edit.Offset, doc.TextLength);
+    }
+
     /// <summary>The editor that last held focus — the target of the shell Edit/Search menus (#11/#12).</summary>
     public static TherionTextEditor? LastFocused { get; private set; }
 
@@ -369,6 +390,9 @@ public partial class TherionTextEditor : UserControl
         _flash = new FlashHighlightRenderer(editor.TextArea.TextView);
         editor.TextArea.TextView.BackgroundRenderers.Add(_flash);
 
+        // Merge conflict blocks: tinted (the actions above each are an overlay, added with the ruler).
+        editor.TextArea.TextView.BackgroundRenderers.Add(new ConflictBlockRenderer(_conflictBlocks));
+
         editor.TextArea.IndentationStrategy = new TherionIndentationStrategy();
         _searchPanel = SearchPanel.Install(editor);             // Ctrl+F / Ctrl+H
         _foldingManager = FoldingManager.Install(editor.TextArea);
@@ -420,6 +444,13 @@ public partial class TherionTextEditor : UserControl
             Grid.SetColumn(_minimap, 2);
             Grid.SetRow(_minimap, 1);
             root.Children.Add(_minimap);
+
+            // Keep Mine / Take Theirs / Keep Both / Compare on each merge conflict block, over the text.
+            var conflictActions = new ConflictActionsLayer(editor.TextArea.TextView, _conflictBlocks, ResolveConflictBlock,
+                () => { if (CurrentFilePath is { Length: > 0 } path) ConflictCompareRequested?.Invoke(this, path); });
+            Grid.SetColumn(conflictActions, 0);
+            Grid.SetRow(conflictActions, 1);
+            root.Children.Add(conflictActions);
         }
     }
 

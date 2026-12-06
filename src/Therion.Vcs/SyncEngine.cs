@@ -293,7 +293,11 @@ public sealed class SyncEngine
         return SyncBlock.None;
     }
 
-    private async Task<SyncResult?> EnsureIdentityAsync(CancellationToken ct)
+    /// <summary>
+    /// The identity commits need: read, and asked once when incomplete (then written). Null when it is
+    /// set; otherwise why the step stops (cancelled, or git could not write it).
+    /// </summary>
+    public async Task<SyncResult?> EnsureIdentityAsync(CancellationToken ct = default)
     {
         var current = await _git.ReadIdentityAsync(ct).ConfigureAwait(false);
         if (current.IsComplete) return null;

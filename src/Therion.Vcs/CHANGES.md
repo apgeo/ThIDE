@@ -14,6 +14,8 @@
   pathspecs through `--pathspec-from-file`, except for `rm`, which reads them from a file only from
   git 2.26: it gets one literal pathspec on its command line.
 - `SyncEngine.BlockOf(status)`: what stops Sync, for a UI that greys the button out.
+- `SyncEngine.EnsureIdentityAsync`: the identity check Sync runs, for other steps that commit (finishing
+  a merge started in a terminal).
 
 ### Behaviour changes
 - A merge in progress now blocks Sync, Pull, Push and Publish with the new `SyncBlock.MergeInProgress`

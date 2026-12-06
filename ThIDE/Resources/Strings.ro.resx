@@ -2765,7 +2765,7 @@ Aceasta nu acordă încredere hook-urilor, sarcinilor sau macro-urilor proiectul
   <data name="Git_SignInNeededShort" xml:space="preserve"><value>Preluarea la deschidere cere autentificare: apăsați Preia (fetch) sau Sincronizează.</value></data>
   <data name="Git_PushRejected" xml:space="preserve"><value>Depozitul la distanță are commituri pe care nu le aveți încă. Faceți întâi Aduce (pull) sau Sincronizează, apoi trimiteți din nou.</value></data>
   <data name="Git_PushRejectedAgain" xml:space="preserve"><value>Depozitul la distanță a refuzat trimiterea de două ori: cineva tot trimite sau ramura a fost rescrisă acolo. Încercați din nou Sincronizează peste puțin timp.</value></data>
-  <data name="Git_ConflictsLeft" xml:space="preserve"><value>Îmbinarea așteaptă: unele fișiere sunt în conflict. Renunțați la îmbinare sau rezolvați conflictele într-un terminal.</value></data>
+  <data name="Git_ConflictsLeft" xml:space="preserve"><value>Îmbinarea așteaptă: unele fișiere sunt în conflict. Rezolvați-le în Conflicte de îmbinare, apoi Încheie îmbinarea. Sau renunțați la îmbinare.</value></data>
   <data name="Git_Done_Synced" xml:space="preserve"><value>Sincronizat.</value></data>
   <data name="Git_Done_Committed" xml:space="preserve"><value>Commit făcut.</value></data>
   <data name="Git_Done_NothingToCommit" xml:space="preserve"><value>Nimic de pus în commit în acest proiect.</value></data>
@@ -2798,7 +2798,7 @@ Aceasta nu acordă încredere hook-urilor, sarcinilor sau macro-urilor proiectul
   <data name="Git_Stage_Discarding" xml:space="preserve"><value>Se renunță la modificări…</value></data>
   <data name="Git_Stage_Cloning" xml:space="preserve"><value>Se clonează…</value></data>
   <data name="Git_Block_Detached" xml:space="preserve"><value>Nu este activă nicio ramură (HEAD detașat). Treceți întâi pe o ramură, într-un terminal.</value></data>
-  <data name="Git_Block_OperationInProgress" xml:space="preserve"><value>O îmbinare, un rebase sau un cherry-pick nu este terminat. Renunțați la el sau încheiați-l întâi.</value></data>
+  <data name="Git_Block_OperationInProgress" xml:space="preserve"><value>Un rebase, cherry-pick sau revert nu este încheiat. Încheiați-l sau renunțați la el într-un terminal mai întâi.</value></data>
   <data name="Git_Block_Conflicts" xml:space="preserve"><value>Unele fișiere sunt în conflict. Rezolvați-le sau renunțați întâi la îmbinare.</value></data>
   <data name="Git_Block_NoUpstream" xml:space="preserve"><value>Această ramură nu are încă o ramură din amonte. Folosiți Publică ramura (sau întâi Adaugă un depozit la distanță…).</value></data>
   <data name="Git_Block_UpstreamGone" xml:space="preserve"><value>Ramura din amonte nu mai există în depozitul la distanță. Publicați din nou ramura sau stabiliți alt amonte într-un terminal.</value></data>
@@ -2842,8 +2842,8 @@ Trimiteți totuși? Întrebarea apare o singură dată pentru fiecare depozit la
   <data name="Git_Overwrite_Message" xml:space="preserve"><value>Modificările care sosesc ating fișiere modificate de dumneavoastră, dar fără commit. Git nu le suprascrie, așa că nu s-a îmbinat nimic:</value></data>
   <data name="Git_Overwrite_Confirm" xml:space="preserve"><value>Fă commit cu ele și continuă</value></data>
   <data name="Git_Conflicts_Title" xml:space="preserve"><value>Conflicte la îmbinare</value></data>
-  <data name="Git_Conflicts_Message" xml:space="preserve"><value>Și dumneavoastră, și altcineva ați modificat aceleași rânduri din aceste fișiere. Munca dumneavoastră are commit și este în siguranță. Renunțați la îmbinare pentru a reveni la ea; rezolvarea conflictelor în ThIDE va veni într-o versiune ulterioară.</value></data>
-  <data name="Git_Conflicts_Leave" xml:space="preserve"><value>Păstrează așa</value></data>
+  <data name="Git_Conflicts_Message" xml:space="preserve"><value>Și dumneavoastră, și altcineva ați modificat aceleași rânduri din aceste fișiere. Munca dumneavoastră are commit și este în siguranță. Rezolvați conflictele în ThIDE (păstrați versiunea dumneavoastră, luați-o pe a lor sau editați) ori renunțați la îmbinare pentru a reveni la munca dumneavoastră.</value></data>
+  <data name="Git_Conflicts_Leave" xml:space="preserve"><value>Rezolvă</value></data>
   <data name="Git_Discard_Title" xml:space="preserve"><value>Renunțare la modificări</value></data>
   <data name="Git_Discard_Message" xml:space="preserve"><value>Readuceți aceste fișiere la forma din ultimul commit? Modificările de atunci se pierd (un editor cu modificări nesalvate le păstrează până îl închideți).</value></data>
   <data name="Git_Askpass_Title" xml:space="preserve"><value>Git întreabă</value></data>
@@ -2895,7 +2895,69 @@ Trimiteți totuși? Întrebarea apare o singură dată pentru fiecare depozit la
   <data name="Pref_Git_ForgetRemotes" xml:space="preserve"><value>Verifică-le pe toate din nou</value></data>
   <data name="Pref_Git_AllowedFolders" xml:space="preserve"><value>Dosarele în care git poate rula</value></data>
   <data name="Pref_Git_AllowedFoldersHelp" xml:space="preserve"><value>Git rulează doar în dosarele permise de dumneavoastră și în cele clonate sau puse în git de ThIDE. Eliminarea unui dosar oprește git acolo până îl permiteți din nou.</value></data>
+  <data name="Tool_Conflicts" xml:space="preserve"><value>Conflicte de îmbinare</value></data>
+  <data name="Git_Conflicts_Intro" xml:space="preserve"><value>Și dumneavoastră, și altcineva ați modificat aceleași rânduri din aceste fișiere. Munca dumneavoastră are commit și este în siguranță. Pentru fiecare fișier, păstrați versiunea dumneavoastră, luați-o pe a lor sau deschideți-l și combinați-le, apoi marcați-l ca rezolvat. Când nu mai rămâne niciun fișier, încheiați îmbinarea.</value></data>
+  <data name="Git_Conflicts_AllResolved" xml:space="preserve"><value>Toate conflictele sunt rezolvate. Încheiați îmbinarea pentru a face commit, apoi sincronizați pentru a o trimite.</value></data>
+  <data name="Git_Conflicts_None" xml:space="preserve"><value>Nu este nicio îmbinare în curs.</value></data>
+  <data name="Git_ConflictKind_BothModified" xml:space="preserve"><value>Modificat de ambele părți</value></data>
+  <data name="Git_ConflictKind_BothAdded" xml:space="preserve"><value>Adăugat de ambele părți</value></data>
+  <data name="Git_ConflictKind_DeletedByThem" xml:space="preserve"><value>Șters de ceilalți</value></data>
+  <data name="Git_ConflictKind_DeletedByUs" xml:space="preserve"><value>Șters de dumneavoastră</value></data>
+  <data name="Git_ConflictKind_BothDeleted" xml:space="preserve"><value>Șters de ambele părți</value></data>
+  <data name="Git_ConflictKind_AddedByUs" xml:space="preserve"><value>Doar în versiunea dumneavoastră</value></data>
+  <data name="Git_ConflictKind_AddedByThem" xml:space="preserve"><value>Doar în versiunea lor</value></data>
+  <data name="Git_Conflict_Binary" xml:space="preserve"><value>Fișier binar: păstrați o versiune</value></data>
+  <data name="Git_Conflict_BlocksLeft_One" xml:space="preserve"><value>{0} bloc de conflict rămas</value></data>
+  <data name="Git_Conflict_BlocksLeft_Few" xml:space="preserve"><value>{0} blocuri de conflict rămase</value></data>
+  <data name="Git_Conflict_BlocksLeft_Many" xml:space="preserve"><value>{0} de blocuri de conflict rămase</value></data>
+  <data name="Git_Conflict_NoMarkersLeft" xml:space="preserve"><value>Nu mai sunt marcaje: marcați-l ca rezolvat</value></data>
+  <data name="Git_Conflict_KeepMine" xml:space="preserve"><value>Păstrează-l pe al meu</value></data>
+  <data name="Git_Conflict_KeepMineTip" xml:space="preserve"><value>Păstrați versiunea dumneavoastră a întregului fișier, ca în ultimul commit (git checkout --ours).</value></data>
+  <data name="Git_Conflict_TakeTheirs" xml:space="preserve"><value>Ia-l pe al lor</value></data>
+  <data name="Git_Conflict_TakeTheirsTip" xml:space="preserve"><value>Luați versiunea primită a întregului fișier (git checkout --theirs).</value></data>
+  <data name="Git_Conflict_KeepFile" xml:space="preserve"><value>Păstrează fișierul</value></data>
+  <data name="Git_Conflict_KeepFileTip" xml:space="preserve"><value>Ceilalți au șters acest fișier. Păstrați versiunea dumneavoastră.</value></data>
+  <data name="Git_Conflict_RestoreFile" xml:space="preserve"><value>Readu fișierul</value></data>
+  <data name="Git_Conflict_RestoreFileTip" xml:space="preserve"><value>Dumneavoastră ați șters acest fișier, iar ceilalți l-au modificat. Aduceți înapoi versiunea lor.</value></data>
+  <data name="Git_Conflict_AcceptDeletion" xml:space="preserve"><value>Acceptă ștergerea</value></data>
+  <data name="Git_Conflict_KeepDeletedTip" xml:space="preserve"><value>Dumneavoastră ați șters acest fișier. Rămâne șters.</value></data>
+  <data name="Git_Conflict_AcceptTheirDeletionTip" xml:space="preserve"><value>Ceilalți au șters acest fișier. Ștergeți-l și aici.</value></data>
+  <data name="Git_Conflict_Open" xml:space="preserve"><value>Deschide și editează</value></data>
+  <data name="Git_Conflict_OpenTip" xml:space="preserve"><value>Deschideți fișierul. Fiecare bloc de conflict este evidențiat, cu Păstrează-l pe al meu, Ia-l pe al lor, Păstrează-le pe amândouă și Compară deasupra lui.</value></data>
+  <data name="Git_Conflict_MarkResolved" xml:space="preserve"><value>Marchează ca rezolvat</value></data>
+  <data name="Git_Conflict_MarkResolvedTip" xml:space="preserve"><value>Fișierul este acum cum trebuie: marcați-l ca rezolvat (git add). Un editor deschis este salvat mai întâi.</value></data>
+  <data name="Git_Conflict_Compare" xml:space="preserve"><value>Compară</value></data>
+  <data name="Git_Conflict_CompareTip" xml:space="preserve"><value>Versiunea dumneavoastră, strămoșul comun și versiunea lor, una lângă alta.</value></data>
+  <data name="Git_Conflict_KeepBoth" xml:space="preserve"><value>Păstrează-le pe amândouă</value></data>
+  <data name="Git_Conflict_KeepBothTip" xml:space="preserve"><value>Păstrați rândurile dumneavoastră, apoi pe ale lor.</value></data>
+  <data name="Git_Conflict_KeepMineBlockTip" xml:space="preserve"><value>Păstrați rândurile dumneavoastră din acest bloc.</value></data>
+  <data name="Git_Conflict_TakeTheirsBlockTip" xml:space="preserve"><value>Luați rândurile lor din acest bloc.</value></data>
+  <data name="Git_Conflict_Replace" xml:space="preserve"><value>Înlocuiește</value></data>
+  <data name="Git_Conflict_ReplaceUnsavedFmt" xml:space="preserve"><value>{0} are modificări nesalvate în editor. Versiunea aleasă le va înlocui.</value></data>
+  <data name="Git_Conflict_MarkAnyway" xml:space="preserve"><value>Marchează totuși ca rezolvat</value></data>
+  <data name="Git_Conflict_MarkersRemain_One" xml:space="preserve"><value>{1} are încă {0} bloc de conflict (rânduri care încep cu &lt;&lt;&lt;&lt;&lt;&lt;&lt;, ======= și &gt;&gt;&gt;&gt;&gt;&gt;&gt;). Îl marcați totuși ca rezolvat? Marcajele ar intra în commitul îmbinării.</value></data>
+  <data name="Git_Conflict_MarkersRemain_Few" xml:space="preserve"><value>{1} are încă {0} blocuri de conflict (rânduri care încep cu &lt;&lt;&lt;&lt;&lt;&lt;&lt;, ======= și &gt;&gt;&gt;&gt;&gt;&gt;&gt;). Îl marcați totuși ca rezolvat? Marcajele ar intra în commitul îmbinării.</value></data>
+  <data name="Git_Conflict_MarkersRemain_Many" xml:space="preserve"><value>{1} are încă {0} de blocuri de conflict (rânduri care încep cu &lt;&lt;&lt;&lt;&lt;&lt;&lt;, ======= și &gt;&gt;&gt;&gt;&gt;&gt;&gt;). Îl marcați totuși ca rezolvat? Marcajele ar intra în commitul îmbinării.</value></data>
+  <data name="Git_Conflict_StillInConflictFmt" xml:space="preserve"><value>Aceste fișiere sunt încă în conflict:
+{0}
+Rezolvați-le pe fiecare mai întâi.</value></data>
+  <data name="Git_FinishMerge" xml:space="preserve"><value>Încheie îmbinarea</value></data>
+  <data name="Git_FinishMergeTip" xml:space="preserve"><value>Faceți commit pentru îmbinare (git commit --no-edit) când niciun fișier nu mai este în conflict. Apoi sincronizați pentru a o trimite.</value></data>
   <data name="Git_Block_MergeInProgress" xml:space="preserve"><value>O îmbinare este în curs. Rezolvați conflictele și încheiați-o sau renunțați la ea.</value></data>
+  <data name="Git_Done_KeptMineFmt" xml:space="preserve"><value>S-a păstrat versiunea dumneavoastră a {0}.</value></data>
+  <data name="Git_Done_TookTheirsFmt" xml:space="preserve"><value>S-a luat versiunea lor a {0}.</value></data>
+  <data name="Git_Done_DeletedFmt" xml:space="preserve"><value>{0} a fost șters, cum a făcut una dintre părți.</value></data>
+  <data name="Git_Done_MarkedResolvedFmt" xml:space="preserve"><value>{0} a fost marcat ca rezolvat.</value></data>
+  <data name="Git_Done_MergeFinished" xml:space="preserve"><value>Îmbinarea s-a încheiat. Sincronizați pentru a o trimite la depozitul la distanță.</value></data>
+  <data name="Git_Stage_Resolving" xml:space="preserve"><value>Se rezolvă…</value></data>
+  <data name="Git_Stage_Finishing" xml:space="preserve"><value>Se încheie îmbinarea…</value></data>
+  <data name="Git_Merge_TitleFmt" xml:space="preserve"><value>{0}: al meu, strămoșul comun, al lor</value></data>
+  <data name="Git_Merge_Mine" xml:space="preserve"><value>Al meu (ultimul dumneavoastră commit)</value></data>
+  <data name="Git_Merge_Ancestor" xml:space="preserve"><value>Strămoșul comun</value></data>
+  <data name="Git_Merge_Theirs" xml:space="preserve"><value>Al lor (primit)</value></data>
+  <data name="Git_Merge_NoVersion" xml:space="preserve"><value>(nicio versiune pe această parte: ștearsă sau încă inexistentă)</value></data>
+  <data name="Git_Merge_NotInConflict" xml:space="preserve"><value>Acest fișier nu este în conflict acum.</value></data>
+  <data name="Build_ConflictMarkersFmt" xml:space="preserve"><value>Nu s-a compilat: conflict de îmbinare nerezolvat în {0}. Rezolvați-l mai întâi (Git ▸ Conflicte de îmbinare).</value></data>
   <data name="Diag_Msg_TH_VCS_001" xml:space="preserve"><value>Conflict de îmbinare nerezolvat (rândurile {0}-{1}): păstrați o versiune sau pe amândouă și ștergeți marcajele de conflict.</value></data>
   <data name="Diag_Msg_TH_VCS_001__stray" xml:space="preserve"><value>Marcaj de conflict de îmbinare rămas „{0}”.</value></data>
 </root>

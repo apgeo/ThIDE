@@ -2765,7 +2765,7 @@ This does not trust the project's hooks, tasks or macros: they still ask separat
   <data name="Git_SignInNeededShort" xml:space="preserve"><value>Fetch on open needs a sign-in: press Fetch or Sync.</value></data>
   <data name="Git_PushRejected" xml:space="preserve"><value>The remote has commits you do not have yet. Pull (or Sync) first, then push again.</value></data>
   <data name="Git_PushRejectedAgain" xml:space="preserve"><value>The remote refused the push twice: someone keeps pushing, or the branch was rewritten there. Try Sync again in a moment.</value></data>
-  <data name="Git_ConflictsLeft" xml:space="preserve"><value>The merge is waiting: files are in conflict. Abort the merge, or resolve the conflicts in a terminal.</value></data>
+  <data name="Git_ConflictsLeft" xml:space="preserve"><value>The merge is waiting: files are in conflict. Resolve them in Merge Conflicts, then Finish Merge. Or abort the merge.</value></data>
   <data name="Git_Done_Synced" xml:space="preserve"><value>Synced.</value></data>
   <data name="Git_Done_Committed" xml:space="preserve"><value>Committed.</value></data>
   <data name="Git_Done_NothingToCommit" xml:space="preserve"><value>Nothing to commit in this project.</value></data>
@@ -2798,7 +2798,7 @@ This does not trust the project's hooks, tasks or macros: they still ask separat
   <data name="Git_Stage_Discarding" xml:space="preserve"><value>Discarding changes…</value></data>
   <data name="Git_Stage_Cloning" xml:space="preserve"><value>Cloning…</value></data>
   <data name="Git_Block_Detached" xml:space="preserve"><value>No branch is checked out (detached HEAD). Switch to a branch in a terminal first.</value></data>
-  <data name="Git_Block_OperationInProgress" xml:space="preserve"><value>A merge, rebase or cherry-pick is not finished. Abort or finish it first.</value></data>
+  <data name="Git_Block_OperationInProgress" xml:space="preserve"><value>A rebase, cherry-pick or revert is not finished. Finish or abort it in a terminal first.</value></data>
   <data name="Git_Block_Conflicts" xml:space="preserve"><value>Files are in conflict. Resolve them or abort the merge first.</value></data>
   <data name="Git_Block_NoUpstream" xml:space="preserve"><value>This branch has no upstream branch yet. Use Publish Branch (or Add Remote… first).</value></data>
   <data name="Git_Block_UpstreamGone" xml:space="preserve"><value>The upstream branch no longer exists on the remote. Publish the branch again, or set another upstream in a terminal.</value></data>
@@ -2842,8 +2842,8 @@ Push anyway? You are asked once for each remote.</value></data>
   <data name="Git_Overwrite_Message" xml:space="preserve"><value>The incoming changes touch files you changed but did not commit. Git does not overwrite them, so nothing was merged:</value></data>
   <data name="Git_Overwrite_Confirm" xml:space="preserve"><value>Commit them and continue</value></data>
   <data name="Git_Conflicts_Title" xml:space="preserve"><value>Merge conflicts</value></data>
-  <data name="Git_Conflicts_Message" xml:space="preserve"><value>Both you and someone else changed the same lines of these files. Your work is committed and safe. Abort the merge to go back to it; resolving conflicts in ThIDE comes in a later version.</value></data>
-  <data name="Git_Conflicts_Leave" xml:space="preserve"><value>Leave as it is</value></data>
+  <data name="Git_Conflicts_Message" xml:space="preserve"><value>Both you and someone else changed the same lines of these files. Your work is committed and safe. Resolve the conflicts in ThIDE (keep your version, take theirs, or edit), or abort the merge to go back to your work.</value></data>
+  <data name="Git_Conflicts_Leave" xml:space="preserve"><value>Resolve</value></data>
   <data name="Git_Discard_Title" xml:space="preserve"><value>Discard changes</value></data>
   <data name="Git_Discard_Message" xml:space="preserve"><value>Put these files back as they are in the last commit? The changes since then are lost (an editor with unsaved edits keeps them until you close it).</value></data>
   <data name="Git_Askpass_Title" xml:space="preserve"><value>Git asks</value></data>
@@ -2895,7 +2895,69 @@ Push anyway? You are asked once for each remote.</value></data>
   <data name="Pref_Git_ForgetRemotes" xml:space="preserve"><value>Check them all again</value></data>
   <data name="Pref_Git_AllowedFolders" xml:space="preserve"><value>Folders where git may run</value></data>
   <data name="Pref_Git_AllowedFoldersHelp" xml:space="preserve"><value>Git runs only in folders you allowed, and in those ThIDE cloned or put under git itself. Removing a folder stops git there until you allow it again.</value></data>
+  <data name="Tool_Conflicts" xml:space="preserve"><value>Merge Conflicts</value></data>
+  <data name="Git_Conflicts_Intro" xml:space="preserve"><value>You and someone else changed the same lines of these files. Your own work is committed and safe. For each file, keep your version, take theirs, or open it and combine the two, then mark it resolved. When no file is left, finish the merge.</value></data>
+  <data name="Git_Conflicts_AllResolved" xml:space="preserve"><value>Every conflict is resolved. Finish the merge to commit it, then Sync to send it.</value></data>
+  <data name="Git_Conflicts_None" xml:space="preserve"><value>No merge is in progress.</value></data>
+  <data name="Git_ConflictKind_BothModified" xml:space="preserve"><value>Both changed</value></data>
+  <data name="Git_ConflictKind_BothAdded" xml:space="preserve"><value>Both added</value></data>
+  <data name="Git_ConflictKind_DeletedByThem" xml:space="preserve"><value>Deleted by them</value></data>
+  <data name="Git_ConflictKind_DeletedByUs" xml:space="preserve"><value>Deleted by you</value></data>
+  <data name="Git_ConflictKind_BothDeleted" xml:space="preserve"><value>Deleted on both sides</value></data>
+  <data name="Git_ConflictKind_AddedByUs" xml:space="preserve"><value>Only in your version</value></data>
+  <data name="Git_ConflictKind_AddedByThem" xml:space="preserve"><value>Only in their version</value></data>
+  <data name="Git_Conflict_Binary" xml:space="preserve"><value>Binary file: keep one version</value></data>
+  <data name="Git_Conflict_BlocksLeft_One" xml:space="preserve"><value>{0} conflict block left</value></data>
+  <data name="Git_Conflict_BlocksLeft_Few" xml:space="preserve"><value>{0} conflict blocks left</value></data>
+  <data name="Git_Conflict_BlocksLeft_Many" xml:space="preserve"><value>{0} conflict blocks left</value></data>
+  <data name="Git_Conflict_NoMarkersLeft" xml:space="preserve"><value>No markers left: mark it resolved</value></data>
+  <data name="Git_Conflict_KeepMine" xml:space="preserve"><value>Keep Mine</value></data>
+  <data name="Git_Conflict_KeepMineTip" xml:space="preserve"><value>Keep your version of the whole file, as in your last commit (git checkout --ours).</value></data>
+  <data name="Git_Conflict_TakeTheirs" xml:space="preserve"><value>Take Theirs</value></data>
+  <data name="Git_Conflict_TakeTheirsTip" xml:space="preserve"><value>Take the incoming version of the whole file (git checkout --theirs).</value></data>
+  <data name="Git_Conflict_KeepFile" xml:space="preserve"><value>Keep the File</value></data>
+  <data name="Git_Conflict_KeepFileTip" xml:space="preserve"><value>They deleted this file. Keep your version of it.</value></data>
+  <data name="Git_Conflict_RestoreFile" xml:space="preserve"><value>Restore the File</value></data>
+  <data name="Git_Conflict_RestoreFileTip" xml:space="preserve"><value>You deleted this file and they changed it. Bring back their version.</value></data>
+  <data name="Git_Conflict_AcceptDeletion" xml:space="preserve"><value>Accept Deletion</value></data>
+  <data name="Git_Conflict_KeepDeletedTip" xml:space="preserve"><value>You deleted this file. Keep it deleted.</value></data>
+  <data name="Git_Conflict_AcceptTheirDeletionTip" xml:space="preserve"><value>They deleted this file. Delete it here too.</value></data>
+  <data name="Git_Conflict_Open" xml:space="preserve"><value>Open and Edit</value></data>
+  <data name="Git_Conflict_OpenTip" xml:space="preserve"><value>Open the file. Each conflict block is highlighted, with Keep Mine, Take Theirs, Keep Both and Compare above it.</value></data>
+  <data name="Git_Conflict_MarkResolved" xml:space="preserve"><value>Mark Resolved</value></data>
+  <data name="Git_Conflict_MarkResolvedTip" xml:space="preserve"><value>The file is as it should be now: mark it resolved (git add). An open editor is saved first.</value></data>
+  <data name="Git_Conflict_Compare" xml:space="preserve"><value>Compare</value></data>
+  <data name="Git_Conflict_CompareTip" xml:space="preserve"><value>Your version, the common ancestor and theirs, side by side.</value></data>
+  <data name="Git_Conflict_KeepBoth" xml:space="preserve"><value>Keep Both</value></data>
+  <data name="Git_Conflict_KeepBothTip" xml:space="preserve"><value>Keep your lines, then theirs.</value></data>
+  <data name="Git_Conflict_KeepMineBlockTip" xml:space="preserve"><value>Keep your lines of this block.</value></data>
+  <data name="Git_Conflict_TakeTheirsBlockTip" xml:space="preserve"><value>Take their lines of this block.</value></data>
+  <data name="Git_Conflict_Replace" xml:space="preserve"><value>Replace</value></data>
+  <data name="Git_Conflict_ReplaceUnsavedFmt" xml:space="preserve"><value>{0} has unsaved edits in the editor. The version you chose will replace them.</value></data>
+  <data name="Git_Conflict_MarkAnyway" xml:space="preserve"><value>Mark Resolved Anyway</value></data>
+  <data name="Git_Conflict_MarkersRemain_One" xml:space="preserve"><value>{1} still has {0} conflict block (lines starting with &lt;&lt;&lt;&lt;&lt;&lt;&lt;, ======= and &gt;&gt;&gt;&gt;&gt;&gt;&gt;). Mark it resolved anyway? The markers would be committed with the merge.</value></data>
+  <data name="Git_Conflict_MarkersRemain_Few" xml:space="preserve"><value>{1} still has {0} conflict blocks (lines starting with &lt;&lt;&lt;&lt;&lt;&lt;&lt;, ======= and &gt;&gt;&gt;&gt;&gt;&gt;&gt;). Mark it resolved anyway? The markers would be committed with the merge.</value></data>
+  <data name="Git_Conflict_MarkersRemain_Many" xml:space="preserve"><value>{1} still has {0} conflict blocks (lines starting with &lt;&lt;&lt;&lt;&lt;&lt;&lt;, ======= and &gt;&gt;&gt;&gt;&gt;&gt;&gt;). Mark it resolved anyway? The markers would be committed with the merge.</value></data>
+  <data name="Git_Conflict_StillInConflictFmt" xml:space="preserve"><value>These files are still in conflict:
+{0}
+Resolve each of them first.</value></data>
+  <data name="Git_FinishMerge" xml:space="preserve"><value>Finish Merge</value></data>
+  <data name="Git_FinishMergeTip" xml:space="preserve"><value>Commit the merge (git commit --no-edit) once no file is in conflict. Then Sync to send it.</value></data>
   <data name="Git_Block_MergeInProgress" xml:space="preserve"><value>A merge is in progress. Resolve its conflicts and finish it, or abort it.</value></data>
+  <data name="Git_Done_KeptMineFmt" xml:space="preserve"><value>Kept your version of {0}.</value></data>
+  <data name="Git_Done_TookTheirsFmt" xml:space="preserve"><value>Took their version of {0}.</value></data>
+  <data name="Git_Done_DeletedFmt" xml:space="preserve"><value>{0} deleted, as one side did.</value></data>
+  <data name="Git_Done_MarkedResolvedFmt" xml:space="preserve"><value>{0} marked resolved.</value></data>
+  <data name="Git_Done_MergeFinished" xml:space="preserve"><value>Merge finished. Sync to send it to the remote.</value></data>
+  <data name="Git_Stage_Resolving" xml:space="preserve"><value>Resolving…</value></data>
+  <data name="Git_Stage_Finishing" xml:space="preserve"><value>Finishing the merge…</value></data>
+  <data name="Git_Merge_TitleFmt" xml:space="preserve"><value>{0}: mine, common ancestor, theirs</value></data>
+  <data name="Git_Merge_Mine" xml:space="preserve"><value>Mine (your last commit)</value></data>
+  <data name="Git_Merge_Ancestor" xml:space="preserve"><value>Common ancestor</value></data>
+  <data name="Git_Merge_Theirs" xml:space="preserve"><value>Theirs (incoming)</value></data>
+  <data name="Git_Merge_NoVersion" xml:space="preserve"><value>(no version on this side: deleted, or not there yet)</value></data>
+  <data name="Git_Merge_NotInConflict" xml:space="preserve"><value>This file is not in conflict now.</value></data>
+  <data name="Build_ConflictMarkersFmt" xml:space="preserve"><value>Not compiled: unresolved merge conflict in {0}. Resolve it first (Git ▸ Merge Conflicts).</value></data>
   <data name="Diag_Msg_TH_VCS_001" xml:space="preserve"><value>Unresolved merge conflict (lines {0}-{1}): keep one version, or both, and delete the conflict markers.</value></data>
   <data name="Diag_Msg_TH_VCS_001__stray" xml:space="preserve"><value>Leftover merge conflict marker '{0}'.</value></data>
 </root>

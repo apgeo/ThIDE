@@ -647,7 +647,20 @@ public partial class BuildViewModel : ViewModelBase
         // Before compiling, make sure the involved unsaved files are on disk (Therion reads from
         // disk). Auto-save when configured, otherwise ask (naming the files). Cancel aborts.
         IsPreparing = true;
-        try { if (!await EnsureInvolvedFilesSavedAsync(entry).ConfigureAwait(true)) return null; }
+        try
+        {
+            if (!await EnsureInvolvedFilesSavedAsync(entry).ConfigureAwait(true)) return null;
+            // Therion would stop at the first merge conflict marker with a message that does not say
+            // what is wrong: refuse, and name the files.
+            if (UnresolvedConflicts(entry) is { Count: > 0 } conflicts)
+            {
+                var where = string.Join(", ", conflicts.Select(c => $"{Path.GetFileName(c.Path)}:{c.Line}"));
+                SetStatus("Build_ConflictMarkersFmt", 0, where);
+                _log?.Warning(CompileGate.RefusalMessage(conflicts));
+                _notifications?.Warning(ThIDE.Resources.Tr.Get("Git_Conflicts_Title"), Status);
+                return null;
+            }
+        }
         finally { IsPreparing = false; }
         // What the build ends as; updated as it goes and reported in finally.
         var outcome = new Therion.Build.Automation.BuildOutcome(entry, false, false, -1, 0, 0, [], null, TimeSpan.Zero, label);
@@ -807,6 +820,19 @@ public partial class BuildViewModel : ViewModelBase
     }
 
     private static string SafeFull(string p) { try { return Path.GetFullPath(p); } catch { return p; } }
+
+    /// <summary>
+    /// The files this build reads that still hold merge conflict markers: the project's loaded files
+    /// when <paramref name="entry"/> is the active thconfig, else the entry itself (as on disk). Read
+    /// in place, before Therion reads the same files: a byte scan of a project takes milliseconds.
+    /// </summary>
+    internal IReadOnlyList<UnresolvedConflict> UnresolvedConflicts(string entry)
+    {
+        var files = new List<string> { SafeFull(entry) };
+        if (_session?.ActiveThconfig is { } active && SamePath(active.FullPath, entry) && _session.LoadedFiles is { } loaded)
+            files.AddRange(loaded);
+        return CompileGate.FindUnresolvedConflicts(files);
+    }
 
     /// <summary>The first non-empty line of <paramref name="text"/>, trimmed and capped for a one-line label.</summary>
     private static string FirstLine(string text)

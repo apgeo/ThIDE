@@ -526,6 +526,9 @@ public partial class MainWindowViewModel : ViewModelBase
     {
         SourceControl = sourceControl ?? new SourceControlViewModel();
         SourceControl.ShowPanelRequested += (_, _) => ToggleSourceControl();
+        // A merge found in progress (a Sync that stopped on conflicts, or a project opened mid-merge):
+        // the Merge Conflicts view shows itself.
+        SourceControl.Conflicts.ShowRequested += (_, _) => OnUiThread(ToggleConflicts);
         _shell = shell;
         Tasks = tasks;
         _mcpHost = mcpHost;
@@ -1856,6 +1859,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] private void ToggleLog()               => Activate(LogTool);      // #3
     [RelayCommand] private void ToggleAutomation()        => _factory.ShowToolById("Automation");
     [RelayCommand] private void ToggleSourceControl()     => _factory.ShowToolById("SourceControl");
+    [RelayCommand] private void ToggleConflicts()         => _factory.ShowToolById("Conflicts");
     [RelayCommand] private void ToggleLivePreview()       => Activate(LivePreviewTool);
     [RelayCommand] private void ToggleMapViewer()         => Activate(MapViewerTool);
     [RelayCommand] private void ToggleAssistant()         => _factory.ShowTool(AssistantTool);   // AI-07 (absent from layouts saved before it existed → add on demand)

@@ -420,6 +420,7 @@
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Pull" Header="{l:Loc Git_Pull}" Command="{Binding SourceControl.PullCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Push" Header="{l:Loc Git_Push}" Command="{Binding SourceControl.PushCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Publish" Header="{l:Loc Git_PublishBranch}" Command="{Binding SourceControl.PublishBranchCommand}" IsEnabled="{Binding SourceControl.CanPublish}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.FinishMerge" Header="{l:Loc Git_FinishMerge}" Command="{Binding SourceControl.Conflicts.FinishCommand}" IsEnabled="{Binding SourceControl.Conflicts.CanFinish}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.AbortMerge" Header="{l:Loc Git_AbortMerge}" Command="{Binding SourceControl.AbortMergeCommand}" IsEnabled="{Binding SourceControl.IsMerging}" />
                 <Separator />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Clone" Header="{l:Loc Git_Clone}" Command="{Binding SourceControl.CloneCommand}" />
@@ -427,6 +428,7 @@
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.AddRemote" Header="{l:Loc Git_AddRemote}" Command="{Binding SourceControl.AddRemoteCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
                 <Separator />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.SourceControl" Header="{l:Loc Menu_View_SourceControl}" Command="{Binding ToggleSourceControlCommand}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.Conflicts" Header="{l:Loc Tool_Conflicts}" Command="{Binding ToggleConflictsCommand}" />
             </MenuItem>
             <!-- Settings: a normal menu like every other header (the window opens at the chosen section). -->
             <MenuItem AutomationProperties.AutomationId="Menu.Settings" Header="{Binding MenuSettings}">

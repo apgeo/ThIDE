@@ -139,6 +139,10 @@ public partial class MainWindow : Window
                     new DiffDialog(c.Title, c.LeftLabel, c.LeftText, c.RightLabel, c.RightText).ShowDialog(this);
                 vm.SourceControl.CompareFailed += (_, message) =>
                     _ = new MessageDialog(ThIDE.Resources.Tr.Get("Git_CompareWithLastCommit"), message).ShowAsync(this);
+                // Mine, the common ancestor and theirs of a file in conflict (Merge Conflicts, or an editor's conflict block).
+                vm.SourceControl.Conflicts.CompareRequested += (_, c) => new MergeCompareDialog(c).Show(this);
+                vm.SourceControl.Conflicts.CompareFailed += (_, message) =>
+                    _ = new MessageDialog(ThIDE.Resources.Tr.Get("Git_Conflict_Compare"), message).ShowAsync(this);
                 if (AppServices.Provider.GetService<IMacroService>() is MacroService macroService)
                 {
                     macroService.AskVariables = m => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => AskMacroVariablesAsync(m));
