@@ -59,7 +59,7 @@ public sealed partial class MeshSurveyViewModel
     }
 
     partial void OnStartAutomaticChanged(bool value) => GuideStructureChanged(recheck: true);
-    partial void OnGuideFrameChanged(GuideFrame value) => RecheckAllLegs();
+    partial void OnGuideFrameChanged(GuideFrame value) { RecheckAllLegs(); PushMarkers(); }
     partial void OnGuideModeChanged(GuideMode value) => RefreshIssues();
 
     private void OnPointRenamed(GuidePointRow row, string oldName)
@@ -78,6 +78,7 @@ public sealed partial class MeshSurveyViewModel
         foreach (var leg in Legs)
             if (leg.From == row.Name || leg.To == row.Name) ScheduleCheck(leg);
         RefreshIssues();
+        PushMarkers();
     }
 
     private void GuideStructureChanged(bool recheck)
@@ -90,6 +91,7 @@ public sealed partial class MeshSurveyViewModel
         }
         if (recheck) RecheckAllLegs();
         RefreshIssues();
+        PushMarkers();
     }
 
     /// <summary>The start point (when it is used) and the others, in order.</summary>
@@ -301,7 +303,11 @@ public sealed partial class MeshSurveyViewModel
                 b = session.Model.SourceToModel(b);
             }
             var options = new LegCheckOptions { Clearance = GuidePointRow.TryParse(LegClearance, out var c) && c >= 0 ? c : 0.15 };
-            var check = await Task.Run(() => session.CheckLeg(a, b, options), ct).ConfigureAwait(true);
+            // A point picked on the wall is checked where the plan will put it: just inside.
+            bool snapA = from.Snap == GuideSnap.Surface, snapB = to.Snap == GuideSnap.Surface;
+            var check = await Task.Run(() => session.CheckLeg(
+                snapA ? session.SnapToSurface(a) : a,
+                snapB ? session.SnapToSurface(b) : b, options), ct).ConfigureAwait(true);
             if (!ct.IsCancellationRequested) leg.SetCheck(check);
         }
         catch (OperationCanceledException) { }

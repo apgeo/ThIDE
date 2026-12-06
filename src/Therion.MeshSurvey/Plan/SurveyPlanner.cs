@@ -202,18 +202,7 @@ internal sealed class SurveyPlanner
                 return Anchoring.Place(_session, axis, tangent, edge.Radii[index], _o.Anchor with { Mode = snap == GuideSnap.Floor ? AnchorMode.Floor : AnchorMode.Wall });
             }
             case GuideSnap.Surface:
-            {
-                if (_session.Bvh is { } bvh && !double.IsInfinity(bvh.Nearest(p, 2.0, out var wall, out int tri)))
-                {
-                    // Into the void along the normal: whichever side of the wall is inside.
-                    var n = bvh.NormalOf(tri);
-                    double offset = Math.Max(_o.Anchor.WallOffset, 0.05);
-                    var a = wall + n * offset;
-                    var b = wall - n * offset;
-                    return _session.InVoidInternal(a) ? a : b;
-                }
-                return p;
-            }
+                return _session.SnapToSurfaceInternal(p, _o.Anchor.WallOffset, _grid);
             default:
                 return p;
         }

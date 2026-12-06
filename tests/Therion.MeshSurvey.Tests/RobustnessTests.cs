@@ -17,7 +17,7 @@ public class RobustnessTests
     private static MeshSurveyOptions Options => PlanTests.Base;
 
     /// <summary>A point cloud sampled on the surface of an invented cave (one point per ~5 cm).</summary>
-    private static List<CaveVector3> Cloud(SyntheticCave cave, double spacing = 0.05, int seed = 1)
+    internal static List<CaveVector3> Cloud(SyntheticCave cave, double spacing = 0.05, int seed = 1)
     {
         var mesh = cave.Mesh(0.2);
         var random = new Random(seed);

@@ -8,6 +8,7 @@ using System.Text;
 using Therion.Cave3D;
 using Therion.MeshSurvey.Plan;
 using Therion.MeshSurvey.Skeleton;
+using Therion.MeshSurvey.Volume;
 
 namespace Therion.MeshSurvey.Output;
 
@@ -63,6 +64,35 @@ public static class PreviewModel
             Surveys = [new CaveSurvey(0, 0, "", survey.Name), new CaveSurvey(1, 0, TherionCentrelineWriter.Identifier(survey.Name), survey.Name + " (derived)")],
             Stations = stations,
             Shots = shots,
+            Scraps = scraps,
+        };
+    }
+
+    /// <summary>The model alone, to look at and point at before a survey is derived: its mesh as a scrap,
+    /// or, for a point cloud, the surface of <paramref name="voidGrid"/> (see <see cref="VoidSurface"/>).
+    /// One station marks the middle of the model (a 3-D model needs one to be shown).</summary>
+    public static CaveModel ModelOnly(MeshSurveySession session, VoidGrid? voidGrid = null, string? name = null)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        name ??= "model";
+        var scraps = new List<CaveScrap>();
+        if (session.Model.Mesh is { } mesh)
+            scraps.Add(new CaveScrap { Id = 0, SurveyId = 1, Points = mesh.Vertices.Select(session.Model.ToModel).ToList(), Triangles = mesh.Triangles });
+        else if (voidGrid is not null)
+            scraps.Add(VoidSurface.Build(voidGrid, session));
+        var points = scraps.SelectMany(s => s.Points).ToList();
+        var middle = points.Count == 0 ? CaveVector3.Zero : new CaveVector3(
+            (points.Min(p => p.X) + points.Max(p => p.X)) / 2,
+            (points.Min(p => p.Y) + points.Max(p => p.Y)) / 2,
+            (points.Min(p => p.Z) + points.Max(p => p.Z)) / 2);
+        string id = TherionCentrelineWriter.Identifier(name);
+        return new CaveModel
+        {
+            SourceFormat = CaveSourceFormat.Lox,
+            Title = name,
+            Surveys = [new CaveSurvey(0, 0, "", name), new CaveSurvey(1, 0, id, name)],
+            Stations = [new CaveStation { Id = 0, SurveyId = 1, Name = "middle", Position = middle }],
+            Shots = [],
             Scraps = scraps,
         };
     }

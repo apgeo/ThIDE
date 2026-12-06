@@ -23,7 +23,11 @@ public partial class MeshSurveyWindow : Window
     // A running plan is cancelled when the window goes away.
     protected override void OnClosing(WindowClosingEventArgs e)
     {
-        if (DataContext is MeshSurveyViewModel model) model.Cancel();
+        if (DataContext is MeshSurveyViewModel model)
+        {
+            model.Cancel();
+            model.DetachViewer();
+        }
         base.OnClosing(e);
     }
 

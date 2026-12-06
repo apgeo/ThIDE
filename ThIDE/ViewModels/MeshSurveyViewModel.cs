@@ -73,13 +73,16 @@ public sealed partial class MeshSurveyViewModel : ObservableObject
     /// <param name="openDocument">Opens the saved .th in the editor.</param>
     /// <param name="showPreview">Shows a preview .lox in the 3-D viewer.</param>
     /// <param name="checkDebounce">Pause before a changed leg is checked (default 300 ms).</param>
+    /// <param name="viewer">The 3-D viewer, for showing the model and picking points on it.</param>
     public MeshSurveyViewModel(IStoragePicker? picker, INotificationService? notifications,
-        Func<string, Task>? openDocument, Action<string>? showPreview, TimeSpan? checkDebounce = null)
+        Func<string, Task>? openDocument, Action<string>? showPreview, TimeSpan? checkDebounce = null,
+        IMeshSurveyViewer? viewer = null)
     {
         _picker = picker;
         _notifications = notifications;
         _openDocument = openDocument;
-        _showPreview = showPreview;
+        _showPreview = showPreview ?? (viewer is null ? null : viewer.Show);
+        AttachViewer(viewer);
         CheckDebounce = checkDebounce ?? TimeSpan.FromMilliseconds(300);
         StartPoint = Hook(new GuidePointRow("start"));
         _selectedPreset = MeshSurveyPresets.Names[0];
@@ -89,6 +92,7 @@ public sealed partial class MeshSurveyViewModel : ObservableObject
 
     private void UpdateCommands()
     {
+        ShowModelCommand.NotifyCanExecuteChanged();
         RunCommand.NotifyCanExecuteChanged();
         PreviewCommand.NotifyCanExecuteChanged();
         SaveCommand.NotifyCanExecuteChanged();
@@ -140,12 +144,16 @@ public sealed partial class MeshSurveyViewModel : ObservableObject
             if (generation != _openGeneration) return;
             _session = session;
             _openedInput = input;
+            ModelPreviewPath = null;
             Inspect = inspect;
             InspectSummary = FormatInspect(inspect);
             InputChanged = false;
             ClearResult();
             OnPropertyChanged(nameof(HasModel));
+            UpdateCommands();
             RecheckAllLegs();
+            // Picking goes on with the model just opened.
+            if (IsPicking && ShowModelCommand.CanExecute(null)) _ = ShowModelAsync();
         }
         catch (Exception ex)
         {
@@ -314,6 +322,7 @@ public sealed partial class MeshSurveyViewModel : ObservableObject
             }).ConfigureAwait(true);
             PreviewPath = path;
             _showPreview?.Invoke(path);
+            PushMarkers();
         }
         catch (Exception ex) { Fail(ex); }
     }

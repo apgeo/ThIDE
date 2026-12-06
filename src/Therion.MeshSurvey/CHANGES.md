@@ -45,3 +45,15 @@ Therion.CaveGeometry and starts no process, so any application can take it as it
 - Wall samples far from every passage axis no longer make the coverage set-up take hours (nearest
   axis point by k-d tree); links inside chambers search only round their two ends, head for the
   target, and give up (joining straight) after 2 million voxels.
+
+### Pointing at the model (2026-12)
+- **`PreviewModel.ModelOnly(session, voidGrid?, name?)`**: the model alone as a `CaveModel` — its mesh as
+  a scrap, or for a point cloud the surface of a void — with one station in its middle, for a viewer to
+  show and to be clicked on before a survey is derived.
+- **`VoidSurface.Build(grid, session, …)`**: the boundary faces of a void as a closed scrap, outward
+  facing, in model coordinates; coarsened by blocks of 2, 4, … voxels to stay under `maxTriangles`
+  (default 1.5 million).
+- **`MeshSurveySession.VoidForPreview(options)`**: the void of the last run, or one built now.
+- **`MeshSurveySession.SnapToSurface(point, offset)`**: what `GuideSnap.Surface` does, public — a point
+  picked on the wall moved just into the passage. A point cloud's picked point now goes to the nearest
+  void voxel (within 2 m) once the void is built; before, it stayed where it was.

@@ -2682,6 +2682,15 @@ This cannot be undone.</value></data>
   <data name="MeshSurvey_Guide_Remove" xml:space="preserve"><value>Remove</value></data>
   <data name="MeshSurvey_Guide_Legs" xml:space="preserve"><value>Legs</value></data>
   <data name="MeshSurvey_Guide_AddLeg" xml:space="preserve"><value>Add leg</value></data>
+  <data name="MeshSurvey_Pick_Title" xml:space="preserve"><value>Point at the model</value></data>
+  <data name="MeshSurvey_Pick_ShowModel" xml:space="preserve"><value>Show model in 3D Viewer</value></data>
+  <data name="MeshSurvey_Pick_Toggle" xml:space="preserve"><value>Pick points in 3D Viewer</value></data>
+  <data name="MeshSurvey_Pick_Connect" xml:space="preserve"><value>Join each picked point to the one before</value></data>
+  <data name="MeshSurvey_Pick_Hint" xml:space="preserve"><value>Click the walls in the 3D Viewer to add a point there; turning the model does not add one. A picked point is moved just inside the passage (snap: Surface). ⌖ on a point moves that point to the next click. A point cloud is shown by the surface of its void, which is built first.</value></data>
+  <data name="MeshSurvey_Pick_Adding" xml:space="preserve"><value>Click the walls in the 3D Viewer to add a point.</value></data>
+  <data name="MeshSurvey_Pick_Into" xml:space="preserve"><value>Click the walls in the 3D Viewer to move {0} there.</value></data>
+  <data name="MeshSurvey_Pick_Into_Tip" xml:space="preserve"><value>Pick this point in the 3D Viewer</value></data>
+  <data name="MeshSurvey_Pick_OtherModel" xml:space="preserve"><value>The 3D Viewer shows another model: press “Show model in 3D Viewer”.</value></data>
   <data name="MeshSurvey_Guide_Chain" xml:space="preserve"><value>Chain points into legs</value></data>
   <data name="MeshSurvey_Guide_LegsHint" xml:space="preserve"><value>Legs are checked against the model as soon as both points are valid. Force keeps a leg even if it fails.</value></data>
   <data name="MeshSurvey_Guide_From" xml:space="preserve"><value>From</value></data>

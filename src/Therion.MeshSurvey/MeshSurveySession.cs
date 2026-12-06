@@ -5,6 +5,8 @@
 
 using System.Security.Cryptography;
 using Therion.Cave3D;
+using Therion.MeshSurvey.Plan;
+using Therion.MeshSurvey.Volume;
 using Therion.CaveGeometry;
 using Therion.MeshSurvey.Model;
 using Therion.MeshSurvey.Spatial;
@@ -75,6 +77,32 @@ public sealed partial class MeshSurveySession
     {
         var check = CheckLegInternal(Model.ToInternal(from), Model.ToInternal(to), options ?? new LegCheckOptions());
         return check.FirstHitPoint is { } p ? check with { FirstHitPoint = Model.ToModel(p) } : check;
+    }
+
+    /// <summary>A point picked on the wall (model coordinates), moved just into the void: along the normal
+    /// of the nearest wall within 2 m, to whichever side is inside, by <paramref name="offset"/> (at least
+    /// 5 cm). A point cloud has no wall of its own: the point goes to the nearest void voxel within 2 m once
+    /// the void is built, and stays where it is before that. What <see cref="GuideSnap.Surface"/> does.</summary>
+    public CaveVector3 SnapToSurface(CaveVector3 point, double offset = 0.05) =>
+        Model.ToModel(SnapToSurfaceInternal(Model.ToInternal(point), offset, PreparedVoid));
+
+    internal CaveVector3 SnapToSurfaceInternal(CaveVector3 p, double offset, VoidGrid? grid)
+    {
+        if (Bvh is { } bvh && !double.IsInfinity(bvh.Nearest(p, 2.0, out var wall, out int tri)))
+        {
+            // Into the void along the normal: whichever side of the wall is inside.
+            var n = bvh.NormalOf(tri);
+            offset = Math.Max(offset, 0.05);
+            var a = wall + n * offset;
+            var b = wall - n * offset;
+            return InVoidInternal(a) ? a : b;
+        }
+        if (Bvh is null && grid is not null)
+        {
+            int id = grid.NearestVoid(p, Math.Max(1, (int)Math.Ceiling(2.0 / grid.VoxelSize)));
+            if (id >= 0) return grid.Center(id);
+        }
+        return p;
     }
 
     /// <summary>Whether a point in model coordinates is in the void.</summary>

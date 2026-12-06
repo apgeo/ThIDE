@@ -117,6 +117,27 @@ Points can be given in *Model coordinates* (metres, Z up, north applied — what
 reads a guide saved before, a Therion centreline with a `fix` in the model's coordinates, or a `.lox` /
 `.3d` survey — the last gives you splays and LRUD from the scan for a survey you already have.
 
+### Pointing at the model
+
+Instead of typing coordinates you can click them on the model. **Show model in 3D Viewer** shows the
+model alone in the 3D Viewer; **Pick points in 3D Viewer** turns picking on (and shows the model if the
+viewer shows something else). Then:
+
+- a **click on the walls** adds a point there, joined by a leg to the point before it (clear *Join each
+  picked point to the one before* to place points only); turning the model does not add one, and neither
+  does a click on nothing;
+- **⌖** beside a point — or beside the start point — moves that point to the next click;
+- the guide's points are **marked** on the model, the start point in green.
+
+A picked point lies on the wall, so its **Snap** is set to *Surface*: it is moved just inside the passage,
+and its legs are checked from there. Change the snap of a point to *Floor* or *Axis* if you prefer. A
+click on the outside of the roof (looking from outside the cave) gives a point under the roof, so look
+from inside, or from below, for the floor.
+
+A **point cloud** has no surface to click: it is shown by the surface of its void — blocks of voxels —
+which is built first (with the run's progress bar; a later run reuses it). A large void is shown with
+coarser blocks.
+
 ## 4. Run, look, save
 
 **Run** builds the model's void and skeleton (the slow part — seconds to minutes; it is reused while you

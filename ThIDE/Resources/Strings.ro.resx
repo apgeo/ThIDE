@@ -2682,6 +2682,15 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="MeshSurvey_Guide_Remove" xml:space="preserve"><value>Elimină</value></data>
   <data name="MeshSurvey_Guide_Legs" xml:space="preserve"><value>Vize</value></data>
   <data name="MeshSurvey_Guide_AddLeg" xml:space="preserve"><value>Adaugă viză</value></data>
+  <data name="MeshSurvey_Pick_Title" xml:space="preserve"><value>Indică pe model</value></data>
+  <data name="MeshSurvey_Pick_ShowModel" xml:space="preserve"><value>Arată modelul în Vizualizatorul 3D</value></data>
+  <data name="MeshSurvey_Pick_Toggle" xml:space="preserve"><value>Alege puncte în Vizualizatorul 3D</value></data>
+  <data name="MeshSurvey_Pick_Connect" xml:space="preserve"><value>Unește fiecare punct ales cu cel dinainte</value></data>
+  <data name="MeshSurvey_Pick_Hint" xml:space="preserve"><value>Dați clic pe pereți în Vizualizatorul 3D ca să adăugați un punct acolo; rotirea modelului nu adaugă niciunul. Un punct ales este mutat chiar în interiorul galeriei (fixare: Suprafață). ⌖ la un punct îl mută la următorul clic. Un nor de puncte este arătat prin suprafața golului său, care se construiește întâi.</value></data>
+  <data name="MeshSurvey_Pick_Adding" xml:space="preserve"><value>Dați clic pe pereți în Vizualizatorul 3D ca să adăugați un punct.</value></data>
+  <data name="MeshSurvey_Pick_Into" xml:space="preserve"><value>Dați clic pe pereți în Vizualizatorul 3D ca să mutați {0} acolo.</value></data>
+  <data name="MeshSurvey_Pick_Into_Tip" xml:space="preserve"><value>Alege acest punct în Vizualizatorul 3D</value></data>
+  <data name="MeshSurvey_Pick_OtherModel" xml:space="preserve"><value>Vizualizatorul 3D arată alt model: apăsați „Arată modelul în Vizualizatorul 3D”.</value></data>
   <data name="MeshSurvey_Guide_Chain" xml:space="preserve"><value>Înlănțuie punctele în vize</value></data>
   <data name="MeshSurvey_Guide_LegsHint" xml:space="preserve"><value>Vizele sunt verificate pe model de îndată ce ambele puncte sunt valide. „Forțează” păstrează o viză chiar dacă nu trece verificarea.</value></data>
   <data name="MeshSurvey_Guide_From" xml:space="preserve"><value>De la</value></data>

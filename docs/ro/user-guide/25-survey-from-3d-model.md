@@ -126,6 +126,27 @@ rezultatul) sau în *Coordonatele fișierului* (cum arată fișierul în alt pro
 modelului sau o topografie `.lox` / `.3d` — ultima vă dă radieri și LRUD din scanare pentru o topografie
 pe care o aveți deja.
 
+### Indicarea pe model
+
+În loc să scrieți coordonatele, le puteți alege cu un clic pe model. **Arată modelul în Vizualizatorul
+3D** arată modelul singur în Vizualizatorul 3D; **Alege puncte în Vizualizatorul 3D** pornește alegerea
+(și arată modelul dacă vizualizatorul arată altceva). Apoi:
+
+- un **clic pe pereți** adaugă acolo un punct, unit printr-o viză cu punctul dinainte (debifați *Unește
+  fiecare punct ales cu cel dinainte* ca să puneți doar puncte); rotirea modelului nu adaugă niciunul și
+  nici un clic în gol;
+- **⌖** lângă un punct — sau lângă punctul de start — mută acel punct la următorul clic;
+- punctele ghidului sunt **marcate** pe model, punctul de start cu verde.
+
+Un punct ales stă pe perete, de aceea **Fixarea** lui devine *Suprafață*: este mutat chiar în interiorul
+galeriei, iar vizele lui sunt verificate de acolo. Schimbați fixarea unui punct în *Podea* sau *Axă* dacă
+preferați. Un clic pe exteriorul tavanului (privind din afara peșterii) dă un punct sub tavan; pentru
+podea priviți dinăuntru sau de dedesubt.
+
+Un **nor de puncte** nu are o suprafață pe care să dați clic: este arătat prin suprafața golului său —
+blocuri de voxeli — care se construiește întâi (cu bara de progres a rulării; o rulare ulterioară o
+refolosește). Un gol mare este arătat cu blocuri mai mari.
+
 ## 4. Rulare, verificare, salvare
 
 **Rulează** construiește golul și scheletul modelului (partea lentă — de la secunde la minute; este

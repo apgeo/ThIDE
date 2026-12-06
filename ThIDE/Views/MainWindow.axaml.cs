@@ -593,9 +593,11 @@ public partial class MainWindow : Window
     private void ShowMeshSurvey(MainWindowViewModel vm)
     {
         if (_meshSurveyWindow is { } open) { open.Activate(); return; }
-        var model = new MeshSurveyViewModel(vm.StoragePicker, vm.Notifications, vm.OpenFileInEditorAsync, vm.ShowModelIn3DViewer);
+        var viewer = new Model3DViewerLink(vm.Model3DViewerTool.Viewer, vm.ShowModelIn3DViewer);
+        var model = new MeshSurveyViewModel(vm.StoragePicker, vm.Notifications, vm.OpenFileInEditorAsync, vm.ShowModelIn3DViewer,
+            viewer: viewer);
         var window = new MeshSurveyWindow(model);
-        window.Closed += (_, _) => _meshSurveyWindow = null;
+        window.Closed += (_, _) => { _meshSurveyWindow = null; viewer.Dispose(); };
         _meshSurveyWindow = window;
         window.Show(this);
     }
