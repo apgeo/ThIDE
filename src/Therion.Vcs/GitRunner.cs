@@ -21,6 +21,9 @@ public sealed record GitResult(int ExitCode, byte[] Output, string Error, bool T
 {
     public bool Succeeded => ExitCode == 0 && !TimedOut && !Cancelled && StartError is null;
 
+    /// <summary>The user cancelled a sign-in question (askpass) during this run.</summary>
+    public bool SignInCancelled { get; init; }
+
     /// <summary>Git ran and said no (as opposed to not starting, timing out or being cancelled).</summary>
     public bool Refused => ExitCode != 0 && !TimedOut && !Cancelled && StartError is null;
 
@@ -37,6 +40,10 @@ public sealed record GitResult(int ExitCode, byte[] Output, string Error, bool T
 public interface IGitProcessStarter
 {
     Task<GitResult> StartAsync(ProcessSpec spec, CancellationToken ct);
+
+    /// <summary>As <see cref="StartAsync(ProcessSpec, CancellationToken)"/>, reporting each line git
+    /// writes to standard error (its progress) as it comes.</summary>
+    Task<GitResult> StartAsync(ProcessSpec spec, IProgress<string>? errorLines, CancellationToken ct) => StartAsync(spec, ct);
 }
 
 /// <summary>Starts git through <see cref="ProcessRunner"/>.</summary>
@@ -44,12 +51,14 @@ public sealed class ProcessRunnerGitStarter : IGitProcessStarter
 {
     public static ProcessRunnerGitStarter Instance { get; } = new();
 
-    public async Task<GitResult> StartAsync(ProcessSpec spec, CancellationToken ct)
+    public Task<GitResult> StartAsync(ProcessSpec spec, CancellationToken ct) => StartAsync(spec, null, ct);
+
+    public async Task<GitResult> StartAsync(ProcessSpec spec, IProgress<string>? errorLines, CancellationToken ct)
     {
         using var stdout = new MemoryStream();
         var stderr = new StringBuilder();
         var outcome = await ProcessRunner.RunToStreamAsync(spec, stdout,
-            new SyncProgress<ProcessLine>(l => stderr.AppendLine(l.Text)), ct).ConfigureAwait(false);
+            new SyncProgress<ProcessLine>(l => { stderr.AppendLine(l.Text); errorLines?.Report(l.Text); }), ct).ConfigureAwait(false);
         return new GitResult(outcome.ExitCode, stdout.ToArray(), stderr.ToString(), outcome.TimedOut, outcome.Cancelled, outcome.StartError);
     }
 }
@@ -89,6 +98,15 @@ public sealed class GitRunner
 
     public string GitPath { get; }
 
+    /// <summary>
+    /// Where git's and ssh's questions go (user name, token, passphrase, host key). Null: nowhere, so
+    /// a run that needs to ask fails cleanly instead of waiting.
+    /// </summary>
+    public AskpassSetup? Askpass { get; set; }
+
+    /// <summary>Variables added to every run (tests point git at an empty global configuration).</summary>
+    public IReadOnlyDictionary<string, string>? ExtraEnvironment { get; init; }
+
     /// <summary>The environment every git run gets, on top of ThIDE's own.</summary>
     public static IReadOnlyDictionary<string, string> Environment(bool background)
     {
@@ -102,20 +120,54 @@ public sealed class GitRunner
         return env;
     }
 
+    /// <summary>The environment of one run: <see cref="Environment(bool)"/>, the askpass bridge when the
+    /// run may ask the user something, and <see cref="ExtraEnvironment"/>.</summary>
+    internal Dictionary<string, string> EnvironmentFor(GitRunOptions options)
+    {
+        var env = new Dictionary<string, string>(Environment(options.Background));
+        if (Askpass is { } askpass)
+        {
+            if (options.Interactive)
+                foreach (var (k, v) in askpass.Server.Environment(askpass.HelperPath)) env[k] = v;
+            else
+            {
+                // The helper without an endpoint answers nothing: git and ssh give up at once.
+                env["GIT_ASKPASS"] = askpass.HelperPath;
+                env["SSH_ASKPASS"] = askpass.HelperPath;
+                env["SSH_ASKPASS_REQUIRE"] = "force";
+                env[AskpassClient.EndpointVariable] = "";
+                env[AskpassClient.TokenVariable] = "";
+            }
+        }
+        // Git Credential Manager: no browser or dialog for a run nobody asked for.
+        if (!options.Interactive) env["GCM_INTERACTIVE"] = "never";
+        if (ExtraEnvironment is { } extra)
+            foreach (var (k, v) in extra) env[k] = v;
+        return env;
+    }
+
     /// <summary>The process a run starts: <c>git -C &lt;folder&gt; [--no-optional-locks] &lt;args&gt;</c>.</summary>
-    public ProcessSpec BuildSpec(string folder, IReadOnlyList<string> args, bool background, TimeSpan? timeout = null)
+    public ProcessSpec BuildSpec(string folder, IReadOnlyList<string> args, bool background, TimeSpan? timeout = null) =>
+        BuildSpec(folder, args, new GitRunOptions { Background = background, Timeout = timeout });
+
+    internal ProcessSpec BuildSpec(string folder, IReadOnlyList<string> args, GitRunOptions options)
     {
         var all = new List<string>(args.Count + 3) { "-C", folder };
-        if (background) all.Add("--no-optional-locks");
+        if (options.Background) all.Add("--no-optional-locks");
         all.AddRange(args);
-        return new ProcessSpec(GitPath, all, WorkingDirectory: folder, Environment: Environment(background), Timeout: timeout ?? LocalTimeout);
+        return new ProcessSpec(GitPath, all, WorkingDirectory: folder, Environment: EnvironmentFor(options),
+            Timeout: options.Timeout ?? (options.Network ? null : LocalTimeout));
     }
 
     /// <summary>
     /// Runs git in <paramref name="folder"/>, after any other command there has finished.
     /// </summary>
     /// <exception cref="GitNotAllowedException">Git is not allowed in <paramref name="folder"/>; nothing was started.</exception>
-    public async Task<GitResult> RunAsync(string folder, IReadOnlyList<string> args, bool background = false, CancellationToken ct = default)
+    public Task<GitResult> RunAsync(string folder, IReadOnlyList<string> args, bool background = false, CancellationToken ct = default) =>
+        RunAsync(folder, args, new GitRunOptions { Background = background }, ct);
+
+    /// <inheritdoc cref="RunAsync(string, IReadOnlyList{string}, bool, CancellationToken)"/>
+    public async Task<GitResult> RunAsync(string folder, IReadOnlyList<string> args, GitRunOptions options, CancellationToken ct = default)
     {
         var full = Path.GetFullPath(folder);
         if (!_isAllowed(full)) throw new GitNotAllowedException(full);
@@ -125,9 +177,48 @@ public sealed class GitRunner
         {
             // Asked again: the answer may have been withdrawn while this run waited its turn.
             if (!_isAllowed(full)) throw new GitNotAllowedException(full);
-            return await _starter.StartAsync(BuildSpec(full, args, background), ct).ConfigureAwait(false);
+            return await StartAsync(BuildSpec(full, args, options), options, ct).ConfigureAwait(false);
         }
         finally { gate.Release(); }
+    }
+
+    /// <summary>
+    /// Runs git outside any repository: for <c>clone</c>, <c>init</c> of a new folder and the user's
+    /// global configuration. It starts in an empty folder of its own, and git is told not to look
+    /// for a repository above it, so no repository's configuration is read.
+    /// </summary>
+    public Task<GitResult> RunOutsideRepositoryAsync(IReadOnlyList<string> args, GitRunOptions options, CancellationToken ct = default)
+    {
+        var neutral = NeutralDirectory();
+        var spec = new ProcessSpec(GitPath, args, WorkingDirectory: neutral, Environment: OutsideEnvironment(options, neutral),
+            Timeout: options.Timeout ?? (options.Network ? null : LocalTimeout));
+        return StartAsync(spec, options, ct);
+    }
+
+    private Dictionary<string, string> OutsideEnvironment(GitRunOptions options, string neutral)
+    {
+        var env = EnvironmentFor(options);
+        env["GIT_CEILING_DIRECTORIES"] = Path.GetDirectoryName(neutral) ?? neutral;
+        return env;
+    }
+
+    private static string NeutralDirectory()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "thide-git-neutral");
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+
+    private async Task<GitResult> StartAsync(ProcessSpec spec, GitRunOptions options, CancellationToken ct)
+    {
+        var cancelsBefore = Askpass?.Server.CancelCount ?? 0;
+        IProgress<string>? lines = options.Progress is { } progress
+            ? new SyncProgress<string>(line => { if (GitProgress.TryParse(line) is { } p) progress.Report(p); })
+            : null;
+        var result = await _starter.StartAsync(spec, lines, ct).ConfigureAwait(false);
+        if (options.Network) result = result with { Error = GitProgress.StripProgress(result.Error) };
+        if (Askpass is { } askpass && askpass.Server.CancelCount != cancelsBefore) result = result with { SignInCancelled = true };
+        return result;
     }
 
     /// <summary>Finds the repository <paramref name="folder"/> belongs to.</summary>

@@ -1,0 +1,418 @@
+// Sync: one button, fixed steps. Also the single steps the Source Control panel offers (Commit,
+// Fetch, Pull, Push, Publish branch), which are parts of the same sequence.
+//
+//   0. Nothing in the way: a branch (not a detached HEAD), no merge or rebase in progress, no
+//      conflicts, an upstream branch; the identity is set (asked once if not).
+//   1. Every editor with unsaved changes is saved (Save or Cancel: what is unsaved would be missing).
+//   2. If anything in the opened folder changed: the commit sheet (files ticked, message suggested,
+//      large files flagged), then commit. Local work is committed before git touches any file.
+//   3. fetch; if behind: merge --no-edit @{upstream}. If the merge would overwrite a file that has
+//      changes not committed, stop before it and name the files. A conflict stops here too.
+//   4. push; if someone pushed meanwhile (rejected), do 3 once more and push again.
+//   5. Report every file the merge changed on disk, and whether the project's .thide automation
+//      (hooks, tasks, macros) changed, with the diff, so the app can reload and ask for trust again.
+//
+// Before the first push to a remote, a best-effort check asks whether anyone can read it without
+// signing in; if so, the user is warned once for that remote.
+//
+// Everything the engine needs from git goes through IGitOperations and everything it needs from the
+// user through ISyncInteraction, so each branch of this file is tested without git or a window.
+
+namespace Therion.Vcs;
+
+public enum SyncOutcome
+{
+    /// <summary>Everything asked for was done (which may be nothing).</summary>
+    Done,
+    /// <summary>The user said Cancel to a question.</summary>
+    Cancelled,
+    /// <summary>The user cancelled a sign-in question.</summary>
+    SignInCancelled,
+    /// <summary>Something in the repository's state stops the step (see <see cref="SyncResult.Block"/>).</summary>
+    Blocked,
+    /// <summary>Git failed; <see cref="SyncResult.Message"/> holds its words.</summary>
+    Failed,
+    /// <summary>The merge would overwrite files with changes not committed (<see cref="SyncResult.Files"/>).</summary>
+    WouldOverwrite,
+    /// <summary>The merge stopped with conflicts (<see cref="SyncResult.Files"/>); abort or resolve.</summary>
+    Conflicts,
+    /// <summary>The remote refused the push twice: others keep pushing, or the branch was rewritten.</summary>
+    PushRejected,
+}
+
+public enum SyncBlock
+{
+    None,
+    /// <summary>No branch is checked out.</summary>
+    Detached,
+    /// <summary>A merge, rebase, cherry-pick or revert is not finished.</summary>
+    OperationInProgress,
+    /// <summary>Files are in conflict.</summary>
+    Conflicts,
+    /// <summary>The branch has no upstream: Publish branch first.</summary>
+    NoUpstream,
+    /// <summary>The upstream branch is gone from the remote.</summary>
+    UpstreamGone,
+    /// <summary>The repository has no remote: Add remote first.</summary>
+    NoRemote,
+    /// <summary>There is no commit yet.</summary>
+    NoCommit,
+}
+
+/// <summary>What changed in the project's .thide automation, and the diff to show.</summary>
+public sealed record AutomationChange(IReadOnlyList<string> Paths, string Diff);
+
+public sealed record SyncResult(SyncOutcome Outcome)
+{
+    public string Message { get; init; } = "";
+    public SyncBlock Block { get; init; }
+    /// <summary>Repository paths: the files a merge would overwrite, or the files in conflict.</summary>
+    public IReadOnlyList<string> Files { get; init; } = [];
+    /// <summary>Full paths of files git changed on disk (to reload).</summary>
+    public IReadOnlyList<string> ChangedPaths { get; init; } = [];
+    public AutomationChange? Automation { get; init; }
+    public bool Committed { get; init; }
+    public bool NothingToCommit { get; init; }
+    public bool Fetched { get; init; }
+    public bool Merged { get; init; }
+    public bool Pushed { get; init; }
+    /// <summary>The remote could not be reached (fetch or push failed): the status bar shows "offline".</summary>
+    public bool RemoteUnreachable { get; init; }
+}
+
+/// <summary>A file offered on the commit sheet.</summary>
+/// <param name="Size">Bytes on disk, or null for a deleted file.</param>
+public sealed record CommitCandidate(GitFileEntry Entry, string FullPath, long? Size)
+{
+    /// <summary>GitHub warns at 50 MB and refuses files over 100 MB.</summary>
+    public const long LargeFileBytes = 50L * 1024 * 1024;
+    public bool IsLarge => Size > LargeFileBytes;
+}
+
+/// <param name="Preselected">Repository paths to tick; null ticks every file.</param>
+public sealed record CommitSheet(IReadOnlyList<CommitCandidate> Files, string SuggestedMessage, IReadOnlySet<string>? Preselected = null)
+{
+    public bool IsTicked(CommitCandidate c) => Preselected is null || Preselected.Contains(c.Entry.Path);
+}
+
+public sealed record CommitAnswer(IReadOnlyList<GitFileEntry> Files, string Message);
+
+public sealed record IdentityAnswer(GitIdentity Identity, bool OnlyThisProject);
+
+public enum SyncStage { Saving, Committing, Fetching, Merging, CheckingRemote, Pushing, Aborting, Discarding }
+
+/// <summary>Everything the engine asks of the user, and what it remembers between runs.</summary>
+public interface ISyncInteraction
+{
+    /// <summary>Saves every editor with unsaved changes; false when the user chose Cancel.</summary>
+    Task<bool> SaveAllAsync(CancellationToken ct);
+    Task<IdentityAnswer?> AskIdentityAsync(GitIdentity current, CancellationToken ct);
+    /// <summary>The commit sheet; null when cancelled.</summary>
+    Task<CommitAnswer?> ShowCommitSheetAsync(CommitSheet sheet, CancellationToken ct);
+    /// <summary>Warns that <paramref name="url"/> can be read without signing in; true to push anyway.</summary>
+    Task<bool> ConfirmPublicRemoteAsync(string url, CancellationToken ct);
+    /// <summary>The "check before the first push" setting.</summary>
+    bool CheckPublicRemotes { get; }
+    bool WasRemoteChecked(string url);
+    void RememberRemoteChecked(string url);
+    void ReportStage(SyncStage stage);
+    IProgress<GitProgress>? Progress { get; }
+}
+
+/// <summary>The repository and the folder ThIDE opened in it (Sync commits only inside that folder).</summary>
+public sealed record SyncScope(string TopLevel, string ProjectFolder);
+
+public sealed class SyncEngine
+{
+    private readonly IGitOperations _git;
+    private readonly ISyncInteraction _ui;
+    private readonly IPublicRemoteProbe _probe;
+    private readonly SyncScope _scope;
+    private readonly Func<string, long?> _fileSize;
+    private readonly CommitMessageWords _words;
+
+    public SyncEngine(IGitOperations git, ISyncInteraction ui, IPublicRemoteProbe probe, SyncScope scope,
+        CommitMessageWords? words = null, Func<string, long?>? fileSize = null)
+    {
+        _git = git;
+        _ui = ui;
+        _probe = probe;
+        _scope = scope;
+        _words = words ?? CommitMessageWords.English;
+        _fileSize = fileSize ?? SizeOnDisk;
+    }
+
+    private static long? SizeOnDisk(string fullPath)
+    {
+        try { return File.Exists(fullPath) ? new FileInfo(fullPath).Length : null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    // ---- the steps -------------------------------------------------------------------
+
+    /// <summary>Save, commit, fetch, merge, push (§ the file comment).</summary>
+    public async Task<SyncResult> SyncAsync(CancellationToken ct = default)
+    {
+        var status = await _git.StatusAsync(ct).ConfigureAwait(false);
+        if (Blocked(status, needUpstream: true) is { } blocked) return blocked;
+        if (await EnsureIdentityAsync(ct).ConfigureAwait(false) is { } noIdentity) return noIdentity;
+        var commit = await SaveAndCommitAsync(null, ct).ConfigureAwait(false);
+        if (commit.Outcome != SyncOutcome.Done) return commit;
+        var rest = await FetchMergePushAsync(push: true, ct).ConfigureAwait(false);
+        return rest with { Committed = commit.Committed };
+    }
+
+    /// <summary>Save, then the commit sheet and a commit (no network).</summary>
+    /// <param name="preselected">Repository paths to tick (the files a merge would have overwritten); null ticks all.</param>
+    public async Task<SyncResult> CommitAsync(IReadOnlySet<string>? preselected = null, CancellationToken ct = default)
+    {
+        var status = await _git.StatusAsync(ct).ConfigureAwait(false);
+        if (Blocked(status, needUpstream: false, allowNoCommit: true) is { } blocked) return blocked;
+        if (await EnsureIdentityAsync(ct).ConfigureAwait(false) is { } noIdentity) return noIdentity;
+        return await SaveAndCommitAsync(preselected, ct).ConfigureAwait(false);
+    }
+
+    public async Task<SyncResult> FetchAsync(bool interactive = true, CancellationToken ct = default)
+    {
+        _ui.ReportStage(SyncStage.Fetching);
+        var fetch = await _git.FetchAsync(_ui.Progress, interactive, ct).ConfigureAwait(false);
+        return fetch.Succeeded ? new SyncResult(SyncOutcome.Done) { Fetched = true } : FromFailure(fetch, network: true);
+    }
+
+    /// <summary>Fetch and merge, no push. Local changes are not committed first: a merge that would
+    /// overwrite them stops and names them.</summary>
+    public async Task<SyncResult> PullAsync(CancellationToken ct = default)
+    {
+        var status = await _git.StatusAsync(ct).ConfigureAwait(false);
+        if (Blocked(status, needUpstream: true) is { } blocked) return blocked;
+        if (await EnsureIdentityAsync(ct).ConfigureAwait(false) is { } noIdentity) return noIdentity;
+        return await FetchMergePushAsync(push: false, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>Push to the upstream. A rejection is reported (Pull or Sync first), not retried.</summary>
+    public async Task<SyncResult> PushAsync(CancellationToken ct = default)
+    {
+        var status = await _git.StatusAsync(ct).ConfigureAwait(false);
+        if (Blocked(status, needUpstream: true) is { } blocked) return blocked;
+        if (status.Branch.Ahead == 0) return new SyncResult(SyncOutcome.Done);
+        if (await _git.UpstreamAsync(ct).ConfigureAwait(false) is not { } upstream)
+            return new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.NoUpstream };
+        if (await CheckRemoteAsync(upstream.Url, ct).ConfigureAwait(false) is { } stop) return stop;
+        _ui.ReportStage(SyncStage.Pushing);
+        var push = await _git.PushAsync(upstream, _ui.Progress, ct).ConfigureAwait(false);
+        return push.Kind switch
+        {
+            PushKind.Pushed => new SyncResult(SyncOutcome.Done) { Pushed = true },
+            PushKind.Rejected => new SyncResult(SyncOutcome.PushRejected) { Message = push.Run.Message },
+            _ => FromFailure(push.Run, network: true),
+        };
+    }
+
+    /// <summary>Pushes the current branch to <paramref name="remote"/> (default: origin, or the only
+    /// remote) under its own name and makes that the upstream.</summary>
+    public async Task<SyncResult> PublishBranchAsync(string? remote = null, CancellationToken ct = default)
+    {
+        var status = await _git.StatusAsync(ct).ConfigureAwait(false);
+        if (status.Branch.IsInitial) return new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.NoCommit };
+        if (status.Branch.Head is not { } branch) return new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.Detached };
+        if (status.Operation != GitOperation.None) return new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.OperationInProgress };
+        var remotes = await _git.RemotesAsync(ct).ConfigureAwait(false);
+        var name = remote ?? (remotes.Contains("origin") ? "origin" : remotes.Count == 1 ? remotes[0] : null);
+        if (name is null || !remotes.Contains(name)) return new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.NoRemote };
+        if (await CheckRemoteAsync(await _git.RemoteUrlAsync(name, ct).ConfigureAwait(false), ct).ConfigureAwait(false) is { } stop) return stop;
+        _ui.ReportStage(SyncStage.Pushing);
+        var push = await _git.PublishAsync(name, branch, _ui.Progress, ct).ConfigureAwait(false);
+        return push.Kind switch
+        {
+            PushKind.Pushed => new SyncResult(SyncOutcome.Done) { Pushed = true },
+            PushKind.Rejected => new SyncResult(SyncOutcome.PushRejected) { Message = push.Run.Message },
+            _ => FromFailure(push.Run, network: true),
+        };
+    }
+
+    /// <summary><c>merge --abort</c>: back to the local commit. Reports the files it put back.</summary>
+    public async Task<SyncResult> AbortMergeAsync(CancellationToken ct = default)
+    {
+        var status = await _git.StatusAsync(ct).ConfigureAwait(false);
+        if (status.Operation != GitOperation.Merge) return new SyncResult(SyncOutcome.Done);
+        var touched = await _git.ChangedPathsAsync("HEAD", null, ct).ConfigureAwait(false);
+        _ui.ReportStage(SyncStage.Aborting);
+        var abort = await _git.AbortMergeAsync(ct).ConfigureAwait(false);
+        if (!abort.Succeeded) return FromFailure(abort, network: false);
+        return new SyncResult(SyncOutcome.Done) { ChangedPaths = Full(touched) };
+    }
+
+    /// <summary>Puts tracked files back as they are in the last commit. Only modified or deleted files
+    /// the last commit has are touched; anything else in <paramref name="files"/> is left alone.</summary>
+    public async Task<SyncResult> DiscardAsync(IReadOnlyList<GitFileEntry> files, CancellationToken ct = default)
+    {
+        var paths = files.Where(CanDiscard).Select(f => f.Path).Distinct().ToList();
+        if (paths.Count == 0) return new SyncResult(SyncOutcome.Done);
+        _ui.ReportStage(SyncStage.Discarding);
+        var r = await _git.DiscardAsync(paths, ct).ConfigureAwait(false);
+        return r.Succeeded ? new SyncResult(SyncOutcome.Done) { ChangedPaths = Full(paths) } : FromFailure(r, network: false);
+    }
+
+    /// <summary>A file Discard may put back: tracked, in the last commit, changed or deleted, not in conflict.</summary>
+    public static bool CanDiscard(GitFileEntry e) => e.State is GitFileState.Modified or GitFileState.Deleted && e.IndexCode != 'A';
+
+    // ---- parts -------------------------------------------------------------------------
+
+    private static SyncResult? Blocked(RepoStatus status, bool needUpstream, bool allowNoCommit = false)
+    {
+        SyncBlock block = SyncBlock.None;
+        if (status.Operation != GitOperation.None) block = SyncBlock.OperationInProgress;
+        else if (status.HasConflicts) block = SyncBlock.Conflicts;
+        else if (status.Branch.IsDetached) block = SyncBlock.Detached;
+        else if (status.Branch.IsInitial && !allowNoCommit) block = SyncBlock.NoCommit;
+        else if (needUpstream && status.Branch.Upstream is null) block = SyncBlock.NoUpstream;
+        else if (needUpstream && status.Branch.UpstreamGone) block = SyncBlock.UpstreamGone;
+        return block == SyncBlock.None ? null : new SyncResult(SyncOutcome.Blocked) { Block = block };
+    }
+
+    private async Task<SyncResult?> EnsureIdentityAsync(CancellationToken ct)
+    {
+        var current = await _git.ReadIdentityAsync(ct).ConfigureAwait(false);
+        if (current.IsComplete) return null;
+        var answer = await _ui.AskIdentityAsync(current, ct).ConfigureAwait(false);
+        if (answer is null || !answer.Identity.IsComplete) return new SyncResult(SyncOutcome.Cancelled);
+        var written = await _git.WriteIdentityAsync(answer.Identity, answer.OnlyThisProject, ct).ConfigureAwait(false);
+        return written.Succeeded ? null : FromFailure(written, network: false);
+    }
+
+    private async Task<SyncResult> SaveAndCommitAsync(IReadOnlySet<string>? preselected, CancellationToken ct)
+    {
+        _ui.ReportStage(SyncStage.Saving);
+        if (!await _ui.SaveAllAsync(ct).ConfigureAwait(false)) return new SyncResult(SyncOutcome.Cancelled);
+
+        var status = await _git.StatusAsync(ct).ConfigureAwait(false);
+        var changes = GitChangeGroups.Split(status, _scope.TopLevel, _scope.ProjectFolder).InProject;
+        if (changes.Count == 0) return new SyncResult(SyncOutcome.Done) { NothingToCommit = true };
+
+        var candidates = changes.Select(c => new CommitCandidate(c.Entry, c.FullPath,
+            c.Entry.State == GitFileState.Deleted ? null : _fileSize(c.FullPath))).ToList();
+        var sheet = new CommitSheet(candidates, CommitMessageSuggester.Suggest(changes.Select(c => c.Entry).ToList(), _words), preselected);
+        var answer = await _ui.ShowCommitSheetAsync(sheet, ct).ConfigureAwait(false);
+        if (answer is null || string.IsNullOrWhiteSpace(answer.Message)) return new SyncResult(SyncOutcome.Cancelled);
+        if (answer.Files.Count == 0) return new SyncResult(SyncOutcome.Done) { NothingToCommit = true };
+
+        _ui.ReportStage(SyncStage.Committing);
+        var commit = await _git.CommitAsync(answer.Files, answer.Message.Trim(), ct).ConfigureAwait(false);
+        return commit.Succeeded ? new SyncResult(SyncOutcome.Done) { Committed = true } : FromFailure(commit, network: false);
+    }
+
+    private async Task<SyncResult> FetchMergePushAsync(bool push, CancellationToken ct)
+    {
+        var changed = new List<string>();
+        string? firstHead = null;
+        bool merged = false, pushed = false;
+        SyncResult With(SyncResult r) => r with { ChangedPaths = Full(changed), Merged = merged, Fetched = true };
+
+        for (var attempt = 0; ; attempt++)
+        {
+            _ui.ReportStage(SyncStage.Fetching);
+            var fetch = await _git.FetchAsync(_ui.Progress, interactive: true, ct).ConfigureAwait(false);
+            if (!fetch.Succeeded) return FromFailure(fetch, network: true) with { ChangedPaths = Full(changed), Merged = merged };
+
+            var status = await _git.StatusAsync(ct).ConfigureAwait(false);
+            if (status.Branch.Upstream is null || status.Branch.UpstreamGone)
+                return With(new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.UpstreamGone });
+
+            if (status.Branch.Behind > 0)
+            {
+                // Git refuses a merge that would overwrite uncommitted changes (and an untracked file
+                // in the way). Find those files first, so they can be named.
+                var incoming = await _git.UpstreamChangedPathsAsync(ct).ConfigureAwait(false);
+                var dirty = new HashSet<string>(status.Changes.SelectMany(e => e.OriginalPath is { } o ? new[] { e.Path, o } : [e.Path]), PathComparer);
+                var clash = incoming.Where(dirty.Contains).Distinct(PathComparer).OrderBy(p => p, StringComparer.Ordinal).ToList();
+                if (clash.Count > 0) return With(new SyncResult(SyncOutcome.WouldOverwrite) { Files = clash });
+
+                var before = await _git.HeadAsync(ct).ConfigureAwait(false);
+                firstHead ??= before;
+                _ui.ReportStage(SyncStage.Merging);
+                var merge = await _git.MergeUpstreamAsync(ct).ConfigureAwait(false);
+                if (!merge.Succeeded)
+                {
+                    var after = await _git.StatusAsync(ct).ConfigureAwait(false);
+                    if (after.HasConflicts || after.Operation == GitOperation.Merge)
+                    {
+                        if (before is not null) changed.AddRange(await _git.ChangedPathsAsync(before, null, ct).ConfigureAwait(false));
+                        var conflicted = after.Entries.Where(e => e.State == GitFileState.Conflicted).Select(e => e.Path).ToList();
+                        return With(new SyncResult(SyncOutcome.Conflicts) { Files = conflicted, Message = merge.Message });
+                    }
+                    return With(FromFailure(merge, network: false));
+                }
+                merged = true;
+                if (before is not null) changed.AddRange(await _git.ChangedPathsAsync(before, "HEAD", ct).ConfigureAwait(false));
+                status = await _git.StatusAsync(ct).ConfigureAwait(false);
+            }
+
+            if (!push || status.Branch.Ahead == 0) break;
+
+            if (await _git.UpstreamAsync(ct).ConfigureAwait(false) is not { } upstream)
+                return With(new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.NoUpstream });
+            if (await CheckRemoteAsync(upstream.Url, ct).ConfigureAwait(false) is { } stop) return With(stop);
+            _ui.ReportStage(SyncStage.Pushing);
+            var result = await _git.PushAsync(upstream, _ui.Progress, ct).ConfigureAwait(false);
+            if (result.Kind == PushKind.Rejected)
+            {
+                if (attempt == 0) continue;   // someone pushed meanwhile: fetch and merge once more
+                return With(new SyncResult(SyncOutcome.PushRejected) { Message = result.Run.Message });
+            }
+            if (result.Kind == PushKind.Failed) return With(FromFailure(result.Run, network: true));
+            pushed = true;
+            break;
+        }
+
+        var automation = firstHead is null ? null : await AutomationChangeAsync(firstHead, changed, ct).ConfigureAwait(false);
+        return With(new SyncResult(SyncOutcome.Done) { Pushed = pushed, Automation = automation });
+    }
+
+    /// <summary>Before the first push to <paramref name="url"/>: warn once if anyone can read it.</summary>
+    private async Task<SyncResult?> CheckRemoteAsync(string? url, CancellationToken ct)
+    {
+        if (string.IsNullOrEmpty(url) || !_ui.CheckPublicRemotes || _ui.WasRemoteChecked(url)) return null;
+        _ui.ReportStage(SyncStage.CheckingRemote);
+        var readable = await _probe.IsReadableAnonymouslyAsync(url, ct).ConfigureAwait(false);
+        if (readable is null) return null;   // could not tell: ask again next time
+        if (readable == true && !await _ui.ConfirmPublicRemoteAsync(url, ct).ConfigureAwait(false))
+            return new SyncResult(SyncOutcome.Cancelled);
+        _ui.RememberRemoteChecked(url);
+        return null;
+    }
+
+    /// <summary>The project's automation files among <paramref name="changed"/>, with their diff.</summary>
+    private async Task<AutomationChange?> AutomationChangeAsync(string from, IReadOnlyList<string> changed, CancellationToken ct)
+    {
+        var prefix = GitStatusIndex.RelativePath(_scope.TopLevel, _scope.ProjectFolder);
+        if (prefix is null) return null;
+        var paths = changed.Distinct(PathComparer).Where(p => IsAutomationFile(p, prefix)).OrderBy(p => p, StringComparer.Ordinal).ToList();
+        if (paths.Count == 0) return null;
+        return new AutomationChange(paths, await _git.DiffAsync(from, "HEAD", paths, ct).ConfigureAwait(false));
+    }
+
+    /// <summary>
+    /// A file of the project's .thide automation (hooks.json, tasks.json, anything under macros/),
+    /// as a repository path, for a project at <paramref name="projectPrefix"/> ("" at the top).
+    /// </summary>
+    public static bool IsAutomationFile(string repoPath, string projectPrefix)
+    {
+        var dir = (projectPrefix.Length == 0 ? "" : projectPrefix + "/") + ".thide/";
+        if (!repoPath.StartsWith(dir, Cmp)) return false;
+        var rest = repoPath[dir.Length..];
+        return rest.Equals("hooks.json", Cmp) || rest.Equals("tasks.json", Cmp) || rest.StartsWith("macros/", Cmp);
+    }
+
+    private IReadOnlyList<string> Full(IEnumerable<string> repoPaths) =>
+        repoPaths.Distinct(PathComparer).Select(p => GitChangeGroups.FullPath(_scope.TopLevel, p)).ToList();
+
+    private static SyncResult FromFailure(GitOpResult r, bool network)
+    {
+        if (r.SignInCancelled) return new SyncResult(SyncOutcome.SignInCancelled) { Message = r.Message };
+        if (r.Cancelled) return new SyncResult(SyncOutcome.Cancelled);
+        return new SyncResult(SyncOutcome.Failed) { Message = r.Message, RemoteUnreachable = network };
+    }
+
+    private static StringComparison Cmp => OperatingSystem.IsLinux() ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase;
+    private static StringComparer PathComparer => OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase;
+}

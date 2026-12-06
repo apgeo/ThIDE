@@ -88,6 +88,9 @@
     <ProjectReference Include="..\src\Therion.CaveView\Therion.CaveView.csproj" />
     <!-- Git awareness: the git runner, status parser and repository discovery. -->
     <ProjectReference Include="..\src\Therion.Vcs\Therion.Vcs.csproj" />
+    <!-- The askpass helper git runs to ask the user something: built first, copied beside ThIDE
+         (CopyAskpassHelper), and published beside it with Native AOT (PublishAskpassHelper). -->
+    <ProjectReference Include="..\src\ThIDE.Askpass\ThIDE.Askpass.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <ItemGroup>
@@ -106,5 +109,39 @@
     <WriteLinesToFile File="$(TherionBuildNumberFile)" Lines="$(_TherionNextBuildNumber)" Overwrite="true" />
     <Message Importance="normal"
              Text="ThIDE built as $(Version); build number advanced to $(_TherionNextBuildNumber) for the next build." />
+  </Target>
+
+  <!-- The askpass helper beside ThIDE in a build (framework-dependent: the SDK that built ThIDE runs it). -->
+  <PropertyGroup>
+    <_ThideAskpassProject>$(MSBuildThisFileDirectory)..\src\ThIDE.Askpass\ThIDE.Askpass.csproj</_ThideAskpassProject>
+  </PropertyGroup>
+  <Target Name="CopyAskpassHelper" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+    <MSBuild Projects="$(_ThideAskpassProject)" Targets="GetTargetPath" Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="_ThideAskpassDll" />
+    </MSBuild>
+    <ItemGroup>
+      <_ThideAskpassFiles Include="%(_ThideAskpassDll.RootDir)%(_ThideAskpassDll.Directory)thide-askpass*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ThideAskpassFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- In every package: the helper published for the same runtime beside the ThIDE executable, with
+       Native AOT (one small file that starts in milliseconds). Pass -p:ThideAskpassAot=false where no
+       native toolchain is available; the helper is then a trimmed self-contained single file. A
+       framework-dependent publish (no runtime identifier) gets the framework-dependent helper.
+       A separate `dotnet publish`: its restore must bring the runtime's native compiler package, and
+       a restore inside this build would not be seen by it. -->
+  <Target Name="PublishAskpassHelper" AfterTargets="Publish">
+    <PropertyGroup>
+      <ThideAskpassAot Condition="'$(ThideAskpassAot)' == ''">true</ThideAskpassAot>
+      <_ThideDotnet>$(DOTNET_HOST_PATH)</_ThideDotnet>
+      <_ThideDotnet Condition="'$(_ThideDotnet)' == ''">dotnet</_ThideDotnet>
+      <_ThideAskpassArgs Condition="'$(RuntimeIdentifier)' != '' and '$(ThideAskpassAot)' == 'true'">-r $(RuntimeIdentifier) --self-contained true -p:PublishAot=true</_ThideAskpassArgs>
+      <_ThideAskpassArgs Condition="'$(RuntimeIdentifier)' != '' and '$(ThideAskpassAot)' != 'true'">-r $(RuntimeIdentifier) --self-contained true -p:PublishSingleFile=true -p:PublishTrimmed=true</_ThideAskpassArgs>
+      <_ThideAskpassArgs Condition="'$(RuntimeIdentifier)' == ''">--self-contained false</_ThideAskpassArgs>
+    </PropertyGroup>
+    <Exec Command="&quot;$(_ThideDotnet)&quot; publish &quot;$(_ThideAskpassProject)&quot; -nologo -c $(Configuration) $(_ThideAskpassArgs) -o &quot;$([System.IO.Path]::GetFullPath('$(PublishDir)'))&quot;" />
+    <!-- Its debug symbols stay out of the packages. -->
+    <Delete Files="$(PublishDir)thide-askpass.dbg;$(PublishDir)thide-askpass.pdb" />
   </Target>
 </Project>
