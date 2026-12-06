@@ -78,6 +78,8 @@ public sealed record SyncResult(SyncOutcome Outcome)
     public bool Pushed { get; init; }
     /// <summary>The remote could not be reached (fetch or push failed): the status bar shows "offline".</summary>
     public bool RemoteUnreachable { get; init; }
+    /// <summary>A run that was not allowed to ask stopped at a sign-in question.</summary>
+    public bool SignInNeeded { get; init; }
 }
 
 /// <summary>A file offered on the commit sheet.</summary>
@@ -160,6 +162,15 @@ public sealed class SyncEngine
         if (commit.Outcome != SyncOutcome.Done) return commit;
         var rest = await FetchMergePushAsync(push: true, ct).ConfigureAwait(false);
         return rest with { Committed = commit.Committed };
+    }
+
+    /// <summary>Sync's fetch, merge and push, after a commit made on its own (the files a merge would
+    /// have overwritten). Nothing is saved or committed here.</summary>
+    public async Task<SyncResult> ContinueSyncAsync(CancellationToken ct = default)
+    {
+        var status = await _git.StatusAsync(ct).ConfigureAwait(false);
+        if (Blocked(status, needUpstream: true) is { } blocked) return blocked;
+        return await FetchMergePushAsync(push: true, ct).ConfigureAwait(false);
     }
 
     /// <summary>Save, then the commit sheet and a commit (no network).</summary>
@@ -410,6 +421,7 @@ public sealed class SyncEngine
     {
         if (r.SignInCancelled) return new SyncResult(SyncOutcome.SignInCancelled) { Message = r.Message };
         if (r.Cancelled) return new SyncResult(SyncOutcome.Cancelled);
+        if (r.SignInNeeded) return new SyncResult(SyncOutcome.Failed) { Message = r.Message, SignInNeeded = true };
         return new SyncResult(SyncOutcome.Failed) { Message = r.Message, RemoteUnreachable = network };
     }
 

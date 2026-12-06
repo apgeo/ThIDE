@@ -18,11 +18,11 @@ public sealed record GitIdentity(string? Name, string? Email)
 }
 
 /// <summary>How a git command ended, in the words the user sees.</summary>
-public sealed record GitOpResult(bool Succeeded, string Message = "", bool SignInCancelled = false, bool Cancelled = false)
+public sealed record GitOpResult(bool Succeeded, string Message = "", bool SignInCancelled = false, bool Cancelled = false, bool SignInNeeded = false)
 {
     public static GitOpResult Ok { get; } = new(true);
 
-    public static GitOpResult From(GitResult r) => new(r.Succeeded, r.Succeeded ? "" : r.Message, r.SignInCancelled, r.Cancelled);
+    public static GitOpResult From(GitResult r) => new(r.Succeeded, r.Succeeded ? "" : r.Message, r.SignInCancelled, r.Cancelled, r.SignInNeeded);
 }
 
 /// <summary>The branch's upstream: which remote, which branch there, and the remote's address.</summary>

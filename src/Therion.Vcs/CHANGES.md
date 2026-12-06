@@ -12,15 +12,17 @@
 - Askpass bridge: `AskpassServer` (a Unix socket in a folder only this user can enter, or a named
   pipe limited to this user; a random name and a random 256-bit token per run; one question at a
   time) and `AskpassClient`, which the new `thide-askpass` helper (`src/ThIDE.Askpass`) is built
-  from. Interactive runs get `GIT_ASKPASS`, `SSH_ASKPASS` and `SSH_ASKPASS_REQUIRE=force`; other
-  runs get a helper that answers nothing and `GCM_INTERACTIVE=never`.
+  from. Interactive runs get `GIT_ASKPASS`, `SSH_ASKPASS` and `SSH_ASKPASS_REQUIRE=force`. Runs that
+  may not ask (fetch on open) get a second, quiet token: their questions are declined without being
+  shown and counted (`GitResult.SignInNeeded`), plus `GCM_INTERACTIVE=never`.
 - `IGitOperations` / `GitOperations`: status, identity, commit of exactly the given files (literal
   pathspecs from the top, through `--pathspec-from-file`), fetch, merge `@{upstream}`, merge
   `--abort`, changed paths, diff, upstream and remotes, push and publish (`push --porcelain`, read
   by `PushParser`), discard (tracked files only), add remote. `GitGlobalConfig`,
   `GitRepositorySetup` (clone, init, remote names).
 - `SyncEngine`: Sync and its single steps (Commit, Fetch, Pull, Push, Publish branch, Abort merge,
-  Discard) against `IGitOperations` and `ISyncInteraction`, returning a `SyncResult`.
+  Discard, and `ContinueSyncAsync` after a separate commit) against `IGitOperations` and
+  `ISyncInteraction`, returning a `SyncResult`.
 - `IgnoreTemplate` (.gitignore from export targets, .gitattributes), `CommitMessageSuggester`,
   `PublicRemoteProbe` and `GitUrl` (classification and validation of clone sources and remotes;
   `ext::`, `fd::` and option-like addresses are refused), `GitProgress`.

@@ -270,7 +270,7 @@ public class GitRunnerSyncTests
     }
 
     [Fact]
-    public async Task Interactive_runs_carry_the_askpass_bridge_and_others_a_helper_that_answers_nothing()
+    public async Task Interactive_runs_carry_the_askpass_bridge_and_others_a_token_that_is_never_shown()
     {
         await using var server = AskpassServer.Start((_, _) => Task.FromResult<string?>("x"), ShortTemp.Directory());
         var spy = new Spy();
@@ -289,8 +289,9 @@ public class GitRunnerSyncTests
         Assert.False(asking.ContainsKey("GCM_INTERACTIVE"));
 
         var quiet = spy.Started[1].Environment!;
-        Assert.Equal("", quiet[AskpassClient.EndpointVariable]);
-        Assert.Equal("", quiet[AskpassClient.TokenVariable]);
+        Assert.Equal(server.Endpoint, quiet[AskpassClient.EndpointVariable]);
+        Assert.Equal(server.QuietToken, quiet[AskpassClient.TokenVariable]);
+        Assert.NotEqual(server.Token, server.QuietToken);
         Assert.Equal("never", quiet["GCM_INTERACTIVE"]);
     }
 

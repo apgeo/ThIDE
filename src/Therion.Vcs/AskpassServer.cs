@@ -41,18 +41,28 @@ public sealed class AskpassServer : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
     private readonly byte[] _token;
+    private readonly byte[] _quietToken;
     private readonly string? _socketDirectory;
     private readonly Socket? _listener;
     private Task _loop = Task.CompletedTask;
     private int _cancelled;
     private int _refused;
+    private int _quiet;
 
     /// <summary>The Unix socket path, or the pipe name on Windows.</summary>
     public string Endpoint { get; }
     public string Token { get; }
 
+    /// <summary>
+    /// The token of runs that may not ask (fetch on open): their questions are declined at once,
+    /// never shown, and counted, so ThIDE can tell "needs sign-in" from "cannot reach the remote".
+    /// </summary>
+    public string QuietToken { get; }
+
     /// <summary>How many questions the user cancelled so far (a run compares it before and after).</summary>
     public int CancelCount => Volatile.Read(ref _cancelled);
+    /// <summary>How many questions runs that may not ask would have asked.</summary>
+    public int QuietCount => Volatile.Read(ref _quiet);
     /// <summary>How many requests came with a wrong token.</summary>
     public int RefusedCount => Volatile.Read(ref _refused);
 
@@ -61,6 +71,8 @@ public sealed class AskpassServer : IAsyncDisposable
         _answer = answer;
         _token = RandomNumberGenerator.GetBytes(32);
         Token = Convert.ToHexString(_token).ToLowerInvariant();
+        _quietToken = RandomNumberGenerator.GetBytes(32);
+        QuietToken = Convert.ToHexString(_quietToken).ToLowerInvariant();
         var id = Convert.ToHexString(RandomNumberGenerator.GetBytes(12)).ToLowerInvariant();
         if (OperatingSystem.IsWindows())
         {
@@ -98,12 +110,12 @@ public sealed class AskpassServer : IAsyncDisposable
 
     /// <summary>
     /// What a git run gets so its questions reach this server. <paramref name="helperPath"/> is the
-    /// thide-askpass program.
+    /// thide-askpass program. A run that may not ask gets the quiet token: its questions are declined.
     /// </summary>
-    public IReadOnlyDictionary<string, string> Environment(string helperPath) => new Dictionary<string, string>
+    public IReadOnlyDictionary<string, string> Environment(string helperPath, bool interactive = true) => new Dictionary<string, string>
     {
         [AskpassClient.EndpointVariable] = Endpoint,
-        [AskpassClient.TokenVariable] = Token,
+        [AskpassClient.TokenVariable] = interactive ? Token : QuietToken,
         ["GIT_ASKPASS"] = helperPath,
         ["SSH_ASKPASS"] = helperPath,
         // Use the helper even when ThIDE was started from a terminal (ssh would otherwise ask there).
@@ -152,7 +164,14 @@ public sealed class AskpassServer : IAsyncDisposable
             var token = await reader.ReadLineAsync(timeout.Token).ConfigureAwait(false);
             var prompt64 = await reader.ReadLineAsync(timeout.Token).ConfigureAwait(false);
             var kind = await reader.ReadLineAsync(timeout.Token).ConfigureAwait(false) ?? "";
-            if (magic != AskpassClient.Magic || token is null || prompt64 is null || !TokenMatches(token))
+            if (magic == AskpassClient.Magic && token is not null && prompt64 is not null && Matches(token, _quietToken))
+            {
+                Interlocked.Increment(ref _quiet);
+                await writer.WriteLineAsync(AskpassClient.Cancel).ConfigureAwait(false);
+                await writer.FlushAsync().ConfigureAwait(false);
+                return;
+            }
+            if (magic != AskpassClient.Magic || token is null || prompt64 is null || !Matches(token, _token))
             {
                 Interlocked.Increment(ref _refused);
                 await writer.WriteLineAsync(AskpassClient.Deny).ConfigureAwait(false);
@@ -178,12 +197,12 @@ public sealed class AskpassServer : IAsyncDisposable
         }
     }
 
-    private bool TokenMatches(string token)
+    private static bool Matches(string token, byte[] expected)
     {
         byte[] given;
         try { given = Convert.FromHexString(token.Trim()); }
         catch (FormatException) { return false; }
-        return given.Length == _token.Length && CryptographicOperations.FixedTimeEquals(given, _token);
+        return given.Length == expected.Length && CryptographicOperations.FixedTimeEquals(given, expected);
     }
 
     public async ValueTask DisposeAsync()

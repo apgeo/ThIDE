@@ -24,6 +24,9 @@ public sealed record GitResult(int ExitCode, byte[] Output, string Error, bool T
     /// <summary>The user cancelled a sign-in question (askpass) during this run.</summary>
     public bool SignInCancelled { get; init; }
 
+    /// <summary>A run that may not ask (fetch on open) stopped where git or ssh wanted to ask.</summary>
+    public bool SignInNeeded { get; init; }
+
     /// <summary>Git ran and said no (as opposed to not starting, timing out or being cancelled).</summary>
     public bool Refused => ExitCode != 0 && !TimedOut && !Cancelled && StartError is null;
 
@@ -126,19 +129,7 @@ public sealed class GitRunner
     {
         var env = new Dictionary<string, string>(Environment(options.Background));
         if (Askpass is { } askpass)
-        {
-            if (options.Interactive)
-                foreach (var (k, v) in askpass.Server.Environment(askpass.HelperPath)) env[k] = v;
-            else
-            {
-                // The helper without an endpoint answers nothing: git and ssh give up at once.
-                env["GIT_ASKPASS"] = askpass.HelperPath;
-                env["SSH_ASKPASS"] = askpass.HelperPath;
-                env["SSH_ASKPASS_REQUIRE"] = "force";
-                env[AskpassClient.EndpointVariable] = "";
-                env[AskpassClient.TokenVariable] = "";
-            }
-        }
+            foreach (var (k, v) in askpass.Server.Environment(askpass.HelperPath, options.Interactive)) env[k] = v;
         // Git Credential Manager: no browser or dialog for a run nobody asked for.
         if (!options.Interactive) env["GCM_INTERACTIVE"] = "never";
         if (ExtraEnvironment is { } extra)
@@ -212,12 +203,14 @@ public sealed class GitRunner
     private async Task<GitResult> StartAsync(ProcessSpec spec, GitRunOptions options, CancellationToken ct)
     {
         var cancelsBefore = Askpass?.Server.CancelCount ?? 0;
+        var quietBefore = Askpass?.Server.QuietCount ?? 0;
         IProgress<string>? lines = options.Progress is { } progress
             ? new SyncProgress<string>(line => { if (GitProgress.TryParse(line) is { } p) progress.Report(p); })
             : null;
         var result = await _starter.StartAsync(spec, lines, ct).ConfigureAwait(false);
         if (options.Network) result = result with { Error = GitProgress.StripProgress(result.Error) };
         if (Askpass is { } askpass && askpass.Server.CancelCount != cancelsBefore) result = result with { SignInCancelled = true };
+        if (Askpass is { } quiet && quiet.Server.QuietCount != quietBefore) result = result with { SignInNeeded = true };
         return result;
     }
 

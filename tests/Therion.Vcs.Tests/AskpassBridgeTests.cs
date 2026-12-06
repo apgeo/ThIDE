@@ -78,6 +78,17 @@ public sealed class AskpassBridgeTests : IAsyncDisposable
     }
 
     [Fact]
+    public void A_run_that_may_not_ask_is_declined_without_showing_anything_and_counted()
+    {
+        var (code, _, _) = Ask("Password: ", token: _server.QuietToken);
+
+        Assert.Equal(AskpassClient.ExitCancelled, code);
+        Assert.Empty(_shown);
+        Assert.Equal(1, _server.QuietCount);
+        Assert.Equal(0, _server.CancelCount);
+    }
+
+    [Fact]
     public void A_token_that_is_not_even_hex_is_refused()
     {
         Assert.Equal(AskpassClient.ExitCancelled, Ask("Password: ", token: "not-a-token").Code);

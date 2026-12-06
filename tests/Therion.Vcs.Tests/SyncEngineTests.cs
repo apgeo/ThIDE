@@ -253,6 +253,17 @@ public class SyncEngineTests
     }
 
     [Fact]
+    public async Task A_quiet_fetch_that_needed_a_sign_in_is_not_called_offline()
+    {
+        _git.Fetch = _ => new GitOpResult(false, "could not read Username", SignInNeeded: true);
+
+        var result = await Engine().FetchAsync(interactive: false);
+
+        Assert.True(result.SignInNeeded);
+        Assert.False(result.RemoteUnreachable);
+    }
+
+    [Fact]
     public async Task Fetch_alone_can_run_without_asking()
     {
         var result = await Engine().FetchAsync(interactive: false);
