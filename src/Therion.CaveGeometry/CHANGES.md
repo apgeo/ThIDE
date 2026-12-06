@@ -1,5 +1,35 @@
 # Therion.CaveGeometry — changes for consumers
 
+## 2026-12-06 — LAS and LAZ point clouds
+
+Additive only.
+- **`LasReader`**: ASPRS LAS 1.0–1.4, point formats 0–10, and LAZ (LASzip-compressed LAS), into a
+  `CavePointCloud`. Streams the file (a multi-GB scan is never held whole); scale and offset
+  applied; points classified as noise (7, 18) and withheld points dropped unless
+  `ModelReadOptions.KeepNoise` / `KeepWithheld`; colours (formats 2, 3, 5, 7, 8, 10) to 8 bits (16-bit
+  values shifted, 8-bit values stored in the 16-bit fields kept); up is +Z. Waveform packets are not
+  read (LAZ point formats 4 and 5, which interleave them, are refused).
+- **LAZ** (`Readers/Laz/`, **Apache-2.0**, a translation of laz-rs/LASzip's decompressor): point-wise
+  compressor version 2 (POINT10, GPSTIME11, RGB12, BYTE) and layered versions 3 and 4 (POINT14,
+  RGB14, RGBNIR14, BYTE14; WAVEPACKET14 skipped); fixed and variable-size chunks, the chunk table
+  (read only when variable point-wise chunks need it). Bit-exact with LASzip; layers the reader does
+  not use (intensity, scan angle, user data, point source, GPS time, NIR, extra bytes) are skipped.
+- **CRS**: an OGC WKT (1 or 2, compound systems by their horizontal part) or GeoTIFF GeoKeyDirectory
+  VLR/EVLR gives the EPSG code and the length unit (metre, foot, US survey foot).
+- **`ModelFile`**: `MetresPerUnit` (the unit the file states, LAS/LAZ), `CoordinateSystem`
+  ("EPSG:32634", when declared and projected), `Las` (**`LasFileInfo`**: version, point format,
+  record length, compression, header count, scale, offset, header bounds, CRS, unit, and the counts
+  read, dropped as noise, withheld, thinned and kept). `UnitsKnown` is true for a LAS/LAZ whose CRS
+  states the unit. `ModelFileFormat.Las`, `ModelFileFormat.Laz`.
+- **`ModelReadOptions`** and `ModelReader.Read(path, options)`, `Read(stream, format, options)`:
+  `PointSpacing` (metres; keep the first point of each cube of that edge — LAS/LAZ while reading,
+  other point clouds after), `MetresPerUnit` (the unit for that spacing when the file states none),
+  `KeepNoise`, `KeepWithheld`, `ReadColors`. `ModelReader.KnownFormats`.
+- **`ModelReader.TryDetectFormat`**: the `LASF` signature (LAZ when the point format byte has bit 7
+  or 6 set); `.las`/`.laz` as the extension fallback.
+- Truncated or malformed LAS/LAZ (a count the file cannot hold, a missing chunk table for variable
+  chunks, a compressed format without the LASzip VLR) throws `CaveFileFormatException`.
+
 ## 2026-12-04 — the dates of one model on the legs of another; priority within the count
 
 ### Additive API
