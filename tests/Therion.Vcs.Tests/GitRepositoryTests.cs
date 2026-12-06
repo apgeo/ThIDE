@@ -9,8 +9,8 @@ public class GitRepositoryTests
     {
         var folder = Path.Combine(Root, "caves");
         var output = string.Join('\n',
-            Root.Replace('\\', '/'),
-            Path.Combine(Root, ".git").Replace('\\', '/'),
+            "../",
+            "../.git",
             "../.git", "../.git/MERGE_HEAD", "../.git/rebase-merge", "../.git/rebase-apply",
             "../.git/CHERRY_PICK_HEAD", "../.git/REVERT_HEAD") + "\n";
 
@@ -18,15 +18,28 @@ public class GitRepositoryTests
 
         Assert.Equal(Path.GetFullPath(folder), repo.Folder);
         Assert.Equal(Path.GetFullPath(Root), repo.TopLevel);
+        Assert.Equal(Path.Combine(Root, ".git"), repo.GitDir);
         Assert.Equal(Path.Combine(Root, ".git"), repo.CommonDir);
         Assert.Equal(Path.Combine(Root, ".git", "MERGE_HEAD"), repo.MergeHead);
         Assert.Equal(Path.Combine(Root, ".git", "REVERT_HEAD"), repo.RevertHead);
     }
 
     [Fact]
+    public void At_the_top_level_the_first_line_is_empty()
+    {
+        var output = "\n.git\n.git\n.git/MERGE_HEAD\n.git/rebase-merge\n.git/rebase-apply\n.git/CHERRY_PICK_HEAD\n.git/REVERT_HEAD\n";
+
+        var repo = GitRepository.Parse(output, Root)!;
+
+        Assert.Equal(Path.GetFullPath(Root), repo.TopLevel);
+        Assert.Equal(Path.Combine(Root, ".git"), repo.GitDir);
+    }
+
+    [Fact]
     public void Short_output_is_no_repository()
     {
-        Assert.Null(GitRepository.Parse("/x\n/x/.git\n", Root));
+        Assert.Null(GitRepository.Parse("\n.git\n", Root));
+        Assert.Null(GitRepository.Parse("", Root));
     }
 
     [Fact]
