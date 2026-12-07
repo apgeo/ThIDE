@@ -7,6 +7,7 @@ namespace ThIDE.UiTests;
 /// loads the vendored library from the asset host, reports 'ready' with what the viewer can do, shows the
 /// model Therion built, and answers "Show in 3D". Skips itself when Therion isn't installed.
 /// </summary>
+[Collection(PointerCollection.Name)]
 public class LochViewerTests
 {
     private const string LochViewerSettings = """{ "Model3DViewerEngine": "lochviewer" }""";
@@ -31,10 +32,18 @@ public class LochViewerTests
     private static bool HasTool(string name) =>
         (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator).Any(d => File.Exists(Path.Combine(d, name)));
 
+    /// <summary>Runs a tool and fails the test with its output when it does not succeed.</summary>
     private static void Run(string file, string args)
     {
-        using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(file, args) { UseShellExecute = false })!;
+        var psi = new System.Diagnostics.ProcessStartInfo(file, args)
+        {
+            UseShellExecute = false, RedirectStandardError = true, RedirectStandardOutput = true,
+        };
+        using var p = System.Diagnostics.Process.Start(psi)!;
+        var err = p.StandardError.ReadToEnd();
         p.WaitForExit(10_000);
+        Assert.True(p.ExitCode == 0, $"{file} {args} failed ({p.ExitCode}): {err} "
+            + $"DISPLAY={Environment.GetEnvironmentVariable("DISPLAY")} XAUTHORITY={Environment.GetEnvironmentVariable("XAUTHORITY")}");
     }
 
     private static async Task<string> Viewer(ThideApp app, string property) =>
@@ -111,4 +120,15 @@ public class LochViewerTests
         Assert.DoesNotContain("3D viewer: webgl_unavailable", app.Output);
         Assert.DoesNotContain("3D viewer: library_missing", app.Output);
     }
+}
+
+/// <summary>
+/// Tests that press the mouse at screen coordinates (xdotool). xUnit runs the other test classes in parallel, and
+/// their ThIDE windows share the virtual display: one of them can lie over the point pressed. These run alone,
+/// after the parallel ones.
+/// </summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class PointerCollection
+{
+    public const string Name = "Pointer";
 }
