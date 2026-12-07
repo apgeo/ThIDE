@@ -247,7 +247,9 @@ public sealed class MapiahUpdater
     {
         var dir = Path.Combine(_store.Root, "downloads");
         Directory.CreateDirectory(dir);
-        var target = Path.Combine(dir, asset.Name);
+        var name = Path.GetFileName(asset.Name);   // never a path from the feed
+        if (string.IsNullOrWhiteSpace(name)) throw new InvalidDataException("The release file has no name.");
+        var target = Path.Combine(dir, name);
         var partial = target + ".part";
         using var req = new HttpRequestMessage(HttpMethod.Get, asset.Url);
         req.Headers.UserAgent.Add(new ProductInfoHeaderValue(UserAgent, null));

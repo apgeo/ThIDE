@@ -160,7 +160,10 @@ public partial class MainWindow : Window
                 AttachNotifications(vm);                 // toast layer
                 StartModalDesyncWatchdog();              // un-freeze a window left disabled by a modal
                 OpenStartupFileArgs(vm);                 // "open with" / file association
-                AppServices.Provider.GetService<IMapiahUpdateService>()?.Start();   // asks once, then checks daily
+                // Mapiah updates: asks once, then checks daily. Not in a session driven by UI automation
+                // (UI tests), where a question popping up after 20 s would land under a test's clicks.
+                if (Environment.GetEnvironmentVariable(ThIDE.Services.UiAutomation.UiAutomationHost.EnableVariable) != "1")
+                    AppServices.Provider.GetService<IMapiahUpdateService>()?.Start();
                 // mirror the active editor's selection stats into the status bar.
                 ThIDE.Editor.TherionTextEditor.SelectionStatsChanged += (_, s) =>
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => vm.SetSelectionStats(s.Chars, s.Lines));

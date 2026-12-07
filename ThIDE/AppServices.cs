@@ -195,6 +195,10 @@ internal static class AppServices
             sp.GetRequiredService<Therion.Build.Mapiah.MapiahManagedStore>(), new Therion.Build.Mapiah.ProcessMapiahCommandRunner())
         {
             UserAgent = "ThIDE-" + AppEnvironmentInfo.AppVersion().Split(' ')[0].Replace('+', '-'),
+            // For trying a compatibility list before it is merged (e.g. the raw URL of a branch).
+            CompatUrl = Environment.GetEnvironmentVariable("THIDE_MAPIAH_COMPAT_URL") is { Length: > 0 } compatUrl
+                && compatUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                ? compatUrl : Therion.Build.Mapiah.MapiahCompatManifest.DefaultUrl,
         });
         services.AddSingleton<IMapiahUpdateService>(sp => new MapiahUpdateService(
             sp.GetRequiredService<Therion.Build.Mapiah.MapiahUpdater>(), sp.GetRequiredService<IAppSettingsService>(),
@@ -296,9 +300,10 @@ internal static class AppServices
         services.AddSingleton<Model3DViewerViewModel>();      // embedded 3D model viewer
         services.AddSingleton<StructuralGeologyViewModel>();  // plane strike/dip calculator
         services.AddSingleton<AssistantViewModel>();          // AI assistant chat content VM
-        services.AddSingleton(sp => new SettingsViewModel(sp.GetRequiredService<IExternalToolLocator>(),
-            sp.GetRequiredService<IExternalToolPathOverrides>(),
-            new MapiahUpdatesViewModel(sp.GetRequiredService<IMapiahUpdateService>(), sp.GetRequiredService<IAppSettingsService>())));
+        services.AddSingleton<MapiahUpdatesViewModel>(sp => new MapiahUpdatesViewModel(
+            sp.GetRequiredService<IMapiahUpdateService>(), sp.GetRequiredService<IAppSettingsService>()));
+        services.AddSingleton<SettingsViewModel>(sp => new SettingsViewModel(sp.GetRequiredService<IExternalToolLocator>(),
+            sp.GetRequiredService<IExternalToolPathOverrides>(), sp.GetRequiredService<MapiahUpdatesViewModel>()));
         services.AddSingleton<FileAssociationsViewModel>();   // Task 5: Preferences ▸ File Associations tab
         services.AddSingleton<KeyboardShortcutsViewModel>();
         services.AddSingleton<SearchViewModel>();

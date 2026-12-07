@@ -44,6 +44,8 @@ public sealed partial class MapiahUpdatesViewModel : ObservableObject
         _modeIndex = (int)s.MapiahUpdateMode;
         _testedOnly = s.MapiahUpdatesTestedOnly;
         _loading = false;
+        _updateLabel = Tr.Get("MapiahUpd_Update");
+        _rollBackLabel = Tr.Get("MapiahUpd_RollBack");
         service.StateChanged += (_, _) => Dispatcher.UIThread.Post(Refresh);
         Refresh();
     }
@@ -93,7 +95,7 @@ public sealed partial class MapiahUpdatesViewModel : ObservableObject
             AvailableText = DescribeAvailable(check);
             var d = check.Decision;
             CanUpdate = !IsBusy && d.Offers && d.Action != MapiahUpdateAction.OpenReleasePage;
-            UpdateLabel = d.Release is { } r
+            UpdateLabel = CanUpdate && d.Release is { } r
                 ? string.Format(Tr.Get(d.Verdict == MapiahUpdateVerdict.NotInstalled ? "MapiahUpd_InstallVersion" : "MapiahUpd_UpdateTo"),
                     MapiahVersionText.Format(r.Version))
                 : Tr.Get("MapiahUpd_Update");
@@ -142,7 +144,9 @@ public sealed partial class MapiahUpdatesViewModel : ObservableObject
         };
         if (d.Action == MapiahUpdateAction.OpenReleasePage && d.Verdict == MapiahUpdateVerdict.UpdateAvailable)
             text += " " + Tr.Get("MapiahUpd_OverrideSet");
-        return check.Error is null ? text : text + " " + check.Error;
+        // A compatibility-list problem matters only when there is something newer to judge.
+        bool relevant = d.Verdict is not (MapiahUpdateVerdict.UpToDate or MapiahUpdateVerdict.Skipped);
+        return check.Error is null || !relevant ? text : text + " " + check.Error;
     }
 
     [RelayCommand]
