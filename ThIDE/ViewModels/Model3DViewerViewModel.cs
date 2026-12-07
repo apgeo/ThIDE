@@ -494,6 +494,9 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
                 case "station":
                     HandlePick(root);
                     break;
+                case "surface":
+                    HandleSurface(root);
+                    break;
                 case "shown":
                     var shownStatus = ShownStatus(
                         Str(root, "target") ?? string.Empty, Str(root, "kind"), Str(root, "name"), Str(root, "splay"),
@@ -796,6 +799,8 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
             ScriptRequested?.Invoke(this, $"cvSetView({JsStr(CurrentView)})");
         if (CanShowSidebar) ScriptRequested?.Invoke(this, $"cvSetSidebar({(SidebarOn ? "true" : "false")})");
         ScriptRequested?.Invoke(this, $"cvSetFullscreen({(IsFullscreen ? "true" : "false")})");
+        ApplySurfacePicking();
+        ApplyPointMarkers();
     }
 
     // ---- model dropdown + default-open ----

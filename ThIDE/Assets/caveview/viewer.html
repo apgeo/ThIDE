@@ -227,7 +227,9 @@
         on = !!on;
         try {
             switch (String(feature || "").toLowerCase()) {
-                case "walls":      viewer.walls = on; break;
+                // Walls are both the LRUD walls and the scraps (Therion's wall meshes, or the model a
+                // derived survey was made from), which CaveView hides by default.
+                case "walls":      viewer.walls = on; try { viewer.scraps = on; } catch (e2) { /* no scraps */ } break;
                 case "splays":     viewer.splays = on; break;
                 case "surface":    viewer.surfaceLegs = on; break;
                 case "stations":   viewer.stations = on; break;
@@ -268,6 +270,41 @@
     // The host tells us when the panel is full-screen so we can forward Esc (the web control
     // otherwise swallows it before C# sees the key) to close full screen.
     window.cvSetFullscreen = function (on) { fullscreenActive = !!on; };
+
+    // ---- points on the walls (Derive survey from 3-D model) ----
+    // The host turns picking on while a dialog wants points: a click on the walls posts the point, in
+    // the model's own coordinates (as station coordinates are). Markers show the points it holds.
+    var surfacePicking = false;
+    var pointMarkers = [];   // ids of the markers this page put up for the host
+
+    window.cvSetSurfacePicking = function (on) {
+        surfacePicking = !!on;
+        if (viewer && "surfacePicking" in viewer) viewer.surfacePicking = surfacePicking;
+        var scene = document.getElementById("scene");
+        if (scene) scene.style.cursor = surfacePicking ? "crosshair" : "";
+    };
+
+    // markers: [{ id, label, x, y, z, color }]
+    window.cvSetPointMarkers = function (markers) {
+        if (!viewer || typeof viewer.addLiveMarker !== "function") return;
+        pointMarkers.forEach(function (id) { try { viewer.removeLiveMarker(id); } catch (e) { } });
+        pointMarkers = [];
+        (markers || []).forEach(function (m) {
+            var id = "pt:" + m.id;
+            try {
+                viewer.addLiveMarker(id, { position: [m.x, m.y, m.z] }, { label: m.label, color: m.color || undefined });
+                pointMarkers.push(id);
+            } catch (e) { post({ type: "error", message: String(e) }); }
+        });
+        viewer.renderView();
+    };
+
+    function onSurface(e) {
+        try {
+            if (!surfacePicking || !e || !e.point) return;
+            post({ type: "surface", x: e.point.x, y: e.point.y, z: e.point.z, feature: e.feature || "" });
+        } catch (err) { post({ type: "error", message: String(err) }); }
+    }
 
     // ---- JS -> C# : station pick ----
     function onStation(e) {
@@ -313,7 +350,8 @@
                     box: true,
                     HUD: !false,        // ThIDE supplies its own toolbar
                     entrances: true,
-                    walls: !false
+                    walls: !false,
+                    scraps: !false
                 }
             });
 
@@ -325,6 +363,8 @@
                 if (pendingShow) { var p = pendingShow; pendingShow = null; window.cvShow(p.name, p.opts); }
             });
             viewer.addEventListener("station", onStation);
+            viewer.addEventListener("surface", onSurface);
+            if (surfacePicking && "surfacePicking" in viewer) viewer.surfacePicking = true;
 
             // Keep the WebGL canvas fitted to the panel. CaveView only re-fits on a window 'resize',
             // which doesn't reliably fire when the host *control* (not the OS window) is resized — e.g.

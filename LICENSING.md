@@ -56,6 +56,17 @@ permissive (MIT/BSD). CaveView.js (the apgeo fork, MIT) is carried as embedded r
 `src/Therion.CaveView` with its own `LICENSE`, and is copied with that licence into every web page
 the library exports.
 
+### The LAZ decompressor (Apache-2.0)
+
+`src/Therion.CaveGeometry/Readers/Laz/` is a C# translation of the decompression side of
+[laz-rs](https://github.com/laz-rs/laz-rs) (Apache-2.0), itself a port of
+[LASzip](https://github.com/LASzip/LASzip), which rapidlasso relicensed to Apache-2.0 in January
+2022. Those files stay under the **Apache License 2.0**: each names the upstream files it was
+translated from and says what changed, and the folder carries the licence text (`LICENSE`) and a
+`NOTICE`. The rest of `Therion.CaveGeometry` stays MPL-2.0. Apache-2.0 code may be part of an
+MPL-2.0 larger work, and Apache-2.0 is compatible with GPL-3.0, so the application may include it.
+The LGPL-2.1 port laszip.net is not used.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). By contributing you agree your
