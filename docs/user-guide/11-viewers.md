@@ -69,6 +69,13 @@ same toolbar (**Exit full screen** or Esc leaves it). A floated viewer's picture
 The **DevTools** and web-address buttons for developers stay hidden unless you switch on **Settings →
 Debug → Enable web developer tools**.
 
+**Two viewers.** **Settings → Visualization → 3D viewer** chooses what draws the model: *CaveView* (the
+default) or *LochViewer (new)*, a newer viewer built on the same file readers. The panel, its toolbar and
+click-to-source work the same with both; switching reloads the panel with the same model. Under LochViewer
+a control it cannot do is disabled (**Light**: it has no terrain), *Show To* on a splay row marks the
+station rather than the splay's end (the status line says so), and **🌍 Web page…** still writes a CaveView
+page.
+
 **The killer feature — click-to-source**
 
 - **Click a station** in the 3D view to jump the editor to where that station is declared in the

@@ -643,7 +643,7 @@
   <data name="Pref_Vis_MapViewer" xml:space="preserve"><value>Vizualizator de hărți în aplicație (PNG / SVG / PDF)</value></data>
   <data name="Pref_Vis_MapAuto" xml:space="preserve"><value>Afișează automat harta randată după o compilare</value></data>
   <data name="Pref_Vis_MapShowOnLoad" xml:space="preserve"><value>Afișează automat prima hartă la deschiderea spațiului de lucru</value></data>
-  <data name="Pref_Vis_Model3D" xml:space="preserve"><value>Vizualizator 3D încorporat (CaveView.js într-o vizualizare web nativă)</value></data>
+  <data name="Pref_Vis_Model3D" xml:space="preserve"><value>Vizualizator 3D încorporat (într-o vizualizare web nativă)</value></data>
   <data name="Pref_Vis_Model3DAuto" xml:space="preserve"><value>Afișează automat modelul 3D (.lox / .3d) după o compilare</value></data>
   <data name="Pref_Vis_Structural" xml:space="preserve"><value>Modul Geologie structurală (calculator de direcție/înclinare a planelor)</value></data>
   <data name="Pref_SurveyAnalytics" xml:space="preserve"><value>Analiză topografică</value></data>
@@ -2679,4 +2679,14 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Flatten_DoneWithProblems" xml:space="preserve"><value>S-a scris {0}, cu probleme de verificat ({1}); prima: {2}</value></data>
   <data name="Flatten_Failed" xml:space="preserve"><value>Exportul într-un singur .th a eșuat</value></data>
   <data name="Flatten_SurveyHint" xml:space="preserve"><value>gol: topografia de nivel superior a proiectului sau numele configurației</value></data>
+  <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>Vizualizator 3D:</value></data>
+  <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
+  <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (nou)</value></data>
+  <data name="Pref_Vis_Model3DEngineTip" xml:space="preserve"><value>Ce vizualizator arată modelele în panoul 3D. Cu LochViewer, bara de instrumente dezactivează ce nu poate face acesta (lumina direcțională), iar „Pagină web…” scrie în continuare o pagină CaveView.</value></data>
+  <data name="M3D_ShownSplayUnsupported" xml:space="preserve"><value>Se arată {0} în 3D. Acest vizualizator nu poate marca capătul radierii; este marcată stația.</value></data>
+  <data name="M3D_FailFormat" xml:space="preserve"><value>acest tip de fișier nu poate fi afișat în vizualizatorul 3D</value></data>
+  <data name="M3D_FailUnreadable" xml:space="preserve"><value>modelul nu a putut fi citit</value></data>
+  <data name="M3D_FailViewer" xml:space="preserve"><value>vizualizatorul 3D a eșuat</value></data>
+  <data name="M3D_FailWebGl" xml:space="preserve"><value>WebGL nu este disponibil în acest motor web, așa că modelul 3D nu poate fi afișat.</value></data>
+  <data name="M3D_FailLibrary" xml:space="preserve"><value>Vizualizatorul 3D (LochViewer) nu a putut fi încărcat.</value></data>
 </root>

@@ -92,6 +92,14 @@
     <EmbeddedResource Update="Resources\Strings.ro.resx" />
   </ItemGroup>
 
+  <!-- The LochViewer library (dankez-caveview), vendored byte-exact (Vendor/lochviewer/README.md), and
+       its checksums. Served by the 3D viewer's asset host under /lochviewer/lib/. Resource names are
+       forward-slash paths: "LochViewer/lib/<path under lib/>" and "LochViewer/lib.SHA256SUMS". -->
+  <ItemGroup>
+    <EmbeddedResource Include="Vendor\lochviewer\lib\**\*" LogicalName="LochViewer/lib/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Vendor\lochviewer\lib.SHA256SUMS" LogicalName="LochViewer/lib.SHA256SUMS" />
+  </ItemGroup>
+
   <!-- Auto-increment the persisted build number after each real compile. Runs only for actual
        builds (not IDE design-time builds); the just-compiled exe carries $(TherionBuildNumber),
        and the counter is advanced so the next build gets the following number. Opt out with

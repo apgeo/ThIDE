@@ -44,7 +44,7 @@
                             ToolTip.Tip="{l:Loc M3D_ExitFullScreenTip}"
                             IsVisible="{Binding Viewer.IsFullscreen}" />
                     <Button Content="{l:Loc M3D_ResetView}" Command="{Binding Viewer.ResetViewCommand}" FontSize="11" Padding="6,2" Margin="0,0,2,2"
-                            AutomationProperties.AutomationId="Viewer3D.ResetView"
+                            IsEnabled="{Binding Viewer.CanResetView}" AutomationProperties.AutomationId="Viewer3D.ResetView"
                             ToolTip.Tip="{l:Loc M3D_ResetViewTip}" />
                     <!-- Shown only in a narrow panel; everything after it then sits in its flyout (code-behind). -->
                     <Button x:Name="OverflowButton" Content="{l:Loc M3D_More}" FontSize="11" Padding="8,2" Margin="0,0,2,2"
@@ -84,51 +84,52 @@
 
                     <!-- Orientation: plan + the four elevation profiles. -->
                     <TextBlock Text="{l:Loc M3D_View}" VerticalAlignment="Center" FontSize="11" Foreground="Gray" Margin="0,0,4,0" />
-                    <Button AutomationProperties.AutomationId="Viewer3D.ViewPlan" Content="{l:Loc M3D_Plan}"  Command="{Binding Viewer.SetViewCommand}" CommandParameter="plan"  FontSize="11" Padding="6,2" Margin="0,0,2,2" />
-                    <Button AutomationProperties.AutomationId="Viewer3D.ViewNorth" AutomationProperties.Name="{l:Loc M3D_ProfileN}" Content="N"     Command="{Binding Viewer.SetViewCommand}" CommandParameter="north" FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_ProfileN}" />
-                    <Button AutomationProperties.AutomationId="Viewer3D.ViewEast" AutomationProperties.Name="{l:Loc M3D_ProfileE}" Content="E"     Command="{Binding Viewer.SetViewCommand}" CommandParameter="east"  FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_ProfileE}" />
-                    <Button AutomationProperties.AutomationId="Viewer3D.ViewSouth" AutomationProperties.Name="{l:Loc M3D_ProfileS}" Content="S"     Command="{Binding Viewer.SetViewCommand}" CommandParameter="south" FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_ProfileS}" />
-                    <Button AutomationProperties.AutomationId="Viewer3D.ViewWest" AutomationProperties.Name="{l:Loc M3D_ProfileW}" Content="W"     Command="{Binding Viewer.SetViewCommand}" CommandParameter="west"  FontSize="11" Padding="6,2" Margin="0,0,6,2" ToolTip.Tip="{l:Loc M3D_ProfileW}" />
+                    <Button IsEnabled="{Binding Viewer.CanSetView}" AutomationProperties.AutomationId="Viewer3D.ViewPlan" Content="{l:Loc M3D_Plan}"  Command="{Binding Viewer.SetViewCommand}" CommandParameter="plan"  FontSize="11" Padding="6,2" Margin="0,0,2,2" />
+                    <Button IsEnabled="{Binding Viewer.CanSetView}" AutomationProperties.AutomationId="Viewer3D.ViewNorth" AutomationProperties.Name="{l:Loc M3D_ProfileN}" Content="N"     Command="{Binding Viewer.SetViewCommand}" CommandParameter="north" FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_ProfileN}" />
+                    <Button IsEnabled="{Binding Viewer.CanSetView}" AutomationProperties.AutomationId="Viewer3D.ViewEast" AutomationProperties.Name="{l:Loc M3D_ProfileE}" Content="E"     Command="{Binding Viewer.SetViewCommand}" CommandParameter="east"  FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_ProfileE}" />
+                    <Button IsEnabled="{Binding Viewer.CanSetView}" AutomationProperties.AutomationId="Viewer3D.ViewSouth" AutomationProperties.Name="{l:Loc M3D_ProfileS}" Content="S"     Command="{Binding Viewer.SetViewCommand}" CommandParameter="south" FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_ProfileS}" />
+                    <Button IsEnabled="{Binding Viewer.CanSetView}" AutomationProperties.AutomationId="Viewer3D.ViewWest" AutomationProperties.Name="{l:Loc M3D_ProfileW}" Content="W"     Command="{Binding Viewer.SetViewCommand}" CommandParameter="west"  FontSize="11" Padding="6,2" Margin="0,0,6,2" ToolTip.Tip="{l:Loc M3D_ProfileW}" />
 
                     <Separator Width="1" Margin="3,2" Background="Gray" />
 
                     <!-- Camera projection. -->
-                    <Button AutomationProperties.AutomationId="Viewer3D.CameraPerspective" Content="{l:Loc M3D_Perspective}"  Command="{Binding Viewer.SetCameraCommand}" CommandParameter="perspective"  FontSize="11" Padding="6,2" Margin="0,0,2,2" />
-                    <Button AutomationProperties.AutomationId="Viewer3D.CameraOrthographic" Content="{l:Loc M3D_Orthographic}" Command="{Binding Viewer.SetCameraCommand}" CommandParameter="orthographic" FontSize="11" Padding="6,2" Margin="0,0,6,2" />
+                    <Button IsEnabled="{Binding Viewer.CanSetProjection}" AutomationProperties.AutomationId="Viewer3D.CameraPerspective" Content="{l:Loc M3D_Perspective}"  Command="{Binding Viewer.SetCameraCommand}" CommandParameter="perspective"  FontSize="11" Padding="6,2" Margin="0,0,2,2" />
+                    <Button IsEnabled="{Binding Viewer.CanSetProjection}" AutomationProperties.AutomationId="Viewer3D.CameraOrthographic" Content="{l:Loc M3D_Orthographic}" Command="{Binding Viewer.SetCameraCommand}" CommandParameter="orthographic" FontSize="11" Padding="6,2" Margin="0,0,6,2" />
 
                     <Separator Width="1" Margin="3,2" Background="Gray" />
 
-                    <!-- Feature toggles (two-way to the view-model booleans). -->
-                    <ToggleButton AutomationProperties.AutomationId="Viewer3D.Walls" Content="{l:Loc M3D_Walls}"      IsChecked="{Binding Viewer.WallsOn, Mode=TwoWay}"           FontSize="11" Padding="6,2" Margin="0,0,2,2" />
-                    <ToggleButton AutomationProperties.AutomationId="Viewer3D.Splays" Content="{l:Loc M3D_Splays}"     IsChecked="{Binding Viewer.SplaysOn, Mode=TwoWay}"          FontSize="11" Padding="6,2" Margin="0,0,2,2" />
-                    <ToggleButton AutomationProperties.AutomationId="Viewer3D.Surface" Content="{l:Loc M3D_Surface}"    IsChecked="{Binding Viewer.SurfaceOn, Mode=TwoWay}"         FontSize="11" Padding="6,2" Margin="0,0,2,2" />
-                    <ToggleButton AutomationProperties.AutomationId="Viewer3D.Stations" Content="{l:Loc Browser_Tab_Stations}"   IsChecked="{Binding Viewer.StationsOn, Mode=TwoWay}"        FontSize="11" Padding="6,2" Margin="0,0,2,2" />
-                    <ToggleButton AutomationProperties.AutomationId="Viewer3D.Labels" Content="{l:Loc M3D_Labels}"     IsChecked="{Binding Viewer.LabelsOn, Mode=TwoWay}"          FontSize="11" Padding="6,2" Margin="0,0,2,2" />
-                    <ToggleButton AutomationProperties.AutomationId="Viewer3D.Names" Content="{l:Loc M3D_Names}"      IsChecked="{Binding Viewer.NamesOn, Mode=TwoWay}"           FontSize="11" Padding="6,2" Margin="0,0,2,2" />
-                    <ToggleButton AutomationProperties.AutomationId="Viewer3D.Box" Content="{l:Loc M3D_Box}"        IsChecked="{Binding Viewer.BoxOn, Mode=TwoWay}"             FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_BoxTip}" />
-                    <ToggleButton AutomationProperties.AutomationId="Viewer3D.AutoRotate" Content="{l:Loc M3D_AutoRotate}" IsChecked="{Binding Viewer.AutoRotateOn, Mode=TwoWay}"      FontSize="11" Padding="6,2" Margin="0,0,2,2" />
-                    <ToggleButton AutomationProperties.AutomationId="Viewer3D.Light" Content="{l:Loc M3D_Light}"      IsChecked="{Binding Viewer.DirectionalLightOn, Mode=TwoWay}" FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_LightTip}" />
-                    <ToggleButton AutomationProperties.AutomationId="Viewer3D.Hud" Content="{l:Loc M3D_Hud}"        IsChecked="{Binding Viewer.HudOn, Mode=TwoWay}"             FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_HudTip}" />
-                    <ToggleButton AutomationProperties.AutomationId="Viewer3D.Sidebar" Content="{l:Loc M3D_Menu}"       IsChecked="{Binding Viewer.SidebarOn, Mode=TwoWay}"         FontSize="11" Padding="6,2" Margin="0,0,6,2" ToolTip.Tip="{l:Loc M3D_MenuTip}" />
+                    <!-- Feature toggles (two-way to the view-model booleans). A control the viewer cannot do
+                         (LochViewer's 'ready' says which) is greyed out. -->
+                    <ToggleButton IsEnabled="{Binding Viewer.CanToggleWalls}" AutomationProperties.AutomationId="Viewer3D.Walls" Content="{l:Loc M3D_Walls}"      IsChecked="{Binding Viewer.WallsOn, Mode=TwoWay}"           FontSize="11" Padding="6,2" Margin="0,0,2,2" />
+                    <ToggleButton IsEnabled="{Binding Viewer.CanToggleSplays}" AutomationProperties.AutomationId="Viewer3D.Splays" Content="{l:Loc M3D_Splays}"     IsChecked="{Binding Viewer.SplaysOn, Mode=TwoWay}"          FontSize="11" Padding="6,2" Margin="0,0,2,2" />
+                    <ToggleButton IsEnabled="{Binding Viewer.CanToggleSurface}" AutomationProperties.AutomationId="Viewer3D.Surface" Content="{l:Loc M3D_Surface}"    IsChecked="{Binding Viewer.SurfaceOn, Mode=TwoWay}"         FontSize="11" Padding="6,2" Margin="0,0,2,2" />
+                    <ToggleButton IsEnabled="{Binding Viewer.CanToggleStations}" AutomationProperties.AutomationId="Viewer3D.Stations" Content="{l:Loc Browser_Tab_Stations}"   IsChecked="{Binding Viewer.StationsOn, Mode=TwoWay}"        FontSize="11" Padding="6,2" Margin="0,0,2,2" />
+                    <ToggleButton IsEnabled="{Binding Viewer.CanToggleLabels}" AutomationProperties.AutomationId="Viewer3D.Labels" Content="{l:Loc M3D_Labels}"     IsChecked="{Binding Viewer.LabelsOn, Mode=TwoWay}"          FontSize="11" Padding="6,2" Margin="0,0,2,2" />
+                    <ToggleButton IsEnabled="{Binding Viewer.CanToggleNames}" AutomationProperties.AutomationId="Viewer3D.Names" Content="{l:Loc M3D_Names}"      IsChecked="{Binding Viewer.NamesOn, Mode=TwoWay}"           FontSize="11" Padding="6,2" Margin="0,0,2,2" />
+                    <ToggleButton IsEnabled="{Binding Viewer.CanToggleBox}" AutomationProperties.AutomationId="Viewer3D.Box" Content="{l:Loc M3D_Box}"        IsChecked="{Binding Viewer.BoxOn, Mode=TwoWay}"             FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_BoxTip}" />
+                    <ToggleButton IsEnabled="{Binding Viewer.CanToggleAutoRotate}" AutomationProperties.AutomationId="Viewer3D.AutoRotate" Content="{l:Loc M3D_AutoRotate}" IsChecked="{Binding Viewer.AutoRotateOn, Mode=TwoWay}"      FontSize="11" Padding="6,2" Margin="0,0,2,2" />
+                    <ToggleButton IsEnabled="{Binding Viewer.CanToggleLight}" AutomationProperties.AutomationId="Viewer3D.Light" Content="{l:Loc M3D_Light}"      IsChecked="{Binding Viewer.DirectionalLightOn, Mode=TwoWay}" FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_LightTip}" />
+                    <ToggleButton IsEnabled="{Binding Viewer.CanToggleHud}" AutomationProperties.AutomationId="Viewer3D.Hud" Content="{l:Loc M3D_Hud}"        IsChecked="{Binding Viewer.HudOn, Mode=TwoWay}"             FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_HudTip}" />
+                    <ToggleButton IsEnabled="{Binding Viewer.CanShowSidebar}" AutomationProperties.AutomationId="Viewer3D.Sidebar" Content="{l:Loc M3D_Menu}"       IsChecked="{Binding Viewer.SidebarOn, Mode=TwoWay}"         FontSize="11" Padding="6,2" Margin="0,0,6,2" ToolTip.Tip="{l:Loc M3D_MenuTip}" />
 
                     <Separator Width="1" Margin="3,2" Background="Gray" />
 
                     <!-- Color-by shading (selection remembered). -->
                     <TextBlock Text="{l:Loc M3D_ColorBy}" VerticalAlignment="Center" FontSize="11" Foreground="Gray" Margin="0,0,4,0" />
                     <ToggleButton Content="{l:Loc M3D_Height}"      Command="{Binding Viewer.SetShadingCommand}" CommandParameter="height"      FontSize="11" Padding="6,2" Margin="0,0,2,2"
-                                  AutomationProperties.AutomationId="Viewer3D.ShadeHeight"
+                                  IsEnabled="{Binding Viewer.CanShadeHeight}" AutomationProperties.AutomationId="Viewer3D.ShadeHeight"
                                   IsChecked="{Binding Viewer.ShadingMode, Mode=OneWay, Converter={StaticResource ShadingEquals}, ConverterParameter=height}" />
                     <ToggleButton Content="{l:Loc Domain_Survey}"      Command="{Binding Viewer.SetShadingCommand}" CommandParameter="survey"      FontSize="11" Padding="6,2" Margin="0,0,2,2"
-                                  AutomationProperties.AutomationId="Viewer3D.ShadeSurvey"
+                                  IsEnabled="{Binding Viewer.CanShadeSurvey}" AutomationProperties.AutomationId="Viewer3D.ShadeSurvey"
                                   IsChecked="{Binding Viewer.ShadingMode, Mode=OneWay, Converter={StaticResource ShadingEquals}, ConverterParameter=survey}" />
                     <ToggleButton Content="{l:Loc Browser_Col_Length}"      Command="{Binding Viewer.SetShadingCommand}" CommandParameter="length"      FontSize="11" Padding="6,2" Margin="0,0,2,2"
-                                  AutomationProperties.AutomationId="Viewer3D.ShadeLength"
+                                  IsEnabled="{Binding Viewer.CanShadeLength}" AutomationProperties.AutomationId="Viewer3D.ShadeLength"
                                   IsChecked="{Binding Viewer.ShadingMode, Mode=OneWay, Converter={StaticResource ShadingEquals}, ConverterParameter=length}" />
                     <ToggleButton Content="{l:Loc M3D_Inclination}" Command="{Binding Viewer.SetShadingCommand}" CommandParameter="inclination" FontSize="11" Padding="6,2" Margin="0,0,2,2"
-                                  AutomationProperties.AutomationId="Viewer3D.ShadeInclination"
+                                  IsEnabled="{Binding Viewer.CanShadeInclination}" AutomationProperties.AutomationId="Viewer3D.ShadeInclination"
                                   IsChecked="{Binding Viewer.ShadingMode, Mode=OneWay, Converter={StaticResource ShadingEquals}, ConverterParameter=inclination}" />
                     <ToggleButton Content="{l:Loc M3D_Plain}"       Command="{Binding Viewer.SetShadingCommand}" CommandParameter="single"      FontSize="11" Padding="6,2" Margin="0,0,2,2"
-                                  AutomationProperties.AutomationId="Viewer3D.ShadePlain"
+                                  IsEnabled="{Binding Viewer.CanShadeSingle}" AutomationProperties.AutomationId="Viewer3D.ShadePlain"
                                   IsChecked="{Binding Viewer.ShadingMode, Mode=OneWay, Converter={StaticResource ShadingEquals}, ConverterParameter=single}" />
                 </WrapPanel>
               </DockPanel>
