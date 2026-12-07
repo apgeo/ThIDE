@@ -73,7 +73,7 @@ test('the twelve cv* functions exist before ready, and ready carries what the vi
 
   const [ready] = await messages(page, 'ready');
   expect(ready.engine).toBe('lochviewer');
-  expect(ready.version).toBe('2.5.15+d6df9d15');
+  expect(ready.version).toBe('2.5.15+692ca849');
   expect(ready.capabilities).toEqual(expect.arrayContaining(['open', 'stationPick', 'views', 'camera', 'focus', 'mark', 'resolveRef', 'close', 'options']));
   expect(ready.shadings).toEqual(expect.arrayContaining(['height', 'survey', 'length', 'inclination', 'single']));
   expect(ready.options).toEqual(expect.arrayContaining(['walls', 'splays', 'surfaceLegs', 'stations', 'stationLabels', 'entrances', 'box', 'autoRotate', 'hud', 'projection']));
@@ -97,6 +97,15 @@ test('a model opens, is drawn, and a clicked station is forwarded to ThIDE; noth
   const [pick] = await messages(page, 'station');
   expect(pick).toMatchObject({ station: 'dvojzavrt.1', name: '1' });
   expect(typeof pick.x).toBe('number');
+
+  // with the station squares off (ThIDE's default) the same click is still the station (slx.7, amendment 50)
+  await page.evaluate(() => window.cvToggle('stations', false));
+  expect(await page.evaluate(() => window.lvHost.controller.getOptions().stations)).toBe(false);
+  await page.waitForTimeout(800);   // not a double click with the one before
+  await clearMessages(page);
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await waitFor(page, 'station');
+  expect((await messages(page, 'station'))[0]).toMatchObject({ station: 'dvojzavrt.1' });
 
   // Acceptance 3: no request off the page's origin, in the router or in the page's resource record
   const resources = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name));
