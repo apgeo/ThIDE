@@ -69,7 +69,7 @@ tools to use, in order; they lead with the read-only tools, so they still do use
 `data` profile.
 
 > **On `search_thbook` and `therion://thbook`.** The Therion Book ships as a PDF, so these return a
-> *citation* — "Therion Book v6.4.0, p.34" — not the page's prose. They point the model (and you) at the
+> *citation* — "Therion Book v6.4.1, p.34" — not the page's prose. They point the model (and you) at the
 > authoritative page; they don't reproduce it.
 
 ## Profiles

@@ -1,5 +1,21 @@
 # Therion.Build — changes for consumers
 
+## 2026-12 — Therion 6.4.1
+
+### Behaviour changes
+- `TherionCompiler.CompileAsync` adds one `TH_BUILD_004` warning (no source span) to a run that
+  **failed** when the located Therion reports a version older than `TherionSyntaxVersion.Default`
+  (now 6.4.1): the failure may come from syntax only 6.4.1 knows (`flags artificial`), and the text
+  advises installing 6.4.1. A run that succeeds gets nothing, and neither does an unknown version.
+  A consumer that compiles with an older Therion on purpose (SilexGIS's container ships Ubuntu's
+  6.3.4) can drop the code: `TherionCompiler.OlderTherionCode`.
+- It adds one `TH_BUILD_005` warning when Therion stopped on `convert-path` or `identify-path` in
+  its initialization file (6.4.1 removed both: ImageMagick is now a library). Migration: none.
+
+### Additive API
+- `TherionCompiler.OlderThanTarget(string? installedVersion)`: the installed version when it is older
+  than the targeted release, else null. `OlderTherionCode`, `RemovedInitCommandCode`.
+
 ## 2026-12 — tool probes in a folder of the user's own
 
 ### Behaviour changes

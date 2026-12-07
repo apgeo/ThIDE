@@ -439,6 +439,7 @@ public partial class MeasurementsViewModel : ViewModelBase
         if (f.HasFlag(ShotFlags.Duplicate))   parts.Add("duplicate");
         if (f.HasFlag(ShotFlags.Splay))       parts.Add("splay");
         if (f.HasFlag(ShotFlags.Approximate)) parts.Add("approx");
+        if (f.HasFlag(ShotFlags.Artificial))  parts.Add("artificial");
         return string.Join(", ", parts);
     }
 }
