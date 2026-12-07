@@ -22,6 +22,15 @@ internal static class AppServices
 {
     private static IServiceProvider? _provider;
 
+    /// <summary>One HttpClient for the Mapiah update checks and downloads (redirects followed: GitHub
+    /// release files are served from another host).</summary>
+    private static readonly Lazy<System.Net.Http.HttpClient> MapiahHttp = new(() =>
+        new System.Net.Http.HttpClient(new System.Net.Http.SocketsHttpHandler
+        {
+            AllowAutoRedirect = true,
+            PooledConnectionLifetime = TimeSpan.FromMinutes(10),
+        }) { Timeout = System.Threading.Timeout.InfiniteTimeSpan });
+
     public static IServiceProvider Provider =>
         _provider ?? throw new InvalidOperationException("AppServices not initialized.");
 
@@ -164,8 +173,14 @@ internal static class AppServices
 
         // Build / external tools (�9bis).
         services.AddSingleton<IExternalToolPathOverrides, JsonExternalToolPathOverrides>();
+        // Managed Mapiah updates: ThIDE's own per-user Mapiah copies rank after the user's override.
+        services.AddSingleton<Therion.Build.Mapiah.MapiahManagedStore>();
         services.AddSingleton<IExternalToolLocator>(sp =>
-            new ExternalToolLocator(sp.GetRequiredService<IExternalToolPathOverrides>()));
+        {
+            var store = sp.GetRequiredService<Therion.Build.Mapiah.MapiahManagedStore>();
+            return new ExternalToolLocator(sp.GetRequiredService<IExternalToolPathOverrides>(),
+                id => id == ExternalToolLocator.Mapiah ? store.CurrentExecutable() : null);
+        });
         services.AddSingleton<ITherionOutputParser, HeuristicTherionOutputParser>();
         services.AddSingleton<IOutputArtifactCollector, OutputArtifactCollector>();
         services.AddSingleton<IOutputArtifactCache, JsonOutputArtifactCache>();
@@ -175,6 +190,19 @@ internal static class AppServices
 
         // "Edit with Mapiah" — detect + launch the external .th2 sketch editor.
         services.AddSingleton<IMapiahService, MapiahService>();
+        services.AddSingleton(sp => new Therion.Build.Mapiah.MapiahUpdater(
+            MapiahHttp.Value, sp.GetRequiredService<IExternalToolLocator>(),
+            sp.GetRequiredService<Therion.Build.Mapiah.MapiahManagedStore>(), new Therion.Build.Mapiah.ProcessMapiahCommandRunner())
+        {
+            UserAgent = "ThIDE-" + AppEnvironmentInfo.AppVersion().Split(' ')[0].Replace('+', '-'),
+            // For trying a compatibility list before it is merged (e.g. the raw URL of a branch).
+            CompatUrl = Environment.GetEnvironmentVariable("THIDE_MAPIAH_COMPAT_URL") is { Length: > 0 } compatUrl
+                && compatUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                ? compatUrl : Therion.Build.Mapiah.MapiahCompatManifest.DefaultUrl,
+        });
+        services.AddSingleton<IMapiahUpdateService>(sp => new MapiahUpdateService(
+            sp.GetRequiredService<Therion.Build.Mapiah.MapiahUpdater>(), sp.GetRequiredService<IAppSettingsService>(),
+            sp.GetService<INotificationService>(), sp.GetService<IShellOpener>()));
 
         // Single-root workspace session (re-org #1�#9) � owns root, active thconfig,
         // the shared object graph and the recursive filesystem watcher.
@@ -272,7 +300,10 @@ internal static class AppServices
         services.AddSingleton<Model3DViewerViewModel>();      // embedded 3D model viewer
         services.AddSingleton<StructuralGeologyViewModel>();  // plane strike/dip calculator
         services.AddSingleton<AssistantViewModel>();          // AI assistant chat content VM
-        services.AddSingleton<SettingsViewModel>();
+        services.AddSingleton<MapiahUpdatesViewModel>(sp => new MapiahUpdatesViewModel(
+            sp.GetRequiredService<IMapiahUpdateService>(), sp.GetRequiredService<IAppSettingsService>()));
+        services.AddSingleton<SettingsViewModel>(sp => new SettingsViewModel(sp.GetRequiredService<IExternalToolLocator>(),
+            sp.GetRequiredService<IExternalToolPathOverrides>(), sp.GetRequiredService<MapiahUpdatesViewModel>()));
         services.AddSingleton<FileAssociationsViewModel>();   // Task 5: Preferences ▸ File Associations tab
         services.AddSingleton<KeyboardShortcutsViewModel>();
         services.AddSingleton<SearchViewModel>();

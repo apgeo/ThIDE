@@ -122,6 +122,32 @@ Version · Source · Override · Result**. Set an **Override** path and **Test**
 override (and says so when that path does not exist), not the detected copy. See
 [Installation](02-installation-and-setup.md#4-point-thide-at-your-external-tools).
 
+### Mapiah updates
+
+ThIDE can keep Mapiah up to date for you, without waiting for a new ThIDE release.
+
+- **When Mapiah publishes a new version:** *Do nothing*, *Tell me*, or *Offer to install it* (the
+  default). ThIDE contacts GitHub only after you agree: the first time it starts, a notification
+  asks (**Check daily** / **No thanks**). After that it checks at most once a day. It sends nothing
+  about you or your projects.
+- **Only offer versions tested with ThIDE** (on by default): ThIDE reads a compatibility list kept
+  in the ThIDE repository, so new Mapiah versions are offered once they have been checked with
+  ThIDE. When the newest Mapiah is not tested yet, the newest tested one is offered instead.
+- **Check now**, **Update to …**, **Roll back to …** and **Release page** do what they say. A
+  notification about a new version also offers **Skip this version**.
+
+How Mapiah is updated depends on how it was installed:
+
+| Installed as | What ThIDE does |
+|---|---|
+| Nothing, the old Flathub build, or a copy you installed yourself (Linux, macOS) | Installs its own copy for you alone (Linux: `~/.local/share/ThIDE/tools/mapiah`; macOS: `~/Library/Application Support/ThIDE/tools/mapiah`) and uses it from then on. Your own copy is left as it is. |
+| The official Flatpak (`org.mapiah.mapiah`) | Runs `flatpak update`. |
+| Windows | Runs Mapiah's installer, which asks for administrator rights. |
+| A path you set in **Override** | Nothing: it only opens the release page. Clear the override to let ThIDE manage Mapiah. |
+
+Every download is checked against the SHA-256 in the compatibility list (or GitHub's own checksum)
+before anything is installed. ThIDE keeps the previous version, so **Roll back** returns to it.
+
 ## File Associations
 
 Make Therion file types open in ThIDE (per-user, no admin). Each row shows **Type · Description ·

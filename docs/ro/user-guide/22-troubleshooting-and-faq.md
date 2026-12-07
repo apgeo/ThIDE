@@ -22,7 +22,11 @@ ThIDE nu include Therion. Instalați-l, apoi setați-i calea în **Setări → U
    [docs/3d-viewer.md](../../3d-viewer.md).
 
 **„Mapiah nu a fost găsit.”**
-Instalați Mapiah și setați calea `mapiah` în **Setări → Unelte externe** (dialogul trimite acolo).
+Apăsați **Instalează Mapiah pentru mine** în acel dialog: ThIDE descarcă cea mai nouă versiune Mapiah
+testată cu el, o verifică și o instalează doar pentru utilizatorul dumneavoastră (pe Windows,
+programul de instalare al Mapiah cere drepturi de administrator). Sau instalați Mapiah singur și
+setați calea `mapiah` în **Setări → Unelte externe**. Vedeți
+[Actualizări Mapiah](19-settings-and-preferences.md#actualizări-mapiah).
 
 **Loch / Aven nu se deschid.**
 Setați-le căile în **Setări → Unelte externe**; ThIDE verifică locațiile uzuale de instalare, dar nu
