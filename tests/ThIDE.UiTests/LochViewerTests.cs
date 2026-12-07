@@ -93,19 +93,11 @@ public class LochViewerTests
 
         // A real click on a station, in the web view: Show in 3D centres station 3, a click in the middle of
         // the view is reported by the page, and ThIDE opens its line in the source ("Station demo.3").
-        // Needs xdotool on the virtual display (CI installs it). LochViewer up to v2.5.15-slx.6 picks only a
-        // station whose square is shown, and the Stations toggle is off by default: turned on first.
+        // Needs xdotool on the virtual display (CI installs it). The Stations toggle stays off (its default):
+        // LochViewer picks a station whether or not its square is shown, as CaveView does (since v2.5.15-slx.7).
         if (OperatingSystem.IsLinux() && HasTool("xdotool"))
         {
-            // (In the docked panel the toggle sits in the "⋯" flyout, out of the automation tree; full screen
-            // gives the toolbar its whole width.)
-            await app.InvokeAsync("role:TabItem;name:3D Viewer");
-            await app.InvokeAsync("#Viewer3D.FullScreen");
-            await app.WaitAsync("#Viewer3D.Stations");
-            if (!await app.ExistsAsync("#Viewer3D.Stations;state:checked")) await app.InvokeAsync("#Viewer3D.Stations");
-            await app.WaitAsync("#Viewer3D.Stations;state:checked");
-            await app.InvokeAsync("#Viewer3D.ExitFullScreen");
-            await app.WaitAsync("#Viewer3D.FullScreen");
+            Assert.Equal("False", await Viewer(app, "StationsOn"));
             await ShowIn3D("3");
             await app.WaitAsync("#Viewer3D.Status;name:Showing demo.3 in 3D.", timeoutMs: 30_000);
             await Task.Delay(1500);   // the flight has ended when 'shown' arrives; let the next frames draw
