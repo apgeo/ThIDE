@@ -2689,4 +2689,8 @@ This cannot be undone.</value></data>
   <data name="M3D_FailViewer" xml:space="preserve"><value>the 3D viewer failed</value></data>
   <data name="M3D_FailWebGl" xml:space="preserve"><value>WebGL is not available in this web engine, so the 3D model can’t be shown.</value></data>
   <data name="M3D_FailLibrary" xml:space="preserve"><value>The 3D viewer (LochViewer) could not be loaded.</value></data>
+  <data name="M3D_OpenFullViewer" xml:space="preserve"><value>⧉ Full viewer</value></data>
+  <data name="M3D_OpenFullViewerTip" xml:space="preserve"><value>Open the model in LochViewer’s complete interface, with its panels, in a window of its own, at the same view</value></data>
+  <data name="M3D_FullViewerTitle" xml:space="preserve"><value>{0} — LochViewer</value></data>
+  <data name="M3D_FullViewerLoading" xml:space="preserve"><value>Loading the model…</value></data>
 </root>

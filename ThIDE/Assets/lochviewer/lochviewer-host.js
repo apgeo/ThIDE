@@ -20,7 +20,7 @@
     var pendingFile = null;     // a cvLoadModel() asked for before the viewer was ready
     var pendingShow = null;     // a cvShow() asked for while the model was loading
     var loadSeq = 0;            // each cvLoadModel()/cvClear() starts a new one; older answers are dropped
-    var flying = 0;             // focus moves under way (a resize then does not put the camera back)
+    var currentMark = null;     // the station ThIDE marked (a pick, a Show in 3D), handed to the full viewer
     var fullscreenActive = false;
 
     // ---- the bridge to C# ----
@@ -121,56 +121,9 @@
     }
     window.addEventListener("resize", fitToWindow);
 
-    // ---- the camera across a resize ----
-    // A hosted LochViewer goes back to its opening view on every resize and on a change of projection
-    // (owner question Q30 on the component's side). Until that changes, the pose before the change is put
-    // back once the size has settled. Only while a model is shown, the viewer reports a camera, and no
-    // focus move is flying (putting the pose back would cancel it).
-    var heldPose = null, restoreTimer = 0, lastW = -1, lastH = -1;
+    // The library keeps the reader's view across a resize and a change of projection (Q30, since slx.8).
 
-    function holdCamera() {
-        if (!viewer || !modelOpen || flying > 0 || !can("camera")) return;
-        if (!heldPose) {
-            try { heldPose = viewer.getCamera(); } catch (e) { heldPose = null; }
-            if (!heldPose) return;
-        }
-        clearTimeout(restoreTimer);
-        restoreTimer = setTimeout(putCameraBack, 150);
-    }
-
-    function putCameraBack() {
-        var pose = heldPose;
-        heldPose = null;
-        if (!pose || !viewer || !modelOpen || flying > 0) return;
-        try { viewer.setCamera(pose); } catch (e) { /* the model went meanwhile */ }
-    }
-
-    // A move the host asked for (a focus, a named view, the opening view) wins over a pose held from before
-    // a resize: putting that pose back afterwards would undo the move.
-    function dropHeldCamera() {
-        clearTimeout(restoreTimer);
-        heldPose = null;
-    }
-
-    // A named view or the opening view: counted as flying while it moves, like a focus.
-    function cameraMove(fn) {
-        if (!viewer) return;
-        dropHeldCamera();
-        var p;
-        try { p = fn(); } catch (e) { report(e); return; }
-        if (!p || typeof p.then !== "function") return;
-        flying++;
-        p.then(function () { flying--; }, function (e) { flying--; report(e); });
-    }
-
-    function sizeChanged() {
-        var box = el("viewer");
-        if (!box) return false;
-        var w = box.clientWidth, h = box.clientHeight;
-        if (w === lastW && h === lastH) return false;
-        lastW = w; lastH = h;
-        return true;
-    }
+    function cameraMove(fn) { call(fn); }
 
     // ---- C# -> JS: the twelve functions ThIDE calls (controller-map §3.2) ----
 
@@ -183,6 +136,7 @@
         var seq = ++loadSeq;
         var name = String(file);
         modelOpen = false;
+        currentMark = null;
         showOverlay("Loading " + name + "…");
         fetch("model/" + encodeURIComponent(name), { cache: "no-store" })
             .then(function (r) {
@@ -196,7 +150,6 @@
             .then(function (info) {
                 if (!info || seq !== loadSeq) return;
                 modelOpen = true;
-                lastW = lastH = -1; sizeChanged();
                 hideOverlay();
                 post({ type: "loaded", format: info.format, stations: info.stations, stationRefs: info.stationRefs });
                 if (pendingShow) { var p = pendingShow; pendingShow = null; window.cvShow(p.name, p.opts); }
@@ -239,18 +192,15 @@
         try { r = viewer.resolveRef(target); } catch (e) { report(e); }
         if (!r) { shown("none"); return; }
         var move;
-        dropHeldCamera();
         try {
             move = r.kind === "survey"
                 ? viewer.focusSurvey(r.ref)
                 : viewer.focusStation(r.ref, { closeUp: !!opts.zoom, mark: can("mark") });
         } catch (e) { report(e); shown("none"); return; }
-        flying++;
+        if (r.kind === "station" && can("mark")) currentMark = r.ref;   // the mark goes on as the focus starts
         move.then(function (info) {
-            flying--;
             shown(r.kind, r.kind === "station" ? ((info && info.ref) || r.ref) : r.ref);
         }, function (e) {
-            flying--;
             var code = e && e.code;
             if (code === "cancelled" || code === "superseded") shown("cancelled");
             else { if (code !== "not_found") report(e); shown("none"); }
@@ -258,6 +208,7 @@
     };
 
     window.cvClearMark = function () {
+        currentMark = null;
         if (can("mark")) call(function () { viewer.clearMark(); });
     };
 
@@ -274,17 +225,11 @@
         cameraMove(function () { return viewer.setView(v); });
     };
 
-    // Camera projection: perspective or orthographic. The view the reader had is kept (see holdCamera).
+    // Camera projection: perspective or orthographic (the viewer keeps the reader's view).
     window.cvSetCamera = function (name) {
         if (!hasOption("projection")) return;
         var p = String(name || "").toLowerCase() === "orthographic" ? "orthographic" : "perspective";
-        call(function () {
-            var current = viewer.getOptions && viewer.getOptions().projection;
-            if (current === p) return;
-            holdCamera();
-            if (heldPose) heldPose.projection = p;
-            viewer.setOptions({ projection: p });
-        });
+        call(function () { viewer.setOptions({ projection: p }); });
     };
 
     // ThIDE's feature toggles, by the controller's option keys. 'light' (the directional light on a
@@ -311,8 +256,6 @@
     // Re-fit to the panel after a layout change ThIDE made (dock splitter, full screen, a floated panel).
     window.cvResize = function () {
         try { fitToWindow(); } catch (e) { /* best effort */ }
-        if (!viewer) return;
-        if (sizeChanged()) holdCamera();
         call(function () { viewer.resize(); });
     };
 
@@ -322,12 +265,25 @@
         pendingShow = null;
         pendingFile = null;
         modelOpen = false;
+        currentMark = null;
         if (can("close")) call(function () { viewer.close(); });
         showOverlay(IDLE_TEXT);
     };
 
     // ThIDE's full screen is its own window: the page only forwards Esc while it is on.
     window.cvSetFullscreen = function (on) { fullscreenActive = !!on; };
+
+    // ThIDE's "Full viewer" button: what the full interface in a window of ThIDE's needs to continue from
+    // here — the camera, the station ThIDE marked, the view options (as the library's own fullInterface
+    // event carries them; this page has no strip to press). ThIDE opens lochviewer-full.html with it.
+    window.cvRequestFullViewer = function () {
+        if (!viewer || !modelOpen) return;
+        try {
+            var options = viewer.getOptions();
+            post({ type: "fullViewer", camera: can("camera") ? viewer.getCamera() : null, mark: currentMark,
+                   options: options, shading: options.shading });
+        } catch (e) { report(e); }
+    };
 
     // ---- the viewer ----
 
@@ -342,7 +298,7 @@
         // treats it as a station press. A file without station names (ref null) has nothing to look up.
         function picked(e) {
             if (!e || !e.ref) return;
-            if (can("mark")) call(function () { viewer.markStation(e.ref); });
+            if (can("mark")) call(function () { if (viewer.markStation(e.ref)) currentMark = e.ref; });
             post({ type: "station", station: e.ref, name: e.name || null, x: e.x, y: e.y, z: e.z });
         }
         v.on("station", picked);
@@ -389,13 +345,6 @@
     var library = null;
     function start() {
         fitToWindow();
-        // The viewer reframes when its element changes size; ours is told first (registered before the
-        // viewer's own observer), so the pose before the change can be kept.
-        try {
-            if (typeof ResizeObserver === "function") {
-                new ResizeObserver(function () { if (sizeChanged()) holdCamera(); }).observe(el("viewer"));
-            }
-        } catch (e) { /* best effort */ }
         library = import("./" + LIBRARY);
         library.then(mountViewer, function (e) {
             showOverlay("The 3D engine (LochViewer) could not be loaded.");

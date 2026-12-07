@@ -5,10 +5,10 @@ page is `ThIDE/Assets/lochviewer/`; the asset host serves this `lib/` folder und
 
 | | |
 |---|---|
-| release | **v2.5.15-slx.7** (the viewer reports `2.5.15+692ca849`) |
-| source | fork `apgeo/CaveView.js`, branch `modernized/component`, commit `692ca849`, tag `v2.5.15-slx.7` |
-| taken from | the component desk on the development machine, `releases/v2.5.15-slx.7/` |
-| `lib/` | 27 files, 4,301,885 bytes, copied whole and unchanged; `lib.SHA256SUMS` beside it |
+| release | **v2.5.15-slx.8** (the viewer reports `2.5.15+4bb727a0`) |
+| source | fork `apgeo/CaveView.js`, branch `modernized/component`, commit `4bb727a0`, tag `v2.5.15-slx.8` |
+| taken from | the component desk on the development machine, `releases/v2.5.15-slx.8/` |
+| `lib/` | 27 files, 4,305,478 bytes, copied whole and unchanged; `lib.SHA256SUMS` beside it |
 | licence | `lib/licenses/` — LochViewer itself, its fonts, and `THIRD-PARTY-NOTICES.txt` for the bundled packages (one of them, `lerc`, Apache-2.0: `LICENSE-Apache-2.0.txt`) |
 
 Rules (from the component desk):
