@@ -135,6 +135,9 @@ public sealed class TherionTokenizer
             }
 
             // -- Line comment: # to end-of-line --------------------------------
+            // Therion joins backslash-continued lines before it strips comments (thinput.cxx), so
+            // a comment whose line ends in '\' also takes the next line — Mapiah wraps long
+            // comment lines this way. The token then spans every line it covers.
             if (c == '#')
             {
                 int startPos = pos;
@@ -142,6 +145,13 @@ public sealed class TherionTokenizer
                 int startCol = col;
                 while (pos < text.Length && text[pos] != '\r' && text[pos] != '\n')
                 {
+                    if (text[pos] == '\\' && ContinuationEnd(text, pos) is int nextLine)
+                    {
+                        pos = nextLine;
+                        line++;
+                        col = 1;
+                        continue;
+                    }
                     pos++;
                     col++;
                 }

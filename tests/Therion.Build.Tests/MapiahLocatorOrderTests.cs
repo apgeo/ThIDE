@@ -2,6 +2,8 @@
 // permission, so it cannot open the sketch it is launched with. Auto-detection must prefer the
 // official flatpak and any native install over it.
 
+using System;
+using System.IO;
 using System.Linq;
 using Therion.Build;
 
@@ -52,5 +54,60 @@ public class MapiahLocatorOrderTests
 
         Assert.DoesNotContain(paths, p => p.Contains(".local"));
         Assert.Equal(Official, System.IO.Path.GetFileName(paths[0]));
+    }
+}
+
+public class MapiahAppImageLocatorTests : IDisposable
+{
+    private readonly string _home = Path.Combine(Path.GetTempPath(), "thide-mapiah-" + Guid.NewGuid().ToString("N"));
+
+    public MapiahAppImageLocatorTests() => Directory.CreateDirectory(Path.Combine(_home, "Applications"));
+
+    public void Dispose() { try { Directory.Delete(_home, recursive: true); } catch (IOException) { } }
+
+    private string Touch(string name)
+    {
+        var p = Path.Combine(_home, "Applications", name);
+        File.WriteAllText(p, "");
+        return p;
+    }
+
+    [Fact]
+    public void Release_appimages_are_listed_newest_version_first()
+    {
+        var old = Touch("Mapiah-1.0.2-linux-x86_64.AppImage");
+        var newest = Touch("Mapiah-1.10.0-linux-x86_64.AppImage");
+        var mid = Touch("Mapiah-1.2.0-linux-x86_64.AppImage");
+        Touch("Other-9.9.9.AppImage");
+
+        var found = ExternalToolLocator.AppImagesNewestFirst(Path.Combine(_home, "Applications")).ToList();
+
+        Assert.Equal(new[] { newest, mid, old }, found);
+    }
+
+    [Fact]
+    public void Appimages_come_after_native_installs_and_before_the_flathub_build()
+    {
+        var appImage = Touch("Mapiah-1.2.0-linux-x86_64.AppImage");
+
+        var paths = ExternalToolLocator.LinuxMapiahCandidatePaths(_home).ToList();
+
+        int at = paths.IndexOf(appImage);
+        Assert.True(at > paths.IndexOf("/usr/local/bin/mapiah"));
+        Assert.True(at < paths.FindIndex(p => p.EndsWith("io.github.rsevero.mapiah")));
+    }
+
+    [Fact]
+    public void A_missing_folder_yields_no_appimages()
+        => Assert.Empty(ExternalToolLocator.AppImagesNewestFirst(Path.Combine(_home, "nope")));
+
+    [Fact]
+    public void Mac_candidates_cover_the_dmg_bundle_name_and_the_user_applications_folder()
+    {
+        var paths = ExternalToolLocator.MacMapiahCandidatePaths("/Users/u").ToList();
+
+        Assert.Contains("/Applications/mapiah.app/Contents/MacOS/mapiah", paths);
+        Assert.Contains(Path.Combine("/Users/u", "Applications/mapiah.app", "Contents/MacOS/mapiah"), paths);
+        Assert.StartsWith("/Applications/", paths[0]);
     }
 }
