@@ -145,6 +145,24 @@
         try { viewer.setCamera(pose); } catch (e) { /* the model went meanwhile */ }
     }
 
+    // A move the host asked for (a focus, a named view, the opening view) wins over a pose held from before
+    // a resize: putting that pose back afterwards would undo the move.
+    function dropHeldCamera() {
+        clearTimeout(restoreTimer);
+        heldPose = null;
+    }
+
+    // A named view or the opening view: counted as flying while it moves, like a focus.
+    function cameraMove(fn) {
+        if (!viewer) return;
+        dropHeldCamera();
+        var p;
+        try { p = fn(); } catch (e) { report(e); return; }
+        if (!p || typeof p.then !== "function") return;
+        flying++;
+        p.then(function () { flying--; }, function (e) { flying--; report(e); });
+    }
+
     function sizeChanged() {
         var box = el("viewer");
         if (!box) return false;
@@ -221,6 +239,7 @@
         try { r = viewer.resolveRef(target); } catch (e) { report(e); }
         if (!r) { shown("none"); return; }
         var move;
+        dropHeldCamera();
         try {
             move = r.kind === "survey"
                 ? viewer.focusSurvey(r.ref)
@@ -243,7 +262,8 @@
     };
 
     window.cvResetView = function () {
-        if (modelOpen && can("views")) call(function () { return viewer.resetView(); });
+        if (!modelOpen || !can("views")) return;
+        cameraMove(function () { return viewer.resetView(); });
     };
 
     // Orientation: plan and the four elevations; 'none' leaves the camera alone.
@@ -251,7 +271,7 @@
         var v = String(name || "").toLowerCase();
         if (v === "none" || !modelOpen || !can("views")) return;
         if (["plan", "north", "south", "east", "west"].indexOf(v) < 0) return;
-        call(function () { return viewer.setView(v); });
+        cameraMove(function () { return viewer.setView(v); });
     };
 
     // Camera projection: perspective or orthographic. The view the reader had is kept (see holdCamera).

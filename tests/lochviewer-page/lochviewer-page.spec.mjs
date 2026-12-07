@@ -176,6 +176,22 @@ test('the toolbar calls reach the viewer, and a projection change keeps the view
   expect((await page.evaluate(() => window.__violations)).filter((v) => !v.startsWith('style-src-attr'))).toEqual([]);
 });
 
+test('a Show in 3D right after a resize is not undone by the view kept across the resize', async ({ page }) => {
+  await openPage(page);
+  await waitFor(page, 'ready');
+  await load(page);
+  await page.evaluate(() => window.lvHost.controller.whenDrawn());
+  await page.evaluate(() => window.lvHost.controller.setCamera({ azimuth: 1, polar: 0.8, zoom: 0.8 }));
+  // ThIDE re-fits the page as a panel settles (several cvResize calls), and may ask for a station meanwhile
+  await page.setViewportSize({ width: 860, height: 600 });
+  await page.evaluate(() => window.cvResize());
+  const shown = await showAndWait(page, 'dvojzavrt.1', { zoom: true });
+  expect(shown.kind).toBe('station');
+  await page.waitForTimeout(800);
+  const [cam, st] = await page.evaluate(() => [window.lvHost.controller.getCamera(), window.lvHost.controller.getStation('dvojzavrt.1')]);
+  expect(Math.hypot(cam.target.x - st.x, cam.target.y - st.y, cam.target.z - st.z)).toBeLessThan(0.05);
+});
+
 test('a model that cannot be shown ends the load with a code; cvClear takes the model off', async ({ page }) => {
   await openPage(page);
   await waitFor(page, 'ready');
