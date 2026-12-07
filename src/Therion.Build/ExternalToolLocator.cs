@@ -278,7 +278,8 @@ public sealed class ExternalToolLocator : IExternalToolLocator
         }
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
         {
-            yield return "/Applications/Mapiah.app/Contents/MacOS/mapiah";
+            foreach (var p in MacMapiahCandidatePaths(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)))
+                yield return p;
         }
         else
         {
@@ -299,6 +300,14 @@ public sealed class ExternalToolLocator : IExternalToolLocator
         foreach (var p in Flatpak("org.mapiah.mapiah")) yield return p;
         yield return "/usr/bin/mapiah";
         yield return "/usr/local/bin/mapiah";
+        if (!string.IsNullOrEmpty(home))
+        {
+            // Mapiah's Linux release asset is an AppImage (Mapiah-X.Y.Z-linux-x86_64.AppImage),
+            // which users keep in ~/Applications or ~/.local/bin, often next to older ones.
+            yield return Path.Combine(home, ".local/bin/mapiah");
+            foreach (var p in AppImagesNewestFirst(Path.Combine(home, "Applications"))) yield return p;
+            foreach (var p in AppImagesNewestFirst(Path.Combine(home, ".local/bin"))) yield return p;
+        }
         foreach (var p in Flatpak("io.github.rsevero.mapiah")) yield return p;
 
         IEnumerable<string> Flatpak(string id)
@@ -306,6 +315,55 @@ public sealed class ExternalToolLocator : IExternalToolLocator
             yield return "/var/lib/flatpak/exports/bin/" + id;
             if (!string.IsNullOrEmpty(home))
                 yield return Path.Combine(home, ".local/share/flatpak/exports/bin/" + id);
+        }
+    }
+
+    /// <summary>
+    /// The <c>Mapiah*.AppImage</c> files in <paramref name="dir"/>, highest version first (the
+    /// version is read from the release asset's name; names without one sort last).
+    /// </summary>
+    internal static IEnumerable<string> AppImagesNewestFirst(string dir)
+    {
+        string[] files;
+        try
+        {
+            if (!Directory.Exists(dir)) return [];
+            files = Directory.GetFiles(dir, "*.AppImage")
+                .Where(f => Path.GetFileName(f).StartsWith("mapiah", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
+
+        return files
+            .OrderByDescending(f => AppImageVersion(Path.GetFileName(f)))
+            .ThenByDescending(f => f, StringComparer.Ordinal);
+    }
+
+    private static Version AppImageVersion(string fileName)
+    {
+        var m = Regex.Match(fileName, @"(\d+)\.(\d+)\.(\d+)");
+        return m.Success
+            && int.TryParse(m.Groups[1].Value, out var a)
+            && int.TryParse(m.Groups[2].Value, out var b)
+            && int.TryParse(m.Groups[3].Value, out var c)
+            ? new Version(a, b, c)
+            : new Version(0, 0, 0);
+    }
+
+    /// <summary>
+    /// macOS Mapiah locations. The release DMG holds <c>mapiah.app</c> (lower case, from the
+    /// Flutter PRODUCT_NAME); both spellings are listed for case-sensitive volumes, and the
+    /// per-user <c>~/Applications</c> after the system folder.
+    /// </summary>
+    internal static IEnumerable<string> MacMapiahCandidatePaths(string? home)
+    {
+        const string exe = "Contents/MacOS/mapiah";
+        yield return "/Applications/Mapiah.app/" + exe;
+        yield return "/Applications/mapiah.app/" + exe;
+        if (!string.IsNullOrEmpty(home))
+        {
+            yield return Path.Combine(home, "Applications/Mapiah.app", exe);
+            yield return Path.Combine(home, "Applications/mapiah.app", exe);
         }
     }
 }
