@@ -73,7 +73,7 @@ test('the twelve cv* functions exist before ready, and ready carries what the vi
 
   const [ready] = await messages(page, 'ready');
   expect(ready.engine).toBe('lochviewer');
-  expect(ready.version).toBe('2.5.15+692ca849');
+  expect(ready.version).toBe('2.5.15+4bb727a0');
   expect(ready.capabilities).toEqual(expect.arrayContaining(['open', 'stationPick', 'views', 'camera', 'focus', 'mark', 'resolveRef', 'close', 'options']));
   expect(ready.shadings).toEqual(expect.arrayContaining(['height', 'survey', 'length', 'inclination', 'single']));
   expect(ready.options).toEqual(expect.arrayContaining(['walls', 'splays', 'surfaceLegs', 'stations', 'stationLabels', 'entrances', 'box', 'autoRotate', 'hud', 'projection']));
@@ -199,6 +199,54 @@ test('a Show in 3D right after a resize is not undone by the view kept across th
   await page.waitForTimeout(800);
   const [cam, st] = await page.evaluate(() => [window.lvHost.controller.getCamera(), window.lvHost.controller.getStation('dvojzavrt.1')]);
   expect(Math.hypot(cam.target.x - st.x, cam.target.y - st.y, cam.target.z - st.z)).toBeLessThan(0.05);
+});
+
+test('the full viewer opens in a page of its own at the same view, with the panel\'s options', async ({ page }) => {
+  const { offOrigin } = await openPage(page);
+  await waitFor(page, 'ready');
+  await load(page);
+  await page.evaluate(() => window.lvHost.controller.whenDrawn());
+  await showAndWait(page, 'dvojzavrt.1', { zoom: true });
+  await page.evaluate(() => { window.cvToggle('stations', false); window.cvSetShading('survey'); });
+  await page.evaluate(() => window.cvRequestFullViewer());
+  await waitFor(page, 'fullViewer');
+  const [state] = await messages(page, 'fullViewer');
+  expect(state.mark).toBe('dvojzavrt.1');
+  expect(state.options).toMatchObject({ stations: false, shading: 'survey' });
+  expect(state.camera).toBeTruthy();
+
+  // what ThIDE opens in its window (Model3DViewerViewModel.FullViewerUrl)
+  const { type, ...carried } = state;
+  const full = await page.context().newPage();
+  await full.addInitScript(() => {
+    window.__msgs = []; window.__violations = [];
+    window.invokeCSharpAction = (json) => window.__msgs.push(JSON.parse(json));
+    document.addEventListener('securitypolicyviolation', (e) => window.__violations.push(e.violatedDirective));
+  });
+  await full.goto(server.origin + '/lochviewer-full.html?model=test_simple.lox&lang=ro#' + encodeURIComponent(JSON.stringify(carried)));
+  await full.waitForFunction(() => window.__msgs.some((m) => m.type === 'fullLoaded' || m.type === 'fullFailed'), null, { timeout: 60_000 });
+  expect(await full.evaluate(() => window.__msgs.find((m) => m.type === 'fullLoaded' || m.type === 'fullFailed'))).toMatchObject({ type: 'fullLoaded' });
+
+  const [cam, options] = await full.evaluate(() => [window.lvFull.controller.getCamera(), window.lvFull.controller.getOptions()]);
+  expect(cam.azimuth).toBeCloseTo(state.camera.azimuth, 2);
+  expect(cam.polar).toBeCloseTo(state.camera.polar, 2);
+  expect(Math.abs(cam.zoom / state.camera.zoom - 1)).toBeLessThan(0.02);
+  expect(Math.hypot(cam.target.x - state.camera.target.x, cam.target.y - state.camera.target.y, cam.target.z - state.camera.target.z)).toBeLessThan(0.05);
+  expect(options).toMatchObject({ stations: false, shading: 'survey' });
+  await expect(full.locator('#overlay')).toBeHidden();
+
+  // nothing off the origin from either page; the full interface's <select>s are WebKit's known report only
+  expect(offOrigin).toEqual([]);
+  expect((await full.evaluate(() => window.__violations)).filter((v) => !v.startsWith('style-src-attr'))).toEqual([]);
+  expect(await full.evaluate(() => window.__msgs.filter((m) => m.type === 'error'))).toEqual([]);
+});
+
+test('the full viewer without a model to open says so', async ({ page }) => {
+  await page.addInitScript(() => { window.__msgs = []; window.invokeCSharpAction = (json) => window.__msgs.push(JSON.parse(json)); });
+  await page.goto(server.origin + '/lochviewer-full.html?model=no-such-file.lox#not-json');
+  await page.waitForFunction(() => window.__msgs.some((m) => m.type === 'fullFailed'));
+  expect(await page.evaluate(() => window.__msgs.find((m) => m.type === 'fullFailed'))).toMatchObject({ code: 'unreadable' });
+  await expect(page.locator('#overlay')).toBeVisible();
 });
 
 test('a model that cannot be shown ends the load with a code; cvClear takes the model off', async ({ page }) => {

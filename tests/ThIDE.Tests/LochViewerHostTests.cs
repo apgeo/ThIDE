@@ -87,6 +87,8 @@ public sealed class LochViewerHostTests
     [InlineData("/lochviewer.html", "LochViewerPage", "lochviewer.html")]
     [InlineData("/lochviewer-host.js", "LochViewerPage", "lochviewer-host.js")]
     [InlineData("/lochviewer-host.css", "LochViewerPage", "lochviewer-host.css")]
+    [InlineData("/lochviewer-full.html", "LochViewerPage", "lochviewer-full.html")]
+    [InlineData("/lochviewer-full.js", "LochViewerPage", "lochviewer-full.js")]
     [InlineData("/lochviewer/lib/lochviewer.js", "LochViewerLib", "lochviewer.js")]
     [InlineData("/lochviewer/lib/assets/speleo.worker-DwyXqmOj.js", "LochViewerLib", "assets/speleo.worker-DwyXqmOj.js")]
     public void LochViewer_paths_map_to_their_files(string path, string kind, string expected)
@@ -127,6 +129,22 @@ public sealed class LochViewerHostTests
         Assert.DoesNotContain("<script>", html);
         Assert.DoesNotContain("<style", html);
         Assert.DoesNotContain("style=", html);
+        Assert.Contains(Caveview3DAssetHost.LochViewerContentSecurityPolicy, html);
+    }
+
+    [Fact]
+    public void Every_file_lochviewer_full_html_loads_is_served()
+    {
+        var dir = Path.Combine(RepoRoot(), "ThIDE", "Assets", "lochviewer");
+        var html = File.ReadAllText(Path.Combine(dir, "lochviewer-full.html"));
+        var refs = System.Text.RegularExpressions.Regex.Matches(html, "(?:src|href)=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(new[] { "lochviewer-full.js", "lochviewer-host.css" }, refs.Order());
+        foreach (var r in refs) Assert.Equal(Caveview3DAssetHost.AssetKind.LochViewerPage, Caveview3DAssetHost.MapRequestToAsset("/" + r)?.Kind);
+        var script = File.ReadAllText(Path.Combine(dir, "lochviewer-full.js"));
+        var lib = System.Text.RegularExpressions.Regex.Match(script, "LIBRARY = \"([^\"]+)\"").Groups[1].Value;
+        Assert.Equal(Caveview3DAssetHost.AssetKind.LochViewerLib, Caveview3DAssetHost.MapRequestToAsset("/" + lib)?.Kind);
+        Assert.DoesNotContain("<script>", html);
+        Assert.DoesNotContain("<style", html);
         Assert.Contains(Caveview3DAssetHost.LochViewerContentSecurityPolicy, html);
     }
 
@@ -201,7 +219,7 @@ public sealed class LochViewerHostTests
     private static void English(Action body) => UiLanguageCollection.In(CultureInfo.InvariantCulture, () => UiThread.Run(body));
 
     private const string LochReady = """
-        {"type":"ready","engine":"lochviewer","version":"2.5.15+692ca849",
+        {"type":"ready","engine":"lochviewer","version":"2.5.15+4bb727a0",
          "capabilities":["open","chrome.full","chrome.none","language","stationPick","close","options","views","camera","focus","mark","resolveRef"],
          "shadings":["single","height","depth","survey","length","inclination"],
          "options":["legs","splays","surfaceLegs","stations","stationLabels","entrances","walls","scraps","box","grid","hud","shading","projection","autoRotate"]}
@@ -338,5 +356,70 @@ public sealed class LochViewerHostTests
         vm.OnWebMessage("""{"type":"fullscreen","on":true}""");
         vm.OnWebMessage("""{"type":"fullscreen","on":false}""");
         Assert.Equal(new[] { true, false }, requests);
+    });
+
+    // ---- the full viewer window ----
+
+    [Fact]
+    public void The_full_viewer_address_carries_the_model_the_language_and_the_state()
+    {
+        var url = Model3DViewerViewModel.FullViewerUrl("http://127.0.0.1:1/lochviewer.html", "m 2.lox", "?lang=ro", "{\"mark\":\"a.b c\"}");
+        Assert.StartsWith("http://127.0.0.1:1/lochviewer-full.html?model=m%202.lox&lang=ro#", url);
+        Assert.Equal("{\"mark\":\"a.b c\"}", Uri.UnescapeDataString(url[(url.IndexOf('#') + 1)..]));
+        Assert.Equal("http://127.0.0.1:1/lochviewer-full.html?model=m1.lox#%7B%7D",
+            Model3DViewerViewModel.FullViewerUrl("http://127.0.0.1:1/lochviewer.html", "m1.lox", "", "{}"));
+    }
+
+    [Fact]
+    public void Full_viewer_opens_from_the_panels_state_and_its_clicks_reach_the_source() => English(() =>
+    {
+        Tr.Culture = CultureInfo.InvariantCulture;
+        var model = Path.Combine(Path.GetTempPath(), "ThIDE-test", Guid.NewGuid().ToString("N"), "cave.lox");
+        Directory.CreateDirectory(Path.GetDirectoryName(model)!);
+        File.WriteAllText(model, "x");
+        var vm = Vm(Settings("lochviewer"));
+        var scripts = new List<string>();
+        var windows = new List<FullViewerRequest>();
+        vm.ScriptRequested += (_, js) => scripts.Add(js);
+        vm.FullViewerRequested += (_, r) => windows.Add(r);
+        vm.EnsureStarted();
+        Assert.False(vm.CanOpenFullViewer);              // no page yet
+        vm.OnWebMessage(LochReady);
+        vm.LoadModel(model);
+        Assert.False(vm.CanOpenFullViewer);              // still loading
+        vm.OnWebMessage("""{"type":"loaded","format":".lox","stations":4,"stationRefs":true}""");
+        Assert.True(vm.CanOpenFullViewer);
+
+        vm.OpenFullViewerCommand.Execute(null);
+        Assert.Equal("cvRequestFullViewer()", scripts[^1]);
+        vm.OnWebMessage("""{"type":"fullViewer","camera":{"azimuth":1,"polar":0.5,"zoom":2,"target":{"x":1,"y":2,"z":3},"projection":"perspective"},"mark":"cave.1","options":{"stations":false},"shading":"height"}""");
+        var w = Assert.Single(windows);
+        Assert.StartsWith("http://127.0.0.1:1/lochviewer-full.html?model=m1.lox#", w.Url);
+        var state = JsonDocument.Parse(Uri.UnescapeDataString(w.Url[(w.Url.IndexOf('#') + 1)..])).RootElement;
+        Assert.Equal("cave.1", state.GetProperty("mark").GetString());
+        Assert.Equal(2, state.GetProperty("camera").GetProperty("zoom").GetDouble());
+        Assert.False(state.GetProperty("options").GetProperty("stations").GetBoolean());
+        Assert.Equal("cave.lox — LochViewer", w.Title);
+        Assert.Equal("cave.lox", w.ModelName);
+
+        // the window's page: shown, failed, and a station clicked there goes to the source resolver like the panel's
+        Assert.Equal(string.Empty, vm.OnFullViewerMessage("""{"type":"fullLoaded","name":"m1.lox"}"""));
+        Assert.Equal(Tr.Get("M3D_FailWebGl"), vm.OnFullViewerMessage("""{"type":"fullFailed","code":"webgl_unavailable"}"""));
+        Assert.Equal(Tr.Get("M3D_FailViewer"), vm.OnFullViewerMessage("""{"type":"fullFailed","code":"unreadable"}"""));
+        vm.Status = "before";
+        Assert.Null(vm.OnFullViewerMessage("""{"type":"station","station":"cave.1","x":0,"y":0,"z":0}"""));
+        Assert.NotEqual("before", vm.Status);
+        Assert.Null(vm.OnFullViewerMessage("not json"));
+        // a 'ready' or 'loaded' from the window never touches the panel's state
+        Assert.Null(vm.OnFullViewerMessage("""{"type":"ready","capabilities":[]}"""));
+        Assert.True(vm.CanToggleWalls);
+
+        // CaveView has no full viewer
+        var cave = Vm(Settings("caveview"));
+        cave.EnsureStarted();
+        cave.OnWebMessage("""{"type":"ready"}""");
+        cave.LoadModel(model);
+        cave.OnWebMessage("""{"type":"loaded"}""");
+        Assert.False(cave.CanOpenFullViewer);
     });
 }

@@ -75,7 +75,9 @@ public sealed class Caveview3DAssetHost : ICaveview3DAssetHost
     // is the vendored folder (LochViewerLibrary), served unchanged under /lochviewer/lib/.
     private const string LochViewerPageFolder = "avares://ThIDE/Assets/lochviewer/";
     internal const string LochViewerPage = "lochviewer.html";
-    internal static readonly string[] LochViewerPageFiles = { LochViewerPage, "lochviewer-host.js", "lochviewer-host.css" };
+    internal const string LochViewerFullPage = "lochviewer-full.html";
+    internal static readonly string[] LochViewerPageFiles =
+        { LochViewerPage, "lochviewer-host.js", "lochviewer-host.css", LochViewerFullPage, "lochviewer-full.js" };
 
     /// <summary>The policy LochViewer is tested under (its release notes): no inline script or style.</summary>
     internal const string LochViewerContentSecurityPolicy =

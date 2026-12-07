@@ -108,6 +108,14 @@ public class LochViewerTests
             await app.WaitAsync("#Viewer3D.Status;name:Station demo.3", timeoutMs: 15_000);
         }
 
+        // "Full viewer": LochViewer's whole interface in a window of its own, opened from the panel's state; its
+        // status line names the model once that window's page (WebKitGTK as well) has opened and drawn it.
+        await app.InvokeAsync("role:TabItem;name:3D Viewer");
+        await app.WaitAsync("#Viewer3D.OpenFullViewer;state:enabled");
+        await app.InvokeAsync("#Viewer3D.OpenFullViewer");
+        await app.WaitAsync("#Viewer3D.FullViewerWindow");
+        await app.WaitAsync("#Viewer3D.FullViewerStatus;name:demo.lox", timeoutMs: 45_000);
+
         // The page's console reached ThIDE's log, and the viewer reported no error.
         Assert.DoesNotContain("3D viewer: webgl_unavailable", app.Output);
         Assert.DoesNotContain("3D viewer: library_missing", app.Output);
