@@ -87,12 +87,23 @@ public partial class SettingsViewModel : ViewModelBase
         : this(locator, overrides: null) { }
 
     public SettingsViewModel(IExternalToolLocator locator, IExternalToolPathOverrides? overrides)
+        : this(locator, overrides, mapiahUpdates: null) { }
+
+    public SettingsViewModel(IExternalToolLocator locator, IExternalToolPathOverrides? overrides,
+        MapiahUpdatesViewModel? mapiahUpdates)
     {
         _locator = locator;
         _overrides = overrides;
+        MapiahUpdates = mapiahUpdates;
+        if (mapiahUpdates is not null) mapiahUpdates.InstallationChanged += (_, _) => _ = RefreshAsync();
+        if (overrides is not null) overrides.OverridesChanged += (_, _) => mapiahUpdates?.Refresh();
         BuildRows();
         _ = RefreshAsync();
     }
+
+    /// <summary>Settings → External Tools → Mapiah updates (null where the service isn't wired, e.g. tests).</summary>
+    public MapiahUpdatesViewModel? MapiahUpdates { get; }
+    public bool HasMapiahUpdates => MapiahUpdates is not null;
 
     private void BuildRows()
     {

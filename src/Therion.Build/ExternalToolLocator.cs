@@ -28,13 +28,25 @@ public sealed class ExternalToolLocator : IExternalToolLocator
     private static readonly HashSet<string> GuiTools =
         new(StringComparer.OrdinalIgnoreCase) { Loch, Aven, Mapiah };
 
+    /// <summary>The <see cref="ToolInfo.Source"/> of a copy ThIDE installed itself (managed Mapiah updates).</summary>
+    public const string ManagedSource = "managed";
+
     private readonly IExternalToolPathOverrides? _overrides;
+    private readonly Func<string, string?>? _managedPath;
 
     public ExternalToolLocator() { }
 
     public ExternalToolLocator(IExternalToolPathOverrides overrides)
     {
         _overrides = overrides;
+    }
+
+    /// <param name="managedPath">The executable of a tool ThIDE installed itself (tool id → path or null).
+    /// It is tried after the user's override and before the well-known locations.</param>
+    public ExternalToolLocator(IExternalToolPathOverrides? overrides, Func<string, string?>? managedPath)
+    {
+        _overrides = overrides;
+        _managedPath = managedPath;
     }
 
     public async ValueTask<ToolInfo?> FindAsync(string toolId, CancellationToken cancellationToken = default)
@@ -47,6 +59,13 @@ public sealed class ExternalToolLocator : IExternalToolLocator
         {
             var v = await ResolveVersionAsync(toolId, overridePath, cancellationToken).ConfigureAwait(false);
             return new ToolInfo(toolId, overridePath, v, Source: "override");
+        }
+
+        // 1b) A copy ThIDE installed and keeps up to date itself.
+        if (_managedPath?.Invoke(toolId) is { Length: > 0 } managed && File.Exists(managed))
+        {
+            var v = await ResolveVersionAsync(toolId, managed, cancellationToken).ConfigureAwait(false);
+            return new ToolInfo(toolId, managed, v, Source: ManagedSource);
         }
 
         // 2) Well-known.
@@ -85,8 +104,13 @@ public sealed class ExternalToolLocator : IExternalToolLocator
     }
 
     // Sniff the version unless the tool is a GUI viewer (which we must not spawn).
+    // Mapiah's version is read from the version file in its bundle instead (it has no --version).
     private static async Task<string?> ResolveVersionAsync(string toolId, string exe, CancellationToken ct)
-        => GuiTools.Contains(toolId) ? null : await SniffVersionAsync(exe, ct).ConfigureAwait(false);
+    {
+        if (string.Equals(toolId, Mapiah, StringComparison.OrdinalIgnoreCase))
+            return global::Therion.Build.Mapiah.MapiahVersionReader.Read(exe) is { } mv ? global::Therion.Build.Mapiah.MapiahVersionText.Format(mv) : null;
+        return GuiTools.Contains(toolId) ? null : await SniffVersionAsync(exe, ct).ConfigureAwait(false);
+    }
 
     private static async Task<string?> SniffVersionAsync(string exe, CancellationToken ct)
     {

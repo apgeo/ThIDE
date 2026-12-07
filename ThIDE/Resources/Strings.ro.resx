@@ -1066,6 +1066,56 @@ Vizează Therion v6.4.0 (thbook inclus).</value></data>
 Instalați Mapiah de pe pagina sa de versiuni, apoi setați calea către {0} în Setări → Unelte externe (rândul „mapiah”).</value></data>
   <data name="Mapiah_Download" xml:space="preserve"><value>Descarcă Mapiah…</value></data>
   <data name="Mapiah_OpenSettings" xml:space="preserve"><value>Deschide Setări</value></data>
+  <!-- Managed Mapiah updates -->
+  <data name="MapiahUpd_Header" xml:space="preserve"><value>Actualizări Mapiah</value></data>
+  <data name="MapiahUpd_ModeLabel" xml:space="preserve"><value>Când Mapiah publică o versiune nouă:</value></data>
+  <data name="MapiahUpd_ModeOff" xml:space="preserve"><value>Nu face nimic</value></data>
+  <data name="MapiahUpd_ModeNotify" xml:space="preserve"><value>Doar anunță</value></data>
+  <data name="MapiahUpd_ModeAsk" xml:space="preserve"><value>Oferă instalarea</value></data>
+  <data name="MapiahUpd_TestedOnly" xml:space="preserve"><value>Oferă doar versiuni testate cu ThIDE</value></data>
+  <data name="MapiahUpd_Help" xml:space="preserve"><value>ThIDE verifică GitHub cel mult o dată pe zi. Instalează Mapiah doar pentru utilizatorul dumneavoastră, păstrează versiunea anterioară pentru Revenire și nu modifică niciodată o copie instalată de dumneavoastră (pe Windows rulează programul de instalare al Mapiah, care cere drepturi de administrator). Versiunile testate sunt cele din lista de compatibilitate a ThIDE de pe GitHub.</value></data>
+  <data name="MapiahUpd_CheckNow" xml:space="preserve"><value>Verifică acum</value></data>
+  <data name="MapiahUpd_Update" xml:space="preserve"><value>Actualizează</value></data>
+  <data name="MapiahUpd_UpdateTo" xml:space="preserve"><value>Actualizează la {0}</value></data>
+  <data name="MapiahUpd_InstallVersion" xml:space="preserve"><value>Instalează {0}</value></data>
+  <data name="MapiahUpd_RollBack" xml:space="preserve"><value>Revino</value></data>
+  <data name="MapiahUpd_RollBackTo" xml:space="preserve"><value>Revino la {0}</value></data>
+  <data name="MapiahUpd_ReleasePage" xml:space="preserve"><value>Pagina versiunii</value></data>
+  <data name="MapiahUpd_NotCheckedYet" xml:space="preserve"><value>Nu s-a verificat încă în această sesiune.</value></data>
+  <data name="MapiahUpd_VersionUnknown" xml:space="preserve"><value>versiune necunoscută</value></data>
+  <data name="MapiahUpd_KindNotFound" xml:space="preserve"><value>Mapiah nu este instalat.</value></data>
+  <data name="MapiahUpd_KindManaged" xml:space="preserve"><value>Instalat: Mapiah {0}, ținut la zi de ThIDE.</value></data>
+  <data name="MapiahUpd_KindFlatpak" xml:space="preserve"><value>Instalat: Mapiah {0} (Flatpak).</value></data>
+  <data name="MapiahUpd_KindFlathub" xml:space="preserve"><value>Instalat: Mapiah {0} de pe Flathub, care nu mai este actualizat. ThIDE poate instala alături o copie curentă.</value></data>
+  <data name="MapiahUpd_KindOverride" xml:space="preserve"><value>Instalat: Mapiah {0}, la calea setată de dumneavoastră mai jos. ThIDE nu îl actualizează.</value></data>
+  <data name="MapiahUpd_KindExternal" xml:space="preserve"><value>Instalat: Mapiah {0}, instalat în afara ThIDE. ThIDE îl lasă neschimbat și poate instala alături propria copie.</value></data>
+  <data name="MapiahUpd_UpToDate" xml:space="preserve"><value>La zi: cea mai nouă versiune Mapiah este {0}.</value></data>
+  <data name="MapiahUpd_Available" xml:space="preserve"><value>Mapiah {0} este disponibil ({1}).</value></data>
+  <data name="MapiahUpd_AvailableTestedOlder" xml:space="preserve"><value>Mapiah {0} este disponibil, cea mai nouă versiune testată cu ThIDE ({1} nu este încă testată).</value></data>
+  <data name="MapiahUpd_HeldBack" xml:space="preserve"><value>Mapiah {0} a apărut, dar nu este încă testat cu ThIDE. Debifați „Oferă doar versiuni testate cu ThIDE” ca să îl instalați totuși.</value></data>
+  <data name="MapiahUpd_Blocked" xml:space="preserve"><value>Mapiah {0} a apărut, dar lista de compatibilitate a ThIDE îl marchează ca nefuncțional cu ThIDE.</value></data>
+  <data name="MapiahUpd_Skipped" xml:space="preserve"><value>Mapiah {0} este disponibil; ați ales să săriți peste el.</value></data>
+  <data name="MapiahUpd_NoAsset" xml:space="preserve"><value>Mapiah {0} nu are încă o descărcare pentru acest calculator.</value></data>
+  <data name="MapiahUpd_OverrideSet" xml:space="preserve"><value>Calea către Mapiah este setată manual, așa că ThIDE doar deschide pagina versiunii.</value></data>
+  <data name="MapiahUpd_Tested" xml:space="preserve"><value>testat cu ThIDE</value></data>
+  <data name="MapiahUpd_Untested" xml:space="preserve"><value>netestat încă cu ThIDE</value></data>
+  <data name="MapiahUpd_CheckFailed" xml:space="preserve"><value>Nu s-au putut verifica actualizările Mapiah. Verificați conexiunea la internet și încercați din nou.</value></data>
+  <data name="MapiahUpd_NothingToInstall" xml:space="preserve"><value>Nu există nicio actualizare Mapiah de instalat.</value></data>
+  <data name="MapiahUpd_NoAutomaticInstall" xml:space="preserve"><value>ThIDE nu poate instala Mapiah automat aici; s-a deschis pagina versiunii.</value></data>
+  <data name="MapiahUpd_Busy" xml:space="preserve"><value>O verificare sau o instalare Mapiah rulează deja.</value></data>
+  <data name="MapiahUpd_ConsentTitle" xml:space="preserve"><value>Țineți Mapiah la zi?</value></data>
+  <data name="MapiahUpd_ConsentMessage" xml:space="preserve"><value>ThIDE poate verifica GitHub o dată pe zi pentru versiuni noi de Mapiah și se poate oferi să le instaleze. Nu trimite nimic despre dumneavoastră sau despre proiectele dumneavoastră. Puteți schimba asta în Setări → Unelte externe.</value></data>
+  <data name="MapiahUpd_ConsentYes" xml:space="preserve"><value>Verifică zilnic</value></data>
+  <data name="MapiahUpd_ConsentNo" xml:space="preserve"><value>Nu, mulțumesc</value></data>
+  <data name="MapiahUpd_AvailableTitle" xml:space="preserve"><value>Mapiah {0} este disponibil</value></data>
+  <data name="MapiahUpd_AvailableMessage" xml:space="preserve"><value>Aveți Mapiah {0}. Versiunea nouă este {1}.</value></data>
+  <data name="MapiahUpd_Skip" xml:space="preserve"><value>Săriți peste această versiune</value></data>
+  <data name="MapiahUpd_ReleaseNotes" xml:space="preserve"><value>Note de versiune</value></data>
+  <data name="MapiahUpd_DoneTitle" xml:space="preserve"><value>Mapiah actualizat</value></data>
+  <data name="MapiahUpd_FailedTitle" xml:space="preserve"><value>Mapiah nu a fost actualizat</value></data>
+  <data name="MapiahUpd_InstallForMe" xml:space="preserve"><value>Instalează Mapiah pentru mine</value></data>
+  <data name="MapiahUpd_Installing" xml:space="preserve"><value>Se instalează Mapiah…</value></data>
+  <data name="MapiahUpd_InstalledTryAgain" xml:space="preserve"><value>Mapiah este instalat. Apăsați din nou Editează cu Mapiah.</value></data>
   <!-- Command palette (Ctrl+Shift+P) -->
   <data name="Cmd_Title" xml:space="preserve"><value>Paletă de comenzi</value></data>
   <data name="Cmd_Watermark" xml:space="preserve"><value>Tastați o comandă…   (@ simbol document · # simbol spațiu de lucru · :42 salt la linie)</value></data>

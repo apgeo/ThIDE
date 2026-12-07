@@ -1,0 +1,260 @@
+// Managed Mapiah updates — when ThIDE checks, and how it asks.
+//
+// No request leaves the computer until the user has said yes once (a notification at startup asks;
+// "Check now" in Settings counts as a yes for that one check). After that ThIDE checks at most once a
+// day, a little after startup, and — depending on Settings → External Tools → Mapiah — says a new
+// version exists or offers to install it ("Update" / "Skip this version"; closing the toast is "Later",
+// and the offer stays in the bell's history). Installing and rolling back live in MapiahUpdater.
+
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Therion.Build;
+using Therion.Build.Mapiah;
+using ThIDE.Resources;
+
+namespace ThIDE.Services;
+
+public interface IMapiahUpdateService
+{
+    /// <summary>Raised when a check, install or rollback finishes (Settings refreshes its status).</summary>
+    event EventHandler? StateChanged;
+
+    /// <summary>The result of the last check in this session, or null.</summary>
+    MapiahUpdateCheck? LastCheck { get; }
+    bool IsBusy { get; }
+    /// <summary>Download progress of the running install (0–1), or null.</summary>
+    double? Progress { get; }
+    /// <summary>The version "Roll back" would return to, or null.</summary>
+    Version? RollbackTarget { get; }
+
+    /// <summary>Called once the main window is up: asks for consent, or runs the daily check.</summary>
+    void Start();
+    /// <summary>"Check now": checks regardless of the schedule and of a skipped version.</summary>
+    Task<MapiahUpdateCheck?> CheckNowAsync(CancellationToken ct = default);
+    /// <summary>Installs what the last check offered (checks first when there is none).</summary>
+    Task<MapiahInstallResult> InstallOfferedAsync(CancellationToken ct = default);
+    /// <summary>"Install Mapiah for me" from the Mapiah-not-found dialog.</summary>
+    Task<MapiahInstallResult> InstallIfMissingAsync(CancellationToken ct = default);
+    Task<MapiahInstallResult> RollbackAsync(CancellationToken ct = default);
+    void OpenReleasePage();
+}
+
+public sealed class MapiahUpdateService : IMapiahUpdateService
+{
+    private static readonly TimeSpan CheckInterval = TimeSpan.FromHours(24);
+    private static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(20);
+
+    private readonly MapiahUpdater _updater;
+    private readonly IAppSettingsService _settings;
+    private readonly INotificationService? _notifications;
+    private readonly IShellOpener? _shell;
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private int _started;
+
+    public MapiahUpdateService(MapiahUpdater updater, IAppSettingsService settings,
+        INotificationService? notifications = null, IShellOpener? shell = null)
+    {
+        _updater = updater;
+        _settings = settings;
+        _notifications = notifications;
+        _shell = shell;
+    }
+
+    public event EventHandler? StateChanged;
+    public MapiahUpdateCheck? LastCheck { get; private set; }
+    public bool IsBusy { get; private set; }
+    public double? Progress { get; private set; }
+    public Version? RollbackTarget => _updater.RollbackTarget();
+
+    /// <summary>Overridable for tests: the delay before the startup check.</summary>
+    internal TimeSpan Delay { get; init; } = StartupDelay;
+
+    public void Start()
+    {
+        if (Interlocked.Exchange(ref _started, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(Delay).ConfigureAwait(false);
+                await RunStartupAsync().ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException) { /* a background check never breaks the app */ }
+        });
+    }
+
+    internal async Task RunStartupAsync()
+    {
+        var s = _settings.Current;
+        if (s.MapiahUpdateMode == MapiahUpdateMode.Off) return;
+        if (s.MapiahUpdateCheckAllowed is null) { AskConsent(); return; }
+        if (s.MapiahUpdateCheckAllowed != true) return;
+
+        var last = _updater.Store.Load().LastCheckUtc;
+        if (last is { } t && DateTimeOffset.UtcNow - t < CheckInterval) return;
+        await CheckAndOfferAsync(automatic: true, CancellationToken.None).ConfigureAwait(false);
+    }
+
+    private void AskConsent() => _notifications?.Post(new AppNotification(
+        Tr.Get("MapiahUpd_ConsentTitle"), Tr.Get("MapiahUpd_ConsentMessage"), NotificationKind.Info,
+        Tr.Get("MapiahUpd_ConsentYes"), () =>
+        {
+            _settings.Update(st => st with { MapiahUpdateCheckAllowed = true });
+            _ = Task.Run(() => CheckAndOfferAsync(automatic: true, CancellationToken.None));
+        },
+        Tr.Get("MapiahUpd_ConsentNo"), () =>
+            _settings.Update(st => st with { MapiahUpdateCheckAllowed = false, MapiahUpdateMode = MapiahUpdateMode.Off })));
+
+    public async Task<MapiahUpdateCheck?> CheckNowAsync(CancellationToken ct = default) =>
+        await CheckAndOfferAsync(automatic: false, ct).ConfigureAwait(false);
+
+    private async Task<MapiahUpdateCheck?> CheckAndOfferAsync(bool automatic, CancellationToken ct)
+    {
+        if (!await _gate.WaitAsync(0, ct).ConfigureAwait(false)) return LastCheck;
+        MapiahUpdateCheck check;
+        try
+        {
+            SetBusy(true);
+            var s = _settings.Current;
+            var skipped = automatic ? MapiahVersionText.Parse(_updater.Store.Load().SkippedVersion) : null;
+            check = await _updater.CheckAsync(s.MapiahUpdatesTestedOnly, skipped, ct).ConfigureAwait(false);
+            LastCheck = check;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+        {
+            LastCheck = null;
+            return null;
+        }
+        finally
+        {
+            SetBusy(false);
+            _gate.Release();
+        }
+
+        if (automatic) OfferIfNeeded(check);
+        return check;
+    }
+
+    /// <summary>The toast after an automatic check. Nothing is shown when Mapiah isn't installed — the
+    /// user may not use it — or when there is nothing to offer.</summary>
+    private void OfferIfNeeded(MapiahUpdateCheck check)
+    {
+        if (_notifications is null || check.Error is not null && check.Latest is null) return;
+        var d = check.Decision;
+        if (check.Installed.Kind == MapiahInstallKind.NotFound || d.Verdict != MapiahUpdateVerdict.UpdateAvailable
+            || d.Release is not { } release) return;
+
+        var title = string.Format(Tr.Get("MapiahUpd_AvailableTitle"), MapiahVersionText.Format(release.Version));
+        var message = string.Format(Tr.Get("MapiahUpd_AvailableMessage"),
+            MapiahVersionText.Format(check.Installed.Version),
+            d.Compat == MapiahCompatStatus.Tested ? Tr.Get("MapiahUpd_Tested") : Tr.Get("MapiahUpd_Untested"));
+
+        var mode = _settings.Current.MapiahUpdateMode;
+        if (mode == MapiahUpdateMode.AskToInstall && d.Action != MapiahUpdateAction.OpenReleasePage)
+        {
+            _notifications.Post(new AppNotification(title, message, NotificationKind.Info,
+                Tr.Get("MapiahUpd_Update"), () => _ = Task.Run(() => InstallOfferedAsync()),
+                Tr.Get("MapiahUpd_Skip"), () => _updater.Store.Update(s => s with { SkippedVersion = MapiahVersionText.Format(release.Version) })));
+        }
+        else
+        {
+            _notifications.Post(new AppNotification(title, message, NotificationKind.Info,
+                Tr.Get("MapiahUpd_ReleaseNotes"), () => _shell?.Open(release.HtmlUrl),
+                Tr.Get("MapiahUpd_Skip"), () => _updater.Store.Update(s => s with { SkippedVersion = MapiahVersionText.Format(release.Version) })));
+        }
+    }
+
+    public async Task<MapiahInstallResult> InstallOfferedAsync(CancellationToken ct = default)
+    {
+        var check = LastCheck ?? await CheckNowAsync(ct).ConfigureAwait(false);
+        if (check?.Decision is not { Offers: true } decision)
+            return new MapiahInstallResult(false, Tr.Get("MapiahUpd_NothingToInstall"));
+        if (decision.Action == MapiahUpdateAction.OpenReleasePage)
+        {
+            OpenReleasePage();
+            return new MapiahInstallResult(false, Tr.Get("MapiahUpd_OverrideSet"));
+        }
+        return await InstallAsync(decision, ct).ConfigureAwait(false);
+    }
+
+    public async Task<MapiahInstallResult> InstallIfMissingAsync(CancellationToken ct = default)
+    {
+        var check = await CheckNowAsync(ct).ConfigureAwait(false);
+        if (check is null || check.Latest is null)
+            return Report(new MapiahInstallResult(false, check?.Error ?? Tr.Get("MapiahUpd_CheckFailed")));
+        if (check.Decision is not { Offers: true } d || d.Action == MapiahUpdateAction.OpenReleasePage)
+        {
+            OpenReleasePage();
+            return Report(new MapiahInstallResult(false, Tr.Get("MapiahUpd_NoAutomaticInstall")));
+        }
+        return await InstallAsync(d, ct).ConfigureAwait(false);
+    }
+
+    private async Task<MapiahInstallResult> InstallAsync(MapiahUpdateDecision decision, CancellationToken ct)
+    {
+        if (!await _gate.WaitAsync(0, ct).ConfigureAwait(false))
+            return new MapiahInstallResult(false, Tr.Get("MapiahUpd_Busy"));
+        MapiahInstallResult result;
+        try
+        {
+            SetBusy(true);
+            var progress = new Progress<MapiahDownloadProgress>(p =>
+            {
+                Progress = p.Total > 0 ? (double)p.Received / p.Total : null;
+                StateChanged?.Invoke(this, EventArgs.Empty);
+            });
+            result = await _updater.InstallAsync(decision, progress, ct).ConfigureAwait(false);
+            if (result.Success)
+            {
+                _updater.Store.Update(s => s with { SkippedVersion = null });
+                LastCheck = null;
+            }
+        }
+        finally
+        {
+            Progress = null;
+            SetBusy(false);
+            _gate.Release();
+        }
+        return Report(result);
+    }
+
+    public async Task<MapiahInstallResult> RollbackAsync(CancellationToken ct = default)
+    {
+        if (!await _gate.WaitAsync(0, ct).ConfigureAwait(false))
+            return new MapiahInstallResult(false, Tr.Get("MapiahUpd_Busy"));
+        try
+        {
+            SetBusy(true);
+            var result = await _updater.RollbackAsync(ct).ConfigureAwait(false);
+            LastCheck = null;
+            return Report(result);
+        }
+        finally
+        {
+            SetBusy(false);
+            _gate.Release();
+        }
+    }
+
+    public void OpenReleasePage() =>
+        _shell?.Open(LastCheck?.Decision.Release?.HtmlUrl ?? MapiahReleaseFeed.ReleasesPage);
+
+    private MapiahInstallResult Report(MapiahInstallResult r)
+    {
+        if (_notifications is not null && !r.Cancelled)
+        {
+            if (r.Success) _notifications.Success(Tr.Get("MapiahUpd_DoneTitle"), r.Message);
+            else _notifications.Warning(Tr.Get("MapiahUpd_FailedTitle"), r.Message);
+        }
+        StateChanged?.Invoke(this, EventArgs.Empty);
+        return r;
+    }
+
+    private void SetBusy(bool busy)
+    {
+        IsBusy = busy;
+        StateChanged?.Invoke(this, EventArgs.Empty);
+    }
+}

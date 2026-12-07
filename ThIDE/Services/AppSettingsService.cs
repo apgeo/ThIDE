@@ -193,6 +193,15 @@ public sealed record AppSettings
     /// <summary>False until the user has picked a data policy in the pane or in Preferences.</summary>
     public bool AssistantDataPolicyChosen { get; init; }
 
+    // ---- managed Mapiah updates ----
+    /// <summary>What ThIDE does when Mapiah publishes a new release: nothing, notify, or offer to install
+    /// (the default). No request leaves the computer until <see cref="MapiahUpdateCheckAllowed"/> is true.</summary>
+    public Therion.Build.Mapiah.MapiahUpdateMode MapiahUpdateMode { get; init; } = Therion.Build.Mapiah.MapiahUpdateMode.AskToInstall;
+    /// <summary>Offer only Mapiah versions that ThIDE's compatibility list marks tested. On by default.</summary>
+    public bool MapiahUpdatesTestedOnly { get; init; } = true;
+    /// <summary>The user's answer to "may ThIDE check GitHub once a day for Mapiah updates?" — null until asked.</summary>
+    public bool? MapiahUpdateCheckAllowed { get; init; }
+
     // ---- telemetry ----
     /// <summary>Opt-in: record anonymous usage events + crash reports to LOCAL files only. Off by default.</summary>
     public bool TelemetryEnabled { get; init; }
