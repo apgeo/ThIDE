@@ -13,10 +13,10 @@ public class ThbookToolsTests
         var result = new ThbookTools().SearchThbook("equate");
 
         Assert.True(result.Ok);
-        Assert.Equal("v6.4.0", result.Data!.Edition);
+        Assert.Equal("v6.4.1", result.Data!.Edition);
         var hit = Assert.Single(result.Data.Hits, h => h.Term == "equate");
         Assert.Equal(34, hit.Page);
-        Assert.Equal("Therion Book v6.4.0, p.34", hit.Citation);
+        Assert.Equal("Therion Book v6.4.1, p.34", hit.Citation);
     }
 
     [Fact]

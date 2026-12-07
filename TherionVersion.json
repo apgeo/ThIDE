@@ -1,10 +1,10 @@
 {
   "//": "Pinned Therion source-of-truth.",
   "repository": "https://github.com/therion/therion",
-  "tag": "v6.4.0",
+  "tag": "v6.4.1",
   "commitSha": null,
-  "thbookSource": "https://github.com/therion/therion/tree/v6.4.0/thbook",
-  "thbookPdf": "https://github.com/therion/therion/releases/download/v6.4.0/thbook-v6.4.0.pdf",
+  "thbookSource": "https://github.com/therion/therion/tree/v6.4.1/thbook",
+  "thbookPdf": "https://github.com/therion/therion/releases/download/v6.4.1/thbook-v6.4.1.pdf",
   "syntaxVersion": {
     "major": 6,
     "minor": 4,

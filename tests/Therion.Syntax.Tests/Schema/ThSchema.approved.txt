@@ -75,7 +75,7 @@ mark [centreline] in Centreline
   arg type: Enum:enum{fixed|natural|painted|temp|temporary}
 
 flags [centreline] in Centreline
-  arg flag: Enum:enum{approx|approximate|duplicate|not|splay|surface} repeated
+  arg flag: Enum:enum{approx|approximate|artificial|duplicate|not|splay|surface} repeated
 
 station [centreline] in Centreline
   arg station: StationRef

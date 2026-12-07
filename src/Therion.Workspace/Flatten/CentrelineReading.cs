@@ -202,6 +202,7 @@ internal sealed class CentrelineState
                 "duplicate" => ShotFlags.Duplicate,
                 "splay" => ShotFlags.Splay,
                 "approximate" or "approx" => ShotFlags.Approximate,
+                "artificial" => ShotFlags.Artificial,
                 _ => ShotFlags.None,
             };
             if (flag != ShotFlags.None) Flags = negate ? Flags & ~flag : Flags | flag;

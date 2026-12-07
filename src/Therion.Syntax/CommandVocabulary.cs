@@ -1,4 +1,4 @@
-// Closed enumerations for centreline / survey command arguments. thbook v6.4.0 §"centreline":
+// Closed enumerations for centreline / survey command arguments. thbook v6.4.1 §"centreline":
 // flags, mark types, extend specs, station flags. Therion source-of-truth: thdataobject.cxx
 // (th_decode_data_flags / station flags / extend keyword tables).
 //
@@ -16,7 +16,15 @@ public static class CommandVocabulary
     /// <summary><c>flags &lt;shot flags&gt;</c> — shot flag names (thbook §centreline/flags).</summary>
     public static readonly ImmutableHashSet<string> ShotFlags =
         ImmutableHashSet.Create(StringComparer.OrdinalIgnoreCase,
-            "surface", "duplicate", "splay", "approximate", "approx");
+            "surface", "duplicate", "splay", "approximate", "approx", "artificial");
+
+    /// <summary>
+    /// Shot flags Therion only accepts from a given release on (flag → first version). An older
+    /// Therion stops on them with "unknown leg flag".
+    /// </summary>
+    public static readonly ImmutableDictionary<string, Version> ShotFlagSince =
+        ImmutableDictionary.CreateRange(StringComparer.OrdinalIgnoreCase,
+            [new System.Collections.Generic.KeyValuePair<string, Version>("artificial", new Version(6, 4, 1))]);
 
     /// <summary>
     /// <c>mark &lt;type&gt;</c> — station mark types. Therion source of truth

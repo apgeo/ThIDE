@@ -30,11 +30,11 @@ public interface IThbookDocumentationService
 
 public sealed class ThbookDocumentationService : IThbookDocumentationService
 {
-    private const string PdfAsset = "avares://ThIDE/Assets/thbook-v6.4.0.pdf";
+    private const string PdfAsset = "avares://ThIDE/Assets/thbook-v6.4.1.pdf";
 
     private readonly IPdfPageOpener _pdfOpener;
     private readonly Dictionary<string, int> _pages = new(StringComparer.OrdinalIgnoreCase);
-    private string _pdfFileName = "thbook-v6.4.0.pdf";
+    private string _pdfFileName = "thbook-v6.4.1.pdf";
     private string? _pdfPath;     // lazily-extracted real file path
     private bool _extractFailed;
 
@@ -72,7 +72,18 @@ public sealed class ThbookDocumentationService : IThbookDocumentationService
         // the single source shared with the MCP server). On first run, write the default to app data so it
         // is easy for the user to edit.
         var overridePath = AppDataPath("thbook-pages.json");
-        var json = TryRead(overridePath) ?? ThbookIndex.DefaultJson;
+        var json = TryRead(overridePath);
+        // A map written for another edition of the book points at pages of a PDF ThIDE no longer
+        // bundles (the book grew by two pages from 6.4.0 to 6.4.1). It is kept beside, under its
+        // edition's name, and the bundled map takes its place.
+        if (json is not null && EditionOf(json) is { } edition
+            && !string.Equals(edition, ThbookIndex.Edition, StringComparison.OrdinalIgnoreCase))
+        {
+            TryWrite(AppDataPath($"thbook-pages.{edition}.json"), json);
+            json = null;
+            TryWrite(overridePath, ThbookIndex.DefaultJson);
+        }
+        json ??= ThbookIndex.DefaultJson;
         if (!File.Exists(overridePath)) TryWrite(overridePath, json);
 
         try
@@ -108,6 +119,17 @@ public sealed class ThbookDocumentationService : IThbookDocumentationService
             return target;
         }
         catch { _extractFailed = true; return null; }
+    }
+
+    private static string? EditionOf(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            return doc.RootElement.TryGetProperty("edition", out var e) && e.ValueKind == JsonValueKind.String
+                ? e.GetString() : null;
+        }
+        catch { return null; }
     }
 
     private static string? TryRead(string path)
