@@ -16,7 +16,9 @@ Programe însoțitoare opționale pe care ThIDE le poate lansa dacă sunt prezen
 
 - **Loch** și/sau **Aven** — vizualizatoare externe 3D/2D pentru modelele compilate.
 - **Survex** — furnizează uneltele `dump3d` și `extend` (vezi [Compilare și rezultate](10-compiling-and-output.md)).
-- **Mapiah** — un editor vizual de schițe `.th2` căruia ThIDE îi poate preda fișierele.
+- **Mapiah** — un editor vizual de schițe `.th2` căruia ThIDE îi poate preda fișierele. ThIDE găsește Flatpak-ul
+  oficial, o instalare de sistem, iar pe Linux și un AppImage din versiunile publicate, păstrat în
+  `~/Applications` sau `~/.local/bin` (pe cel mai nou, dacă sunt mai multe).
 
 ## 2. Obținerea ThIDE
 
