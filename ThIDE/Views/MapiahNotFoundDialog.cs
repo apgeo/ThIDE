@@ -11,11 +11,14 @@ using ThIDE.Resources;
 
 namespace ThIDE.Views;
 
-public enum MapiahNotFoundChoice { Cancel, Download, OpenSettings }
+public enum MapiahNotFoundChoice { Cancel, Download, OpenSettings, InstallForMe }
 
 public sealed class MapiahNotFoundDialog : Window
 {
-    public MapiahNotFoundDialog()
+    public MapiahNotFoundDialog() : this(canInstall: false) { }
+
+    /// <param name="canInstall">Offer "Install Mapiah for me" (ThIDE downloads and installs it per user).</param>
+    public MapiahNotFoundDialog(bool canInstall)
     {
         Title = Tr.Get("Mapiah_Title");
         Width = 460;
@@ -32,6 +35,9 @@ public sealed class MapiahNotFoundDialog : Window
         var download = new Button { Content = Tr.Get("Mapiah_Download"), MinWidth = 130 };
         var settings = new Button { Content = Tr.Get("Mapiah_OpenSettings"), MinWidth = 110 };
         var cancel = new Button { Content = Tr.Get("Common_Close"), IsCancel = true, MinWidth = 80 };
+        var install = new Button { Content = Tr.Get("MapiahUpd_InstallForMe"), MinWidth = 130, IsVisible = canInstall, IsDefault = canInstall };
+        install.Click += (_, _) => Close(MapiahNotFoundChoice.InstallForMe);
+        AutomationProperties.SetAutomationId(install, "MapiahNotFound.InstallForMe");
         download.Click += (_, _) => Close(MapiahNotFoundChoice.Download);
         settings.Click += (_, _) => Close(MapiahNotFoundChoice.OpenSettings);
         cancel.Click += (_, _) => Close(MapiahNotFoundChoice.Cancel);
@@ -45,7 +51,7 @@ public sealed class MapiahNotFoundDialog : Window
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Right,
             Spacing = 8,
-            Children = { cancel, settings, download },
+            Children = { cancel, settings, download, install },
         };
 
         Content = new StackPanel

@@ -160,6 +160,7 @@ public partial class MainWindow : Window
                 AttachNotifications(vm);                 // toast layer
                 StartModalDesyncWatchdog();              // un-freeze a window left disabled by a modal
                 OpenStartupFileArgs(vm);                 // "open with" / file association
+                AppServices.Provider.GetService<IMapiahUpdateService>()?.Start();   // asks once, then checks daily
                 // mirror the active editor's selection stats into the status bar.
                 ThIDE.Editor.TherionTextEditor.SelectionStatsChanged += (_, s) =>
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => vm.SetSelectionStats(s.Chars, s.Lines));

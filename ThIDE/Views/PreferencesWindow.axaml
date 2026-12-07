@@ -411,9 +411,44 @@
                         <TextBlock VerticalAlignment="Center" Foreground="Gray"
                                    Text="{Binding ExternalTools.Status}" />
                     </StackPanel>
+                    <!-- Mapiah updates: ThIDE keeps its own copy of Mapiah current (compat/mapiah-compat.json). -->
+                    <Border DockPanel.Dock="Bottom" IsVisible="{Binding ExternalTools.HasMapiahUpdates}"
+                            AutomationProperties.AutomationId="Preferences.MapiahUpdates"
+                            BorderBrush="Gray" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,12,0,0"
+                            x:CompileBindings="False">
+                        <StackPanel Spacing="6" DataContext="{Binding ExternalTools.MapiahUpdates}">
+                            <TextBlock Text="{l:Loc MapiahUpd_Header}" FontWeight="SemiBold" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{l:Loc MapiahUpd_ModeLabel}" VerticalAlignment="Center" />
+                                <ComboBox AutomationProperties.AutomationId="Preferences.MapiahUpdates.Mode"
+                                          AutomationProperties.Name="{l:Loc MapiahUpd_ModeLabel}"
+                                          ItemsSource="{Binding Modes}" SelectedIndex="{Binding ModeIndex}" MinWidth="220" />
+                            </StackPanel>
+                            <CheckBox AutomationProperties.AutomationId="Preferences.MapiahUpdates.TestedOnly"
+                                      Content="{l:Loc MapiahUpd_TestedOnly}" IsChecked="{Binding TestedOnly}" />
+                            <TextBlock Text="{l:Loc MapiahUpd_Help}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
+                            <TextBlock AutomationProperties.AutomationId="Preferences.MapiahUpdates.Installed"
+                                       Text="{Binding InstalledText}" TextWrapping="Wrap" />
+                            <TextBlock AutomationProperties.AutomationId="Preferences.MapiahUpdates.Available"
+                                       Text="{Binding AvailableText}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button AutomationProperties.AutomationId="Preferences.MapiahUpdates.CheckNow"
+                                        Content="{l:Loc MapiahUpd_CheckNow}" Command="{Binding CheckNowCommand}" IsEnabled="{Binding !IsBusy}" />
+                                <Button AutomationProperties.AutomationId="Preferences.MapiahUpdates.UpdateNow"
+                                        Content="{Binding UpdateLabel}" Command="{Binding UpdateNowCommand}" IsEnabled="{Binding CanUpdate}" />
+                                <Button AutomationProperties.AutomationId="Preferences.MapiahUpdates.RollBack"
+                                        Content="{Binding RollBackLabel}" Command="{Binding RollBackCommand}" IsEnabled="{Binding CanRollBack}" />
+                                <Button AutomationProperties.AutomationId="Preferences.MapiahUpdates.ReleasePage"
+                                        Content="{l:Loc MapiahUpd_ReleasePage}" Command="{Binding OpenReleasePageCommand}" />
+                            </StackPanel>
+                            <ProgressBar IsVisible="{Binding ShowProgress}" Value="{Binding ProgressPercent}" Minimum="0" Maximum="100" Height="6" />
+                            <TextBlock AutomationProperties.AutomationId="Preferences.MapiahUpdates.Result"
+                                       Text="{Binding ResultText}" TextWrapping="Wrap" Foreground="Gray" />
+                        </StackPanel>
+                    </Border>
                     <DataGrid ItemsSource="{Binding ExternalTools.Tools}"
                               AutomationProperties.AutomationId="Preferences.ExternalTools.Grid" AutomationProperties.Name="{l:Loc Pref_External}"
-                              x:CompileBindings="False" Height="440" VerticalAlignment="Top"
+                              x:CompileBindings="False" Height="300" VerticalAlignment="Top"
                               GridLinesVisibility="Horizontal"
                               CanUserResizeColumns="True" CanUserSortColumns="True" AutoGenerateColumns="False">
                         <DataGrid.Columns>
