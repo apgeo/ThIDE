@@ -91,7 +91,8 @@ menu entry (reset the layout or restart to clear an already-open panel):
 - **Mainline Preview** (the centerline plan/elevation sketch).
 - **In-app map viewer (PNG / SVG / PDF)** — plus **Auto-show the rendered map after compiling** and
   **Auto-show first map on workspace load**.
-- **Embedded 3D model viewer** (CaveView.js) — plus **Auto-show the 3D model after compiling**.
+- **Embedded 3D model viewer** — plus **3D viewer:** *CaveView* (the default) or *LochViewer (new)*, and
+  **Auto-show the 3D model after compiling**.
 - **Structural Geology module**.
 - **Open clicked PDFs in the in-app viewer**.
 

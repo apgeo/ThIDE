@@ -1,0 +1,9 @@
+html, body { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; background: #1e1e1e; }
+/* The element the viewer is mounted in must have a size; the script also pins it to the window's. */
+#viewer { position: absolute; inset: 0; }
+#overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    color: #d4d4d4; font: 13px/1.5 "Segoe UI", system-ui, sans-serif; text-align: center;
+    padding: 24px; background: #1e1e1e; box-sizing: border-box; pointer-events: none;
+}
+#overlay.hidden { display: none; }

@@ -1,10 +1,15 @@
-// content view-model for the embedded 3D model viewer (CaveView.js in a NativeWebView).
+// content view-model for the embedded 3D model viewer (CaveView.js, or LochViewer, in a NativeWebView).
 //
 // Owns the model/shading state and the C#↔JS protocol; the View owns the NativeWebView control
 // and bridges it: it subscribes to NavigateRequested/ScriptRequested (C#→JS) and forwards the
 // control's WebMessageReceived to OnWebMessage (JS→C#). Keeping the control out of the VM keeps
 // this logic unit-testable and the View thin. Station picks resolve to a `.th` span via
 // IStationSourceResolver and navigate the editor (Phase 3).
+//
+// Two host pages speak the same protocol: viewer.html (CaveView.js) and lochviewer.html (LochViewer, the
+// vendored dankez-caveview library), chosen by the Model3DViewerEngine setting. LochViewer's page reports
+// what its viewer can do on 'ready' (capabilities, colourings, option keys); a control the viewer lacks is
+// greyed out and never sent. CaveView's page reports nothing, and everything stays enabled.
 
 using System;
 using System.Collections.Generic;
@@ -71,12 +76,97 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
 
     private bool _viewerReady;
     private bool _started;
+    private string _engine = Model3DEngines.CaveView;   // the page the web view shows (see Engine)
+    // What the page's viewer can do, from its 'ready' message; null = everything (CaveView's page).
+    private HashSet<string>? _capabilities;
+    private HashSet<string>? _shadings;
+    private HashSet<string>? _optionKeys;
     private string? _pendingModelName;   // staged name awaiting the page's 'ready' message
     private Model3DTarget? _pendingSelect;   // "Show in 3D" waiting for the page and its model
     private bool _modelLoading;              // a cvLoadModel() not yet answered by 'loaded'
 
-    /// <summary>True when the vendored CaveView.js assets are installed.</summary>
-    public bool IsAvailable => _host?.IsAvailable ?? false;
+    /// <summary>True when the assets of the viewer the panel shows are installed.</summary>
+    public bool IsAvailable => _host?.IsEngineAvailable(Engine) ?? false;
+
+    /// <summary>
+    /// The viewer the panel shows a model with (<see cref="Model3DEngines"/>): the setting, or CaveView when
+    /// LochViewer is chosen but its files are missing.
+    /// </summary>
+    public string Engine => _engine;
+
+    /// <summary>True when the panel shows LochViewer.</summary>
+    public bool IsLochViewer => _engine == Model3DEngines.LochViewer;
+
+    /// <summary>The engine a setting value gives, given what is installed. Pure (unit-tested).</summary>
+    internal static string EffectiveEngine(string? setting, Func<string, bool> isAvailable)
+    {
+        var wanted = Model3DEngines.Normalize(setting);
+        return wanted == Model3DEngines.LochViewer && !isAvailable(Model3DEngines.LochViewer) ? Model3DEngines.CaveView : wanted;
+    }
+
+    // ---- what the viewer can do (greys out the toolbar; LochViewer's 'ready' says, CaveView's does not) ----
+    private bool Can(string capability) => _capabilities is null || _capabilities.Contains(capability);
+    private bool HasOption(string key) => _optionKeys is null || _optionKeys.Contains(key);
+    /// <summary>True when the viewer can colour by <paramref name="shading"/> (height/survey/length/inclination/single/depth).</summary>
+    public bool CanShade(string shading) => _shadings is null || _shadings.Contains(shading);
+
+    public bool CanSetView => Can("views");
+    public bool CanResetView => Can("views");
+    public bool CanSetProjection => HasOption("projection");
+    public bool CanToggleWalls => HasOption("walls");
+    public bool CanToggleSplays => HasOption("splays");
+    public bool CanToggleSurface => HasOption("surfaceLegs");
+    public bool CanToggleStations => HasOption("stations");
+    public bool CanToggleLabels => HasOption("stationLabels");
+    public bool CanToggleNames => HasOption("entrances");
+    public bool CanToggleBox => HasOption("box");
+    public bool CanToggleAutoRotate => HasOption("autoRotate");
+    /// <summary>The directional light on a terrain: CaveView only (LochViewer's library build has no terrain).</summary>
+    public bool CanToggleLight => HasOption("light");
+    public bool CanToggleHud => HasOption("hud");
+    /// <summary>The viewer's own full interface (CaveView's side menu, LochViewer's full chrome).</summary>
+    public bool CanShowSidebar => Can("chrome.full");
+    public bool CanShadeHeight => CanShade("height");
+    public bool CanShadeSurvey => CanShade("survey");
+    public bool CanShadeLength => CanShade("length");
+    public bool CanShadeInclination => CanShade("inclination");
+    public bool CanShadeSingle => CanShade("single");
+
+    private static readonly string[] CapabilityProperties =
+    {
+        nameof(CanSetView), nameof(CanResetView), nameof(CanSetProjection), nameof(CanToggleWalls),
+        nameof(CanToggleSplays), nameof(CanToggleSurface), nameof(CanToggleStations), nameof(CanToggleLabels),
+        nameof(CanToggleNames), nameof(CanToggleBox), nameof(CanToggleAutoRotate), nameof(CanToggleLight),
+        nameof(CanToggleHud), nameof(CanShowSidebar), nameof(CanShadeHeight), nameof(CanShadeSurvey),
+        nameof(CanShadeLength), nameof(CanShadeInclination), nameof(CanShadeSingle),
+    };
+
+    /// <summary>Takes in what the page's 'ready' says the viewer can do; a page that says nothing can do everything.</summary>
+    private void SetCapabilities(JsonElement ready)
+    {
+        static HashSet<string>? Set(JsonElement root, string name)
+        {
+            if (!root.TryGetProperty(name, out var a) || a.ValueKind != JsonValueKind.Array) return null;
+            return a.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String)
+                .Select(e => e.GetString()!).ToHashSet(StringComparer.Ordinal);
+        }
+        _capabilities = Set(ready, "capabilities");
+        _shadings = Set(ready, "shadings");
+        _optionKeys = Set(ready, "options");
+        RaiseCapabilitiesChanged();
+    }
+
+    private void ClearCapabilities()
+    {
+        if (_capabilities is null && _shadings is null && _optionKeys is null) return;
+        _capabilities = _shadings = _optionKeys = null;
+        RaiseCapabilitiesChanged();
+    }
+
+    private void RaiseCapabilitiesChanged()
+    {
+        foreach (var name in CapabilityProperties) OnPropertyChanged(name);
+    }
     public bool HasModel => !string.IsNullOrEmpty(CurrentModelPath);
     /// <summary>A model is loaded, or at least one export-model output exists on disk.</summary>
     public bool HasAnyModel => HasModel || Models.Any(m => m.Exists);
@@ -112,6 +202,9 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
         _session = session;
         if (_settings?.Current.Model3DShadingMode is { Length: > 0 } m) _shadingMode = m;
         if (_settings is not null) _zoomOnShow = _settings.Current.Model3DZoomOnShow;
+        _engine = EffectiveEngine(_settings?.Current.Model3DViewerEngine, e => _host.IsEngineAvailable(e));
+        // The engine setting (Preferences) applies at once: the panel loads the other viewer's page.
+        if (_settings is not null) _settings.Changed += (_, _) => ProjectFormat.OnUi(OnSettingsChanged);
         // Read once, like the engine switch it goes with (Preferences ▸ Debug applies after a restart).
         ShowDeveloperTools = _settings?.Current.EnableWebDeveloperTools == true;
         // Marshal to the UI thread: the session raises Changed on a background thread (its graph
@@ -146,15 +239,36 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
             Status = "The 3D viewer components are not installed.";
             return null;
         }
-        if (!_host.TryStart() || _host.ViewerUrl is not { } url)
+        if (!_host.TryStart() || _host.ViewerUrlFor(Engine) is not { } url)
         {
             Status = "Could not start the 3D viewer.";
             return null;
         }
         // Tr.Culture, not CultureInfo.CurrentUICulture: the ambient culture flows with the execution
         // context and could still name the language the app started in.
-        _pageLanguageQuery = ViewerLanguageQuery(Tr.Culture);
+        _pageLanguageQuery = ViewerLanguageQuery(Tr.Culture, Engine);
         return url + _pageLanguageQuery;
+    }
+
+    /// <summary>
+    /// The engine setting changed (Preferences): once the panel is showing, load the other viewer's page;
+    /// the current model comes back on its 'ready'. Before that, the next start opens the new one.
+    /// </summary>
+    internal void OnSettingsChanged()
+    {
+        if (_host is null || _settings is null) return;
+        var engine = EffectiveEngine(_settings.Current.Model3DViewerEngine, e => _host.IsEngineAvailable(e));
+        if (engine == _engine) return;
+        _engine = engine;
+        OnPropertyChanged(nameof(Engine));
+        OnPropertyChanged(nameof(IsLochViewer));
+        OnPropertyChanged(nameof(IsAvailable));
+        OnPropertyChanged(nameof(ShowFallback));
+        ClearCapabilities();
+        if (!_started || _host.ViewerUrlFor(engine) is not { } url) return;
+        _pageLanguageQuery = ViewerLanguageQuery(Tr.Culture, engine);
+        PrepareViewerReload();
+        NavigateRequested?.Invoke(this, url + _pageLanguageQuery);
     }
 
     private string? _pageLanguageQuery;   // the ?lang= the viewer page was opened with
@@ -169,8 +283,8 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     /// </summary>
     internal void OnUiLanguageChanged()
     {
-        if (!_started || _pageLanguageQuery is null || _host?.ViewerUrl is not { } url) return;
-        var query = ViewerLanguageQuery(Tr.Culture);
+        if (!_started || _pageLanguageQuery is null || _host?.ViewerUrlFor(Engine) is not { } url) return;
+        var query = ViewerLanguageQuery(Tr.Culture, Engine);
         if (query == _pageLanguageQuery) return;
         _pageLanguageQuery = query;
         PrepareViewerReload();
@@ -178,10 +292,19 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     }
 
     /// <summary>"?lang=xx" for an interface language CaveView has a catalogue for; English needs none.</summary>
-    internal static string ViewerLanguageQuery(CultureInfo culture)
+    internal static string ViewerLanguageQuery(CultureInfo culture) => ViewerLanguageQuery(culture, Model3DEngines.CaveView);
+
+    /// <summary>
+    /// "?lang=xx" for the page of <paramref name="engine"/>: CaveView's only for a language it has a catalogue
+    /// for; LochViewer's for any language but English (the viewer falls back to English itself).
+    /// </summary>
+    internal static string ViewerLanguageQuery(CultureInfo culture, string engine)
     {
+        // the invariant culture's "iv" is no language
+        if (culture.Equals(CultureInfo.InvariantCulture)) return string.Empty;
         var lang = culture.TwoLetterISOLanguageName;
-        return lang != "en" && CaveViewRuntime.Languages.Contains(lang) ? "?lang=" + lang : string.Empty;
+        if (lang == "en" || lang.Length != 2) return string.Empty;
+        return engine == Model3DEngines.LochViewer || CaveViewRuntime.Languages.Contains(lang) ? "?lang=" + lang : string.Empty;
     }
 
     /// <summary>The View reports the OS web engine is unavailable (no WebView2 / WebKit).</summary>
@@ -203,6 +326,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     public void PrepareViewerReload()
     {
         _viewerReady = false;
+        ClearCapabilities();
         _modelLoading = false;
         _pendingModelName = CurrentModelPath is { } p ? _host?.StageModel(p) : null;
     }
@@ -321,6 +445,8 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
             ("station", "matched") => F("M3D_ShownSplay", shown),
             ("station", "closest") => F("M3D_ShownSplayClosest", shown, angle ?? 0),
             ("station", "missing") => F("M3D_ShownSplayMissing", shown),
+            // LochViewer cannot mark the end of a splay yet (Q18): it shows and marks the station.
+            ("station", "unsupported") => F("M3D_ShownSplayUnsupported", shown),
             ("station", _) => F("M3D_ShownStation", shown),
             ("survey", _) => F("M3D_ShownSurvey", target),
             ("cancelled", _) => string.Empty,
@@ -347,6 +473,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
             {
                 case "ready":
                     _viewerReady = true;
+                    SetCapabilities(root);
                     ApplyShading();
                     ApplyAllControls();
                     if (_pendingModelName is { } pending) { SendLoad(pending); _pendingModelName = null; }
@@ -374,20 +501,31 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
                     if (shownStatus.Length > 0) Status = shownStatus;
                     break;
                 case "error":
-                    _log?.Warning("3D viewer: " + (root.TryGetProperty("message", out var m) ? m.GetString() : "error"));
+                    _log?.Warning("3D viewer: " + (Str(root, "code") is { } c ? c + ": " : string.Empty)
+                        + (root.TryGetProperty("message", out var m) ? m.GetString() : "error"));
+                    // The viewer itself could not start (LochViewer's page reports a code): say so.
+                    if (ViewerFailure(Str(root, "code")) is { } failure) Status = failure;
                     break;
                 case "alert":
                     // CaveView reports a model it could not read or build with alert(), and then never
                     // sends 'loaded': end the load here, or the status says "Loading…" for good.
+                    // LochViewer's page sends an error code (and a detail for the log) instead of a sentence.
+                    var code = Str(root, "code");
                     var alert = Str(root, "message") ?? string.Empty;
-                    _log?.Warning("3D viewer: " + alert);
+                    _log?.Warning("3D viewer: " + alert + (Str(root, "detail") is { Length: > 0 } detail ? " (" + detail + ")" : string.Empty));
                     if (_modelLoading)
                     {
                         _modelLoading = false;
                         _pendingSelect = null;
                         Status = string.Format(CultureInfo.CurrentCulture, Tr.Get("M3D_LoadFailed"),
-                            Path.GetFileName(CurrentModelPath), alert);
+                            Path.GetFileName(CurrentModelPath), code is null ? alert : LoadFailureReason(code));
                     }
+                    break;
+                case "fullscreen":
+                    // The viewer's own full-screen control (LochViewer's full interface) asks; ThIDE does it.
+                    if (root.TryGetProperty("on", out var on) && on.ValueKind is JsonValueKind.True or JsonValueKind.False
+                        && on.GetBoolean() != IsFullscreen)
+                        ToggleFullscreen();
                     break;
                 case "console":
                     LogConsole(root);
@@ -400,6 +538,22 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
         }
         catch { /* malformed bridge message — ignore */ }
     }
+
+    /// <summary>Why a model could not be shown, from LochViewer's error code. Pure (unit-tested).</summary>
+    internal static string LoadFailureReason(string code) => code switch
+    {
+        "unsupported_format" => Tr.Get("M3D_FailFormat"),
+        "unreadable" or "empty_model" => Tr.Get("M3D_FailUnreadable"),
+        _ => Tr.Get("M3D_FailViewer"),
+    };
+
+    /// <summary>The status line for a viewer that cannot run at all, or null for any other error. Pure (unit-tested).</summary>
+    internal static string? ViewerFailure(string? code) => code switch
+    {
+        "webgl_unavailable" or "context_lost" => Tr.Get("M3D_FailWebGl"),
+        "library_missing" => Tr.Get("M3D_FailLibrary"),
+        _ => null,
+    };
 
     private static string? Str(JsonElement root, string name) =>
         root.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
@@ -435,7 +589,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
 
     private void ApplyShading()
     {
-        if (_viewerReady) ScriptRequested?.Invoke(this, $"cvSetShading({JsStr(ShadingMode)})");
+        if (_viewerReady && CanShade(ShadingMode)) ScriptRequested?.Invoke(this, $"cvSetShading({JsStr(ShadingMode)})");
     }
 
     private void SendLoad(string stagedName)
@@ -459,7 +613,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
             _settings.Update(st => st with { Model3DShadingMode = mode });
     }
 
-    [RelayCommand] private void ResetView() => ScriptRequested?.Invoke(this, "cvResetView()");
+    [RelayCommand] private void ResetView() { if (CanResetView) ScriptRequested?.Invoke(this, "cvResetView()"); }
 
     [RelayCommand] private void Refresh() { if (CurrentModelPath is { } p) LoadModel(p); }
 
@@ -474,7 +628,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     {
         if (string.IsNullOrEmpty(view)) return;
         CurrentView = view.ToLowerInvariant();
-        if (_viewerReady) ScriptRequested?.Invoke(this, $"cvSetView({JsStr(CurrentView)})");
+        if (_viewerReady && CanSetView) ScriptRequested?.Invoke(this, $"cvSetView({JsStr(CurrentView)})");
     }
 
     /// <summary>Camera projection: perspective or orthographic.</summary>
@@ -482,7 +636,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     private void SetCamera(string? camera)
     {
         IsOrthographic = string.Equals(camera, "orthographic", StringComparison.OrdinalIgnoreCase);
-        if (_viewerReady) ScriptRequested?.Invoke(this, $"cvSetCamera({JsStr(IsOrthographic ? "orthographic" : "perspective")})");
+        if (_viewerReady && CanSetProjection) ScriptRequested?.Invoke(this, $"cvSetCamera({JsStr(IsOrthographic ? "orthographic" : "perspective")})");
     }
 
     /// <summary>Toggle full-screen for the whole 3D panel (handled by the View via reparenting).</summary>
@@ -598,13 +752,29 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     partial void OnHudOnChanged(bool value) => Toggle("hud", value);
     partial void OnSidebarOnChanged(bool value)
     {
-        if (_viewerReady) ScriptRequested?.Invoke(this, $"cvSetSidebar({(value ? "true" : "false")})");
+        if (_viewerReady && CanShowSidebar) ScriptRequested?.Invoke(this, $"cvSetSidebar({(value ? "true" : "false")})");
     }
 
     private void Toggle(string feature, bool on)
     {
-        if (_viewerReady) ScriptRequested?.Invoke(this, $"cvToggle({JsStr(feature)},{(on ? "true" : "false")})");
+        if (_viewerReady && CanToggle(feature)) ScriptRequested?.Invoke(this, $"cvToggle({JsStr(feature)},{(on ? "true" : "false")})");
     }
+
+    /// <summary>Whether the viewer has the layer behind one of the toolbar's toggles (cvToggle's names).</summary>
+    private bool CanToggle(string feature) => feature switch
+    {
+        "walls" => CanToggleWalls,
+        "splays" => CanToggleSplays,
+        "surface" => CanToggleSurface,
+        "stations" => CanToggleStations,
+        "labels" => CanToggleLabels,
+        "names" => CanToggleNames,
+        "box" => CanToggleBox,
+        "autorotate" => CanToggleAutoRotate,
+        "light" => CanToggleLight,
+        "hud" => CanToggleHud,
+        _ => false,
+    };
 
     /// <summary>Re-asserts the full control state (called on 'ready', after each load, after a reload).</summary>
     private void ApplyAllControls()
@@ -620,10 +790,11 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
         Toggle("autorotate", AutoRotateOn);
         Toggle("light", DirectionalLightOn);
         Toggle("hud", HudOn);
-        ScriptRequested?.Invoke(this, $"cvSetCamera({JsStr(IsOrthographic ? "orthographic" : "perspective")})");
-        if (!string.Equals(CurrentView, "none", StringComparison.Ordinal))
+        if (CanSetProjection)
+            ScriptRequested?.Invoke(this, $"cvSetCamera({JsStr(IsOrthographic ? "orthographic" : "perspective")})");
+        if (CanSetView && !string.Equals(CurrentView, "none", StringComparison.Ordinal))
             ScriptRequested?.Invoke(this, $"cvSetView({JsStr(CurrentView)})");
-        ScriptRequested?.Invoke(this, $"cvSetSidebar({(SidebarOn ? "true" : "false")})");
+        if (CanShowSidebar) ScriptRequested?.Invoke(this, $"cvSetSidebar({(SidebarOn ? "true" : "false")})");
         ScriptRequested?.Invoke(this, $"cvSetFullscreen({(IsFullscreen ? "true" : "false")})");
     }
 
