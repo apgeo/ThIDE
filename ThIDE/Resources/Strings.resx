@@ -1066,6 +1066,56 @@ Targets Therion v6.4.0 (thbook bundled).</value></data>
 Install Mapiah from its releases page, then set the path to {0} in Settings → External Tools (the "mapiah" row).</value></data>
   <data name="Mapiah_Download" xml:space="preserve"><value>Download Mapiah…</value></data>
   <data name="Mapiah_OpenSettings" xml:space="preserve"><value>Open Settings</value></data>
+  <!-- Managed Mapiah updates -->
+  <data name="MapiahUpd_Header" xml:space="preserve"><value>Mapiah updates</value></data>
+  <data name="MapiahUpd_ModeLabel" xml:space="preserve"><value>When Mapiah publishes a new version:</value></data>
+  <data name="MapiahUpd_ModeOff" xml:space="preserve"><value>Do nothing</value></data>
+  <data name="MapiahUpd_ModeNotify" xml:space="preserve"><value>Tell me</value></data>
+  <data name="MapiahUpd_ModeAsk" xml:space="preserve"><value>Offer to install it</value></data>
+  <data name="MapiahUpd_TestedOnly" xml:space="preserve"><value>Only offer versions tested with ThIDE</value></data>
+  <data name="MapiahUpd_Help" xml:space="preserve"><value>ThIDE checks GitHub at most once a day. It installs Mapiah for you alone, keeps the previous version for Roll back, and never changes a copy you installed yourself (on Windows it runs Mapiah's installer, which asks for administrator rights). Which versions are tested comes from ThIDE's compatibility list on GitHub.</value></data>
+  <data name="MapiahUpd_CheckNow" xml:space="preserve"><value>Check now</value></data>
+  <data name="MapiahUpd_Update" xml:space="preserve"><value>Update</value></data>
+  <data name="MapiahUpd_UpdateTo" xml:space="preserve"><value>Update to {0}</value></data>
+  <data name="MapiahUpd_InstallVersion" xml:space="preserve"><value>Install {0}</value></data>
+  <data name="MapiahUpd_RollBack" xml:space="preserve"><value>Roll back</value></data>
+  <data name="MapiahUpd_RollBackTo" xml:space="preserve"><value>Roll back to {0}</value></data>
+  <data name="MapiahUpd_ReleasePage" xml:space="preserve"><value>Release page</value></data>
+  <data name="MapiahUpd_NotCheckedYet" xml:space="preserve"><value>Not checked yet in this session.</value></data>
+  <data name="MapiahUpd_VersionUnknown" xml:space="preserve"><value>version unknown</value></data>
+  <data name="MapiahUpd_KindNotFound" xml:space="preserve"><value>Mapiah is not installed.</value></data>
+  <data name="MapiahUpd_KindManaged" xml:space="preserve"><value>Installed: Mapiah {0}, kept up to date by ThIDE.</value></data>
+  <data name="MapiahUpd_KindFlatpak" xml:space="preserve"><value>Installed: Mapiah {0} (Flatpak).</value></data>
+  <data name="MapiahUpd_KindFlathub" xml:space="preserve"><value>Installed: Mapiah {0} from Flathub, which is no longer updated. ThIDE can install a current copy beside it.</value></data>
+  <data name="MapiahUpd_KindOverride" xml:space="preserve"><value>Installed: Mapiah {0}, at the path you set below. ThIDE does not update it.</value></data>
+  <data name="MapiahUpd_KindExternal" xml:space="preserve"><value>Installed: Mapiah {0}, installed outside ThIDE. ThIDE leaves it as it is and can install its own copy beside it.</value></data>
+  <data name="MapiahUpd_UpToDate" xml:space="preserve"><value>Up to date: the newest Mapiah is {0}.</value></data>
+  <data name="MapiahUpd_Available" xml:space="preserve"><value>Mapiah {0} is available ({1}).</value></data>
+  <data name="MapiahUpd_AvailableTestedOlder" xml:space="preserve"><value>Mapiah {0} is available, the newest version tested with ThIDE ({1} is not tested yet).</value></data>
+  <data name="MapiahUpd_HeldBack" xml:space="preserve"><value>Mapiah {0} is out but not yet tested with ThIDE. Turn off “Only offer versions tested with ThIDE” to install it anyway.</value></data>
+  <data name="MapiahUpd_Blocked" xml:space="preserve"><value>Mapiah {0} is out, but ThIDE's compatibility list marks it as not working with ThIDE.</value></data>
+  <data name="MapiahUpd_Skipped" xml:space="preserve"><value>Mapiah {0} is available; you chose to skip it.</value></data>
+  <data name="MapiahUpd_NoAsset" xml:space="preserve"><value>Mapiah {0} has no download for this computer yet.</value></data>
+  <data name="MapiahUpd_OverrideSet" xml:space="preserve"><value>You set Mapiah's path yourself, so ThIDE only opens the release page.</value></data>
+  <data name="MapiahUpd_Tested" xml:space="preserve"><value>tested with ThIDE</value></data>
+  <data name="MapiahUpd_Untested" xml:space="preserve"><value>not yet tested with ThIDE</value></data>
+  <data name="MapiahUpd_CheckFailed" xml:space="preserve"><value>Could not check for Mapiah updates. Check the internet connection and try again.</value></data>
+  <data name="MapiahUpd_NothingToInstall" xml:space="preserve"><value>There is no Mapiah update to install.</value></data>
+  <data name="MapiahUpd_NoAutomaticInstall" xml:space="preserve"><value>ThIDE cannot install Mapiah automatically here; the release page is open.</value></data>
+  <data name="MapiahUpd_Busy" xml:space="preserve"><value>A Mapiah check or install is already running.</value></data>
+  <data name="MapiahUpd_ConsentTitle" xml:space="preserve"><value>Keep Mapiah up to date?</value></data>
+  <data name="MapiahUpd_ConsentMessage" xml:space="preserve"><value>ThIDE can check GitHub once a day for new Mapiah versions and offer to install them. It sends nothing about you or your projects. You can change this in Settings → External Tools.</value></data>
+  <data name="MapiahUpd_ConsentYes" xml:space="preserve"><value>Check daily</value></data>
+  <data name="MapiahUpd_ConsentNo" xml:space="preserve"><value>No thanks</value></data>
+  <data name="MapiahUpd_AvailableTitle" xml:space="preserve"><value>Mapiah {0} is available</value></data>
+  <data name="MapiahUpd_AvailableMessage" xml:space="preserve"><value>You have Mapiah {0}. The new version is {1}.</value></data>
+  <data name="MapiahUpd_Skip" xml:space="preserve"><value>Skip this version</value></data>
+  <data name="MapiahUpd_ReleaseNotes" xml:space="preserve"><value>Release notes</value></data>
+  <data name="MapiahUpd_DoneTitle" xml:space="preserve"><value>Mapiah updated</value></data>
+  <data name="MapiahUpd_FailedTitle" xml:space="preserve"><value>Mapiah was not updated</value></data>
+  <data name="MapiahUpd_InstallForMe" xml:space="preserve"><value>Install Mapiah for me</value></data>
+  <data name="MapiahUpd_Installing" xml:space="preserve"><value>Installing Mapiah…</value></data>
+  <data name="MapiahUpd_InstalledTryAgain" xml:space="preserve"><value>Mapiah is installed. Click Edit with Mapiah again.</value></data>
   <!-- Command palette (Ctrl+Shift+P) -->
   <data name="Cmd_Title" xml:space="preserve"><value>Command Palette</value></data>
   <data name="Cmd_Watermark" xml:space="preserve"><value>Type a command…   (@ document symbol · # workspace symbol · :42 go to line)</value></data>

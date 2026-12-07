@@ -21,7 +21,10 @@ ThIDE doesn't bundle Therion. Install it, then set its path in
    [docs/3d-viewer.md](../3d-viewer.md).
 
 **"Mapiah not found."**
-Install Mapiah and set the `mapiah` path in **Settings → External Tools** (the dialog links there).
+Click **Install Mapiah for me** in that dialog: ThIDE downloads the newest Mapiah tested with it,
+checks it and installs it for you alone (on Windows, Mapiah's installer asks for administrator
+rights). Or install Mapiah yourself and set the `mapiah` path in **Settings → External Tools**. See
+[Mapiah updates](19-settings-and-preferences.md#mapiah-updates).
 
 **Loch / Aven don't open.**
 Set their paths in **Settings → External Tools**; ThIDE checks common install locations but can't

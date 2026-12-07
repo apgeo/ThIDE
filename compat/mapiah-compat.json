@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "about": "Mapiah versions checked with ThIDE. ThIDE reads this file from the main branch on GitHub when it checks for Mapiah updates, so a version can be approved or blocked here without a ThIDE release. See compat/README.md.",
+  "updated": "2026-12-07",
+  "minimumVersion": "1.0.2",
+  "versions": [
+    {
+      "version": "1.2.0",
+      "status": "tested",
+      "testedOn": "2026-12-07",
+      "notes": "Round trip of 488 .th2 files and a launch check. Needs the continued-comment parser fix (PR #56).",
+      "sha256": {
+        "Mapiah-1.2.0-linux-x86_64.AppImage": "c568b4649f6349fb7f7281ed17fed1b60894ed02119ff80f8ac0368b34d30f88",
+        "Mapiah-v1.2.0-windows-x64.exe": "33c7caa1aa2596205b1e6a185392c6e30632e020c30c68ec17fa16f78f4e6dd5",
+        "Mapiah-v1.2.0-macOS-universal.dmg": "65d20218e7c6926973d22b44445d75fbf9a3335a1d1cbc7684a3db41590b0d84"
+      }
+    },
+    {
+      "version": "1.0.2",
+      "status": "tested",
+      "testedOn": "2026-11-12",
+      "notes": "Launch, save and auto-reload; .th2 reading.",
+      "sha256": {
+        "Mapiah-1.0.2-linux-x86_64.AppImage": "8d03627ed09501bb9613eeede82413f95c732d586802f48f7510059d86c19df8",
+        "Mapiah-v1.0.2-windows-x64.exe": "de2d0c5eb83ade777498e32efeeaed117f2410a61959cbed7ab86bed0129b742"
+      }
+    }
+  ]
+}
