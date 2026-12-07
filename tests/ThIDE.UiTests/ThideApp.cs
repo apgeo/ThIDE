@@ -109,11 +109,25 @@ public sealed class ThideApp : IAsyncDisposable
 
     /// <summary>As <see cref="StartAsync(string?, string[])"/>, with extra or changed environment
     /// variables for the app (such as a PATH that finds a stub tool first).</summary>
-    public static async Task<ThideApp> StartAsync(
+    public static Task<ThideApp> StartAsync(
         IReadOnlyDictionary<string, string> environment, string? cwd, params string[] files)
+        => StartCoreAsync(environment, settingsJson: null, cwd, files);
+
+    /// <summary>As <see cref="StartAsync(string?, string[])"/>, with the throw-away profile's settings.json
+    /// written first (a JSON object of AppSettings properties; the rest keep their defaults).</summary>
+    public static Task<ThideApp> StartWithSettingsAsync(string settingsJson, string? cwd, params string[] files)
+        => StartCoreAsync(new Dictionary<string, string>(), settingsJson, cwd, files);
+
+    private static async Task<ThideApp> StartCoreAsync(
+        IReadOnlyDictionary<string, string> environment, string? settingsJson, string? cwd, string[] files)
     {
         var home = Path.Combine(Path.GetTempPath(), "thide-ui-profile-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(home);
+        if (settingsJson is not null)
+        {
+            var settingsDir = Directory.CreateDirectory(Path.Combine(home, "config", "ThIDE")).FullName;
+            File.WriteAllText(Path.Combine(settingsDir, "settings.json"), settingsJson);
+        }
         var endpointFile = Path.Combine(home, "ui-automation-endpoint.json");
 
         var psi = new ProcessStartInfo("dotnet")

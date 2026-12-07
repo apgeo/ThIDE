@@ -36,6 +36,14 @@ public interface ICaveview3DAssetHost : IDisposable
     /// <summary>Absolute URL of the host page (e.g. <c>http://127.0.0.1:49xxx/viewer.html</c>), or null until started.</summary>
     string? ViewerUrl { get; }
 
+    /// <summary>True when the host page of <paramref name="engine"/> (a <see cref="Model3DEngines"/> name) and
+    /// what it loads are present.</summary>
+    bool IsEngineAvailable(string engine) => engine == Model3DEngines.CaveView && IsAvailable;
+
+    /// <summary>The host page of <paramref name="engine"/>: <c>viewer.html</c> (CaveView) or
+    /// <c>lochviewer.html</c> (LochViewer), or null until started.</summary>
+    string? ViewerUrlFor(string engine) => engine == Model3DEngines.CaveView ? ViewerUrl : null;
+
     /// <summary>
     /// Stages <paramref name="modelPath"/> (a .lox/.3d) into the served model directory and returns the
     /// bare filename to pass to <c>cvLoadModel()</c> (served under <c>/model/</c>). Null on failure.
@@ -43,11 +51,36 @@ public interface ICaveview3DAssetHost : IDisposable
     string? StageModel(string modelPath);
 }
 
+/// <summary>The 3D viewer engines the panel can show a model with (Preferences ▸ 3D viewer engine).</summary>
+public static class Model3DEngines
+{
+    /// <summary>CaveView.js (the apgeo fork, from Therion.CaveView): the default.</summary>
+    public const string CaveView = "caveview";
+
+    /// <summary>LochViewer (dankez-caveview), vendored under Vendor/lochviewer.</summary>
+    public const string LochViewer = "lochviewer";
+
+    /// <summary>A setting's value as an engine name; anything unknown is CaveView.</summary>
+    public static string Normalize(string? value) =>
+        string.Equals(value, LochViewer, StringComparison.OrdinalIgnoreCase) ? LochViewer : CaveView;
+}
+
 public sealed class Caveview3DAssetHost : ICaveview3DAssetHost
 {
     // The host page (covered by the Assets/** AvaloniaResource glob). The runtime it loads is
     // served from Therion.CaveView under /CaveView/, the shared page scripts under /assets/.
     private const string ViewerAsset = "avares://ThIDE/Assets/caveview/viewer.html";
+
+    // LochViewer's host page and its script and stylesheet (Assets/lochviewer/); the library they load
+    // is the vendored folder (LochViewerLibrary), served unchanged under /lochviewer/lib/.
+    private const string LochViewerPageFolder = "avares://ThIDE/Assets/lochviewer/";
+    internal const string LochViewerPage = "lochviewer.html";
+    internal static readonly string[] LochViewerPageFiles = { LochViewerPage, "lochviewer-host.js", "lochviewer-host.css" };
+
+    /// <summary>The policy LochViewer is tested under (its release notes): no inline script or style.</summary>
+    internal const string LochViewerContentSecurityPolicy =
+        "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; "
+        + "worker-src 'self'; connect-src 'self' blob:";
 
     private readonly ILogger? _logger;
     private readonly string _modelDir;
@@ -123,15 +156,33 @@ public sealed class Caveview3DAssetHost : ICaveview3DAssetHost
         }
     }
 
+    /// <summary>True when LochViewer's host page and the vendored library are present.</summary>
+    public bool IsLochViewerAvailable
+    {
+        get
+        {
+            try { return LochViewerLibrary.IsAvailable && _assetExists(new Uri(LochViewerPageFolder + LochViewerPage)); }
+            catch { return false; }
+        }
+    }
+
+    public bool IsEngineAvailable(string engine) =>
+        engine == Model3DEngines.LochViewer ? IsLochViewerAvailable : IsAvailable;
+
     public bool IsListening => _listener?.IsListening ?? false;
 
     public string? ViewerUrl => IsListening ? $"http://127.0.0.1:{_port}/viewer.html" : null;
+
+    public string? ViewerUrlFor(string engine) =>
+        !IsListening ? null
+        : engine == Model3DEngines.LochViewer ? $"http://127.0.0.1:{_port}/{LochViewerPage}"
+        : ViewerUrl;
 
     public bool TryStart()
     {
         if (_disposed) return false;
         if (IsListening) return true;
-        if (!IsAvailable) { _logger?.LogWarning("3D viewer assets missing; not starting asset host."); return false; }
+        if (!IsAvailable && !IsLochViewerAvailable) { _logger?.LogWarning("3D viewer assets missing; not starting asset host."); return false; }
         try
         {
             EnsureModelDir();
@@ -223,12 +274,21 @@ public sealed class Caveview3DAssetHost : ICaveview3DAssetHost
                 return;
             }
 
-            // Everything else: the host page, the CaveView runtime or a shared page script.
+            // Everything else: a host page, the CaveView runtime, a shared page script or the
+            // LochViewer library.
             if (MapRequestToAsset(path) is { } asset && OpenAsset(asset) is { } src)
             {
                 using (src)
                 {
                     res.ContentType = MimeTypeFor(asset.Path);
+                    if (asset.Kind is AssetKind.LochViewerPage or AssetKind.LochViewerLib)
+                    {
+                        // Module scripts and workers refuse a script of any other type; never guess one.
+                        res.Headers["X-Content-Type-Options"] = "nosniff";
+                        if (asset.Path.EndsWith(".html", StringComparison.Ordinal))
+                            res.Headers["Content-Security-Policy"] = LochViewerContentSecurityPolicy;
+                    }
+                    if (src.CanSeek) res.ContentLength64 = src.Length;
                     src.CopyTo(res.OutputStream);
                 }
                 return;
@@ -244,9 +304,10 @@ public sealed class Caveview3DAssetHost : ICaveview3DAssetHost
 
     // ---- pure helpers (unit-tested) -----------------------------------------
 
-    internal enum AssetKind { Viewer, Runtime, Page }
+    internal enum AssetKind { Viewer, Runtime, Page, LochViewerPage, LochViewerLib }
 
-    /// <summary>A served file: the host page, a runtime file (path under the runtime's home) or a page file.</summary>
+    /// <summary>A served file: the host page, a runtime file (path under the runtime's home), a page file,
+    /// a file of LochViewer's host page, or a file of the LochViewer library (path under its folder).</summary>
     internal readonly record struct AssetRef(AssetKind Kind, string Path);
 
     /// <summary>Maps an HTTP request path to the file it serves, or null if out of bounds.</summary>
@@ -259,6 +320,9 @@ public sealed class Caveview3DAssetHost : ICaveview3DAssetHost
         if (rel == "viewer.html") return new AssetRef(AssetKind.Viewer, rel);
         if (rel.StartsWith("CaveView/", StringComparison.Ordinal)) return new AssetRef(AssetKind.Runtime, rel["CaveView/".Length..]);
         if (rel.StartsWith("assets/", StringComparison.Ordinal)) return new AssetRef(AssetKind.Page, rel);
+        if (Array.IndexOf(LochViewerPageFiles, rel) >= 0) return new AssetRef(AssetKind.LochViewerPage, rel);
+        if (rel.StartsWith("lochviewer/lib/", StringComparison.Ordinal) && rel.Length > "lochviewer/lib/".Length)
+            return new AssetRef(AssetKind.LochViewerLib, rel["lochviewer/lib/".Length..]);
         return null;
     }
 
@@ -266,6 +330,9 @@ public sealed class Caveview3DAssetHost : ICaveview3DAssetHost
     {
         AssetKind.Viewer => _assetExists(new Uri(ViewerAsset)) ? _assetOpen(new Uri(ViewerAsset)) : null,
         AssetKind.Runtime => CaveViewRuntime.Open(asset.Path),
+        AssetKind.LochViewerPage => _assetExists(new Uri(LochViewerPageFolder + asset.Path))
+            ? _assetOpen(new Uri(LochViewerPageFolder + asset.Path)) : null,
+        AssetKind.LochViewerLib => LochViewerLibrary.Open(asset.Path),
         _ => CaveViewRuntime.OpenPageFile(asset.Path),
     };
 
@@ -281,6 +348,10 @@ public sealed class Caveview3DAssetHost : ICaveview3DAssetHost
             ".png"            => "image/png",
             ".jpg" or ".jpeg" => "image/jpeg",
             ".wasm"           => "application/wasm",
+            ".woff2"          => "font/woff2",
+            ".woff"           => "font/woff",
+            ".ttf"            => "font/ttf",
+            ".txt"            => "text/plain; charset=utf-8",
             ".lox" or ".3d"   => "application/octet-stream",
             _                  => "application/octet-stream",
         };
