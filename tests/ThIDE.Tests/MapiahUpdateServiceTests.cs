@@ -31,6 +31,22 @@ public class MapiahUpdateServiceTests : IDisposable
         }
     }
 
+    /// <summary>Keeps what is posted, on the calling thread (the real hub posts through the UI dispatcher).</summary>
+    private sealed class RecordingNotifications : INotificationService
+    {
+        public event EventHandler<AppNotification>? Posted;
+        public event EventHandler? UnreadChanged;
+        public System.Collections.ObjectModel.ObservableCollection<AppNotification> History { get; } = new();
+        public int UnreadCount => History.Count;
+        public void Post(AppNotification n) { History.Insert(0, n); Posted?.Invoke(this, n); UnreadChanged?.Invoke(this, EventArgs.Empty); }
+        public void Info(string t, string m, string? l = null, Action? a = null) => Post(new(t, m, NotificationKind.Info, l, a));
+        public void Success(string t, string m, string? l = null, Action? a = null) => Post(new(t, m, NotificationKind.Success, l, a));
+        public void Warning(string t, string m, string? l = null, Action? a = null) => Post(new(t, m, NotificationKind.Warning, l, a));
+        public void Error(string t, string m, string? l = null, Action? a = null) => Post(new(t, m, NotificationKind.Error, l, a));
+        public void MarkAllRead() { }
+        public void Clear() => History.Clear();
+    }
+
     private sealed class NoMapiah : IExternalToolLocator
     {
         public ValueTask<ToolInfo?> FindAsync(string toolId, CancellationToken ct = default) => ValueTask.FromResult<ToolInfo?>(null);
@@ -42,7 +58,7 @@ public class MapiahUpdateServiceTests : IDisposable
             throw new InvalidOperationException("nothing should run");
     }
 
-    private (MapiahUpdateService Service, CountingHttp Http, AppSettingsService Settings, NotificationService Notes, MapiahManagedStore Store) Make()
+    private (MapiahUpdateService Service, CountingHttp Http, AppSettingsService Settings, RecordingNotifications Notes, MapiahManagedStore Store) Make()
     {
         var http = new CountingHttp();
         var store = new MapiahManagedStore(Path.Combine(_dir, "tools"));
@@ -52,7 +68,7 @@ public class MapiahUpdateServiceTests : IDisposable
             CompatUrl = "https://compat.test/c.json",
         };
         var settings = new AppSettingsService(Path.Combine(_dir, "settings.json"));
-        var notes = new NotificationService();
+        var notes = new RecordingNotifications();
         return (new MapiahUpdateService(updater, settings, notes) { Delay = TimeSpan.Zero }, http, settings, notes, store);
     }
 

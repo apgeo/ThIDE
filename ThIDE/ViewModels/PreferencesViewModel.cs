@@ -343,7 +343,7 @@ public partial class PreferencesViewModel : ObservableObject
             new("workspace",Resources.Tr.Get("Pref_Workspace"),   "reload external graph disk watch"),
             new("build",    Resources.Tr.Get("Pref_Build"),       "build output open lox 3d pdf survex aven loch compile on save"),
             new("visualization", Resources.Tr.Get("Pref_Visualization"), "preview map viewer pdf svg png live centreline plan elevation render"),
-            new("external", Resources.Tr.Get("Pref_External"),    "therion loch aven survex path detect tool executable"),
+            new("external", Resources.Tr.Get("Pref_External"),    "therion loch aven survex mapiah blender path detect tool executable update"),
             new("associations", Resources.Tr.Get("Pref_Associations"), "file association open with default extension .th .th2 thconfig register associate double click"),
             new("extensions", Resources.Tr.Get("Pref_Extensions"), "extension plugin hook script macro on save build open command run lsp cli enable disable performance mcp model context protocol server llm ai agent local token loopback"),
             new("debug",    Resources.Tr.Get("Pref_Debug"),       "debug webview webkit linux dmabuf compositing renderer blank white black box 3d viewer devtools inspector offscreen wayland nvidia"),
