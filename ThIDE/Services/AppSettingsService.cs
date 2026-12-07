@@ -279,6 +279,9 @@ public sealed record AppSettings
     public string Model3DShadingMode { get; init; } = "height";
     /// <summary>"Show in 3D" zooms in on the station (else it only centres it at the current zoom).</summary>
     public bool Model3DZoomOnShow { get; init; } = true;
+    /// <summary>Which viewer the 3D panel shows a model with: <c>caveview</c> (CaveView.js, the default) or
+    /// <c>lochviewer</c> (LochViewer, the vendored dankez-caveview library). See <see cref="Model3DEngines"/>.</summary>
+    public string Model3DViewerEngine { get; init; } = Model3DEngines.CaveView;
     /// <summary>the structural-geology module (plane strike/dip calculator). On by default.</summary>
     public bool EnableStructuralGeology { get; init; } = true;
     /// <summary>the Blender Animation module (render presentations of the 3D model). On by default.</summary>

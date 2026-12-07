@@ -356,6 +356,16 @@
                               AutomationProperties.AutomationId="Preferences.Open3dInternal"
                               IsEnabled="{Binding EnableModel3DViewer}"
                               IsChecked="{Binding Open3dInternal}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="20,0,0,0"
+                                IsEnabled="{Binding EnableModel3DViewer}" ToolTip.Tip="{l:Loc Pref_Vis_Model3DEngineTip}">
+                        <TextBlock Text="{l:Loc Pref_Vis_Model3DEngine}" VerticalAlignment="Center" />
+                        <ComboBox AutomationProperties.AutomationId="Preferences.Model3DEngine"
+                                  AutomationProperties.Name="{l:Loc Pref_Vis_Model3DEngine}" MinWidth="180"
+                                  SelectedIndex="{Binding Model3DEngineIndex, Mode=TwoWay}">
+                            <ComboBoxItem Content="{l:Loc Pref_Vis_Model3DEngineCaveView}" />
+                            <ComboBoxItem Content="{l:Loc Pref_Vis_Model3DEngineLochViewer}" />
+                        </ComboBox>
+                    </StackPanel>
                     <CheckBox Content="{l:Loc Pref_Vis_Model3DAuto}"
                               AutomationProperties.AutomationId="Preferences.Model3DAutoPreview"
                               IsChecked="{Binding EnableModel3DAutoPreview}" />

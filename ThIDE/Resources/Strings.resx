@@ -643,7 +643,7 @@
   <data name="Pref_Vis_MapViewer" xml:space="preserve"><value>In-app map viewer (PNG / SVG / PDF)</value></data>
   <data name="Pref_Vis_MapAuto" xml:space="preserve"><value>Auto-show the rendered map after compiling</value></data>
   <data name="Pref_Vis_MapShowOnLoad" xml:space="preserve"><value>Auto-show first map on workspace load</value></data>
-  <data name="Pref_Vis_Model3D" xml:space="preserve"><value>Embedded 3D model viewer (CaveView.js in a native web view)</value></data>
+  <data name="Pref_Vis_Model3D" xml:space="preserve"><value>Embedded 3D model viewer (in a native web view)</value></data>
   <data name="Pref_Vis_Model3DAuto" xml:space="preserve"><value>Auto-show the 3D model (.lox / .3d) after compiling</value></data>
   <data name="Pref_Vis_Structural" xml:space="preserve"><value>Structural Geology module (plane strike/dip calculator)</value></data>
   <data name="Pref_SurveyAnalytics" xml:space="preserve"><value>Survey analytics</value></data>
@@ -2679,4 +2679,14 @@ This cannot be undone.</value></data>
   <data name="Flatten_DoneWithProblems" xml:space="preserve"><value>Wrote {0}, with problems to check ({1}); the first: {2}</value></data>
   <data name="Flatten_Failed" xml:space="preserve"><value>Single .th export failed</value></data>
   <data name="Flatten_SurveyHint" xml:space="preserve"><value>empty: the project's top-level survey, or the configuration's name</value></data>
+  <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>3D viewer:</value></data>
+  <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
+  <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (new)</value></data>
+  <data name="Pref_Vis_Model3DEngineTip" xml:space="preserve"><value>Which viewer shows models in the 3D panel. Under LochViewer the toolbar disables what it cannot do (the directional light), and “Web page…” still writes a CaveView page.</value></data>
+  <data name="M3D_ShownSplayUnsupported" xml:space="preserve"><value>Showing {0} in 3D. This viewer cannot mark the end of the splay; the station is marked.</value></data>
+  <data name="M3D_FailFormat" xml:space="preserve"><value>this kind of file cannot be shown in the 3D viewer</value></data>
+  <data name="M3D_FailUnreadable" xml:space="preserve"><value>the model could not be read</value></data>
+  <data name="M3D_FailViewer" xml:space="preserve"><value>the 3D viewer failed</value></data>
+  <data name="M3D_FailWebGl" xml:space="preserve"><value>WebGL is not available in this web engine, so the 3D model can’t be shown.</value></data>
+  <data name="M3D_FailLibrary" xml:space="preserve"><value>The 3D viewer (LochViewer) could not be loaded.</value></data>
 </root>
