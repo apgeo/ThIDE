@@ -2689,4 +2689,8 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="M3D_FailViewer" xml:space="preserve"><value>vizualizatorul 3D a eșuat</value></data>
   <data name="M3D_FailWebGl" xml:space="preserve"><value>WebGL nu este disponibil în acest motor web, așa că modelul 3D nu poate fi afișat.</value></data>
   <data name="M3D_FailLibrary" xml:space="preserve"><value>Vizualizatorul 3D (LochViewer) nu a putut fi încărcat.</value></data>
+  <data name="M3D_OpenFullViewer" xml:space="preserve"><value>⧉ Vizualizator complet</value></data>
+  <data name="M3D_OpenFullViewerTip" xml:space="preserve"><value>Deschide modelul în interfața completă a LochViewer, cu panourile ei, într-o fereastră separată, cu aceeași vedere</value></data>
+  <data name="M3D_FullViewerTitle" xml:space="preserve"><value>{0} — LochViewer</value></data>
+  <data name="M3D_FullViewerLoading" xml:space="preserve"><value>Se încarcă modelul…</value></data>
 </root>

@@ -43,6 +43,11 @@
                             FontSize="11" Padding="6,2" Margin="0,0,2,2"
                             ToolTip.Tip="{l:Loc M3D_ExitFullScreenTip}"
                             IsVisible="{Binding Viewer.IsFullscreen}" />
+                    <!-- LochViewer only: its complete interface in a window of its own, at the same view. -->
+                    <Button Content="{l:Loc M3D_OpenFullViewer}" Command="{Binding Viewer.OpenFullViewerCommand}"
+                            AutomationProperties.AutomationId="Viewer3D.OpenFullViewer" AutomationProperties.Name="{l:Loc M3D_OpenFullViewerTip}"
+                            IsVisible="{Binding Viewer.IsLochViewer}" IsEnabled="{Binding Viewer.CanOpenFullViewer}"
+                            FontSize="11" Padding="6,2" Margin="0,0,2,2" ToolTip.Tip="{l:Loc M3D_OpenFullViewerTip}" />
                     <Button Content="{l:Loc M3D_ResetView}" Command="{Binding Viewer.ResetViewCommand}" FontSize="11" Padding="6,2" Margin="0,0,2,2"
                             IsEnabled="{Binding Viewer.CanResetView}" AutomationProperties.AutomationId="Viewer3D.ResetView"
                             ToolTip.Tip="{l:Loc M3D_ResetViewTip}" />
