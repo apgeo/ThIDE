@@ -166,6 +166,85 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     private void RaiseCapabilitiesChanged()
     {
         foreach (var name in CapabilityProperties) OnPropertyChanged(name);
+        OnPropertyChanged(nameof(CanOpenFullViewer));
+    }
+
+    // ---- the full viewer: LochViewer's whole interface in a ThIDE window of its own ----
+
+    private string? _shownModelName;   // the staged file the page shows; the full viewer opens the same one
+
+    /// <summary>The "Full viewer" button: LochViewer with a model on screen and its full interface available.</summary>
+    public bool CanOpenFullViewer => IsLochViewer && _viewerReady && !_modelLoading && HasModel && _shownModelName is not null
+        && Can("chrome.full");
+
+    /// <summary>Raised with the full viewer's page address and window title; the View opens the window.</summary>
+    public event EventHandler<FullViewerRequest>? FullViewerRequested;
+
+    /// <summary>Asks the page for the state the full viewer continues from; its answer ('fullViewer') opens the window.</summary>
+    [RelayCommand]
+    private void OpenFullViewer()
+    {
+        if (CanOpenFullViewer) ScriptRequested?.Invoke(this, "cvRequestFullViewer()");
+    }
+
+    /// <summary>
+    /// The full viewer's address: <c>lochviewer-full.html</c> beside the panel's page, with the staged model, the
+    /// language, and the panel's state (camera, mark, options) as URI-encoded JSON in the fragment. Pure (unit-tested).
+    /// </summary>
+    internal static string FullViewerUrl(string panelPageUrl, string stagedModel, string languageQuery, string stateJson)
+    {
+        var folder = panelPageUrl[..(panelPageUrl.LastIndexOf('/') + 1)];
+        var lang = languageQuery.StartsWith("?lang=", StringComparison.Ordinal) ? "&lang=" + languageQuery["?lang=".Length..] : string.Empty;
+        return folder + Caveview3DAssetHost.LochViewerFullPage + "?model=" + Uri.EscapeDataString(stagedModel) + lang
+            + "#" + Uri.EscapeDataString(stateJson);
+    }
+
+    /// <summary>The page answered cvRequestFullViewer(): open the window with what it reported.</summary>
+    private void OnFullViewerState(JsonElement root)
+    {
+        if (!CanOpenFullViewer || _host?.ViewerUrlFor(Model3DEngines.LochViewer) is not { } page) return;
+        var state = new Dictionary<string, JsonElement>();
+        foreach (var key in new[] { "camera", "mark", "options", "shading" })
+            if (root.TryGetProperty(key, out var v)) state[key] = v.Clone();
+        var url = FullViewerUrl(page, _shownModelName!, ViewerLanguageQuery(Tr.Culture, Model3DEngines.LochViewer),
+            JsonSerializer.Serialize(state));
+        var title = string.Format(CultureInfo.CurrentCulture, Tr.Get("M3D_FullViewerTitle"), Path.GetFileName(CurrentModelPath));
+        FullViewerRequested?.Invoke(this, new FullViewerRequest(url, title, Path.GetFileName(CurrentModelPath) ?? string.Empty));
+    }
+
+    /// <summary>
+    /// A message from a full viewer window's page: a station clicked there opens its line in the source as in the
+    /// panel; console output goes to the Log. Answers the window's status line ("" for the model shown, a reason
+    /// when it could not be), or null to leave it. Never throws.
+    /// </summary>
+    public string? OnFullViewerMessage(string? json)
+    {
+        if (string.IsNullOrEmpty(json)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            switch (Str(root, "type"))
+            {
+                case "station":
+                    HandlePick(root);
+                    return null;
+                case "console":
+                    LogConsole(root);
+                    return null;
+                case "error":
+                    _log?.Warning("3D full viewer: " + Str(root, "code") + ": " + Str(root, "message"));
+                    return null;
+                case "fullLoaded":
+                    return string.Empty;
+                case "fullFailed":
+                    _log?.Warning("3D full viewer: " + Str(root, "code") + " " + Str(root, "detail"));
+                    return ViewerFailure(Str(root, "code")) ?? Tr.Get("M3D_FailViewer");
+                default:
+                    return null;
+            }
+        }
+        catch { return null; }
     }
     public bool HasModel => !string.IsNullOrEmpty(CurrentModelPath);
     /// <summary>A model is loaded, or at least one export-model output exists on disk.</summary>
@@ -264,6 +343,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
         OnPropertyChanged(nameof(IsLochViewer));
         OnPropertyChanged(nameof(IsAvailable));
         OnPropertyChanged(nameof(ShowFallback));
+        OnPropertyChanged(nameof(CanOpenFullViewer));
         ClearCapabilities();
         if (!_started || _host.ViewerUrlFor(engine) is not { } url) return;
         _pageLanguageQuery = ViewerLanguageQuery(Tr.Culture, engine);
@@ -328,6 +408,8 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
         _viewerReady = false;
         ClearCapabilities();
         _modelLoading = false;
+        _shownModelName = null;
+        OnPropertyChanged(nameof(CanOpenFullViewer));
         _pendingModelName = CurrentModelPath is { } p ? _host?.StageModel(p) : null;
     }
 
@@ -485,6 +567,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
                     // Re-assert toggles/orientation: a freshly loaded cave can reset feature layers,
                     // and a full-screen reparent reloads the page, so this also restores state then.
                     _modelLoading = false;
+                    OnPropertyChanged(nameof(CanOpenFullViewer));
                     ApplyAllControls();
                     Status = HasModel
                         ? $"{Path.GetFileName(CurrentModelPath)}{(IsStale ? "  ·  ⚠ stale (rebuild to refresh)" : string.Empty)}"
@@ -529,6 +612,9 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
                     break;
                 case "console":
                     LogConsole(root);
+                    break;
+                case "fullViewer":
+                    OnFullViewerState(root);
                     break;
                 case "esc":
                     // Esc inside the web control (#3): exit full screen if we're in it.
@@ -595,6 +681,8 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     private void SendLoad(string stagedName)
     {
         _modelLoading = true;
+        _shownModelName = stagedName;
+        OnPropertyChanged(nameof(CanOpenFullViewer));
         ScriptRequested?.Invoke(this, $"cvLoadModel({JsStr(stagedName)})");
     }
 
@@ -843,6 +931,8 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
         GeneratedNotice = string.Empty;
         _pendingModelName = null;
         _modelLoading = false;
+        _shownModelName = null;
+        OnPropertyChanged(nameof(CanOpenFullViewer));
         _suppressModelSelection = true;
         try { SelectedModel = null; } finally { _suppressModelSelection = false; }
         if (_viewerReady) ScriptRequested?.Invoke(this, "cvClear()");
@@ -944,3 +1034,6 @@ public sealed record Model3DOption(string Title, string Path, bool Exists)
 {
     public override string ToString() => Title;   // ComboBox display without a DataTemplate
 }
+
+/// <summary>The full viewer window to open: its page's address, the window's title and the model's file name.</summary>
+public sealed record FullViewerRequest(string Url, string Title, string ModelName);

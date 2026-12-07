@@ -12,7 +12,7 @@ each OS's *native* engine (WebView2 on Windows, WKWebView on macOS, WebKitGTK/WP
 ### The second viewer: LochViewer
 
 **Preferences → Visualization → 3D viewer** switches the pane to **LochViewer** (dankez-caveview, the
-modernised viewer from the same fork, release `v2.5.15-slx.7`), vendored byte-exact under
+modernised viewer from the same fork, release `v2.5.15-slx.8`), vendored byte-exact under
 `ThIDE/Vendor/lochviewer/` (its `README.md` says how to update it). Its host page is
 `ThIDE/Assets/lochviewer/lochviewer.html`: it defines the same twelve `cv*` functions as `viewer.html`,
 each one call on the library's controller, imports the library as a native ES module from the asset
@@ -20,7 +20,16 @@ host (`/lochviewer/lib/`, `.js` as JavaScript, `.woff2` as `font/woff2`) and run
 (no inline script or style). Its `ready` message carries the viewer's capabilities, colorings and
 option keys; the view model disables what is missing and never sends it. Known differences from
 CaveView: no directional light (no terrain), no splay-end mark for *Show To* on a splay (the station is
-marked). As with CaveView, a station is picked whether or not **Stations** shows its square. The page is
+marked). As with CaveView, a station is picked whether or not **Stations** shows its square, and the view
+is kept across a resize and a change of projection.
+
+**⧉ Full viewer** (LochViewer only, contract amendment 51): the panel's page reports its state
+(`cvRequestFullViewer()` → `fullViewer { camera, mark, options, shading }`, the library's `fullInterface`
+event in all but name), and ThIDE opens a window of its own with a `NativeWebView` on
+`lochviewer-full.html?model=<staged file>&lang=<xx>#<state as URI-encoded JSON>`. That page mounts
+`chrome: 'full'`, `fullscreen: 'self'`, opens the same staged model, sets the options and the mark once it is
+loaded and the camera once it is drawn, and reports `fullLoaded` / `fullFailed` (the window's status line) and
+`station` (click-to-source, as in the panel). The page is
 checked in Chromium and WebKit by `tests/lochviewer-page` (Playwright) and in the real web view by
 `tests/ThIDE.UiTests/LochViewerTests.cs`.
 

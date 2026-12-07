@@ -74,7 +74,9 @@ default) or *LochViewer (new)*, a newer viewer built on the same file readers. T
 click-to-source work the same with both; switching reloads the panel with the same model. Under LochViewer
 a control it cannot do is disabled (**Light**: it has no terrain), *Show To* on a splay row marks the
 station rather than the splay's end (the status line says so), and **🌍 Web page…** still writes a CaveView
-page.
+page. **⧉ Full viewer** (LochViewer only) opens the model in LochViewer's complete interface — its own panels,
+toolbars and full screen — in a window of its own, at the view the panel shows, with the same layers and
+colors and the marked station; clicking a station there also jumps the editor to its source.
 
 **The killer feature — click-to-source**
 
