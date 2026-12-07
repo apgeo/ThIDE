@@ -4,6 +4,21 @@ What a consumer of this library can notice, newest first. Each entry says what c
 and what to do. Entries also cover behaviour that reaches you through `Therion.Syntax` and
 `Therion.Semantics`, which this library is built on.
 
+## 2026-12 — Therion 6.4.1
+
+### Additions
+- `TherionSyntaxVersion.Default` is 6.4.1 (`thbook@6.4.1`). Parse caches keyed on the version are
+  rebuilt once.
+- The shot flag `artificial` (Therion 6.4.1: a man-made passage) is known: `flags [not] artificial`
+  no longer raises `TH0052`, `ShotFlags.Artificial` (1 << 4) is set on the shots it covers,
+  `CommandVocabulary.ShotFlags` lists it and `CommandVocabulary.ShotFlagSince` maps it to 6.4.1.
+  `SurveyFlattener` / `SingleThWriter` carry it into the single `.th`.
+
+### Behaviour changes
+- Lengths follow Therion 6.4.1: a shot flagged `artificial` (and not splay, duplicate or surface) is
+  left out of `ProjectStatistics` and `DataAnalytics` lengths, and counted in no other bucket.
+  Migration: none; only projects using the new flag change.
+
 ## 2026-11 (single-file export)
 
 ### Additions

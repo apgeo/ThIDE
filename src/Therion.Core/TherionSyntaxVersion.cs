@@ -12,13 +12,13 @@ namespace Therion.Core;
 /// <param name="Patch">Patch Therion version (e.g., 0).</param>
 /// <param name="Source">
 /// Provenance of the version info, e.g.
-/// <c>"therion-src@&lt;git-sha&gt;"</c> or <c>"thbook@6.4.0"</c>.
+/// <c>"therion-src@&lt;git-sha&gt;"</c> or <c>"thbook@6.4.1"</c>.
 /// </param>
 public sealed record TherionSyntaxVersion(int Major, int Minor, int Patch, string Source)
 {
     /// <summary>Default baseline used when no other version is supplied.</summary>
     public static TherionSyntaxVersion Default { get; } =
-        new(6, 4, 0, "thbook@6.4.0");
+        new(6, 4, 1, "thbook@6.4.1");
 
     public override string ToString() => $"{Major}.{Minor}.{Patch} ({Source})";
 }

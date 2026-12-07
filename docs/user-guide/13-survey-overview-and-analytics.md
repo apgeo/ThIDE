@@ -31,7 +31,9 @@ where a coordinator spends a lot of time.
 ## Reading the numbers
 
 - **Length breakdown** separates real cave passage from **surface**, **duplicate**, and **splay**
-  shots, so your "cave length" means what you expect.
+  shots, so your "cave length" means what you expect. Shots under `flags artificial` (Therion 6.4.1:
+  a dug or blasted connection) are left out of the cave length and counted in no other bucket, as
+  Therion does.
 - **Vertical range** names the **highest and lowest stations**, not just the number — handy for
   writing up a cave's depth.
 - **Length by date** and **Trips** turn your `date`/`team` lines into a survey-history timeline.
