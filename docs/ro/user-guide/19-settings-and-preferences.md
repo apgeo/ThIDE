@@ -97,8 +97,8 @@ deja deschis):
 - **Previzualizare drumuire** (schița drumuirii în plan/profil).
 - **Vizualizator de hărți în aplicație (PNG / SVG / PDF)** — plus **Afișează automat harta randată după o
   compilare** și **Afișează automat prima hartă la deschiderea spațiului de lucru**.
-- **Vizualizator 3D încorporat** (CaveView.js) — plus **Afișează automat modelul 3D (.lox / .3d) după o
-  compilare**.
+- **Vizualizator 3D încorporat** — plus **Vizualizator 3D:** *CaveView* (implicit) sau *LochViewer (nou)*,
+  și **Afișează automat modelul 3D (.lox / .3d) după o compilare**.
 - **Modul Geologie structurală**.
 - **Deschide PDF-urile pe care faceți clic în vizualizatorul intern**.
 
