@@ -38,6 +38,18 @@ poate ghici una personalizată.
 Lăsați activată opțiunea **Creează dosarele de ieșire lipsă înainte de compilare**
 ([Setări → Compilare și ieșire](19-settings-and-preferences.md#compilare-și-ieșire)).
 
+**Compilarea eșuează și ThIDE spune că Therion instalat este mai vechi decât cel pe care îl urmează.**
+ThIDE urmează Therion 6.4.1. Când o compilare eșuează și Therion instalat este mai vechi, ThIDE adaugă
+acest sfat (`TH_BUILD_004`): dacă eroarea numește o comandă, o opțiune sau un indicator pe care Therion
+nu îl cunoaște, de exemplu `flags artificial`, instalați Therion 6.4.1 sau mai nou de pe
+[site-ul Therion](https://therion.speleo.sk/). Proiectele care nu folosesc sintaxa nouă se compilează
+în continuare cu versiunea mai veche.
+
+**Therion se oprește la `convert-path` sau `identify-path` din therion.ini.**
+Therion 6.4.1 citește singur imaginile și nu mai cunoaște aceste două comenzi de inițializare, așa că un
+`therion.ini` care încă setează una dintre ele oprește fiecare rulare. ThIDE vă spune acest lucru
+(`TH_BUILD_005`): ștergeți acea linie.
+
 **Îmi tot cere să salvez înainte de compilare.**
 Aceasta este întrebarea pentru fișierele nesalvate. Activați **Salvează automat fișierele modificate
 înainte de compilare** ca să o evitați, sau alegeți pur și simplu **Salvează și compilează**.

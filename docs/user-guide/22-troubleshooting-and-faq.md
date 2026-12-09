@@ -36,6 +36,16 @@ guess a custom one.
 Keep **Create missing output folders before compiling** on
 ([Settings → Compile & Output](19-settings-and-preferences.md#compile--output)).
 
+**The compilation fails and ThIDE says the installed Therion is older than the one it follows.**
+ThIDE follows Therion 6.4.1. When a compilation fails and the installed Therion is older, ThIDE adds
+this advice (`TH_BUILD_004`): if the error names a command, option or flag Therion does not know, such
+as `flags artificial`, install Therion 6.4.1 or newer from the [Therion site](https://therion.speleo.sk/).
+Projects that use none of the new syntax still compile with the older release.
+
+**Therion stops on `convert-path` or `identify-path` in therion.ini.**
+Therion 6.4.1 reads images itself and no longer knows these two initialization commands, so a
+`therion.ini` that still sets one stops every run. ThIDE says so (`TH_BUILD_005`): delete that line.
+
 **It keeps asking to save before compiling.**
 That's the unsaved-files prompt. Turn on **Save modified files automatically before compiling** to
 skip it, or just choose **Save & compile**.
