@@ -1,5 +1,19 @@
 # Therion.Build — changes for consumers
 
+## 2026-12 — live link with Mapiah, git line changes
+
+### Additive API
+- `Therion.Build.Mapiah.Bridge`: the ThIDE end of the Mapiah live link (protocol v1). `MapiahBridgeServer`
+  listens on 127.0.0.1 (port chosen by the OS), accepts one client at a time after an `initialize`
+  carrying the session token (`BridgeToken`, constant-time check; a wrong token closes the socket
+  without an answer), raises `SelectionChanged` / `DocumentOpened|Closed|Saved|DirtyChanged`, and sends
+  `document/open` (request), `reveal`, `overlay/set|clear`, `document/reload`, `window/focus`.
+  `BridgeFraming` reads and writes LSP-style `Content-Length` frames; `BridgeProtocol` holds the method
+  names, the launch argument (`--ide-bridge=127.0.0.1:<port>`) and the token's environment variable.
+- `Therion.Build.Git`: `GitDiffParser` (hunk headers of `git diff -U0` → added / modified / removed line
+  ranges) and `GitLineChangeReader` (runs git; null when git, the repository or the base is missing;
+  base `HEAD` or the merge base with the default branch).
+
 ## 2026-12 — Therion 6.4.1
 
 ### Behaviour changes
