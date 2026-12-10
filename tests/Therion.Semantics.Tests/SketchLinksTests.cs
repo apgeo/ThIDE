@@ -192,4 +192,39 @@ public sealed class SketchLinksTests
         Assert.Equal("1", SketchLinks.RelativeReference(a, Therion.Semantics.QualifiedName.Of("cave", "deep", "2")));
         Assert.Equal("1@deep.cave", SketchLinks.RelativeReference(a, Therion.Semantics.QualifiedName.Of("other", "x", "2")));
     }
+
+    [Fact]
+    public void An_equate_with_a_station_of_a_nested_survey_marks_the_point_equated()
+    {
+        const string th = """
+            survey cave
+              input plan.th2
+              centreline
+                data normal from to length compass clino
+                1 2 10 0 0
+              endcentreline
+              survey side
+                centreline
+                  data normal from to length compass clino
+                  a b 5 270 0
+                endcentreline
+              endsurvey
+              equate 2 b@side
+            endsurvey
+            """;
+        const string th2 = """
+            encoding utf-8
+            scrap s1 -projection plan
+              point 0 0 station -name 2
+            endscrap
+            """;
+        var ws = Build(("/q/cave.th", th), ("/q/plan.th2", th2));
+        var checks = SketchLinks.CheckStations(ws, "/q/plan.th2",
+            SketchLinks.Objects(new Th2Parser().Parse("/q/plan.th2", th2).Value));
+
+        var equated = Assert.Single(checks);
+        Assert.Equal(SketchStationStatus.Equated, equated.Status);
+        Assert.Equal(["b@side"], equated.EquatedWith);
+    }
 }
+

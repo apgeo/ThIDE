@@ -270,7 +270,7 @@ public static class SketchLinks
                 QualifiedName? first = null;
                 foreach (var raw in rec.Stations)
                 {
-                    if (workspace.ResolveStationSymbol(raw, rec.Scope) is not { } s) continue;
+                    if (ResolveEquateMember(workspace, raw, rec.Scope) is not { } s) continue;
                     eq.Add(s.Name);
                     if (first is null) first = s.Name; else eq.Union(first.Value, s.Name);
                 }
@@ -279,6 +279,17 @@ public static class SketchLinks
         foreach (var group in eq.Groups())
             foreach (var qn in group) map[qn] = group;
         return map;
+    }
+
+    /// <summary>An equate member as written in survey <paramref name="scope"/>. A bare name (<c>equate 4 b@side</c>
+    /// inside <c>survey cave</c>) is a station of that survey: written out as <c>4@cave</c> it resolves like
+    /// the <c>@</c> members do.</summary>
+    private static StationSymbol? ResolveEquateMember(WorkspaceSemanticModel workspace, string raw, ImmutableArray<string> scope)
+    {
+        if (workspace.ResolveStationSymbol(raw, scope) is { } s) return s;
+        if (raw.Contains('@') || scope.IsDefaultOrEmpty) return null;
+        var path = string.Join('.', scope.Reverse());
+        return workspace.ResolveStationSymbol(raw.Trim() + "@" + path, ImmutableArray<string>.Empty);
     }
 
     private static bool IsFixed(WorkspaceSemanticModel workspace, StationSymbol station)
