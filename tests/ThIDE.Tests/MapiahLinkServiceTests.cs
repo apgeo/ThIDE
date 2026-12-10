@@ -1,0 +1,419 @@
+// The Mapiah live link inside ThIDE, end to end over a real loopback socket with a fake Mapiah:
+// launching linked, switching the linked Mapiah to a file, selection both ways (with the echo guard),
+// highlight layers, the overwrite question for sketches with unsaved Mapiah edits, and the reload sent
+// after ThIDE writes a sketch. Invented project in a temp folder; git is scripted.
+
+using System.Collections.Concurrent;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json.Nodes;
+using Therion.Build.Git;
+using Therion.Build.Mapiah.Bridge;
+using Therion.Core;
+using ThIDE.Services;
+using ThIDE.ViewModels;
+
+namespace ThIDE.Tests;
+
+public sealed class MapiahLinkServiceTests
+{
+    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+
+    private const string Thconfig = "encoding utf-8\nsource cave.th\n";
+    private const string CaveTh = """
+        encoding utf-8
+        survey cave
+          centreline
+            fix 1 100 200 300
+            data normal from to length compass clino
+            1 2 10 90 0
+            2 3 10 90 0
+          endcentreline
+          input plan.th2
+        endsurvey
+        """;
+    // Lines: 1 encoding, 2 scrap, 3 station 1 (fixed), 4 station 3, 5 station 77 (unknown), 6 wall, 7 endline, 8 endscrap.
+    private const string PlanTh2 = """
+        encoding utf-8
+        scrap s1 -projection plan
+          point 10 20 station -name 1
+          point 30 40 station -name 3
+          point 50 60 station -name 77
+          line wall -id w1
+          endline
+        endscrap
+        """;
+
+    private sealed class Harness : IAsyncDisposable
+    {
+        public TempDir Dir { get; } = new();
+        public FakeSettings Settings { get; } = new();
+        public WorkspaceSessionService Session { get; }
+        public DocumentService Documents { get; }
+        public RecordingMapiah Mapiah { get; } = new();
+        public MapiahLinkService Link { get; }
+        public string Plan { get; }
+        public string Cave { get; }
+        public List<string> GitCalls { get; } = new();
+
+        public Harness()
+        {
+            Dir.Write("cave.thconfig", Thconfig);
+            Cave = Dir.Write("cave.th", CaveTh);
+            Plan = Dir.Write("plan.th2", PlanTh2);
+            Session = new WorkspaceSessionService(new StubSniffer(), Settings);
+            Documents = new DocumentService(new StubResolver(), Session, Settings);
+            GitCommandRunner git = (_, args, _) =>
+            {
+                lock (GitCalls) GitCalls.Add(string.Join(' ', args));
+                var answer = args[0] switch
+                {
+                    "rev-parse" => (0, "true\n"),
+                    "ls-files" => (0, "plan.th2\n"),
+                    _ => args.Contains("diff") ? (0, "@@ -6 +6 @@\n-line wall\n+line wall -id w1\n") : (1, ""),
+                };
+                return Task.FromResult<(int, string)?>(answer);
+            };
+            Link = new MapiahLinkService(Settings, Mapiah, Documents, Session, options: new MapiahLinkOptions
+            {
+                Post = a => a(),
+                FollowDelay = TimeSpan.FromMilliseconds(20),
+                ReloadDelay = TimeSpan.FromMilliseconds(20),
+                ModelRefreshDelay = TimeSpan.FromMilliseconds(20),
+                Git = new GitLineChangeReader(git),
+            });
+        }
+
+        public async Task<FakeLinkedMapiah> LaunchAndLinkAsync()
+        {
+            await Session.SetRootAsync(Dir.Path);
+            var result = await Link.EditAsync(Plan);
+            Assert.Equal(MapiahEditOutcome.Launched, result.Outcome);
+            var launch = Assert.Single(Mapiah.Launches);
+            Assert.NotNull(launch.Bridge);
+            var linked = WaitFor(() => Link.IsLinked);
+            var mapiah = await FakeLinkedMapiah.ConnectAsync(launch.Bridge!.Port, launch.Bridge.Token);
+            await linked;
+            return mapiah;
+        }
+
+        public Task WaitFor(Func<bool> condition)
+        {
+            var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (condition()) tcs.TrySetResult();
+            Link.StateChanged += (_, _) => { if (condition()) tcs.TrySetResult(); };
+            return tcs.Task.WaitAsync(Wait);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await Link.DisposeAsync();
+            await Session.DisposeAsync();
+            Dir.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task Edit_with_Mapiah_launches_it_linked_and_then_switches_the_linked_one_to_the_file()
+    {
+        await using var h = new Harness();
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        Assert.True(h.Link.HasLaunchedLinked);
+        Assert.Equal("Mapiah 1.4.0", h.Link.PeerDescription);
+
+        var second = h.Link.EditAsync(h.Plan);
+        var request = await mapiah.ReadUntilAsync("document/open");
+        Assert.Equal(h.Plan, (string?)request["params"]!["file"]);
+        Assert.True((bool)request["params"]!["focus"]!);
+        await mapiah.AnswerAsync(request, new JsonObject { ["ok"] = true });
+
+        Assert.Equal(MapiahEditOutcome.OpenedInLinkedMapiah, (await second.WaitAsync(Wait)).Outcome);
+        Assert.Single(h.Mapiah.Launches);   // no second Mapiah
+    }
+
+    [Fact]
+    public async Task With_the_link_off_Mapiah_starts_as_before_without_the_bridge()
+    {
+        await using var h = new Harness();
+        h.Settings.Save(h.Settings.Current with { MapiahLinkEnabled = false });
+        Assert.Equal(MapiahEditOutcome.Launched, (await h.Link.EditAsync(h.Plan)).Outcome);
+        Assert.Null(Assert.Single(h.Mapiah.Launches).Bridge);
+        Assert.False(h.Link.HasLaunchedLinked);
+    }
+
+    [Fact]
+    public async Task An_opened_sketch_gets_its_station_diagnostic_and_git_layers()
+    {
+        await using var h = new Harness();
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+
+        var layers = new Dictionary<string, JsonNode>();
+        while (layers.Count < 3)
+        {
+            var m = await mapiah.ReadUntilAsync("overlay/set");
+            Assert.Equal(h.Plan, (string?)m["params"]!["file"]);
+            layers[(string)m["params"]!["layer"]!] = m["params"]!["items"]!;
+        }
+
+        var stations = layers["stations"].AsArray();
+        Assert.Contains(stations, i => (int)i!["firstLine"]! == 5 && (string?)i["style"] == "error" && ((string?)i["tooltip"])!.Contains("77"));
+        Assert.Contains(stations, i => (int)i!["firstLine"]! == 3 && (string?)i["style"] == "info");
+        var git = Assert.Single(layers["git"].AsArray());
+        Assert.Equal(6, (int)git!["firstLine"]!);
+        Assert.Equal("modified", (string?)git["style"]);
+        Assert.Contains(h.GitCalls, c => c.Contains("-U0 HEAD --"));
+        Assert.True(h.Link.IsOpenInMapiah(h.Plan));
+    }
+
+    [Fact]
+    public async Task Turning_a_layer_off_clears_it_and_changing_the_git_base_resends_git()
+    {
+        await using var h = new Harness();
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await h.WaitFor(() => h.Link.IsOpenInMapiah(h.Plan));
+
+        h.Settings.Save(h.Settings.Current with { MapiahShowStationChecks = false });
+        var clear = await mapiah.ReadUntilAsync("overlay/clear");
+        Assert.Equal("""{"layer":"stations"}""", clear["params"]!.ToJsonString());
+
+        h.Settings.Save(h.Settings.Current with { MapiahGitBase = GitDiffBase.MergeBase });
+        var git = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git" && h.GitCalls.Any(c => c.StartsWith("merge-base")));
+        Assert.NotNull(git);
+    }
+
+    [Fact]
+    public async Task A_selection_in_Mapiah_selects_its_lines_in_ThIDE_without_focus_and_echoes_are_ignored()
+    {
+        await using var h = new Harness();
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        h.Settings.Save(h.Settings.Current with { MapiahStationShowsDefinition = false });
+
+        await h.Link.OnSelectionChangedAsync(Selection(h.Plan, "reveal", 6, 7));
+        Assert.Empty(h.Documents.Documents);   // an echo of a reveal does nothing
+
+        await h.Link.OnSelectionChangedAsync(Selection(h.Plan, "user", 6, 7));
+        var doc = Assert.Single(h.Documents.Documents);
+        Assert.Equal(h.Plan, doc.FilePath);
+        Assert.Equal(6, doc.PendingScroll!.Value.Start.Line);
+        Assert.Equal(7, doc.PendingScroll!.Value.End.Line);
+        Assert.True(doc.PendingScrollSelectLines);
+        Assert.False(doc.PendingScrollFocus);
+
+        // The caret the reveal put there is not sent back to Mapiah as a new selection.
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await h.WaitFor(() => h.Link.IsOpenInMapiah(h.Plan));
+        Assert.Empty(h.Link.CaretTargets(h.Plan, 0, 6, explicitShow: false));
+    }
+
+    [Fact]
+    public async Task A_station_point_picked_in_Mapiah_shows_the_station_definition()
+    {
+        await using var h = new Harness();
+        await using var mapiah = await h.LaunchAndLinkAsync();
+
+        var e = Selection(h.Plan, "user", 4, 4) with
+        {
+            Elements = [new BridgeElement { Kind = "point", Type = "station", Name = "3", Scrap = "s1", FirstLine = 4, LastLine = 4 }],
+        };
+        await h.Link.OnSelectionChangedAsync(e);
+        var doc = Assert.Single(h.Documents.Documents);
+        Assert.Equal(h.Cave, doc.FilePath);
+        Assert.False(doc.PendingScrollFocus);
+        Assert.Equal(7, doc.PendingScroll!.Value.Start.Line);   // "2 3 10 90 0" declares station 3
+    }
+
+    [Fact]
+    public async Task The_caret_in_ThIDE_reveals_sketch_lines_and_the_points_that_draw_a_station()
+    {
+        await using var h = new Harness();
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        Assert.Empty(h.Link.CaretTargets(h.Plan, 0, 4, explicitShow: false));   // not open in Mapiah yet
+
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await h.WaitFor(() => h.Link.IsOpenInMapiah(h.Plan));
+
+        Assert.Equal([new RevealTarget(h.Plan, 4, 4)], h.Link.CaretTargets(h.Plan, 0, 4, explicitShow: false));
+        Assert.Equal([new RevealTarget(h.Plan, 2, 6)], h.Link.CaretTargets(h.Plan, 0, 2, explicitShow: false));   // a scrap: all of it
+
+        int at = CaveTh.IndexOf("2 3 10", StringComparison.Ordinal) + 2;   // on "3"
+        Assert.Equal([new RevealTarget(h.Plan, 4, 4)], h.Link.CaretTargets(h.Cave, at, 7, explicitShow: false));
+
+        await h.Link.FollowCaretAsync(new SourceSpan(h.Plan, new SourceLocation(3, 1), new SourceLocation(3, 1), 0, 0));
+        var reveal = await mapiah.ReadUntilAsync("reveal");
+        Assert.Equal($$"""[{"file":{{System.Text.Json.JsonSerializer.Serialize(h.Plan)}},"firstLine":3,"lastLine":3}]""", reveal["params"]!["targets"]!.ToJsonString());
+        Assert.False((bool)reveal["params"]!["focus"]!);
+    }
+
+    [Fact]
+    public async Task Writing_a_sketch_with_unsaved_Mapiah_edits_asks_first_and_sends_reload_after()
+    {
+        await using var h = new Harness();
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await mapiah.NotifyAsync("document/dirty", new JsonObject { ["file"] = h.Plan, ["dirty"] = true });
+        await h.WaitFor(() => h.Link.IsDirtyInMapiah(h.Plan));
+
+        var asked = new List<IReadOnlyList<string>>();
+        bool answer = false;
+        h.Link.AskOverwrite = paths => { asked.Add(paths); return Task.FromResult(answer); };
+
+        await h.Documents.OpenFileAsync(h.Plan);
+        var doc = h.Documents.Documents.Single();
+        doc.DocumentText = PlanTh2.Replace("-name 77", "-name 2");
+
+        Assert.False(await h.Documents.SaveDocumentAsync(doc));
+        Assert.Equal(PlanTh2, File.ReadAllText(h.Plan));
+        Assert.Equal([h.Plan], Assert.Single(asked));
+
+        answer = true;
+        Assert.True(await h.Documents.SaveDocumentAsync(doc));
+        Assert.Contains("-name 2", File.ReadAllText(h.Plan));
+        var reload = await mapiah.ReadUntilAsync("document/reload");
+        Assert.Equal(h.Plan, (string?)reload["params"]!["file"]);
+
+        // Agreed once for this round of Mapiah edits: the next write does not ask again.
+        doc.DocumentText += "\n";
+        Assert.True(await h.Documents.SaveDocumentAsync(doc));
+        Assert.Equal(2, asked.Count);
+    }
+
+    [Fact]
+    public async Task Without_Mapiah_edits_ThIDE_writes_without_asking()
+    {
+        await using var h = new Harness();
+        h.Link.AskOverwrite = _ => throw new InvalidOperationException("must not ask");
+        Assert.True(await h.Link.ConfirmWriteAsync([h.Plan]));
+    }
+
+    [Fact]
+    public async Task Disconnecting_clears_what_Mapiah_had_open()
+    {
+        await using var h = new Harness();
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await h.WaitFor(() => h.Link.IsOpenInMapiah(h.Plan));
+
+        var gone = h.WaitFor(() => !h.Link.IsLinked);
+        await h.Link.DisconnectAsync();
+        await gone;
+        Assert.False(h.Link.IsOpenInMapiah(h.Plan));
+        Assert.Equal("shutdown", (string?)(await mapiah.ReadUntilAsync("shutdown"))["method"]);
+    }
+
+    [Fact]
+    public void Station_and_git_items_carry_the_spec_styles_and_tooltips()
+    {
+        var equated = MapiahLinkService.StationItem(new Therion.Semantics.Sketches.SketchStationCheck(
+            new Therion.Semantics.Sketches.LineRange(4, 4), "3", Therion.Semantics.Sketches.SketchStationStatus.Equated)
+        { EquatedWith = ["1@deep"] });
+        Assert.Equal(new OverlayItem(4, 4, "equated", "= 1@deep"), equated);
+
+        var git = MapiahLinkService.GitItems(
+            [new GitLineChange(1, 2, GitLineChangeKind.Added), new GitLineChange(5, 5, GitLineChangeKind.Removed, 3)], GitDiffBase.Head);
+        Assert.Equal(["added", "removed"], git.Select(i => i.Style));
+        Assert.Empty(MapiahLinkService.GitItems(null, GitDiffBase.Head));
+    }
+
+    private static SelectionChangedParams Selection(string file, string cause, int first, int last) => new()
+    {
+        Seq = 1,
+        File = file,
+        Cause = cause,
+        Elements = [new BridgeElement { Kind = "line", Type = "wall", Id = "w1", Scrap = "s1", FirstLine = first, LastLine = last }],
+    };
+
+    private sealed class StubResolver : Therion.Processing.Abstractions.IProjectEntryPointResolver
+    {
+        public ValueTask<Therion.Processing.Abstractions.EntryPointResolution> ResolveAsync(string pathOrFolder, CancellationToken ct = default)
+            => new(new Therion.Processing.Abstractions.EntryPointResolution(
+                System.Collections.Immutable.ImmutableArray<string>.Empty, pathOrFolder, System.Collections.Immutable.ImmutableArray<Diagnostic>.Empty));
+    }
+}
+
+/// <summary>Records launches instead of starting Mapiah.</summary>
+internal sealed class RecordingMapiah : IMapiahService
+{
+    public List<(string File, MapiahBridgeLaunch? Bridge)> Launches { get; } = new();
+    public ValueTask<string?> ResolvePathAsync(CancellationToken ct = default) => new("/opt/mapiah/mapiah");
+    public ValueTask<MapiahLaunchResult> EditAsync(string th2Path, MapiahBridgeLaunch? bridge, CancellationToken ct = default)
+    {
+        Launches.Add((th2Path, bridge));
+        return new(new MapiahLaunchResult(MapiahLaunchStatus.Launched, "/opt/mapiah/mapiah"));
+    }
+}
+
+/// <summary>A linked fake Mapiah: handshake done; reads ThIDE's messages in the background.</summary>
+internal sealed class FakeLinkedMapiah : IAsyncDisposable
+{
+    private readonly TcpClient _client;
+    private readonly NetworkStream _stream;
+    private readonly BlockingCollection<JsonNode> _inbox = new();
+    private readonly Task _reader;
+
+    private FakeLinkedMapiah(TcpClient client)
+    {
+        _client = client;
+        _stream = client.GetStream();
+        _reader = Task.Run(async () =>
+        {
+            try
+            {
+                while (await BridgeFraming.ReadAsync(_stream) is { } body) _inbox.Add(JsonNode.Parse(body)!);
+            }
+            catch (Exception) { }
+            finally { _inbox.CompleteAdding(); }
+        });
+    }
+
+    public static async Task<FakeLinkedMapiah> ConnectAsync(int port, string token)
+    {
+        var client = new TcpClient();
+        await client.ConnectAsync(System.Net.IPAddress.Loopback, port);
+        var m = new FakeLinkedMapiah(client);
+        await m.SendAsync(new JsonObject
+        {
+            ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = "initialize",
+            ["params"] = new JsonObject
+            {
+                ["protocolVersion"] = 1, ["token"] = token,
+                ["client"] = new JsonObject { ["name"] = "Mapiah", ["version"] = "1.4.0" },
+                ["capabilities"] = new JsonArray("reveal", "selection", "overlay", "documentEvents", "open", "reload"),
+            },
+        });
+        var answer = await m.ReadUntilAsync(null, n => n["id"] is not null && n["result"] is not null);
+        Assert.Equal("ThIDE", (string?)answer["result"]!["server"]!["name"]);
+        await m.NotifyAsync("initialized", new JsonObject());
+        return m;
+    }
+
+    public Task NotifyAsync(string method, JsonNode @params) =>
+        SendAsync(new JsonObject { ["jsonrpc"] = "2.0", ["method"] = method, ["params"] = @params });
+
+    public Task AnswerAsync(JsonNode request, JsonNode result) =>
+        SendAsync(new JsonObject { ["jsonrpc"] = "2.0", ["id"] = request["id"]!.DeepClone(), ["result"] = result });
+
+    private Task SendAsync(JsonNode message) => BridgeFraming.WriteAsync(_stream, Encoding.UTF8.GetBytes(message.ToJsonString()));
+
+    /// <summary>The next message with this method (and matching <paramref name="also"/>), skipping others.</summary>
+    public async Task<JsonNode> ReadUntilAsync(string? method, Func<JsonNode, bool>? also = null)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        return await Task.Run(() =>
+        {
+            while (DateTime.UtcNow < deadline)
+            {
+                if (!_inbox.TryTake(out var m, TimeSpan.FromMilliseconds(200))) { if (_inbox.IsCompleted) break; continue; }
+                if ((method is null || (string?)m["method"] == method) && (also is null || also(m))) return m;
+            }
+            throw new TimeoutException("no " + (method ?? "matching") + " message");
+        });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _client.Dispose();
+        try { await _reader.WaitAsync(TimeSpan.FromSeconds(5)); } catch { }
+    }
+}

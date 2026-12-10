@@ -2777,4 +2777,41 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="MapiahUpd_Cancelled" xml:space="preserve">
     <value>Nu s-a instalat nimic.</value>
   </data>
+  <data name="File_MapiahOpened" xml:space="preserve"><value>Deschis în Mapiah — modificările salvate se reîncarcă automat aici.</value></data>
+  <data name="File_MapiahLaunchFailed" xml:space="preserve"><value>Mapiah nu a putut fi pornit: {0}</value></data>
+  <data name="MapiahLink_OpenedInLinked" xml:space="preserve"><value>Afișat în Mapiah-ul legat.</value></data>
+  <data name="MapiahLink_OpenFailed" xml:space="preserve"><value>Mapiah-ul legat nu a deschis fișierul.</value></data>
+  <data name="MapiahLink_WriteCancelled" xml:space="preserve"><value>Nu s-a scris nimic: o schiță are modificări nesalvate în Mapiah.</value></data>
+  <data name="MapiahLink_GitSinceCommit" xml:space="preserve"><value>ultimul commit</value></data>
+  <data name="MapiahLink_GitSinceBranch" xml:space="preserve"><value>punctul de ramificare</value></data>
+  <data name="MapiahLink_GitAdded" xml:space="preserve"><value>Adăugat față de {0}</value></data>
+  <data name="MapiahLink_GitModified" xml:space="preserve"><value>Modificat față de {0}</value></data>
+  <data name="MapiahLink_GitRemoved" xml:space="preserve"><value>Linii șterse aici față de {1}: {0}</value></data>
+  <data name="MapiahLink_StationUnresolved" xml:space="preserve"><value>Stația „{0}” nu este definită în proiect</value></data>
+  <data name="MapiahLink_StationAmbiguous" xml:space="preserve"><value>„{0}” corespunde la {1} stații; ridicarea care include această schiță nu precizează care</value></data>
+  <data name="MapiahLink_StationFixed" xml:space="preserve"><value>Stație fixă {0}</value></data>
+  <data name="MapiahLink_StationShowsDefinition" xml:space="preserve"><value>Arată definiția stației (.th)</value></data>
+  <data name="MapiahLink_StationShowsLine" xml:space="preserve"><value>Arată linia punctului în .th2</value></data>
+  <data name="MapiahLink_StatusLinked" xml:space="preserve"><value>Mapiah: legat</value></data>
+  <data name="MapiahLink_StatusNotLinked" xml:space="preserve"><value>Mapiah: nelegat</value></data>
+  <data name="MapiahLink_StatusLinkedTip" xml:space="preserve"><value>Legat de {0}. Faceți clic pentru opțiunile legăturii.</value></data>
+  <data name="MapiahLink_StatusNotLinkedTip" xml:space="preserve"><value>Mapiah nu este legat. „Editează cu Mapiah” îl pornește legat.</value></data>
+  <data name="MapiahLink_ShowInMapiah" xml:space="preserve"><value>Arată în Mapiah</value></data>
+  <data name="MapiahLink_Menu" xml:space="preserve"><value>Legătura cu Mapiah</value></data>
+  <data name="MapiahLink_FollowSelection" xml:space="preserve"><value>Urmărește selecția</value></data>
+  <data name="MapiahLink_ShowGitChanges" xml:space="preserve"><value>Arată modificările git</value></data>
+  <data name="MapiahLink_ShowStationChecks" xml:space="preserve"><value>Arată verificările stațiilor</value></data>
+  <data name="MapiahLink_ShowDiagnostics" xml:space="preserve"><value>Arată diagnosticele</value></data>
+  <data name="MapiahLink_GitBase" xml:space="preserve"><value>Compară modificările git cu</value></data>
+  <data name="MapiahLink_GitBaseHead" xml:space="preserve"><value>Ultimul commit (HEAD)</value></data>
+  <data name="MapiahLink_GitBaseMergeBase" xml:space="preserve"><value>Punctul de ramificare (ramura implicită)</value></data>
+  <data name="MapiahLink_FocusMapiah" xml:space="preserve"><value>Adu Mapiah în față</value></data>
+  <data name="MapiahLink_Disconnect" xml:space="preserve"><value>Deconectează</value></data>
+  <data name="MapiahLink_OverwriteTitle" xml:space="preserve"><value>Modificări nesalvate în Mapiah</value></data>
+  <data name="MapiahLink_OverwriteMessage" xml:space="preserve"><value>{0} are modificări nesalvate în Mapiah. Dacă ThIDE scrie acum fișierul, Mapiah vă va întreba dacă încarcă versiunea nouă sau o păstrează pe a sa. Scrieți totuși?</value></data>
+  <data name="MapiahLink_OverwriteConfirm" xml:space="preserve"><value>Scrie totuși</value></data>
+  <data name="MapiahLink_Header" xml:space="preserve"><value>Legătura directă cu Mapiah</value></data>
+  <data name="MapiahLink_Enable" xml:space="preserve"><value>Leagă ThIDE și Mapiah (selecție și evidențieri în timp real)</value></data>
+  <data name="MapiahLink_StationClickLabel" xml:space="preserve"><value>Un punct de stație ales în Mapiah:</value></data>
+  <data name="MapiahLink_Help" xml:space="preserve"><value>Selecția dintr-o aplicație arată același loc în cealaltă, iar Mapiah evidențiază modificările git, verificările stațiilor și problemele găsite de ThIDE. Necesită o versiune Mapiah cu legătura IDE (încă nu există într-o versiune oficială Mapiah); celelalte versiuni se deschid ca înainte. Legătura este o conexiune locală, doar pe acest calculator (127.0.0.1).</value></data>
 </root>

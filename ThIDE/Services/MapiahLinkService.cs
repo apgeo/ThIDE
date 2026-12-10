@@ -1,0 +1,622 @@
+// Live link with Mapiah: ThIDE starts Mapiah connected to a loopback listener (Therion.Build's
+// MapiahBridgeServer), then keeps the two in step — a selection in one shows the same place in the
+// other, ThIDE's knowledge of the project is drawn in Mapiah as highlight layers (git changes, station
+// checks, diagnostics), and files written by either side are reloaded by the other. Mapiah knows files
+// and lines only; every bit of Therion meaning comes from here (via Therion.Semantics.Sketches).
+// All state lives on the UI thread; the server's events are posted there.
+
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Therion.Build.Git;
+using Therion.Build.Mapiah.Bridge;
+using Therion.Core;
+using Therion.Semantics.Sketches;
+using Therion.Syntax;
+using Therion.Workspace.Editing;
+using ThIDE.Resources;
+using ThIDE.ViewModels.Docking;
+
+namespace ThIDE.Services;
+
+public enum MapiahEditOutcome { OpenedInLinkedMapiah, Launched, NotInstalled, LaunchFailed }
+
+public sealed record MapiahEditResult(MapiahEditOutcome Outcome, string? Error = null);
+
+/// <summary>The highlight layers ThIDE draws in Mapiah.</summary>
+[Flags]
+public enum MapiahOverlayLayers { None = 0, Git = 1, Stations = 2, Diagnostics = 4, All = Git | Stations | Diagnostics }
+
+public interface IMapiahLinkService : ISelfWriteGuard
+{
+    /// <summary>True while a Mapiah is connected.</summary>
+    bool IsLinked { get; }
+    /// <summary>The linked program's name and version ("Mapiah 1.5.0"), or null.</summary>
+    string? PeerDescription { get; }
+    /// <summary>True once ThIDE has started a Mapiah with the link this session.</summary>
+    bool HasLaunchedLinked { get; }
+    /// <summary>Raised on the UI thread when the link comes up or goes, or Mapiah opens, closes or edits a file.</summary>
+    event EventHandler? StateChanged;
+
+    bool IsOpenInMapiah(string path);
+    bool IsDirtyInMapiah(string path);
+
+    /// <summary>"Edit with Mapiah": switches the linked Mapiah to the file, or starts Mapiah on it.</summary>
+    Task<MapiahEditResult> EditAsync(string th2Path, CancellationToken ct = default);
+
+    /// <summary>True when "Show in Mapiah" can do something for this file now.</summary>
+    bool CanShowInMapiah(string filePath);
+
+    /// <summary>
+    /// Shows in Mapiah what the caret is on: the element on that line of a sketch, or every station point
+    /// drawing the station named at the caret in a .th file. Raises Mapiah's window.
+    /// </summary>
+    Task<bool> ShowInMapiahAsync(string filePath, int offset, int line);
+
+    Task FocusMapiahAsync();
+    Task DisconnectAsync();
+
+    /// <summary>Asks the user whether to overwrite sketches with unsaved Mapiah edits (set by the main window).</summary>
+    Func<IReadOnlyList<string>, Task<bool>>? AskOverwrite { get; set; }
+}
+
+/// <summary>Seams for tests: where UI work runs and how long the follow debounce waits.</summary>
+public sealed record MapiahLinkOptions
+{
+    public Action<Action>? Post { get; init; }
+    public TimeSpan FollowDelay { get; init; } = TimeSpan.FromMilliseconds(300);
+    public TimeSpan ReloadDelay { get; init; } = TimeSpan.FromMilliseconds(400);
+    public TimeSpan ModelRefreshDelay { get; init; } = TimeSpan.FromMilliseconds(500);
+    public GitLineChangeReader? Git { get; init; }
+}
+
+public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
+{
+    private readonly IAppSettingsService _settings;
+    private readonly IMapiahService _mapiah;
+    private readonly IDocumentService _documents;
+    private readonly IWorkspaceSession _session;
+    private readonly ILogService? _log;
+    private readonly Action<Action> _post;
+    private readonly MapiahLinkOptions _options;
+    private readonly GitLineChangeReader _git;
+
+    private MapiahBridgeServer? _server;
+    private readonly HashSet<string> _open = new(FilePaths.Comparer);
+    private readonly HashSet<string> _dirty = new(FilePaths.Comparer);
+    private readonly HashSet<string> _overwriteAllowed = new(FilePaths.Comparer);
+    private readonly Dictionary<string, CancellationTokenSource> _pendingReloads = new(FilePaths.Comparer);
+    private readonly Dictionary<string, SketchCacheEntry> _sketches = new(FilePaths.Comparer);
+    private LinkSettings _last;
+    private bool _wasLinked;
+    private CancellationTokenSource? _followCts;
+    private CancellationTokenSource? _modelCts;
+    private IReadOnlyList<RevealTarget>? _lastReveal;
+    private Echo? _echo;
+    private object? _overlayModel;
+
+    public MapiahLinkService(IAppSettingsService settings, IMapiahService mapiah, IDocumentService documents,
+        IWorkspaceSession session, ILogService? log = null, MapiahLinkOptions? options = null)
+    {
+        _settings = settings;
+        _mapiah = mapiah;
+        _documents = documents;
+        _session = session;
+        _log = log;
+        _options = options ?? new MapiahLinkOptions();
+        _post = _options.Post ?? (a => Avalonia.Threading.Dispatcher.UIThread.Post(a));
+        _git = _options.Git ?? new GitLineChangeReader();
+        _last = LinkSettings.Of(settings.Current);
+
+        _session.WriteGuard = this;
+        _session.SelfWriteAnnounced += (_, path) => _post(() => OnSelfWrite(path));
+        _session.Changed += (_, _) => _post(ScheduleModelRefresh);
+        _documents.CaretMoved += (_, span) => OnCaretMoved(span);
+        _settings.Changed += (_, _) => _post(OnSettingsChanged);
+    }
+
+    public bool IsLinked => _server?.IsConnected == true;
+
+    public string? PeerDescription => _server?.Peer is { } p
+        ? string.IsNullOrEmpty(p.Version) ? p.Name : p.Name + " " + p.Version
+        : null;
+
+    public bool HasLaunchedLinked { get; private set; }
+
+    public event EventHandler? StateChanged;
+
+    public Func<IReadOnlyList<string>, Task<bool>>? AskOverwrite { get; set; }
+
+    /// <summary>The listening port, or 0 before the first linked launch (tests).</summary>
+    internal int Port => _server?.Port ?? 0;
+    /// <summary>The session token (tests play Mapiah with it).</summary>
+    internal string? Token => _server?.Token;
+
+    public bool IsOpenInMapiah(string path) => _open.Contains(Norm(path));
+    public bool IsDirtyInMapiah(string path) => _dirty.Contains(Norm(path));
+
+    private AppSettings Settings => _settings.Current;
+
+    // ------------------------------------------------------------------ open / launch
+
+    public async Task<MapiahEditResult> EditAsync(string th2Path, CancellationToken ct = default)
+    {
+        var file = Norm(th2Path);
+        if (IsLinked)
+        {
+            var answer = await _server!.OpenDocumentAsync(file, focus: true, ct).ConfigureAwait(true);
+            if (answer is { Ok: true }) return new MapiahEditResult(MapiahEditOutcome.OpenedInLinkedMapiah);
+            // One Mapiah per ThIDE: a second one could not link, so it is not started.
+            return new MapiahEditResult(MapiahEditOutcome.LaunchFailed, answer?.Error ?? Tr.Get("MapiahLink_OpenFailed"));
+        }
+
+        MapiahBridgeLaunch? bridge = null;
+        if (Settings.MapiahLinkEnabled)
+        {
+            try
+            {
+                var server = EnsureServer();
+                bridge = new MapiahBridgeLaunch(server.Start(), server.Token);
+            }
+            catch (Exception ex) when (ex is System.Net.Sockets.SocketException or IOException)
+            {
+                _log?.Warning("Mapiah link: could not listen on 127.0.0.1 (" + ex.Message + "); starting Mapiah without the link.");
+            }
+        }
+
+        var result = await _mapiah.EditAsync(file, bridge, ct).ConfigureAwait(true);
+        if (bridge is not null && result.Status == MapiahLaunchStatus.Launched && !HasLaunchedLinked)
+        {
+            HasLaunchedLinked = true;
+            RaiseStateChanged();
+        }
+        return result.Status switch
+        {
+            MapiahLaunchStatus.Launched => new MapiahEditResult(MapiahEditOutcome.Launched, result.Error),
+            MapiahLaunchStatus.NotInstalled => new MapiahEditResult(MapiahEditOutcome.NotInstalled),
+            _ => new MapiahEditResult(MapiahEditOutcome.LaunchFailed, result.Error),
+        };
+    }
+
+    private MapiahBridgeServer EnsureServer()
+    {
+        if (_server is not null) return _server;
+        var server = new MapiahBridgeServer(BridgeToken.Create(), "ThIDE", AppEnvironmentInfo.AppVersion());
+        server.ConnectionChanged += (_, _) => _post(OnConnectionChanged);
+        server.SelectionChanged += (_, e) => _post(() => _ = OnSelectionChangedAsync(e));
+        server.DocumentOpened += (_, e) => _post(() => OnDocumentOpened(e.File));
+        server.DocumentClosed += (_, e) => _post(() => OnDocumentClosed(e.File));
+        server.DocumentDirtyChanged += (_, e) => _post(() => OnDocumentDirty(e.File, e.Dirty));
+        server.DocumentSaved += (_, e) => _post(() => _ = OnDocumentSavedAsync(e.File));
+        _server = server;
+        return server;
+    }
+
+    public Task FocusMapiahAsync() => _server?.FocusWindowAsync() ?? Task.CompletedTask;
+
+    public async Task DisconnectAsync()
+    {
+        if (_server is null) return;
+        await _server.DisconnectAsync().ConfigureAwait(true);
+    }
+
+    private void OnConnectionChanged()
+    {
+        bool linked = IsLinked;
+        if (linked == _wasLinked) return;
+        _wasLinked = linked;
+        if (linked)
+            _log?.Info("Mapiah link: connected to " + PeerDescription + ".");
+        else
+        {
+            _log?.Info("Mapiah link: disconnected.");
+            _open.Clear();
+            _dirty.Clear();
+            _overwriteAllowed.Clear();
+            _lastReveal = null;
+        }
+        RaiseStateChanged();
+    }
+
+    private void RaiseStateChanged() => StateChanged?.Invoke(this, EventArgs.Empty);
+
+    // ------------------------------------------------------------------ Mapiah → ThIDE
+
+    private void OnDocumentOpened(string file)
+    {
+        var path = Norm(file);
+        if (!_open.Add(path)) return;
+        RaiseStateChanged();
+        _ = RefreshOverlaysAsync(path, MapiahOverlayLayers.All);
+    }
+
+    private void OnDocumentClosed(string file)
+    {
+        var path = Norm(file);
+        _open.Remove(path);
+        _dirty.Remove(path);
+        _overwriteAllowed.Remove(path);
+        RaiseStateChanged();
+    }
+
+    private void OnDocumentDirty(string file, bool dirty)
+    {
+        var path = Norm(file);
+        _overwriteAllowed.Remove(path);   // a new round of edits asks again
+        bool changed = dirty ? _dirty.Add(path) : _dirty.Remove(path);
+        if (changed) RaiseStateChanged();
+    }
+
+    /// <summary>Mapiah wrote the file: reload it now (not when the watcher gets to it), then resend highlights.</summary>
+    private async Task OnDocumentSavedAsync(string file)
+    {
+        var path = Norm(file);
+        _dirty.Remove(path);
+        _overwriteAllowed.Remove(path);
+        _sketches.Remove(path);
+        FindOpen(path)?.NotifyExternalChange(DateTime.Now, deleted: false, autoReload: true);
+        try
+        {
+            if (_session.Covers(path)) await _session.ReloadFilesFromDiskAsync([path]).ConfigureAwait(true);
+        }
+        catch (Exception ex) { _log?.Warning("Mapiah link: could not re-read " + Path.GetFileName(path) + ": " + ex.Message); }
+        await RefreshOverlaysAsync(path, MapiahOverlayLayers.All).ConfigureAwait(true);
+    }
+
+    /// <summary>A selection made in Mapiah: show it in the text editor without taking focus from Mapiah.</summary>
+    internal async Task OnSelectionChangedAsync(SelectionChangedParams e)
+    {
+        if (!Settings.MapiahFollowSelection || e.IsEcho || e.Elements.Count == 0 || string.IsNullOrEmpty(e.File)) return;
+        var file = Norm(e.File);
+        var el = e.Elements[0];
+        var selection = new SketchSelection(el.Kind, el.Type, el.Id, el.Name, el.Scrap, el.FirstLine, el.LastLine);
+        var target = SketchLinks.Resolve(_session.Model, file, Sketch(file).Objects, selection, e.Dirty,
+            Settings.MapiahStationShowsDefinition);
+        if (target is null) return;
+
+        if (target.StationDefinition is { } def)
+            await RevealInEditorAsync(def.FilePath, def, LineRange.Of(def), selectLines: false).ConfigureAwait(true);
+        else if (target.SketchLines is { } lines)
+            await RevealInEditorAsync(file, LinesSpan(file, lines), lines, selectLines: true).ConfigureAwait(true);
+    }
+
+    private async Task RevealInEditorAsync(string file, SourceSpan span, LineRange lines, bool selectLines)
+    {
+        // The caret move this causes must not be sent back to Mapiah as a new selection.
+        _echo = new Echo(Norm(file), lines, DateTime.UtcNow.AddSeconds(1.5));
+        await _documents.RevealSpanAsync(span, selectLines).ConfigureAwait(true);
+    }
+
+    private static SourceSpan LinesSpan(string file, LineRange lines) =>
+        new(file, new SourceLocation(lines.First, 1), new SourceLocation(lines.Last, 1), 0, 1);
+
+    // ------------------------------------------------------------------ ThIDE → Mapiah
+
+    private void OnCaretMoved(SourceSpan caret)
+    {
+        if (!IsLinked || !Settings.MapiahFollowSelection || _open.Count == 0 || string.IsNullOrEmpty(caret.FilePath)) return;
+        _followCts?.Cancel();
+        var cts = _followCts = new CancellationTokenSource();
+        _ = FollowLaterAsync(caret, cts.Token);
+    }
+
+    private async Task FollowLaterAsync(SourceSpan caret, CancellationToken ct)
+    {
+        try { await Task.Delay(_options.FollowDelay, ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) { return; }
+        _post(() => { if (!ct.IsCancellationRequested) _ = FollowCaretAsync(caret); });
+    }
+
+    internal async Task FollowCaretAsync(SourceSpan caret)
+    {
+        if (!IsLinked || !Settings.MapiahFollowSelection) return;
+        var targets = CaretTargets(caret.FilePath, caret.StartOffset, caret.Start.Line, explicitShow: false);
+        if (targets.Count == 0) return;
+        if (_lastReveal is { } last && last.SequenceEqual(targets)) return;
+        _lastReveal = targets;
+        await _server!.RevealAsync(targets).ConfigureAwait(true);
+    }
+
+    public bool CanShowInMapiah(string filePath) => Kind(filePath) switch
+    {
+        ".th2" => true,
+        ".th" => IsLinked,
+        _ => false,
+    };
+
+    public async Task<bool> ShowInMapiahAsync(string filePath, int offset, int line)
+    {
+        var file = Norm(filePath);
+        if (!IsLinked)
+        {
+            if (Kind(file) != ".th2") return false;
+            var launched = await EditAsync(file).ConfigureAwait(true);
+            return launched.Outcome is MapiahEditOutcome.Launched or MapiahEditOutcome.OpenedInLinkedMapiah;
+        }
+        var targets = CaretTargets(file, offset, line, explicitShow: true);
+        if (targets.Count == 0)
+        {
+            if (Kind(file) == ".th2") await _server!.OpenDocumentAsync(file, focus: true).ConfigureAwait(true);
+            return false;
+        }
+        _lastReveal = targets;
+        return await _server!.RevealAsync(targets, open: true, focus: true).ConfigureAwait(true) is not null;
+    }
+
+    /// <summary>
+    /// What a caret position points at in Mapiah's terms. Follow selection only looks at sketches Mapiah
+    /// has open; the explicit "Show in Mapiah" looks at every sketch of the project.
+    /// </summary>
+    internal IReadOnlyList<RevealTarget> CaretTargets(string filePath, int offset, int line, bool explicitShow)
+    {
+        var file = Norm(filePath);
+        switch (Kind(file))
+        {
+            case ".th2":
+            {
+                if (!explicitShow && !_open.Contains(file)) return [];
+                // A buffer with unsaved edits has lines that are not the ones on disk.
+                if (FindOpen(file) is { IsDirty: true }) return [];
+                if (!explicitShow && _echo is { } echo && DateTime.UtcNow < echo.Until
+                    && FilePaths.Comparer.Equals(echo.File, file) && echo.Lines.Contains(line)) return [];
+                var lines = SketchLinks.CaretLines(Sketch(file).Objects, line);
+                return [new RevealTarget(file, lines.First, lines.Last)];
+            }
+            case ".th":
+            {
+                var ws = _session.Model;
+                var fileModel = FindOpen(file)?.Semantics
+                                ?? (ws is not null && ws.PerFile.TryGetValue(file, out var m) ? m : null);
+                if (SketchLinks.StationAt(ws, fileModel, file, offset) is not { } station || ws is null) return [];
+                if (!explicitShow && _echo is { } echo && DateTime.UtcNow < echo.Until
+                    && FilePaths.Comparer.Equals(echo.File, file) && echo.Lines.Contains(line)) return [];
+
+                IEnumerable<string> sketches = explicitShow
+                    ? ws.Th2Objects.Select(o => o.Span.FilePath).Distinct(FilePaths.Comparer).Select(Norm)
+                    : _open.Where(p => Kind(p) == ".th2").ToList();
+                var targets = new List<RevealTarget>();
+                foreach (var sketch in sketches)
+                    foreach (var r in SketchLinks.PointsReferencing(ws, sketch, Sketch(sketch).Objects, station.Name))
+                        targets.Add(new RevealTarget(sketch, r.First, r.Last));
+                // Sketches Mapiah already shows come first, so it need not switch tabs.
+                return targets.OrderBy(t => _open.Contains(t.File) ? 0 : 1).ToList();
+            }
+            default:
+                return [];
+        }
+    }
+
+    // ------------------------------------------------------------------ overlays
+
+    /// <summary>Sends the chosen highlight layers of one file (an empty layer clears what was there).</summary>
+    internal async Task RefreshOverlaysAsync(string file, MapiahOverlayLayers layers)
+    {
+        if (!IsLinked || _server!.Peer is { } peer && !peer.Supports("overlay")) return;
+        var s = Settings;
+        if ((layers & MapiahOverlayLayers.Stations) != 0 && s.MapiahShowStationChecks)
+            await _server.SetOverlayAsync(file, BridgeProtocol.LayerStations, StationItems(file)).ConfigureAwait(true);
+        if ((layers & MapiahOverlayLayers.Diagnostics) != 0 && s.MapiahShowDiagnostics)
+            await _server.SetOverlayAsync(file, BridgeProtocol.LayerDiagnostics, DiagnosticItems(file)).ConfigureAwait(true);
+        if ((layers & (MapiahOverlayLayers.Stations | MapiahOverlayLayers.Diagnostics)) != 0) _overlayModel = _session.Model;
+        if ((layers & MapiahOverlayLayers.Git) != 0 && s.MapiahShowGitChanges)
+        {
+            var changes = await _git.ReadAsync(file, s.MapiahGitBase).ConfigureAwait(true);
+            if (IsLinked) await _server.SetOverlayAsync(file, BridgeProtocol.LayerGit, GitItems(changes, s.MapiahGitBase)).ConfigureAwait(true);
+        }
+    }
+
+    private async Task RefreshAllAsync(MapiahOverlayLayers layers)
+    {
+        foreach (var file in _open.ToList()) await RefreshOverlaysAsync(file, layers).ConfigureAwait(true);
+    }
+
+    internal static IReadOnlyList<OverlayItem> GitItems(IReadOnlyList<GitLineChange>? changes, GitDiffBase diffBase)
+    {
+        if (changes is null) return [];
+        var since = Tr.Get(diffBase == GitDiffBase.MergeBase ? "MapiahLink_GitSinceBranch" : "MapiahLink_GitSinceCommit");
+        return changes.Select(c => c.Kind switch
+        {
+            GitLineChangeKind.Added => new OverlayItem(c.FirstLine, c.LastLine, OverlayStyle.Added, string.Format(Tr.Get("MapiahLink_GitAdded"), since)),
+            GitLineChangeKind.Modified => new OverlayItem(c.FirstLine, c.LastLine, OverlayStyle.Modified, string.Format(Tr.Get("MapiahLink_GitModified"), since)),
+            _ => new OverlayItem(c.FirstLine, c.LastLine, OverlayStyle.Removed, string.Format(Tr.Get("MapiahLink_GitRemoved"), c.RemovedLines, since)),
+        }).ToList();
+    }
+
+    internal IReadOnlyList<OverlayItem> StationItems(string file)
+    {
+        if (_session.Model is not { } ws) return [];
+        return SketchLinks.CheckStations(ws, file, Sketch(file).Objects).Select(StationItem).ToList();
+    }
+
+    internal static OverlayItem StationItem(SketchStationCheck c)
+    {
+        var (style, text) = c.Status switch
+        {
+            SketchStationStatus.Unresolved => (OverlayStyle.Error, string.Format(Tr.Get("MapiahLink_StationUnresolved"), c.StationName)),
+            SketchStationStatus.Ambiguous => (OverlayStyle.Warning, string.Format(Tr.Get("MapiahLink_StationAmbiguous"), c.StationName, c.Candidates)),
+            SketchStationStatus.Equated => (OverlayStyle.Equated, "= " + string.Join(", ", c.EquatedWith)
+                + (c.IsFixed ? " · " + string.Format(Tr.Get("MapiahLink_StationFixed"), c.StationName) : "")),
+            _ => (OverlayStyle.Info, string.Format(Tr.Get("MapiahLink_StationFixed"), c.StationName)),
+        };
+        return new OverlayItem(c.Lines.First, c.Lines.Last, style, text);
+    }
+
+    internal IReadOnlyList<OverlayItem> DiagnosticItems(string file)
+    {
+        var all = new List<Diagnostic>();
+        if (_session.Model is { } ws) all.AddRange(ws.Diagnostics);
+        // An open tab's diagnostics are only on-disk lines while it has no unsaved edits.
+        if (FindOpen(file) is { IsDirty: false } doc) all.AddRange(doc.Diagnostics);
+        else all.AddRange(Sketch(file).ParseDiagnostics);
+
+        var seen = new HashSet<(string, int, string)>();
+        var items = new List<OverlayItem>();
+        foreach (var d in all)
+        {
+            if (d.Severity is not (DiagnosticSeverity.Error or DiagnosticSeverity.Warning)) continue;
+            if (string.IsNullOrEmpty(d.Span.FilePath) || !FilePaths.Comparer.Equals(Norm(d.Span.FilePath), file)) continue;
+            var lines = LineRange.Of(d.Span);
+            if (!seen.Add((d.Code.Value, lines.First, d.Message))) continue;
+            items.Add(new OverlayItem(lines.First, lines.Last,
+                d.Severity == DiagnosticSeverity.Error ? OverlayStyle.Error : OverlayStyle.Warning,
+                d.Code.Value + ": " + d.Message));
+        }
+        return items;
+    }
+
+    private void ScheduleModelRefresh()
+    {
+        if (!IsLinked || _open.Count == 0) return;
+        _modelCts?.Cancel();
+        var cts = _modelCts = new CancellationTokenSource();
+        _ = RefreshAfterModelChangeAsync(cts.Token);
+    }
+
+    private async Task RefreshAfterModelChangeAsync(CancellationToken ct)
+    {
+        try { await Task.Delay(_options.ModelRefreshDelay, ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) { return; }
+        _post(() =>
+        {
+            if (ct.IsCancellationRequested || ReferenceEquals(_overlayModel, _session.Model)) return;
+            _ = RefreshAllAsync(MapiahOverlayLayers.Stations | MapiahOverlayLayers.Diagnostics);
+        });
+    }
+
+    private void OnSettingsChanged()
+    {
+        var now = LinkSettings.Of(Settings);
+        var before = _last;
+        _last = now;
+        if (now == before) return;
+        if (before.Enabled && !now.Enabled) { _ = DisconnectAsync(); return; }
+        if (!IsLinked) return;
+        _ = ApplyLayerChangesAsync(before, now);
+    }
+
+    private async Task ApplyLayerChangesAsync(LinkSettings before, LinkSettings now)
+    {
+        var refresh = MapiahOverlayLayers.None;
+        async Task Toggle(bool was, bool isOn, string layer, MapiahOverlayLayers flag)
+        {
+            if (was == isOn) return;
+            if (isOn) refresh |= flag;
+            else await _server!.ClearOverlayAsync(layer).ConfigureAwait(true);
+        }
+        await Toggle(before.Git, now.Git, BridgeProtocol.LayerGit, MapiahOverlayLayers.Git).ConfigureAwait(true);
+        await Toggle(before.Stations, now.Stations, BridgeProtocol.LayerStations, MapiahOverlayLayers.Stations).ConfigureAwait(true);
+        await Toggle(before.Diagnostics, now.Diagnostics, BridgeProtocol.LayerDiagnostics, MapiahOverlayLayers.Diagnostics).ConfigureAwait(true);
+        if (now.Git && before.GitBase != now.GitBase) refresh |= MapiahOverlayLayers.Git;
+        if (refresh != MapiahOverlayLayers.None) await RefreshAllAsync(refresh).ConfigureAwait(true);
+    }
+
+    // ------------------------------------------------------------------ ThIDE writes a sketch
+
+    /// <summary>
+    /// ThIDE is about to write <paramref name="paths"/>: a sketch Mapiah holds unsaved edits for is only
+    /// written when the user agrees (once per round of Mapiah edits).
+    /// </summary>
+    public async Task<bool> ConfirmWriteAsync(IReadOnlyCollection<string> paths)
+    {
+        if (_dirty.Count == 0 || AskOverwrite is null) return true;
+        var hits = paths.Select(Norm).Where(p => _dirty.Contains(p) && !_overwriteAllowed.Contains(p))
+            .Distinct(FilePaths.Comparer).ToList();
+        if (hits.Count == 0) return true;
+        bool ok = await AskOverwrite(hits).ConfigureAwait(true);
+        if (ok) foreach (var p in hits) _overwriteAllowed.Add(p);
+        return ok;
+    }
+
+    /// <summary>After ThIDE wrote a file Mapiah has open, tell Mapiah to reload it (once the write is done).</summary>
+    private void OnSelfWrite(string path)
+    {
+        var file = Norm(path);
+        _sketches.Remove(file);
+        if (!IsLinked || !_open.Contains(file)) return;
+        if (_pendingReloads.Remove(file, out var old)) old.Cancel();
+        var cts = new CancellationTokenSource();
+        _pendingReloads[file] = cts;
+        _ = ReloadLaterAsync(file, cts.Token);
+    }
+
+    private async Task ReloadLaterAsync(string file, CancellationToken ct)
+    {
+        try { await Task.Delay(_options.ReloadDelay, ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) { return; }
+        _post(() =>
+        {
+            if (ct.IsCancellationRequested) return;
+            _pendingReloads.Remove(file);
+            _sketches.Remove(file);
+            _ = ReloadAndRefreshAsync(file);
+        });
+    }
+
+    private async Task ReloadAndRefreshAsync(string file)
+    {
+        if (!IsLinked) return;
+        await _server!.ReloadDocumentAsync(file).ConfigureAwait(true);
+        await RefreshOverlaysAsync(file, MapiahOverlayLayers.All).ConfigureAwait(true);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private FileDocumentViewModel? FindOpen(string path)
+    {
+        var full = Norm(path);
+        return _documents.Documents.FirstOrDefault(d => !string.IsNullOrEmpty(d.FilePath) && FilePaths.Comparer.Equals(Norm(d.FilePath), full));
+    }
+
+    private static string Norm(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return path;
+        try { return Path.GetFullPath(path); } catch { return path; }
+    }
+
+    private static string Kind(string path) => Path.GetExtension(path).ToLowerInvariant();
+
+    /// <summary>The sketch as it is on disk (lines in Mapiah's terms), cached until the file changes.</summary>
+    private SketchCacheEntry Sketch(string file)
+    {
+        DateTime stamp;
+        try { stamp = File.GetLastWriteTimeUtc(file); }
+        catch (Exception) { return SketchCacheEntry.Empty; }
+        if (_sketches.TryGetValue(file, out var cached) && cached.Stamp == stamp) return cached;
+        try
+        {
+            var text = SourceFileIo.Read(file).Text;
+            var parsed = new Th2Parser().Parse(file, text);
+            var entry = new SketchCacheEntry(stamp, SketchLinks.Objects(parsed.Value), parsed.Diagnostics);
+            _sketches[file] = entry;
+            return entry;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UnrepresentableCharacterException)
+        {
+            return SketchCacheEntry.Empty;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _followCts?.Cancel();
+        _modelCts?.Cancel();
+        if (_server is not null) await _server.DisposeAsync().ConfigureAwait(false);
+    }
+
+    private sealed record SketchCacheEntry(DateTime Stamp, ImmutableArray<SketchObject> Objects, ImmutableArray<Diagnostic> ParseDiagnostics)
+    {
+        public static readonly SketchCacheEntry Empty = new(DateTime.MinValue, ImmutableArray<SketchObject>.Empty, ImmutableArray<Diagnostic>.Empty);
+    }
+
+    private sealed record Echo(string File, LineRange Lines, DateTime Until);
+
+    private readonly record struct LinkSettings(bool Enabled, bool Git, bool Stations, bool Diagnostics, GitDiffBase GitBase)
+    {
+        public static LinkSettings Of(AppSettings s) =>
+            new(s.MapiahLinkEnabled, s.MapiahShowGitChanges, s.MapiahShowStationChecks, s.MapiahShowDiagnostics, s.MapiahGitBase);
+    }
+}

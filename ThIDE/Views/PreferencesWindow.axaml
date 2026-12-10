@@ -411,6 +411,25 @@
                         <TextBlock VerticalAlignment="Center" Foreground="Gray"
                                    Text="{Binding ExternalTools.Status}" />
                     </StackPanel>
+                    <!-- Live link with Mapiah (written at once, like the update choices below). -->
+                    <Border DockPanel.Dock="Bottom" IsVisible="{Binding ExternalTools.HasMapiahLink}"
+                            AutomationProperties.AutomationId="Preferences.MapiahLink"
+                            BorderBrush="Gray" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,12,0,0"
+                            x:CompileBindings="False">
+                        <StackPanel Spacing="6" DataContext="{Binding ExternalTools.MapiahLink}">
+                            <TextBlock Text="{l:Loc MapiahLink_Header}" FontWeight="SemiBold" />
+                            <CheckBox AutomationProperties.AutomationId="Preferences.MapiahLink.Enabled"
+                                      Content="{l:Loc MapiahLink_Enable}" IsChecked="{Binding LinkEnabled}" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="24,0,0,0">
+                                <TextBlock Text="{l:Loc MapiahLink_StationClickLabel}" VerticalAlignment="Center" />
+                                <ComboBox AutomationProperties.AutomationId="Preferences.MapiahLink.StationClick"
+                                          AutomationProperties.Name="{l:Loc MapiahLink_StationClickLabel}"
+                                          ItemsSource="{Binding StationClickChoices}" SelectedIndex="{Binding StationClickIndex}"
+                                          IsEnabled="{Binding LinkEnabled}" MinWidth="260" />
+                            </StackPanel>
+                            <TextBlock Text="{l:Loc MapiahLink_Help}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
                     <!-- Mapiah updates: ThIDE keeps its own copy of Mapiah current (compat/mapiah-compat.json). -->
                     <Border DockPanel.Dock="Bottom" IsVisible="{Binding ExternalTools.HasMapiahUpdates}"
                             AutomationProperties.AutomationId="Preferences.MapiahUpdates"

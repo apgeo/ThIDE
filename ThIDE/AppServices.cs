@@ -190,6 +190,11 @@ internal static class AppServices
 
         // "Edit with Mapiah" — detect + launch the external .th2 sketch editor.
         services.AddSingleton<IMapiahService, MapiahService>();
+        // Live link with Mapiah: selection both ways, highlight layers, reloads (loopback, token handshake).
+        services.AddSingleton<IMapiahLinkService>(sp => new MapiahLinkService(
+            sp.GetRequiredService<IAppSettingsService>(), sp.GetRequiredService<IMapiahService>(),
+            sp.GetRequiredService<IDocumentService>(), sp.GetRequiredService<IWorkspaceSession>(),
+            sp.GetService<ILogService>()));
         services.AddSingleton(sp => new Therion.Build.Mapiah.MapiahUpdater(
             MapiahHttp.Value, sp.GetRequiredService<IExternalToolLocator>(),
             sp.GetRequiredService<Therion.Build.Mapiah.MapiahManagedStore>(), new Therion.Build.Mapiah.ProcessMapiahCommandRunner())
@@ -302,8 +307,11 @@ internal static class AppServices
         services.AddSingleton<AssistantViewModel>();          // AI assistant chat content VM
         services.AddSingleton<MapiahUpdatesViewModel>(sp => new MapiahUpdatesViewModel(
             sp.GetRequiredService<IMapiahUpdateService>(), sp.GetRequiredService<IAppSettingsService>()));
+        services.AddSingleton<MapiahLinkViewModel>(sp => new MapiahLinkViewModel(
+            sp.GetRequiredService<IMapiahLinkService>(), sp.GetRequiredService<IAppSettingsService>()));
         services.AddSingleton<SettingsViewModel>(sp => new SettingsViewModel(sp.GetRequiredService<IExternalToolLocator>(),
-            sp.GetRequiredService<IExternalToolPathOverrides>(), sp.GetRequiredService<MapiahUpdatesViewModel>()));
+            sp.GetRequiredService<IExternalToolPathOverrides>(), sp.GetRequiredService<MapiahUpdatesViewModel>(),
+            sp.GetRequiredService<MapiahLinkViewModel>()));
         services.AddSingleton<FileAssociationsViewModel>();   // Task 5: Preferences ▸ File Associations tab
         services.AddSingleton<KeyboardShortcutsViewModel>();
         services.AddSingleton<SearchViewModel>();

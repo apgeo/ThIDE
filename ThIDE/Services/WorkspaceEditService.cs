@@ -95,6 +95,12 @@ public sealed class WorkspaceEditService(IDocumentService documents, IWorkspaceS
         }
         if (problems.Count > 0) return new EditOutcome(problems, null, []);
 
+        // A file another editor (Mapiah) holds unsaved edits for is only written when the user agrees.
+        var toWrite = batch.Edits.Where(g => open.GetValueOrDefault(Key(g.FilePath)) is not { IsDirty: true }).Select(g => g.FilePath)
+            .Concat(batch.Creates.Select(c => c.FilePath)).Concat(batch.Copies.Select(c => c.DestinationPath)).ToList();
+        if (!await session.ConfirmSelfWriteAsync(toWrite).ConfigureAwait(true))
+            return new EditOutcome([], ThIDE.Resources.Tr.Get("MapiahLink_WriteCancelled"), []);
+
         // Disk first, with an undo record for each step; buffers last (they cannot fail now: the
         // checks above ran against the same text on the same thread).
         var written = new List<string>();

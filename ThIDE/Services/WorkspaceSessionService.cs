@@ -97,6 +97,30 @@ public interface IWorkspaceSession : IAsyncDisposable
     bool Covers(string filePath);
     /// <summary>Marks a path we are about to write ourselves, so it isn't flagged as external (#6).</summary>
     void SuppressSelfWrite(string filePath);
+
+    /// <summary>Raised by <see cref="SuppressSelfWrite"/>: ThIDE is about to write this file (an editor
+    /// that also has it open can reload it once the write is done).</summary>
+    event EventHandler<string>? SelfWriteAnnounced;
+
+    /// <summary>
+    /// Asked before ThIDE writes files another editor may hold unsaved edits for (Mapiah). Null: write.
+    /// Writers go through <see cref="WorkspaceSessionExtensions.ConfirmSelfWriteAsync"/>.
+    /// </summary>
+    ISelfWriteGuard? WriteGuard { get; set; }
+}
+
+/// <summary>Decides whether ThIDE may overwrite files that are open with unsaved edits elsewhere.</summary>
+public interface ISelfWriteGuard
+{
+    /// <summary>True to go ahead with writing <paramref name="paths"/>; false leaves them untouched.</summary>
+    Task<bool> ConfirmWriteAsync(IReadOnlyCollection<string> paths);
+}
+
+public static class WorkspaceSessionExtensions
+{
+    /// <summary>True when ThIDE may write <paramref name="paths"/> (no guard, or the guard agrees).</summary>
+    public static Task<bool> ConfirmSelfWriteAsync(this IWorkspaceSession? session, IReadOnlyCollection<string> paths) =>
+        session?.WriteGuard is { } guard && paths.Count > 0 ? guard.ConfirmWriteAsync(paths) : Task.FromResult(true);
 }
 
 public sealed class WorkspaceSessionService : IWorkspaceSession
@@ -517,8 +541,15 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
     public void SuppressSelfWrite(string filePath)
     {
         if (string.IsNullOrEmpty(filePath)) return;
-        lock (_gate) _selfWrites[TryFull(filePath)] = new SelfWriteMark(DateTime.UtcNow);
+        var full = TryFull(filePath);
+        lock (_gate) _selfWrites[full] = new SelfWriteMark(DateTime.UtcNow);
+        try { SelfWriteAnnounced?.Invoke(this, full); }
+        catch (Exception) { /* a listener must never stop a save */ }
     }
+
+    public event EventHandler<string>? SelfWriteAnnounced;
+
+    public ISelfWriteGuard? WriteGuard { get; set; }
 
     // Test seam (InternalsVisibleTo ThIDE.Tests): true while a self-write mark still waits for the
     // watcher event of the write it covers. A test waits for this rather than guessing the watcher's

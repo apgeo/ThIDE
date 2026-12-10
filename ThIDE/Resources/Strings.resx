@@ -2777,4 +2777,41 @@ This cannot be undone.</value></data>
   <data name="MapiahUpd_Cancelled" xml:space="preserve">
     <value>Nothing was installed.</value>
   </data>
+  <data name="File_MapiahOpened" xml:space="preserve"><value>Opened in Mapiah — saved changes will reload here automatically.</value></data>
+  <data name="File_MapiahLaunchFailed" xml:space="preserve"><value>Could not launch Mapiah: {0}</value></data>
+  <data name="MapiahLink_OpenedInLinked" xml:space="preserve"><value>Shown in the linked Mapiah.</value></data>
+  <data name="MapiahLink_OpenFailed" xml:space="preserve"><value>The linked Mapiah did not open the file.</value></data>
+  <data name="MapiahLink_WriteCancelled" xml:space="preserve"><value>Nothing was written: a sketch has unsaved changes in Mapiah.</value></data>
+  <data name="MapiahLink_GitSinceCommit" xml:space="preserve"><value>the last commit</value></data>
+  <data name="MapiahLink_GitSinceBranch" xml:space="preserve"><value>the branch point</value></data>
+  <data name="MapiahLink_GitAdded" xml:space="preserve"><value>Added since {0}</value></data>
+  <data name="MapiahLink_GitModified" xml:space="preserve"><value>Changed since {0}</value></data>
+  <data name="MapiahLink_GitRemoved" xml:space="preserve"><value>Lines removed here since {1}: {0}</value></data>
+  <data name="MapiahLink_StationUnresolved" xml:space="preserve"><value>Station “{0}” is not defined in the project</value></data>
+  <data name="MapiahLink_StationAmbiguous" xml:space="preserve"><value>“{0}” matches {1} stations; the survey that inputs this sketch does not say which</value></data>
+  <data name="MapiahLink_StationFixed" xml:space="preserve"><value>Fixed station {0}</value></data>
+  <data name="MapiahLink_StationShowsDefinition" xml:space="preserve"><value>Show the station's definition (.th)</value></data>
+  <data name="MapiahLink_StationShowsLine" xml:space="preserve"><value>Show the point's line in the .th2</value></data>
+  <data name="MapiahLink_StatusLinked" xml:space="preserve"><value>Mapiah: linked</value></data>
+  <data name="MapiahLink_StatusNotLinked" xml:space="preserve"><value>Mapiah: not linked</value></data>
+  <data name="MapiahLink_StatusLinkedTip" xml:space="preserve"><value>Linked to {0}. Click for the link options.</value></data>
+  <data name="MapiahLink_StatusNotLinkedTip" xml:space="preserve"><value>Mapiah is not linked. Edit with Mapiah starts it linked.</value></data>
+  <data name="MapiahLink_ShowInMapiah" xml:space="preserve"><value>Show in Mapiah</value></data>
+  <data name="MapiahLink_Menu" xml:space="preserve"><value>Mapiah Link</value></data>
+  <data name="MapiahLink_FollowSelection" xml:space="preserve"><value>Follow Selection</value></data>
+  <data name="MapiahLink_ShowGitChanges" xml:space="preserve"><value>Show Git Changes</value></data>
+  <data name="MapiahLink_ShowStationChecks" xml:space="preserve"><value>Show Station Checks</value></data>
+  <data name="MapiahLink_ShowDiagnostics" xml:space="preserve"><value>Show Diagnostics</value></data>
+  <data name="MapiahLink_GitBase" xml:space="preserve"><value>Compare Git Changes With</value></data>
+  <data name="MapiahLink_GitBaseHead" xml:space="preserve"><value>Last Commit (HEAD)</value></data>
+  <data name="MapiahLink_GitBaseMergeBase" xml:space="preserve"><value>Branch Point (Default Branch)</value></data>
+  <data name="MapiahLink_FocusMapiah" xml:space="preserve"><value>Bring Mapiah to Front</value></data>
+  <data name="MapiahLink_Disconnect" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="MapiahLink_OverwriteTitle" xml:space="preserve"><value>Unsaved changes in Mapiah</value></data>
+  <data name="MapiahLink_OverwriteMessage" xml:space="preserve"><value>{0} has unsaved changes in Mapiah. If ThIDE writes the file now, Mapiah will ask whether to load the new version or keep its own. Write anyway?</value></data>
+  <data name="MapiahLink_OverwriteConfirm" xml:space="preserve"><value>Write anyway</value></data>
+  <data name="MapiahLink_Header" xml:space="preserve"><value>Live link with Mapiah</value></data>
+  <data name="MapiahLink_Enable" xml:space="preserve"><value>Link ThIDE and Mapiah (live selection and highlights)</value></data>
+  <data name="MapiahLink_StationClickLabel" xml:space="preserve"><value>A station point picked in Mapiah:</value></data>
+  <data name="MapiahLink_Help" xml:space="preserve"><value>Selecting in one application shows the same place in the other, and Mapiah highlights git changes, station checks and problems ThIDE found. Needs a Mapiah version with the IDE link (not yet in an official Mapiah release); other versions open as before. The link is a local connection on this computer (127.0.0.1) only.</value></data>
 </root>
