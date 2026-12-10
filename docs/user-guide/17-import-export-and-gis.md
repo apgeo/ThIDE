@@ -172,6 +172,43 @@ New scraps can be scaffolded **blank**, or **from an image / `.xvi` sketch** so 
 scanned or georeferenced background. The [XVI panel](12-object-browser-and-outline.md#the-xvi-panel)
 shows which sketches your scraps reference.
 
+### Live link with Mapiah
+
+When Mapiah is started from ThIDE, the two programs stay linked while you work:
+
+> The link needs a Mapiah version with the IDE link, which is not yet in an official Mapiah release.
+> An older Mapiah still opens the file and ThIDE still reloads it when you save; there is simply no
+> link, and the status bar keeps saying **Mapiah: not linked**.
+
+- **Selection follows you both ways.** Select a point, line or area in Mapiah and ThIDE shows its
+  lines in the `.th2`. Move the caret in a `.th2` that Mapiah has open and Mapiah selects the same
+  element. Put the caret on a station in a `.th` and Mapiah selects the station points that name it.
+  A station point picked in Mapiah shows the station's definition in its `.th` or the point's own
+  line in the `.th2`, whichever you chose in **Settings → External Tools**.
+- **Show in Mapiah** (in the editor's right-click menu) brings Mapiah forward on the element under
+  the caret, opening the sketch if needed. On a station in a `.th` it finds the station's points in
+  every sketch of the project.
+- **Highlights in Mapiah.** Mapiah marks:
+  - **git changes**: lines added, changed or removed since the last commit, or since the point where
+    your branch left the default branch;
+  - **station checks**: a station point whose station the project does not define (an error), one
+    joined to other stations by `equate` (the tooltip names them), a fixed station, and a name that
+    matches several stations without saying which;
+  - **diagnostics**: the errors and warnings ThIDE found in the sketch.
+- **Saving.** When you save in Mapiah, ThIDE reloads the file and refreshes the highlights. Before
+  ThIDE writes a `.th2` that has unsaved changes in Mapiah (a save, a rename, a refactoring), it asks
+  first; after it writes a `.th2` that Mapiah has open, Mapiah reloads it.
+
+The status bar shows **Mapiah: linked** or **Mapiah: not linked**. Click it, or open
+**Tools → Mapiah Link**, to turn **Follow Selection**, **Show Git Changes**, **Show Station Checks**
+and **Show Diagnostics** on or off, to choose what git changes are compared with (**Last Commit
+(HEAD)** or **Branch Point (Default Branch)**), to **Bring Mapiah to Front** or to **Disconnect**.
+While linked, **Edit with Mapiah** opens the file in the linked Mapiah instead of starting another.
+
+The link is on by default; turn it off with **Link ThIDE and Mapiah (live selection and
+highlights)** in [Settings → External Tools](19-settings-and-preferences.md#live-link-with-mapiah).
+It runs only on your own computer (`127.0.0.1`), and only the Mapiah that ThIDE started can join it.
+
 ## Coordinate systems
 
 Therion georeferencing uses coordinate systems (EPSG codes / named systems). ThIDE validates the ones
