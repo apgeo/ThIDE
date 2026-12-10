@@ -104,11 +104,12 @@ public class MapiahAppImageLocatorTests : IDisposable
     [Fact]
     public void Mac_candidates_cover_the_dmg_bundle_name_and_the_user_applications_folder()
     {
-        var paths = ExternalToolLocator.MacMapiahCandidatePaths("/Users/u").ToList();
+        // Path.Combine writes '\\' when the tests run on Windows; these are macOS paths, so compare with '/'.
+        var paths = ExternalToolLocator.MacMapiahCandidatePaths("/Users/u").Select(p => p.Replace('\\', '/')).ToList();
 
         Assert.Contains("/Applications/mapiah.app/Contents/MacOS/mapiah", paths);
         Assert.Contains("/Applications/Mapiah.app/Contents/MacOS/Mapiah", paths);   // Mapiah 1.3.0 and later
-        Assert.Contains(Path.Combine("/Users/u", "Applications/mapiah.app", "Contents/MacOS/mapiah"), paths);
+        Assert.Contains("/Users/u/Applications/mapiah.app/Contents/MacOS/mapiah", paths);
         Assert.StartsWith("/Applications/", paths[0]);
     }
 }

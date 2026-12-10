@@ -286,7 +286,10 @@ public class MapiahManagedStoreTests : IDisposable
         Assert.Equal("1.1.0", s.Previous);
         Assert.False(Directory.Exists(Path.Combine(_root, "1.0.2")));
         if (!OperatingSystem.IsWindows())
-            Assert.EndsWith(Path.Combine("1.2.0", OperatingSystem.IsMacOS() ? "mapiah.app/Contents/MacOS/mapiah" : "AppRun"), store.CurrentExecutable());
+            // macOS file systems are usually case-insensitive, so the probe for "Mapiah" (1.3.0 and later)
+            // already matches the "mapiah" this test writes.
+            Assert.EndsWith(Path.Combine("1.2.0", OperatingSystem.IsMacOS() ? "mapiah.app/Contents/MacOS/mapiah" : "AppRun"), store.CurrentExecutable(),
+                OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
 
         Assert.True(store.SwapToPrevious());
         Assert.Equal("1.1.0", store.Load().Current);
