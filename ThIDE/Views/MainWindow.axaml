@@ -784,6 +784,18 @@
                     <TextBlock Text="{l:Loc Status_Indexing}" Foreground="Gray" FontSize="11" VerticalAlignment="Center" />
                 </StackPanel>
 
+                <!-- Mapiah update in progress: spinner, "Downloading Mapiah 1.4.0… 45 %", a small bar. Its
+                     DataContext is the MapiahUpdatesViewModel singleton (set in code-behind). -->
+                <StackPanel x:Name="MapiahUpdateIndicator" DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6"
+                            Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="False"
+                            AutomationProperties.AutomationId="StatusBar.MapiahUpdate" x:CompileBindings="False">
+                    <PathIcon Classes="buildSpinner" Data="{DynamicResource Icon.Loading}"
+                              Width="12" Height="12" Foreground="Gray" RenderTransformOrigin="50%,50%" />
+                    <TextBlock Text="{Binding ActivityText}" Foreground="Gray" FontSize="11" VerticalAlignment="Center" />
+                    <ProgressBar Width="90" Height="6" Minimum="0" Maximum="100" VerticalAlignment="Center"
+                                 Value="{Binding ProgressPercent}" IsIndeterminate="{Binding ProgressIndeterminate}" />
+                </StackPanel>
+
                 <!-- in-app MCP server indicator: shown while the loopback AI-tools listener is up. The
                      "MCP" acronym stays literal (like LSP/CLI); the tooltip is localized. -->
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4" Margin="8,0,0,0"

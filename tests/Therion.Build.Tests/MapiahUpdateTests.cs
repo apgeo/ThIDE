@@ -79,6 +79,19 @@ public class MapiahVersionReaderTests : IDisposable
     }
 
     [Fact]
+    public void A_mac_bundle_names_its_executable_in_info_plist()
+    {
+        var app = Path.Combine(_dir, "mapiah.app");
+        Directory.CreateDirectory(Path.Combine(app, "Contents", "MacOS"));
+        File.WriteAllText(Path.Combine(app, "Contents", "Info.plist"),
+            "<plist><dict><key>CFBundleExecutable</key>\n\t<string>Mapiah</string></dict></plist>");
+        Assert.Equal(Path.Combine(app, "Contents", "MacOS", "Mapiah"), MapiahManagedStore.MacExecutable(app));
+
+        File.WriteAllText(Path.Combine(app, "Contents", "Info.plist"), "<plist><dict></dict></plist>");
+        Assert.Equal(Path.Combine(app, "Contents", "MacOS", "mapiah"), MapiahManagedStore.MacExecutable(app));   // before 1.3.0
+    }
+
+    [Fact]
     public void An_appimage_file_is_read_by_its_name() =>
         Assert.Equal(new Version(1, 0, 2), MapiahVersionReader.Read("/home/u/Applications/Mapiah-1.0.2-linux-x86_64.AppImage"));
 

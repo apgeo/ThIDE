@@ -23,8 +23,14 @@ public interface IMapiahUpdateService
     /// <summary>The result of the last check in this session, or null.</summary>
     MapiahUpdateCheck? LastCheck { get; }
     bool IsBusy { get; }
-    /// <summary>Download progress of the running install (0–1), or null.</summary>
+    /// <summary>Download progress of the running install (0–1), or null (unknown, or not downloading).</summary>
     double? Progress { get; }
+    /// <summary>The version being installed right now, or null when no install is running.</summary>
+    Version? InstallingVersion { get; }
+    /// <summary>Where the running install is (meaningful while <see cref="InstallingVersion"/> is set).</summary>
+    MapiahInstallStage Stage { get; }
+    /// <summary>One line for the status bar and Settings while an install runs ("Downloading Mapiah 1.4.0… 45 %").</summary>
+    string? ActivityText { get; }
     /// <summary>The version "Roll back" would return to, or null.</summary>
     Version? RollbackTarget { get; }
 
@@ -65,7 +71,16 @@ public sealed class MapiahUpdateService : IMapiahUpdateService
     public MapiahUpdateCheck? LastCheck { get; private set; }
     public bool IsBusy { get; private set; }
     public double? Progress { get; private set; }
+    public Version? InstallingVersion { get; private set; }
+    public MapiahInstallStage Stage { get; private set; }
     public Version? RollbackTarget => _updater.RollbackTarget();
+
+    public string? ActivityText => InstallingVersion is not { } v ? null
+        : Stage == MapiahInstallStage.Installing
+            ? string.Format(Tr.Get("MapiahUpd_StageInstalling"), MapiahVersionText.Format(v))
+            : Progress is { } p
+                ? string.Format(Tr.Get("MapiahUpd_StageDownloadingPct"), MapiahVersionText.Format(v), (int)Math.Round(p * 100))
+                : string.Format(Tr.Get("MapiahUpd_StageDownloading"), MapiahVersionText.Format(v));
 
     /// <summary>Overridable for tests: the delay before the startup check.</summary>
     internal TimeSpan Delay { get; init; } = StartupDelay;
@@ -149,6 +164,8 @@ public sealed class MapiahUpdateService : IMapiahUpdateService
         var message = string.Format(Tr.Get("MapiahUpd_AvailableMessage"),
             MapiahVersionText.Format(check.Installed.Version),
             d.Compat == MapiahCompatStatus.Tested ? Tr.Get("MapiahUpd_Tested") : Tr.Get("MapiahUpd_Untested"));
+        if (check.Latest is { } newest && newest.Version > release.Version)
+            message += " " + string.Format(Tr.Get("MapiahUpd_NewerUntested"), MapiahVersionText.Format(newest.Version));
 
         var mode = _settings.Current.MapiahUpdateMode;
         if (mode == MapiahUpdateMode.AskToInstall && d.Action != MapiahUpdateAction.OpenReleasePage)
@@ -194,17 +211,39 @@ public sealed class MapiahUpdateService : IMapiahUpdateService
     private async Task<MapiahInstallResult> InstallAsync(MapiahUpdateDecision decision, CancellationToken ct)
     {
         if (!await _gate.WaitAsync(0, ct).ConfigureAwait(false))
-            return new MapiahInstallResult(false, Tr.Get("MapiahUpd_Busy"));
+        {
+            // A second click while one runs: say so (with how far it got) instead of doing nothing.
+            var busy = new MapiahInstallResult(false, ActivityText ?? Tr.Get("MapiahUpd_Busy"));
+            _notifications?.Info(Tr.Get("MapiahUpd_AlreadyRunningTitle"), busy.Message);
+            return busy;
+        }
         MapiahInstallResult result;
         try
         {
+            InstallingVersion = decision.Release?.Version;
+            Stage = MapiahInstallStage.Downloading;
+            Progress = null;
             SetBusy(true);
+            if (InstallingVersion is { } v)
+                _notifications?.Info(string.Format(Tr.Get("MapiahUpd_StartedTitle"), MapiahVersionText.Format(v)),
+                    Tr.Get("MapiahUpd_StartedMessage"));
+            // Report at most once per whole percent, so the UI thread is not flooded.
+            int lastPct = -1;
             var progress = new Progress<MapiahDownloadProgress>(p =>
             {
-                Progress = p.Total > 0 ? (double)p.Received / p.Total : null;
+                if (p.Total <= 0) return;
+                int pct = (int)(100L * p.Received / p.Total);
+                if (pct == lastPct) return;
+                lastPct = pct;
+                Progress = (double)p.Received / p.Total;
                 StateChanged?.Invoke(this, EventArgs.Empty);
             });
-            result = await _updater.InstallAsync(decision, progress, ct).ConfigureAwait(false);
+            result = await _updater.InstallAsync(decision, progress, ct, s =>
+            {
+                Stage = s;
+                if (s == MapiahInstallStage.Installing) Progress = null;
+                StateChanged?.Invoke(this, EventArgs.Empty);
+            }).ConfigureAwait(false);
             if (result.Success)
             {
                 _updater.Store.Update(s => s with { SkippedVersion = null });
@@ -214,6 +253,7 @@ public sealed class MapiahUpdateService : IMapiahUpdateService
         finally
         {
             Progress = null;
+            InstallingVersion = null;
             SetBusy(false);
             _gate.Release();
         }

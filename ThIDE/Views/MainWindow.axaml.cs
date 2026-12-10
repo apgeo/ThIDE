@@ -164,6 +164,7 @@ public partial class MainWindow : Window
                 // (UI tests), where a question popping up after 20 s would land under a test's clicks.
                 if (Environment.GetEnvironmentVariable(ThIDE.Services.UiAutomation.UiAutomationHost.EnableVariable) != "1")
                     AppServices.Provider.GetService<IMapiahUpdateService>()?.Start();
+                AttachMapiahUpdateIndicator();
                 // mirror the active editor's selection stats into the status bar.
                 ThIDE.Editor.TherionTextEditor.SelectionStatsChanged += (_, s) =>
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => vm.SetSelectionStats(s.Chars, s.Lines));
@@ -748,6 +749,15 @@ public partial class MainWindow : Window
     // ----- tasks --------------------------------------------------------------
 
     /// <summary>Fills Tools ▸ Tasks with the project's tasks each time it opens.</summary>
+    /// <summary>The status-bar "updating Mapiah" indicator follows the Settings panel's view model.</summary>
+    private void AttachMapiahUpdateIndicator()
+    {
+        if (this.FindControl<StackPanel>("MapiahUpdateIndicator") is not { } panel) return;
+        if (AppServices.Provider.GetService<MapiahUpdatesViewModel>() is not { } updates) return;
+        panel.DataContext = updates;
+        panel.Bind(IsVisibleProperty, new Avalonia.Data.Binding(nameof(MapiahUpdatesViewModel.IsInstalling)));
+    }
+
     private void OnTasksSubmenuOpened(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (sender is not MenuItem menu || DataContext is not MainWindowViewModel { Tasks: { } runner }) return;

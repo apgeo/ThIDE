@@ -1116,6 +1116,13 @@ Instalați Mapiah de pe pagina sa de versiuni, apoi setați calea către {0} în
   <data name="MapiahUpd_InstallForMe" xml:space="preserve"><value>Instalează Mapiah pentru mine</value></data>
   <data name="MapiahUpd_Installing" xml:space="preserve"><value>Se instalează Mapiah…</value></data>
   <data name="MapiahUpd_InstalledTryAgain" xml:space="preserve"><value>Mapiah este instalat. Apăsați din nou Editează cu Mapiah.</value></data>
+  <data name="MapiahUpd_StageDownloading" xml:space="preserve"><value>Se descarcă Mapiah {0}…</value></data>
+  <data name="MapiahUpd_StageDownloadingPct" xml:space="preserve"><value>Se descarcă Mapiah {0}… {1} %</value></data>
+  <data name="MapiahUpd_StageInstalling" xml:space="preserve"><value>Se instalează Mapiah {0}…</value></data>
+  <data name="MapiahUpd_StartedTitle" xml:space="preserve"><value>Se actualizează Mapiah la {0}</value></data>
+  <data name="MapiahUpd_StartedMessage" xml:space="preserve"><value>Descărcarea rulează în fundal; puteți lucra în continuare. Bara de stare arată progresul, iar o notificare vă anunță când s-a terminat.</value></data>
+  <data name="MapiahUpd_AlreadyRunningTitle" xml:space="preserve"><value>Actualizarea Mapiah rulează deja</value></data>
+  <data name="MapiahUpd_NewerUntested" xml:space="preserve"><value>A apărut și Mapiah {0}, dar nu este încă testat cu ThIDE, așa că ThIDE oferă cea mai nouă versiune testată.</value></data>
   <!-- Command palette (Ctrl+Shift+P) -->
   <data name="Cmd_Title" xml:space="preserve"><value>Paletă de comenzi</value></data>
   <data name="Cmd_Watermark" xml:space="preserve"><value>Tastați o comandă…   (@ simbol document · # simbol spațiu de lucru · :42 salt la linie)</value></data>

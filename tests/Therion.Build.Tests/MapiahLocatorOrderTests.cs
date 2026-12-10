@@ -107,6 +107,7 @@ public class MapiahAppImageLocatorTests : IDisposable
         var paths = ExternalToolLocator.MacMapiahCandidatePaths("/Users/u").ToList();
 
         Assert.Contains("/Applications/mapiah.app/Contents/MacOS/mapiah", paths);
+        Assert.Contains("/Applications/Mapiah.app/Contents/MacOS/Mapiah", paths);   // Mapiah 1.3.0 and later
         Assert.Contains(Path.Combine("/Users/u", "Applications/mapiah.app", "Contents/MacOS/mapiah"), paths);
         Assert.StartsWith("/Applications/", paths[0]);
     }

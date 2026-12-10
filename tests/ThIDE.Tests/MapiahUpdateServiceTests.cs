@@ -132,4 +132,91 @@ public class MapiahUpdateServiceTests : IDisposable
         var install = await service.InstallOfferedAsync();
         Assert.False(install.Success);
     }
+
+    // ---- feedback while an install runs, and why an older version is offered ----
+
+    private sealed class ScriptedHttp : HttpMessageHandler
+    {
+        public readonly TaskCompletionSource Gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public string Latest = "1.3.0";
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var url = request.RequestUri!.ToString();
+            string? body = url switch
+            {
+                "https://api.test/latest" => ReleaseJson(Latest),
+                "https://api.test/tags/1.2.0" => ReleaseJson("1.2.0"),
+                "https://compat.test/c.json" =>
+                    "{\"minimumVersion\":\"1.0.2\",\"versions\":[{\"version\":\"1.2.0\",\"status\":\"tested\",\"sha256\":{}}]}",
+                _ => null,
+            };
+            if (body is not null) return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
+            await Gate.Task.WaitAsync(ct);   // the download hangs until the test lets it go
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        }
+
+        private static string ReleaseJson(string v) =>
+            "{\"tag_name\":\"v" + v + "\",\"html_url\":\"https://example.invalid/r\",\"assets\":[{\"name\":\"Mapiah-" + v +
+            "-linux-x86_64.AppImage\",\"size\":10,\"browser_download_url\":\"https://example.invalid/a\",\"digest\":\"sha256:" +
+            new string('a', 64) + "\"}]}";
+    }
+
+    private sealed class OldAppImage : IExternalToolLocator
+    {
+        public ValueTask<ToolInfo?> FindAsync(string toolId, CancellationToken ct = default) =>
+            ValueTask.FromResult<ToolInfo?>(new ToolInfo(toolId, "/opt/x/Mapiah-1.0.2-linux-x86_64.AppImage", null, "well-known"));
+    }
+
+    private (MapiahUpdateService Service, ScriptedHttp Http, RecordingNotifications Notes) MakeScripted()
+    {
+        var http = new ScriptedHttp();
+        var updater = new MapiahUpdater(new HttpClient(http), new OldAppImage(), new MapiahManagedStore(Path.Combine(_dir, "tools")), new NoRunner())
+        {
+            ReleaseApiUrl = "https://api.test/latest",
+            ReleaseByTagUrl = "https://api.test/tags/{0}",
+            CompatUrl = "https://compat.test/c.json",
+            AssetKind = MapiahAssetKind.LinuxX64AppImage,
+        };
+        var settings = new AppSettingsService(Path.Combine(_dir, "settings.json"));
+        settings.Update(s => s with { MapiahUpdateCheckAllowed = true });
+        var notes = new RecordingNotifications();
+        return (new MapiahUpdateService(updater, settings, notes) { Delay = TimeSpan.Zero }, http, notes);
+    }
+
+    [Fact]
+    public async Task The_offer_says_when_a_newer_untested_version_exists()
+    {
+        var (service, _, notes) = MakeScripted();
+
+        await service.RunStartupAsync();
+
+        var offer = Assert.Single(notes.History);
+        Assert.Contains("1.2.0", offer.Title);
+        Assert.Contains("1.3.0", offer.Message);
+    }
+
+    [Fact]
+    public async Task An_install_says_it_started_shows_its_progress_and_a_second_click_is_answered()
+    {
+        var (service, http, notes) = MakeScripted();
+        await service.CheckNowAsync();
+
+        var first = service.InstallOfferedAsync();
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (service.InstallingVersion is null && DateTime.UtcNow < deadline) await Task.Delay(10);
+
+        Assert.Equal(new Version(1, 2, 0), service.InstallingVersion);
+        Assert.Contains("1.2.0", service.ActivityText);
+        Assert.Contains(notes.History, n => n.Title.Contains("1.2.0") && n.Kind == NotificationKind.Info);
+
+        var second = await service.InstallOfferedAsync();
+        Assert.False(second.Success);
+        Assert.Contains(notes.History, n => n.Message == second.Message);
+
+        http.Gate.SetResult();
+        var done = await first;
+        Assert.False(done.Success);           // the fake download answers 404
+        Assert.Null(service.InstallingVersion);
+        Assert.Null(service.ActivityText);
+    }
 }

@@ -27,6 +27,11 @@ public sealed partial class MapiahUpdatesViewModel : ObservableObject
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private double _progressPercent;
     [ObservableProperty] private bool _showProgress;
+    /// <summary>True while an install runs (drives the status-bar indicator and the progress bar).</summary>
+    [ObservableProperty] private bool _isInstalling;
+    /// <summary>No byte count to show (installing, or the size is unknown): the bar just moves.</summary>
+    [ObservableProperty] private bool _progressIndeterminate;
+    [ObservableProperty] private string _activityText = string.Empty;
     [ObservableProperty] private bool _canUpdate;
     [ObservableProperty] private string _updateLabel = string.Empty;
     [ObservableProperty] private bool _canRollBack;
@@ -79,8 +84,11 @@ public sealed partial class MapiahUpdatesViewModel : ObservableObject
     public void Refresh()
     {
         IsBusy = _service.IsBusy;
-        ShowProgress = _service.Progress is not null;
+        IsInstalling = _service.InstallingVersion is not null;
+        ShowProgress = IsInstalling;
+        ProgressIndeterminate = IsInstalling && _service.Progress is null;
         ProgressPercent = (_service.Progress ?? 0) * 100;
+        ActivityText = _service.ActivityText ?? string.Empty;
 
         var check = _service.LastCheck;
         if (check is null)

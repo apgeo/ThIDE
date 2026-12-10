@@ -441,7 +441,10 @@
                                 <Button AutomationProperties.AutomationId="Preferences.MapiahUpdates.ReleasePage"
                                         Content="{l:Loc MapiahUpd_ReleasePage}" Command="{Binding OpenReleasePageCommand}" />
                             </StackPanel>
-                            <ProgressBar IsVisible="{Binding ShowProgress}" Value="{Binding ProgressPercent}" Minimum="0" Maximum="100" Height="6" />
+                            <TextBlock AutomationProperties.AutomationId="Preferences.MapiahUpdates.Activity"
+                                       IsVisible="{Binding IsInstalling}" Text="{Binding ActivityText}" FontWeight="SemiBold" />
+                            <ProgressBar IsVisible="{Binding ShowProgress}" Value="{Binding ProgressPercent}"
+                                         IsIndeterminate="{Binding ProgressIndeterminate}" Minimum="0" Maximum="100" Height="6" />
                             <TextBlock AutomationProperties.AutomationId="Preferences.MapiahUpdates.Result"
                                        Text="{Binding ResultText}" TextWrapping="Wrap" Foreground="Gray" />
                         </StackPanel>

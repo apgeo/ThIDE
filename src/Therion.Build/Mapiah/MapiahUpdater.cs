@@ -62,6 +62,9 @@ public sealed class ProcessMapiahCommandRunner : IMapiahCommandRunner
     }
 }
 
+/// <summary>Where a running install is: downloading (with byte progress), then installing.</summary>
+public enum MapiahInstallStage { Downloading = 0, Installing = 1 }
+
 /// <summary>Download progress: bytes so far and the total (0 when unknown).</summary>
 public readonly record struct MapiahDownloadProgress(long Received, long Total);
 
@@ -196,7 +199,8 @@ public sealed class MapiahUpdater
     // ---- install ---------------------------------------------------------
 
     public async Task<MapiahInstallResult> InstallAsync(MapiahUpdateDecision decision,
-        IProgress<MapiahDownloadProgress>? progress = null, CancellationToken ct = default)
+        IProgress<MapiahDownloadProgress>? progress = null, CancellationToken ct = default,
+        Action<MapiahInstallStage>? stage = null)
     {
         if (decision.Release is not { } release)
             return new(false, "There is no release to install.");
@@ -205,13 +209,16 @@ public sealed class MapiahUpdater
             switch (decision.Action)
             {
                 case MapiahUpdateAction.UpdateFlatpak:
+                    stage?.Invoke(MapiahInstallStage.Installing);
                     return await UpdateFlatpakAsync(ct).ConfigureAwait(false);
                 case MapiahUpdateAction.InstallManaged:
                 case MapiahUpdateAction.RunWindowsInstaller:
                     if (decision.Asset is not { } asset) return new(false, "This release has no file for this computer.");
                     if (decision.ExpectedSha256 is not { } sha)
                         return new(false, $"{asset.Name} has no published checksum, so ThIDE will not install it.");
+                    stage?.Invoke(MapiahInstallStage.Downloading);
                     var file = await DownloadAsync(asset, sha, progress, ct).ConfigureAwait(false);
+                    stage?.Invoke(MapiahInstallStage.Installing);
                     try
                     {
                         return decision.Action == MapiahUpdateAction.RunWindowsInstaller

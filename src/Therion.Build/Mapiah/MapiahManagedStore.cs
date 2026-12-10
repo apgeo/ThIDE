@@ -87,8 +87,28 @@ public sealed class MapiahManagedStore
     public static string? ExecutableIn(string versionFolder)
     {
         if (OperatingSystem.IsWindows()) return null;
-        if (OperatingSystem.IsMacOS()) return Path.Combine(versionFolder, "mapiah.app", "Contents", "MacOS", "mapiah");
+        if (OperatingSystem.IsMacOS()) return MacExecutable(Path.Combine(versionFolder, "mapiah.app"));
         return Path.Combine(versionFolder, "AppRun");
+    }
+
+    /// <summary>The executable inside a macOS app bundle: <c>CFBundleExecutable</c> of its Info.plist
+    /// (<c>Mapiah</c> from Mapiah 1.3.0, <c>mapiah</c> before), else whichever of the two exists.</summary>
+    public static string MacExecutable(string appBundle)
+    {
+        var macOs = Path.Combine(appBundle, "Contents", "MacOS");
+        try
+        {
+            var plist = Path.Combine(appBundle, "Contents", "Info.plist");
+            if (File.Exists(plist))
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(plist),
+                    @"<key>CFBundleExecutable</key>\s*<string>([^<$/\\]+)</string>");
+                if (m.Success) return Path.Combine(macOs, m.Groups[1].Value.Trim());
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        var upper = Path.Combine(macOs, "Mapiah");
+        return File.Exists(upper) ? upper : Path.Combine(macOs, "mapiah");
     }
 
     /// <summary>The managed Mapiah ThIDE should launch, or null when there is none (or it was deleted).</summary>

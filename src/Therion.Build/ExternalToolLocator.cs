@@ -375,19 +375,17 @@ public sealed class ExternalToolLocator : IExternalToolLocator
     }
 
     /// <summary>
-    /// macOS Mapiah locations. The release DMG holds <c>mapiah.app</c> (lower case, from the
-    /// Flutter PRODUCT_NAME); both spellings are listed for case-sensitive volumes, and the
-    /// per-user <c>~/Applications</c> after the system folder.
+    /// macOS Mapiah locations. Up to 1.2.0 the DMG held <c>mapiah.app</c> with the executable
+    /// <c>mapiah</c>; from 1.3.0 it is <c>Mapiah.app</c> with <c>Mapiah</c>. Every spelling is listed
+    /// for case-sensitive volumes, the system folder before the per-user <c>~/Applications</c>.
     /// </summary>
     internal static IEnumerable<string> MacMapiahCandidatePaths(string? home)
     {
-        const string exe = "Contents/MacOS/mapiah";
-        yield return "/Applications/Mapiah.app/" + exe;
-        yield return "/Applications/mapiah.app/" + exe;
-        if (!string.IsNullOrEmpty(home))
-        {
-            yield return Path.Combine(home, "Applications/Mapiah.app", exe);
-            yield return Path.Combine(home, "Applications/mapiah.app", exe);
-        }
+        var roots = new List<string> { "/Applications" };
+        if (!string.IsNullOrEmpty(home)) roots.Add(Path.Combine(home, "Applications"));
+        foreach (var root in roots)
+            foreach (var app in new[] { "Mapiah.app", "mapiah.app" })
+                foreach (var exe in new[] { "Mapiah", "mapiah" })
+                    yield return Path.Combine(root, app, "Contents", "MacOS", exe);
     }
 }

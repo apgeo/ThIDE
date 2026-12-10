@@ -1116,6 +1116,13 @@ Install Mapiah from its releases page, then set the path to {0} in Settings → 
   <data name="MapiahUpd_InstallForMe" xml:space="preserve"><value>Install Mapiah for me</value></data>
   <data name="MapiahUpd_Installing" xml:space="preserve"><value>Installing Mapiah…</value></data>
   <data name="MapiahUpd_InstalledTryAgain" xml:space="preserve"><value>Mapiah is installed. Click Edit with Mapiah again.</value></data>
+  <data name="MapiahUpd_StageDownloading" xml:space="preserve"><value>Downloading Mapiah {0}…</value></data>
+  <data name="MapiahUpd_StageDownloadingPct" xml:space="preserve"><value>Downloading Mapiah {0}… {1} %</value></data>
+  <data name="MapiahUpd_StageInstalling" xml:space="preserve"><value>Installing Mapiah {0}…</value></data>
+  <data name="MapiahUpd_StartedTitle" xml:space="preserve"><value>Updating Mapiah to {0}</value></data>
+  <data name="MapiahUpd_StartedMessage" xml:space="preserve"><value>The download runs in the background; you can keep working. The status bar shows the progress, and a notification says when it is done.</value></data>
+  <data name="MapiahUpd_AlreadyRunningTitle" xml:space="preserve"><value>Mapiah update already running</value></data>
+  <data name="MapiahUpd_NewerUntested" xml:space="preserve"><value>Mapiah {0} is also out, but it is not tested with ThIDE yet, so ThIDE offers the newest tested version.</value></data>
   <!-- Command palette (Ctrl+Shift+P) -->
   <data name="Cmd_Title" xml:space="preserve"><value>Command Palette</value></data>
   <data name="Cmd_Watermark" xml:space="preserve"><value>Type a command…   (@ document symbol · # workspace symbol · :42 go to line)</value></data>
