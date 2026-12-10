@@ -181,6 +181,46 @@ Schițele noi pot fi generate **goale** sau **dintr-o imagine / schiță `.xvi`*
 peste un fundal scanat sau georeferențiat. [Panoul XVI](12-object-browser-and-outline.md#panoul-xvi)
 arată la ce schițe fac referire schițele (`scrap`) dumneavoastră.
 
+### Legătura directă cu Mapiah
+
+Când Mapiah este pornit din ThIDE, cele două programe rămân legate cât timp lucrați:
+
+> Legătura necesită o versiune Mapiah cu legătura IDE, care nu există încă într-o versiune oficială
+> Mapiah. Un Mapiah mai vechi deschide în continuare fișierul, iar ThIDE îl reîncarcă la salvare; doar
+> că nu există legătură, iar bara de stare rămâne la **Mapiah: nelegat**.
+
+- **Selecția vă urmează în ambele sensuri.** Selectați un punct, o linie sau o arie în Mapiah și ThIDE
+  arată liniile lor din `.th2`. Mutați cursorul într-un `.th2` deschis în Mapiah și Mapiah selectează
+  același element. Puneți cursorul pe o stație dintr-un `.th` și Mapiah selectează punctele de stație
+  care o numesc. Un punct de stație ales în Mapiah arată definiția stației în `.th` sau linia
+  punctului în `.th2`, după cum ați ales în **Setări → Unelte externe**.
+- **Arată în Mapiah** (în meniul de clic dreapta al editorului) aduce Mapiah în față pe elementul de
+  sub cursor și deschide schița dacă este nevoie. Pe o stație dintr-un `.th` găsește punctele stației
+  în toate schițele proiectului.
+- **Evidențieri în Mapiah.** Mapiah marchează:
+  - **modificările git**: liniile adăugate, modificate sau șterse față de ultimul commit ori față de
+    punctul în care ramura dumneavoastră s-a desprins din ramura implicită;
+  - **verificările stațiilor**: un punct de stație a cărui stație nu este definită în proiect (o
+    eroare), unul echivalat cu alte stații prin `equate` (indicația le numește), o stație fixă și un
+    nume care corespunde la mai multe stații fără să precizeze care;
+  - **diagnosticele**: erorile și avertismentele găsite de ThIDE în schiță.
+- **Salvarea.** Când salvați în Mapiah, ThIDE reîncarcă fișierul și reîmprospătează evidențierile.
+  Înainte ca ThIDE să scrie un `.th2` care are modificări nesalvate în Mapiah (o salvare, o
+  redenumire, o refactorizare), vă întreabă; după ce scrie un `.th2` deschis în Mapiah, Mapiah îl
+  reîncarcă.
+
+Bara de stare arată **Mapiah: legat** sau **Mapiah: nelegat**. Faceți clic pe ea sau deschideți
+**Unelte → Legătura cu Mapiah** ca să porniți sau să opriți **Urmărește selecția**, **Arată
+modificările git**, **Arată verificările stațiilor** și **Arată diagnosticele**, ca să alegeți față de
+ce se compară modificările git (**Ultimul commit (HEAD)** sau **Punctul de ramificare (ramura
+implicită)**), ca să **Aduceți Mapiah în față** sau ca să **Deconectați**. Cât timp este legat,
+**Editează cu Mapiah** deschide fișierul în Mapiah-ul legat în loc să pornească altul.
+
+Legătura este pornită implicit; o puteți opri cu **Leagă ThIDE și Mapiah (selecție și evidențieri în
+timp real)** din [Setări → Unelte externe](19-settings-and-preferences.md#legătura-directă-cu-mapiah).
+Funcționează doar pe calculatorul dumneavoastră (`127.0.0.1`) și numai Mapiah-ul pornit de ThIDE se
+poate conecta la ea.
+
 ## Sisteme de coordonate
 
 Georeferențierea în Therion folosește sisteme de coordonate (coduri EPSG / sisteme denumite). ThIDE le

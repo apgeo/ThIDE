@@ -23,13 +23,23 @@ public enum MapiahLaunchStatus { Launched, NotInstalled, LaunchFailed }
 
 public sealed record MapiahLaunchResult(MapiahLaunchStatus Status, string? ExePath = null, string? Error = null);
 
+/// <summary>
+/// Where a launched Mapiah should connect for the live link: added as the single argument
+/// <c>--ide-bridge=127.0.0.1:&lt;port&gt;</c> (a Mapiah without the link ignores it) with the token in
+/// the environment, never on the command line. <c>flatpak run</c> passes the environment on.
+/// </summary>
+public sealed record MapiahBridgeLaunch(int Port, string Token);
+
 public interface IMapiahService
 {
     /// <summary>Resolves the Mapiah executable path (override → well-known → PATH), or null.</summary>
     ValueTask<string?> ResolvePathAsync(CancellationToken ct = default);
 
     /// <summary>Launches Mapiah on <paramref name="th2Path"/>. Detects the executable first.</summary>
-    ValueTask<MapiahLaunchResult> EditAsync(string th2Path, CancellationToken ct = default);
+    ValueTask<MapiahLaunchResult> EditAsync(string th2Path, CancellationToken ct = default) => EditAsync(th2Path, null, ct);
+
+    /// <summary>As <see cref="EditAsync(string, CancellationToken)"/>, linked to ThIDE when <paramref name="bridge"/> is given.</summary>
+    ValueTask<MapiahLaunchResult> EditAsync(string th2Path, MapiahBridgeLaunch? bridge, CancellationToken ct = default);
 }
 
 public sealed class MapiahService : IMapiahService
@@ -44,7 +54,9 @@ public sealed class MapiahService : IMapiahService
         return info?.Path;
     }
 
-    public async ValueTask<MapiahLaunchResult> EditAsync(string th2Path, CancellationToken ct = default)
+    public ValueTask<MapiahLaunchResult> EditAsync(string th2Path, CancellationToken ct = default) => EditAsync(th2Path, null, ct);
+
+    public async ValueTask<MapiahLaunchResult> EditAsync(string th2Path, MapiahBridgeLaunch? bridge, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(th2Path) || !System.IO.File.Exists(th2Path))
             return new MapiahLaunchResult(MapiahLaunchStatus.LaunchFailed, null, $"File not found: {th2Path}");
@@ -65,21 +77,21 @@ public sealed class MapiahService : IMapiahService
         // the .th2 and its relative references against that folder. Args go through ArgumentList so
         // .NET escapes them correctly per platform (never a hand-quoted string).
         if (!string.IsNullOrEmpty(workDir) &&
-            TryStart(WithArgs(new ProcessStartInfo(exe), workDir, fileName), out var err))
+            TryStart(WithArgs(new ProcessStartInfo(exe), workDir, bridge, fileName), out var err))
             return new MapiahLaunchResult(MapiahLaunchStatus.Launched, exe);
 
         // Fallback for a folder we couldn't split: pass the absolute path (still via ArgumentList).
-        if (TryStart(WithArgs(new ProcessStartInfo(exe), workDir, file), out err))
+        if (TryStart(WithArgs(new ProcessStartInfo(exe), workDir, bridge, file), out err))
             return new MapiahLaunchResult(MapiahLaunchStatus.Launched, exe);
 
         // Fallback: a flatpak wrapper whose filename is the app id → `flatpak run <id> <file>`. A
         // sandboxed Mapiah needs the absolute path (its cwd is inside the sandbox).
         if (FlatpakAppId(exe) is { } appId &&
-            TryStart(WithArgs(new ProcessStartInfo("flatpak"), workDir, "run", appId, file), out _))
+            TryStart(WithArgs(new ProcessStartInfo("flatpak"), workDir, bridge, "run", appId, file), out _))
             return new MapiahLaunchResult(MapiahLaunchStatus.Launched, exe);
 
         // Fallback: launch Mapiah without the file so the user can open it manually.
-        if (TryStart(new ProcessStartInfo(exe) { UseShellExecute = false }, out _))
+        if (TryStart(WithArgs(new ProcessStartInfo(exe), null, bridge), out _))
             return new MapiahLaunchResult(MapiahLaunchStatus.Launched, exe,
                 "Opened Mapiah, but could not pass the file — open it manually.");
 
@@ -87,11 +99,18 @@ public sealed class MapiahService : IMapiahService
     }
 
     /// <summary>A no-shell start info running in <paramref name="workDir"/> with each of
-    /// <paramref name="args"/> passed as a separate, properly-escaped argument.</summary>
-    private static ProcessStartInfo WithArgs(ProcessStartInfo psi, string? workDir, params string[] args)
+    /// <paramref name="args"/> passed as a separate, properly-escaped argument. With a
+    /// <paramref name="bridge"/>, the link argument goes last (after <c>flatpak run &lt;id&gt;</c>, so it
+    /// reaches Mapiah, not flatpak) and the token into the environment.</summary>
+    internal static ProcessStartInfo WithArgs(ProcessStartInfo psi, string? workDir, MapiahBridgeLaunch? bridge, params string[] args)
     {
         psi.UseShellExecute = false;
         foreach (var a in args) psi.ArgumentList.Add(a);
+        if (bridge is not null)
+        {
+            psi.ArgumentList.Add(Therion.Build.Mapiah.Bridge.BridgeProtocol.Argument(bridge.Port));
+            psi.Environment[Therion.Build.Mapiah.Bridge.BridgeProtocol.TokenEnvironmentVariable] = bridge.Token;
+        }
         if (!string.IsNullOrEmpty(workDir)) psi.WorkingDirectory = workDir;
         return psi;
     }

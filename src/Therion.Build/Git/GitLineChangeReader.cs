@@ -1,0 +1,116 @@
+// Runs the git command line to find which lines of a file changed since a base revision. Quiet by
+// design: no git on PATH, a file outside any repository, an unborn branch or a git error all give
+// "no information" (null), never an exception or a dialog.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using Therion.Build.Automation;
+
+namespace Therion.Build.Git;
+
+/// <summary>What the changes are measured against.</summary>
+public enum GitDiffBase
+{
+    /// <summary>The last commit (<c>HEAD</c>): what is not committed yet.</summary>
+    Head = 0,
+    /// <summary>Where the current branch left the default branch: everything this branch changes.</summary>
+    MergeBase = 1,
+}
+
+/// <summary>Runs one git command; returns its exit code and standard output, or null when git could not run.</summary>
+public delegate Task<(int ExitCode, string Output)?> GitCommandRunner(string workingDirectory, IReadOnlyList<string> args, CancellationToken ct);
+
+public sealed class GitLineChangeReader
+{
+    private readonly GitCommandRunner _git;
+
+    public GitLineChangeReader(GitCommandRunner? git = null) => _git = git ?? RunGitAsync;
+
+    /// <summary>
+    /// The changed lines of <paramref name="filePath"/> against <paramref name="diffBase"/>, or null when
+    /// git cannot say (not installed, not in a repository, no commit yet, the base cannot be found).
+    /// A file git does not track counts as entirely added.
+    /// </summary>
+    public async Task<IReadOnlyList<GitLineChange>?> ReadAsync(string filePath, GitDiffBase diffBase, CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return null;
+        var dir = Path.GetDirectoryName(Path.GetFullPath(filePath));
+        if (string.IsNullOrEmpty(dir)) return null;
+
+        var inside = await _git(dir, ["rev-parse", "--is-inside-work-tree"], ct).ConfigureAwait(false);
+        if (inside is not { ExitCode: 0 } || !inside.Value.Output.Trim().Equals("true", StringComparison.Ordinal)) return null;
+
+        var tracked = await _git(dir, ["ls-files", "--error-unmatch", "--", filePath], ct).ConfigureAwait(false);
+        if (tracked is null) return null;
+        if (tracked.Value.ExitCode != 0) return GitDiffParser.Untracked(await CountLinesAsync(filePath, ct).ConfigureAwait(false));
+
+        string? revision = diffBase == GitDiffBase.MergeBase ? await MergeBaseAsync(dir, ct).ConfigureAwait(false) : "HEAD";
+        if (revision is null) return null;
+
+        var diff = await _git(dir,
+            ["-c", "core.quotepath=off", "diff", "--no-color", "--no-ext-diff", "--no-renames", "-U0", revision, "--", filePath],
+            ct).ConfigureAwait(false);
+        if (diff is not { ExitCode: 0 }) return null;
+        var hunks = GitDiffParser.ParseHunks(diff.Value.Output);
+        return GitDiffParser.ToLineChanges(hunks, await CountLinesAsync(filePath, ct).ConfigureAwait(false));
+    }
+
+    /// <summary>The merge base of HEAD and the repository's default branch, or null.</summary>
+    private async Task<string?> MergeBaseAsync(string dir, CancellationToken ct)
+    {
+        foreach (var branch in await DefaultBranchCandidatesAsync(dir, ct).ConfigureAwait(false))
+        {
+            var mb = await _git(dir, ["merge-base", "HEAD", branch], ct).ConfigureAwait(false);
+            if (mb is { ExitCode: 0 } && mb.Value.Output.Trim() is { Length: > 0 } sha) return sha;
+        }
+        return null;
+    }
+
+    /// <summary>origin's HEAD when known, then the usual names, remote before local.</summary>
+    private async Task<IReadOnlyList<string>> DefaultBranchCandidatesAsync(string dir, CancellationToken ct)
+    {
+        var list = new List<string>();
+        var originHead = await _git(dir, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"], ct).ConfigureAwait(false);
+        if (originHead is { ExitCode: 0 } && originHead.Value.Output.Trim() is { Length: > 0 } r) list.Add(r);
+        foreach (var name in new[] { "refs/remotes/origin/main", "refs/remotes/origin/master", "refs/heads/main", "refs/heads/master" })
+            if (!list.Contains(name)) list.Add(name);
+        return list;
+    }
+
+    private static async Task<int> CountLinesAsync(string path, CancellationToken ct)
+    {
+        try
+        {
+            var text = await File.ReadAllTextAsync(path, ct).ConfigureAwait(false);
+            if (text.Length == 0) return 0;
+            int n = 1;
+            foreach (var c in text) if (c == '\n') n++;
+            return text.EndsWith('\n') ? n - 1 : n;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return 0; }
+    }
+
+    /// <summary>The default runner: git from PATH, stdout captured, 20 s at most.</summary>
+    public static async Task<(int ExitCode, string Output)?> RunGitAsync(string workingDirectory, IReadOnlyList<string> args, CancellationToken ct)
+    {
+        var output = new StringBuilder();
+        ProcessOutcome outcome;
+        try
+        {
+            outcome = await ProcessRunner.RunAsync(
+                new ProcessSpec("git", args, workingDirectory,
+                    // No prompts, no pager, no locale-dependent messages.
+                    new Dictionary<string, string> { ["GIT_TERMINAL_PROMPT"] = "0", ["GIT_PAGER"] = "cat", ["LC_ALL"] = "C" },
+                    TimeSpan.FromSeconds(20)),
+                new SyncProgress<ProcessLine>(l => { if (!l.IsError) output.Append(l.Text).Append('\n'); }),
+                ct).ConfigureAwait(false);
+        }
+        catch (FileNotFoundException) { return null; }
+        if (outcome.StartError is not null || outcome.TimedOut || outcome.Cancelled) return null;
+        return (outcome.ExitCode, output.ToString());
+    }
+}

@@ -165,6 +165,7 @@ public partial class MainWindow : Window
                 if (Environment.GetEnvironmentVariable(ThIDE.Services.UiAutomation.UiAutomationHost.EnableVariable) != "1")
                     AppServices.Provider.GetService<IMapiahUpdateService>()?.Start();
                 AttachMapiahUpdateIndicator();
+                AttachMapiahLink();
                 // mirror the active editor's selection stats into the status bar.
                 ThIDE.Editor.TherionTextEditor.SelectionStatsChanged += (_, s) =>
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => vm.SetSelectionStats(s.Chars, s.Lines));
@@ -761,6 +762,31 @@ public partial class MainWindow : Window
         if (AppServices.Provider.GetService<IMapiahUpdateService>() is { } service)
             service.Confirm = (title, message, ok) => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(
                 () => new ConfirmDialog(title, message, ok).ShowAsync(this));
+    }
+
+    /// <summary>
+    /// The live link with Mapiah: the status-bar item and Tools ▸ Mapiah follow its view model, and the
+    /// link asks here before ThIDE overwrites a sketch that has unsaved edits in Mapiah.
+    /// </summary>
+    private void AttachMapiahLink()
+    {
+        if (AppServices.Provider.GetService<IMapiahLinkService>() is not { } link) return;
+        link.AskOverwrite = AskOverwriteMapiahEditsAsync;
+        if (AppServices.Provider.GetService<MapiahLinkViewModel>() is not { } model) return;
+        if (this.FindControl<MenuItem>("MapiahLinkMenu") is { } menu) menu.DataContext = model;
+        if (this.FindControl<Button>("MapiahLinkStatus") is { } status)
+        {
+            status.DataContext = model;
+            status.Bind(IsVisibleProperty, new Avalonia.Data.Binding(nameof(MapiahLinkViewModel.IsStatusVisible)));
+        }
+    }
+
+    private async System.Threading.Tasks.Task<bool> AskOverwriteMapiahEditsAsync(System.Collections.Generic.IReadOnlyList<string> paths)
+    {
+        var names = string.Join(", ", paths.Select(System.IO.Path.GetFileName));
+        return await new ConfirmDialog(ThIDE.Resources.Tr.Get("MapiahLink_OverwriteTitle"),
+            string.Format(ThIDE.Resources.Tr.Get("MapiahLink_OverwriteMessage"), names),
+            ThIDE.Resources.Tr.Get("MapiahLink_OverwriteConfirm")).ShowAsync(this);
     }
 
     private void OnTasksSubmenuOpened(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
