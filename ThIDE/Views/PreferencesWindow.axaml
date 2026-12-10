@@ -436,6 +436,9 @@
                                         Content="{l:Loc MapiahUpd_CheckNow}" Command="{Binding CheckNowCommand}" IsEnabled="{Binding !IsBusy}" />
                                 <Button AutomationProperties.AutomationId="Preferences.MapiahUpdates.UpdateNow"
                                         Content="{Binding UpdateLabel}" Command="{Binding UpdateNowCommand}" IsEnabled="{Binding CanUpdate}" />
+                                <Button AutomationProperties.AutomationId="Preferences.MapiahUpdates.InstallUntested"
+                                        Content="{Binding InstallUntestedLabel}" Command="{Binding InstallUntestedCommand}"
+                                        IsVisible="{Binding CanInstallUntested}" />
                                 <Button AutomationProperties.AutomationId="Preferences.MapiahUpdates.RollBack"
                                         Content="{Binding RollBackLabel}" Command="{Binding RollBackCommand}" IsEnabled="{Binding CanRollBack}" />
                                 <Button AutomationProperties.AutomationId="Preferences.MapiahUpdates.ReleasePage"

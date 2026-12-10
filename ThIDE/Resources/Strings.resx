@@ -1092,7 +1092,7 @@ Install Mapiah from its releases page, then set the path to {0} in Settings → 
   <data name="MapiahUpd_UpToDate" xml:space="preserve"><value>Up to date: the newest Mapiah is {0}.</value></data>
   <data name="MapiahUpd_Available" xml:space="preserve"><value>Mapiah {0} is available ({1}).</value></data>
   <data name="MapiahUpd_AvailableTestedOlder" xml:space="preserve"><value>Mapiah {0} is available, the newest version tested with ThIDE ({1} is not tested yet).</value></data>
-  <data name="MapiahUpd_HeldBack" xml:space="preserve"><value>Mapiah {0} is out but not yet tested with ThIDE. Turn off “Only offer versions tested with ThIDE” to install it anyway.</value></data>
+  <data name="MapiahUpd_HeldBack" xml:space="preserve"><value>Mapiah {0} is out but not yet tested with ThIDE. You can install it anyway with the button below, after a warning.</value></data>
   <data name="MapiahUpd_Blocked" xml:space="preserve"><value>Mapiah {0} is out, but ThIDE's compatibility list marks it as not working with ThIDE.</value></data>
   <data name="MapiahUpd_Skipped" xml:space="preserve"><value>Mapiah {0} is available; you chose to skip it.</value></data>
   <data name="MapiahUpd_NoAsset" xml:space="preserve"><value>Mapiah {0} has no download for this computer yet.</value></data>
@@ -2750,4 +2750,31 @@ This cannot be undone.</value></data>
   <data name="M3D_OpenFullViewerTip" xml:space="preserve"><value>Open the model in LochViewer’s complete interface, with its panels, in a window of its own, at the same view</value></data>
   <data name="M3D_FullViewerTitle" xml:space="preserve"><value>{0} — LochViewer</value></data>
   <data name="M3D_FullViewerLoading" xml:space="preserve"><value>Loading the model…</value></data>
+  <data name="MapiahUpd_UntestedTitle" xml:space="preserve">
+    <value>Mapiah {0} is out, not yet tested with ThIDE</value>
+  </data>
+  <data name="MapiahUpd_UntestedMessage" xml:space="preserve">
+    <value>You have Mapiah {0}. Mapiah {1} is not tested with ThIDE yet: you can install it now, after a warning, or wait until ThIDE offers it.</value>
+  </data>
+  <data name="MapiahUpd_InstallAnyway" xml:space="preserve">
+    <value>Install anyway…</value>
+  </data>
+  <data name="MapiahUpd_InstallUntestedVersion" xml:space="preserve">
+    <value>Install {0} (untested)…</value>
+  </data>
+  <data name="MapiahUpd_WarnTitle" xml:space="preserve">
+    <value>Install an untested Mapiah?</value>
+  </data>
+  <data name="MapiahUpd_WarnMessage" xml:space="preserve">
+    <value>Mapiah {0} has not been tested with ThIDE yet. It may save .th2 files in a way ThIDE reads differently, or not start from ThIDE as it should. Commit or back up your project before you edit sketches with it.</value>
+  </data>
+  <data name="MapiahUpd_WarnRollback" xml:space="preserve">
+    <value>If it causes problems, Roll back in Settings → External Tools returns to Mapiah {0}.</value>
+  </data>
+  <data name="MapiahUpd_WarnOk" xml:space="preserve">
+    <value>Install anyway</value>
+  </data>
+  <data name="MapiahUpd_Cancelled" xml:space="preserve">
+    <value>Nothing was installed.</value>
+  </data>
 </root>

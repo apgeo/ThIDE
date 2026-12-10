@@ -144,6 +144,10 @@ ThIDE poate ține Mapiah la zi pentru dumneavoastră, fără să așteptați o v
   compatibilitate păstrată în depozitul ThIDE, așa că versiunile noi de Mapiah sunt oferite după ce
   au fost verificate cu ThIDE. Când cea mai nouă versiune Mapiah nu este încă testată, este oferită
   cea mai nouă versiune testată.
+- **Instalează … (netestat)** apare când cea mai nouă versiune Mapiah nu este încă testată. O
+  instalează totuși, după un avertisment; notificarea despre versiunea nouă oferă același lucru.
+  Faceți un commit sau o copie de siguranță a proiectului înainte de a edita schițe cu un Mapiah
+  netestat.
 - **Verifică acum**, **Actualizează la …**, **Revino la …** și **Pagina versiunii** fac ce spun. O
   notificare despre o versiune nouă oferă și **Săriți peste această versiune**.
 

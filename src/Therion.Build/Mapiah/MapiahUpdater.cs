@@ -174,7 +174,20 @@ public sealed class MapiahUpdater
             }
         }
         _store.Update(s => s with { LastCheckUtc = DateTimeOffset.UtcNow, LastSeenLatest = MapiahVersionText.Format(latest.Version) });
-        return new MapiahUpdateCheck(installed, latest, decision, compatError);
+        return new MapiahUpdateCheck(installed, latest, decision, compatError,
+            UntestedOffer(installed, latest, compat, decision, skippedVersion));
+    }
+
+    /// <summary>The newest release as an "install anyway" offer: only when it is untested (not blocked, not
+    /// too old), newer than what is installed, installable here, and not what <paramref name="decision"/>
+    /// already offers.</summary>
+    private MapiahUpdateDecision? UntestedOffer(MapiahInstallation installed, MapiahRelease latest,
+        MapiahCompatManifest compat, MapiahUpdateDecision decision, Version? skippedVersion)
+    {
+        if (compat.Evaluate(latest.Version) != MapiahCompatStatus.Untested) return null;
+        if (decision.Offers && decision.Release?.Version == latest.Version) return null;
+        var d = MapiahUpdatePlanner.Decide(installed, latest, compat, testedOnly: false, skippedVersion, AssetKind);
+        return d.Offers && d.Action != MapiahUpdateAction.OpenReleasePage ? d : null;
     }
 
     private static MapiahUpdateDecision NoDecision() =>

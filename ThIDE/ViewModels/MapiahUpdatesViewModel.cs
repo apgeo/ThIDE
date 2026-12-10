@@ -34,8 +34,14 @@ public sealed partial class MapiahUpdatesViewModel : ObservableObject
     [ObservableProperty] private string _activityText = string.Empty;
     [ObservableProperty] private bool _canUpdate;
     [ObservableProperty] private string _updateLabel = string.Empty;
+    /// <summary>The newest release is out but untested: "Install X (untested)…" (with a warning).</summary>
+    [ObservableProperty] private bool _canInstallUntested;
+    [ObservableProperty] private string _installUntestedLabel = string.Empty;
     [ObservableProperty] private bool _canRollBack;
     [ObservableProperty] private string _rollBackLabel = string.Empty;
+
+    /// <summary>Shows the untested-version warning over the Settings window (set by the view).</summary>
+    public Func<string, string, string, Task<bool>>? Confirm { get; set; }
 
     /// <summary>Raised after an install or rollback, so the tool grid re-detects the path.</summary>
     public event EventHandler? InstallationChanged;
@@ -96,6 +102,7 @@ public sealed partial class MapiahUpdatesViewModel : ObservableObject
             InstalledText = Tr.Get("MapiahUpd_NotCheckedYet");
             AvailableText = string.Empty;
             CanUpdate = false;
+            CanInstallUntested = false;
         }
         else
         {
@@ -107,6 +114,10 @@ public sealed partial class MapiahUpdatesViewModel : ObservableObject
                 ? string.Format(Tr.Get(d.Verdict == MapiahUpdateVerdict.NotInstalled ? "MapiahUpd_InstallVersion" : "MapiahUpd_UpdateTo"),
                     MapiahVersionText.Format(r.Version))
                 : Tr.Get("MapiahUpd_Update");
+            CanInstallUntested = !IsBusy && check.Untested is { Offers: true, Release: not null };
+            InstallUntestedLabel = check.Untested?.Release is { } u
+                ? string.Format(Tr.Get("MapiahUpd_InstallUntestedVersion"), MapiahVersionText.Format(u.Version))
+                : string.Empty;
         }
 
         var back = _service.RollbackTarget;
@@ -175,6 +186,17 @@ public sealed partial class MapiahUpdatesViewModel : ObservableObject
         if (r.Success) await _service.CheckNowAsync().ConfigureAwait(true);
         Refresh();
         InstallationChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    [RelayCommand]
+    private async Task InstallUntestedAsync()
+    {
+        ResultText = string.Empty;
+        var r = await _service.InstallUntestedAsync(Confirm).ConfigureAwait(true);
+        ResultText = r.Message;
+        if (r.Success) await _service.CheckNowAsync().ConfigureAwait(true);
+        Refresh();
+        if (r.Success) InstallationChanged?.Invoke(this, EventArgs.Empty);
     }
 
     [RelayCommand]

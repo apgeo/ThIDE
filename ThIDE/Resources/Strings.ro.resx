@@ -1092,7 +1092,7 @@ Instalați Mapiah de pe pagina sa de versiuni, apoi setați calea către {0} în
   <data name="MapiahUpd_UpToDate" xml:space="preserve"><value>La zi: cea mai nouă versiune Mapiah este {0}.</value></data>
   <data name="MapiahUpd_Available" xml:space="preserve"><value>Mapiah {0} este disponibil ({1}).</value></data>
   <data name="MapiahUpd_AvailableTestedOlder" xml:space="preserve"><value>Mapiah {0} este disponibil, cea mai nouă versiune testată cu ThIDE ({1} nu este încă testată).</value></data>
-  <data name="MapiahUpd_HeldBack" xml:space="preserve"><value>Mapiah {0} a apărut, dar nu este încă testat cu ThIDE. Debifați „Oferă doar versiuni testate cu ThIDE” ca să îl instalați totuși.</value></data>
+  <data name="MapiahUpd_HeldBack" xml:space="preserve"><value>Mapiah {0} a apărut, dar nu este încă testat cu ThIDE. Îl puteți instala totuși cu butonul de mai jos, după un avertisment.</value></data>
   <data name="MapiahUpd_Blocked" xml:space="preserve"><value>Mapiah {0} a apărut, dar lista de compatibilitate a ThIDE îl marchează ca nefuncțional cu ThIDE.</value></data>
   <data name="MapiahUpd_Skipped" xml:space="preserve"><value>Mapiah {0} este disponibil; ați ales să săriți peste el.</value></data>
   <data name="MapiahUpd_NoAsset" xml:space="preserve"><value>Mapiah {0} nu are încă o descărcare pentru acest calculator.</value></data>
@@ -2750,4 +2750,31 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="M3D_OpenFullViewerTip" xml:space="preserve"><value>Deschide modelul în interfața completă a LochViewer, cu panourile ei, într-o fereastră separată, cu aceeași vedere</value></data>
   <data name="M3D_FullViewerTitle" xml:space="preserve"><value>{0} — LochViewer</value></data>
   <data name="M3D_FullViewerLoading" xml:space="preserve"><value>Se încarcă modelul…</value></data>
+  <data name="MapiahUpd_UntestedTitle" xml:space="preserve">
+    <value>A apărut Mapiah {0}, încă netestat cu ThIDE</value>
+  </data>
+  <data name="MapiahUpd_UntestedMessage" xml:space="preserve">
+    <value>Aveți Mapiah {0}. Mapiah {1} nu este încă testat cu ThIDE: îl puteți instala acum, după un avertisment, sau puteți aștepta până când ThIDE vi-l oferă.</value>
+  </data>
+  <data name="MapiahUpd_InstallAnyway" xml:space="preserve">
+    <value>Instalează oricum…</value>
+  </data>
+  <data name="MapiahUpd_InstallUntestedVersion" xml:space="preserve">
+    <value>Instalează {0} (netestat)…</value>
+  </data>
+  <data name="MapiahUpd_WarnTitle" xml:space="preserve">
+    <value>Instalați un Mapiah netestat?</value>
+  </data>
+  <data name="MapiahUpd_WarnMessage" xml:space="preserve">
+    <value>Mapiah {0} nu a fost încă testat cu ThIDE. Este posibil să salveze fișierele .th2 într-un mod pe care ThIDE îl citește altfel sau să nu pornească din ThIDE așa cum ar trebui. Faceți un commit sau o copie de siguranță a proiectului înainte de a edita schițe cu el.</value>
+  </data>
+  <data name="MapiahUpd_WarnRollback" xml:space="preserve">
+    <value>Dacă apar probleme, butonul „Revino” din Setări → Unelte externe vă readuce la Mapiah {0}.</value>
+  </data>
+  <data name="MapiahUpd_WarnOk" xml:space="preserve">
+    <value>Instalează oricum</value>
+  </data>
+  <data name="MapiahUpd_Cancelled" xml:space="preserve">
+    <value>Nu s-a instalat nimic.</value>
+  </data>
 </root>

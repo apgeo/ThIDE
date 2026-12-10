@@ -125,8 +125,13 @@ public sealed record MapiahUpdateDecision(
 }
 
 /// <summary>The full result of "Check now" / the daily check.</summary>
+/// <param name="Decision">What ThIDE offers under the user's settings (with "only tested versions" on, the
+/// newest tested release).</param>
+/// <param name="Untested">The newest release when it is not tested with ThIDE yet and <paramref name="Decision"/>
+/// does not already offer it: the user may install it anyway, after a warning. Null otherwise.</param>
 public sealed record MapiahUpdateCheck(
     MapiahInstallation Installed,
     MapiahRelease? Latest,
     MapiahUpdateDecision Decision,
-    string? Error = null);
+    string? Error = null,
+    MapiahUpdateDecision? Untested = null);

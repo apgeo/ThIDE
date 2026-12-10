@@ -161,16 +161,16 @@ public class MapiahUpdateServiceTests : IDisposable
             new string('a', 64) + "\"}]}";
     }
 
-    private sealed class OldAppImage : IExternalToolLocator
+    private sealed class OldAppImage(string version = "1.0.2") : IExternalToolLocator
     {
         public ValueTask<ToolInfo?> FindAsync(string toolId, CancellationToken ct = default) =>
-            ValueTask.FromResult<ToolInfo?>(new ToolInfo(toolId, "/opt/x/Mapiah-1.0.2-linux-x86_64.AppImage", null, "well-known"));
+            ValueTask.FromResult<ToolInfo?>(new ToolInfo(toolId, "/opt/x/Mapiah-" + version + "-linux-x86_64.AppImage", null, "well-known"));
     }
 
-    private (MapiahUpdateService Service, ScriptedHttp Http, RecordingNotifications Notes) MakeScripted()
+    private (MapiahUpdateService Service, ScriptedHttp Http, RecordingNotifications Notes) MakeScripted(string installed = "1.0.2")
     {
         var http = new ScriptedHttp();
-        var updater = new MapiahUpdater(new HttpClient(http), new OldAppImage(), new MapiahManagedStore(Path.Combine(_dir, "tools")), new NoRunner())
+        var updater = new MapiahUpdater(new HttpClient(http), new OldAppImage(installed), new MapiahManagedStore(Path.Combine(_dir, "tools")), new NoRunner())
         {
             ReleaseApiUrl = "https://api.test/latest",
             ReleaseByTagUrl = "https://api.test/tags/{0}",
@@ -218,5 +218,79 @@ public class MapiahUpdateServiceTests : IDisposable
         Assert.False(done.Success);           // the fake download answers 404
         Assert.Null(service.InstallingVersion);
         Assert.Null(service.ActivityText);
+    }
+
+    // ---- installing a newer version that is not tested yet, after a warning ----
+
+    [Fact]
+    public async Task The_offer_also_lets_the_user_install_the_newer_untested_version()
+    {
+        var (service, _, notes) = MakeScripted();
+
+        await service.RunStartupAsync();
+
+        var offer = Assert.Single(notes.History);
+        Assert.Contains("1.2.0", offer.Title);   // "Update" installs the tested one…
+        Assert.Contains("1.3.0", offer.SecondaryActionLabel);   // …the second button the untested one
+        Assert.True(offer.SecondaryOnToast);
+        Assert.Equal(new Version(1, 3, 0), service.LastCheck?.Untested?.Release?.Version);
+    }
+
+    [Fact]
+    public async Task With_the_newest_tested_version_installed_an_untested_one_is_still_offered()
+    {
+        var (service, _, notes) = MakeScripted(installed: "1.2.0");
+
+        await service.RunStartupAsync();
+
+        var offer = Assert.Single(notes.History);
+        Assert.Contains("1.3.0", offer.Title);
+        Assert.Contains("1.2.0", offer.Message);
+        Assert.True(offer.HasAction);
+        Assert.Equal(MapiahUpdateVerdict.HeldBackUntested, service.LastCheck?.Decision.Verdict);
+    }
+
+    [Fact]
+    public async Task An_untested_version_is_installed_only_after_the_warning_is_answered_yes()
+    {
+        var (service, http, notes) = MakeScripted(installed: "1.2.0");
+        await service.CheckNowAsync();
+
+        // No way to warn: nothing is installed.
+        var r = await service.InstallUntestedAsync();
+        Assert.True(r.Cancelled);
+
+        // Warned, and the user says no.
+        string? warning = null;
+        r = await service.InstallUntestedAsync((_, message, _) => { warning = message; return Task.FromResult(false); });
+        Assert.True(r.Cancelled);
+        Assert.Contains("1.3.0", warning);
+        Assert.DoesNotContain(notes.History, n => n.Kind == NotificationKind.Info && n.Title.Contains("1.3.0"));
+
+        // The user says yes: the install starts.
+        service.Confirm = (_, _, _) => Task.FromResult(true);
+        var install = service.InstallUntestedAsync();
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (service.InstallingVersion is null && DateTime.UtcNow < deadline) await Task.Delay(10);
+        Assert.Equal(new Version(1, 3, 0), service.InstallingVersion);
+        http.Gate.SetResult();
+        Assert.False((await install).Success);   // the fake download answers 404
+    }
+
+    [Fact]
+    public async Task A_tested_offer_installs_without_a_warning()
+    {
+        var (service, http, _) = MakeScripted();
+        await service.CheckNowAsync();
+        bool asked = false;
+        service.Confirm = (_, _, _) => { asked = true; return Task.FromResult(false); };
+
+        var install = service.InstallOfferedAsync();
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (service.InstallingVersion is null && DateTime.UtcNow < deadline) await Task.Delay(10);
+        http.Gate.SetResult();
+        await install;
+
+        Assert.False(asked);
     }
 }

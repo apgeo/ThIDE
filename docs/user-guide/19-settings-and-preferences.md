@@ -133,6 +133,9 @@ ThIDE can keep Mapiah up to date for you, without waiting for a new ThIDE releas
 - **Only offer versions tested with ThIDE** (on by default): ThIDE reads a compatibility list kept
   in the ThIDE repository, so new Mapiah versions are offered once they have been checked with
   ThIDE. When the newest Mapiah is not tested yet, the newest tested one is offered instead.
+- **Install … (untested)** appears when the newest Mapiah is not tested yet. It installs that
+  version anyway, after a warning; the notification about the new version offers the same. Commit
+  or back up your project before you edit sketches with an untested Mapiah.
 - **Check now**, **Update to …**, **Roll back to …** and **Release page** do what they say. A
   notification about a new version also offers **Skip this version**.
 

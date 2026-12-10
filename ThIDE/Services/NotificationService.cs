@@ -56,6 +56,9 @@ public sealed class AppNotification
     /// <summary>True when this notification carries an invocable action (for binding visibility).</summary>
     public bool HasAction => Action is not null && !string.IsNullOrEmpty(ActionLabel);
     public bool HasSecondaryAction => SecondaryAction is not null && !string.IsNullOrEmpty(SecondaryActionLabel);
+    /// <summary>Also show the secondary action on the toast (off by default: it is often a destructive
+    /// choice, such as "Discard", that belongs in the history only).</summary>
+    public bool SecondaryOnToast { get; init; }
 
     /// <summary>Short "HH:mm" time shown in the history list.</summary>
     public string TimeText => Time.ToLocalTime().ToString("HH:mm");
