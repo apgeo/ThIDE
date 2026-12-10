@@ -1,0 +1,133 @@
+# Daily Mapiah compatibility check. When Mapiah publishes a release newer than every version in
+# compat/mapiah-compat.json, this checks it against the newest version already marked tested (round trip of
+# .th2 files through Mapiah and ThIDE's parser, and a launch check of the AppImage) and opens a pull request
+# that adds it to the list: ready to merge when the result is identical, a draft with "status": "untested"
+# when something differs. Merging is the approval; closing the pull request is the rejection.
+# The scripts are in tools/mapiah-compat/ (README there); they also run locally.
+name: Mapiah compatibility check
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Check this Mapiah version (e.g. 1.4.0) even if it is listed; a listed one is reported, never proposed'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Dry run: run every check and print the report and the would-be compat file; open no pull request'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: mapiah-compat
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: check the newest Mapiah release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      TOOL: tools/mapiah-compat/mapiah_compat.py
+      # Optional: a fine-grained token or GitHub App token with contents + pull requests write on this
+      # repository. Pull requests opened with it start CI; with the default token they do not.
+      GH_TOKEN: ${{ secrets.MAPIAH_COMPAT_TOKEN || github.token }}
+      # Optional: GitHub logins to mention in the pull request, so they are notified for sure (e.g. "owner").
+      MAPIAH_COMPAT_NOTIFY: ${{ vars.MAPIAH_COMPAT_NOTIFY }}
+
+    steps:
+      # Full history: the pull request step compares an existing proposal branch with main.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.MAPIAH_COMPAT_TOKEN || github.token }}
+
+      - name: Which release to check
+        id: plan
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          echo "WORK=$RUNNER_TEMP/mapiah-compat" >> "$GITHUB_ENV"
+          python3 "$TOOL" plan --work "$RUNNER_TEMP/mapiah-compat" --version "$VERSION_INPUT"
+
+      - name: Setup .NET
+        if: steps.plan.outputs.action == 'check'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      # xvfb for the launch check; the rest is what Mapiah's own Linux build installs (its native build
+      # hooks compile against GTK 3, X11 and Xi when the Flutter test is compiled).
+      - name: Install system packages
+        if: steps.plan.outputs.action == 'check'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb xauth clang cmake ninja-build pkg-config libgtk-3-dev libx11-dev libxi-dev libglu1-mesa
+
+      - name: Mapiah checkouts, inputs and the ThIDE probe
+        if: steps.plan.outputs.action == 'check'
+        run: python3 "$TOOL" prepare --work "$WORK"
+
+      # Each Mapiah version is tested with the Flutter version its own release workflow pins at that tag.
+      - name: Flutter ${{ steps.plan.outputs.flutter_baseline }} for Mapiah ${{ steps.plan.outputs.baseline }}
+        if: steps.plan.outputs.action == 'check'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.plan.outputs.flutter_baseline }}
+          cache: true
+
+      - name: Round trip, Mapiah ${{ steps.plan.outputs.baseline }} (tested)
+        if: steps.plan.outputs.action == 'check'
+        run: python3 "$TOOL" roundtrip --which baseline --work "$WORK"
+
+      - name: Flutter ${{ steps.plan.outputs.flutter_candidate }} for Mapiah ${{ steps.plan.outputs.candidate }}
+        if: steps.plan.outputs.action == 'check'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ steps.plan.outputs.flutter_candidate }}
+          cache: true
+
+      - name: Round trip, Mapiah ${{ steps.plan.outputs.candidate }} (candidate)
+        if: steps.plan.outputs.action == 'check'
+        run: python3 "$TOOL" roundtrip --which candidate --work "$WORK"
+
+      - name: Launch check, Mapiah ${{ steps.plan.outputs.baseline }} and ${{ steps.plan.outputs.candidate }}
+        if: steps.plan.outputs.action == 'check'
+        run: python3 "$TOOL" launch --work "$WORK"
+
+      - name: Report
+        if: steps.plan.outputs.action == 'check'
+        run: python3 "$TOOL" report --work "$WORK"
+
+      - name: Keep the report
+        if: always() && steps.plan.outputs.action == 'check'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mapiah-compat-${{ steps.plan.outputs.candidate }}
+          path: |
+            ${{ env.WORK }}/plan.json
+            ${{ env.WORK }}/verdict.json
+            ${{ env.WORK }}/launch.json
+            ${{ env.WORK }}/pr-body.md
+            ${{ env.WORK }}/mapiah-compat.json
+            ${{ env.WORK }}/mapiah-*.jsonl
+            ${{ env.WORK }}/thide-*.json
+            ${{ env.WORK }}/launch-*/mapiah-output.log
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Open or update the pull request
+        if: steps.plan.outputs.action == 'check'
+        env:
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: python3 "$TOOL" propose --work "$WORK" $DRY_RUN
