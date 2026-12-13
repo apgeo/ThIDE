@@ -101,6 +101,12 @@ public partial class TherionTextEditor : UserControl
     /// <summary>Find All References for a token; <c>Offset</c> is where the token is written in this file.</summary>
     public event EventHandler<(string Raw, ReferenceKind Kind, int Offset)>? FindAllReferencesRequested;
 
+    /// <summary>"Show in Mapiah" for the caret (offset and 1-based line); the host decides what that means.</summary>
+    public event EventHandler<(int Offset, int Line)>? ShowInMapiahRequested;
+
+    /// <summary>Whether the context menu offers "Show in Mapiah" now (set by the host; null: never).</summary>
+    public Func<bool>? CanShowInMapiah { get; set; }
+
     private const string ThbookUrl = "https://therion.speleo.sk/wiki/start";
 
     // Short descriptions for the hover overlay on command keywords (#4).
@@ -164,6 +170,7 @@ public partial class TherionTextEditor : UserControl
     private MenuItem? _formatMenuItem;                    // context-menu item (visibility gated)
     private MenuItem? _peekMenuItem;                      // context-menu item (visibility gated)
     private MenuItem? _open3dMenuItem;                    // #5: "Open in 3D" (shown for station/survey refs)
+    private MenuItem? _showInMapiahMenuItem;              // shown while the host can show the caret in Mapiah
     private (string Raw, ReferenceInfo Info)? _open3dRef; // the station/survey under the right-click
     private MenuItem? _gotoEquateMenuItem;               // "Go to equate" (shown for equated stations/surveys)
     private MenuItem? _gotoAggregationMenuItem;          // "Go to aggregating map" (shown for composed scraps/maps)
@@ -755,7 +762,28 @@ public partial class TherionTextEditor : UserControl
     /// <paramref name="focus"/> false only reveals the place (Outline single click): the caret moves
     /// but keyboard focus stays where the user is.
     /// </summary>
-    public void ScrollTo(SourceSpan span, bool focus = true)
+    public void ScrollTo(SourceSpan span, bool focus = true) => ScrollTo(span, focus, selectLines: false);
+
+    /// <summary>As <see cref="ScrollTo(SourceSpan, bool)"/>; <paramref name="selectLines"/> selects the
+    /// lines from <c>Start.Line</c> to <c>End.Line</c> whole.</summary>
+    public void ScrollTo(SourceSpan span, bool focus, bool selectLines)
+    {
+        if (selectLines && _editor is not null && !string.IsNullOrEmpty(span.FilePath))
+        {
+            var d = _editor.Document;
+            int first = Math.Clamp(span.Start.Line, 1, d.LineCount);
+            int last = Math.Clamp(Math.Max(span.End.Line, first), 1, d.LineCount);
+            var from = d.GetLineByNumber(first);
+            var to = d.GetLineByNumber(last);
+            _editor.Select(from.Offset, to.EndOffset - from.Offset);
+            _editor.ScrollToLine(first);
+            if (focus) FocusTextAreaDeferred();
+            return;
+        }
+        ScrollToSpanCore(span, focus);
+    }
+
+    private void ScrollToSpanCore(SourceSpan span, bool focus)
     {
         if (_editor is null || span.IsEmpty && string.IsNullOrEmpty(span.FilePath)) return;
         var doc = _editor.Document;
@@ -2459,6 +2487,7 @@ public partial class TherionTextEditor : UserControl
             _encloseRegionMenuItem.IsEnabled = IsMultiLineSelection;   // active only for a block
         }
         if (_open3dMenuItem is not null) _open3dMenuItem.IsVisible = false;   // hidden unless on a station/survey
+        if (_showInMapiahMenuItem is not null) _showInMapiahMenuItem.IsVisible = CanShowInMapiah?.Invoke() == true;
         _open3dRef = null;
         if (_gotoEquateMenuItem is not null) _gotoEquateMenuItem.IsVisible = false;
         if (_gotoAggregationMenuItem is not null) _gotoAggregationMenuItem.IsVisible = false;
@@ -3360,6 +3389,9 @@ public partial class TherionTextEditor : UserControl
         // #5: shown only when right-clicking a station/survey reference and the 3D viewer has a model.
         _open3dMenuItem = MakeItem(L("Ed_OpenIn3D"), () => { if (_open3dRef is { } r) OpenInModel3D(r.Raw, r.Info); });
         menu.Items.Add(_open3dMenuItem);
+        _showInMapiahMenuItem = MakeItem(L("MapiahLink_ShowInMapiah"), RequestShowInMapiah, "Editor.Ctx.ShowInMapiah");
+        _showInMapiahMenuItem.IsVisible = false;
+        menu.Items.Add(_showInMapiahMenuItem);
         menu.Items.Add(new Separator());
         // shown only when their feature is enabled (refreshed on menu open).
         _matchMenuItem = Gesture(MakeItem(L("Ed_GoToMatching"), GoToMatchingBlock), ShellCommandIds.GoToMatchingBlock);
@@ -3384,6 +3416,13 @@ public partial class TherionTextEditor : UserControl
         menu.Items.Add(new Separator());
         menu.Items.Add(MakeItem(L("Menu_Edit_AddBookmark"), () => _ = AddBookmarkAsync()));
         return menu;
+    }
+
+    private void RequestShowInMapiah()
+    {
+        if (_editor is null) return;
+        int offset = _editor.CaretOffset;
+        ShowInMapiahRequested?.Invoke(this, (offset, _editor.Document.GetLineByOffset(offset).LineNumber));
     }
 
     // ----- public menu surface (shell Edit/Search menus mirror the context menu, #11/#12) ----

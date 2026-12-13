@@ -348,11 +348,20 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     /// </summary>
     [ObservableProperty] private int _viewTabIndex;
 
-    public void RequestScrollTo(SourceSpan span, bool focus = true)
+    /// <summary>Whether applying <see cref="PendingScroll"/> selects the whole lines it covers instead of
+    /// flashing its first line (a place picked in Mapiah).</summary>
+    public bool PendingScrollSelectLines { get; private set; }
+
+    public void RequestScrollTo(SourceSpan span, bool focus = true) => RequestScrollTo(span, focus, selectLines: false);
+
+    /// <summary>As <see cref="RequestScrollTo(SourceSpan, bool)"/>; <paramref name="selectLines"/> selects
+    /// lines <c>Start.Line</c> to <c>End.Line</c> whole.</summary>
+    public void RequestScrollTo(SourceSpan span, bool focus, bool selectLines)
     {
         ViewTabIndex = 0;   // a scroll target is in the source text
         PendingScroll = span;
         PendingScrollFocus = focus;
+        PendingScrollSelectLines = selectLines;
         ScrollToSpanRequested?.Invoke(this, span);
     }
 

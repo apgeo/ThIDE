@@ -202,6 +202,22 @@ public sealed record AppSettings
     /// <summary>The user's answer to "may ThIDE check GitHub once a day for Mapiah updates?" — null until asked.</summary>
     public bool? MapiahUpdateCheckAllowed { get; init; }
 
+    // ---- live link with Mapiah ----
+    /// <summary>Start Mapiah linked to ThIDE (selection follows both ways, highlights in Mapiah). On by default.</summary>
+    public bool MapiahLinkEnabled { get; init; } = true;
+    /// <summary>Selecting in one application shows the same place in the other.</summary>
+    public bool MapiahFollowSelection { get; init; } = true;
+    /// <summary>Highlight the lines that differ from the git base in Mapiah.</summary>
+    public bool MapiahShowGitChanges { get; init; } = true;
+    /// <summary>Highlight unresolved, equated and fixed station points in Mapiah.</summary>
+    public bool MapiahShowStationChecks { get; init; } = true;
+    /// <summary>Highlight the elements ThIDE reports problems on in Mapiah.</summary>
+    public bool MapiahShowDiagnostics { get; init; } = true;
+    /// <summary>What the git highlights compare with.</summary>
+    public Therion.Build.Git.GitDiffBase MapiahGitBase { get; init; } = Therion.Build.Git.GitDiffBase.Head;
+    /// <summary>A station point picked in Mapiah shows the station's definition in the .th file (true) or its .th2 line.</summary>
+    public bool MapiahStationShowsDefinition { get; init; } = true;
+
     // ---- telemetry ----
     /// <summary>Opt-in: record anonymous usage events + crash reports to LOCAL files only. Off by default.</summary>
     public bool TelemetryEnabled { get; init; }

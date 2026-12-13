@@ -132,6 +132,17 @@ verificați-o cu **Testează**: testul rulează calea din suprascriere (și vă 
 există), nu copia detectată. Vedeți
 [Instalare](02-installation-and-setup.md#4-indicați-i-lui-thide-uneltele-externe).
 
+### Legătura directă cu Mapiah
+
+- **Leagă ThIDE și Mapiah (selecție și evidențieri în timp real)** (pornit implicit): **Editează cu
+  Mapiah** pornește Mapiah legat de ThIDE, astfel încât selecțiile se urmăresc reciproc, iar Mapiah
+  evidențiază modificările git, verificările stațiilor și diagnosticele. Necesită o versiune Mapiah cu
+  legătura IDE, care nu există încă într-o versiune oficială Mapiah.
+- **Un punct de stație ales în Mapiah:** *Arată definiția stației (.th)* (implicit) sau *Arată linia
+  punctului în .th2*.
+
+Vedeți [Legătura directă cu Mapiah](17-import-export-and-gis.md#legătura-directă-cu-mapiah).
+
 ### Actualizări Mapiah
 
 ThIDE poate ține Mapiah la zi pentru dumneavoastră, fără să așteptați o versiune nouă de ThIDE.

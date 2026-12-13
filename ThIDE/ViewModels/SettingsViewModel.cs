@@ -90,11 +90,12 @@ public partial class SettingsViewModel : ViewModelBase
         : this(locator, overrides, mapiahUpdates: null) { }
 
     public SettingsViewModel(IExternalToolLocator locator, IExternalToolPathOverrides? overrides,
-        MapiahUpdatesViewModel? mapiahUpdates)
+        MapiahUpdatesViewModel? mapiahUpdates, MapiahLinkViewModel? mapiahLink = null)
     {
         _locator = locator;
         _overrides = overrides;
         MapiahUpdates = mapiahUpdates;
+        MapiahLink = mapiahLink;
         if (mapiahUpdates is not null) mapiahUpdates.InstallationChanged += (_, _) => _ = RefreshAsync();
         if (overrides is not null) overrides.OverridesChanged += (_, _) => mapiahUpdates?.Refresh();
         BuildRows();
@@ -104,6 +105,10 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Settings → External Tools → Mapiah updates (null where the service isn't wired, e.g. tests).</summary>
     public MapiahUpdatesViewModel? MapiahUpdates { get; }
     public bool HasMapiahUpdates => MapiahUpdates is not null;
+
+    /// <summary>Settings → External Tools → Mapiah link choices (null where the service isn't wired, e.g. tests).</summary>
+    public MapiahLinkViewModel? MapiahLink { get; }
+    public bool HasMapiahLink => MapiahLink is not null;
 
     private void BuildRows()
     {

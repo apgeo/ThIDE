@@ -47,6 +47,8 @@ public partial class FileDocumentView : UserControl
             editor.StepOutRequested += OnStepOutRequested;
             editor.FoldStateChanged += OnFoldStateChanged;   // #2
             editor.SelectionChanged += OnEditorSelectionChanged;   // CAP-03: track selection for snippet Replace
+            editor.ShowInMapiahRequested += OnShowInMapiahRequested;
+            editor.CanShowInMapiah = CanShowInMapiah;
         }
     }
 
@@ -329,7 +331,7 @@ public partial class FileDocumentView : UserControl
 
     private void OnScrollRequested(object? sender, SourceSpan span)
     {
-        this.FindControl<TherionTextEditor>("Editor")?.ScrollTo(span, _vm?.PendingScrollFocus ?? true);
+        this.FindControl<TherionTextEditor>("Editor")?.ScrollTo(span, _vm?.PendingScrollFocus ?? true, _vm?.PendingScrollSelectLines ?? false);
         _vm?.ClearPendingScroll();
     }
 
@@ -344,7 +346,7 @@ public partial class FileDocumentView : UserControl
         if (_vm?.PendingScroll is not { } span) return;
         Dispatcher.UIThread.Post(() =>
         {
-            this.FindControl<TherionTextEditor>("Editor")?.ScrollTo(span, _vm?.PendingScrollFocus ?? true);
+            this.FindControl<TherionTextEditor>("Editor")?.ScrollTo(span, _vm?.PendingScrollFocus ?? true, _vm?.PendingScrollSelectLines ?? false);
             _vm?.ClearPendingScroll();
         }, DispatcherPriority.Loaded);
     }
@@ -641,6 +643,28 @@ public partial class FileDocumentView : UserControl
             catch { /* fall through — let Mapiah open whatever is on disk */ }
         }
 
+        if (TryMapiahLink() is { } link)
+        {
+            var linked = await link.EditAsync(_vm.FilePath).ConfigureAwait(true);
+            switch (linked.Outcome)
+            {
+                case MapiahEditOutcome.OpenedInLinkedMapiah:
+                    _vm.InfoBanner = ThIDE.Resources.Tr.Get("MapiahLink_OpenedInLinked");
+                    break;
+                case MapiahEditOutcome.Launched:
+                    StartMapiahWatch(_vm.FilePath);
+                    _vm.InfoBanner = ThIDE.Resources.Tr.Get("File_MapiahOpened");
+                    break;
+                case MapiahEditOutcome.NotInstalled:
+                    if (owner is not null) await HandleMapiahNotFoundAsync(owner);
+                    break;
+                case MapiahEditOutcome.LaunchFailed:
+                    _vm.InfoBanner = string.Format(ThIDE.Resources.Tr.Get("File_MapiahLaunchFailed"), linked.Error ?? "?");
+                    break;
+            }
+            return;
+        }
+
         var mapiah = TryMapiah();
         if (mapiah is null) return;
 
@@ -649,16 +673,26 @@ public partial class FileDocumentView : UserControl
         {
             case MapiahLaunchStatus.Launched:
                 StartMapiahWatch(_vm.FilePath);
-                _vm.InfoBanner = "Opened in Mapiah — saved changes will reload here automatically.";
+                _vm.InfoBanner = ThIDE.Resources.Tr.Get("File_MapiahOpened");
                 break;
             case MapiahLaunchStatus.NotInstalled:
                 if (owner is not null) await HandleMapiahNotFoundAsync(owner);
                 break;
             case MapiahLaunchStatus.LaunchFailed:
-                _vm.InfoBanner = "Could not launch Mapiah: " + (result.Error ?? "unknown error");
+                _vm.InfoBanner = string.Format(ThIDE.Resources.Tr.Get("File_MapiahLaunchFailed"), result.Error ?? "?");
                 break;
         }
     }
+
+    // "Show in Mapiah" (editor context menu): what the caret is on, in the linked Mapiah.
+    private void OnShowInMapiahRequested(object? sender, (int Offset, int Line) at)
+    {
+        if (_vm is null || string.IsNullOrEmpty(_vm.FilePath) || TryMapiahLink() is not { } link) return;
+        _ = link.ShowInMapiahAsync(_vm.FilePath, at.Offset, at.Line);
+    }
+
+    private bool CanShowInMapiah() =>
+        _vm is not null && !string.IsNullOrEmpty(_vm.FilePath) && TryMapiahLink()?.CanShowInMapiah(_vm.FilePath) == true;
 
     private async System.Threading.Tasks.Task HandleMapiahNotFoundAsync(Window owner)
     {
@@ -726,6 +760,12 @@ public partial class FileDocumentView : UserControl
         }
         catch { }
         _mapiahWatcher = null;
+    }
+
+    private static IMapiahLinkService? TryMapiahLink()
+    {
+        try { return AppServices.Provider.GetService<IMapiahLinkService>(); }
+        catch { return null; }
     }
 
     private static IMapiahService? TryMapiah()

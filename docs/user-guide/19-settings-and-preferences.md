@@ -122,6 +122,17 @@ Version · Source · Override · Result**. Set an **Override** path and **Test**
 override (and says so when that path does not exist), not the detected copy. See
 [Installation](02-installation-and-setup.md#4-point-thide-at-your-external-tools).
 
+### Live link with Mapiah
+
+- **Link ThIDE and Mapiah (live selection and highlights)** (on by default): **Edit with Mapiah**
+  starts Mapiah linked to ThIDE, so selections follow each other and Mapiah highlights git changes,
+  station checks and diagnostics. It needs a Mapiah version with the IDE link, which is not yet in an
+  official Mapiah release.
+- **A station point picked in Mapiah:** *Show the station's definition (.th)* (the default) or *Show
+  the point's line in the .th2*.
+
+See [Live link with Mapiah](17-import-export-and-gis.md#live-link-with-mapiah).
+
 ### Mapiah updates
 
 ThIDE can keep Mapiah up to date for you, without waiting for a new ThIDE release.
