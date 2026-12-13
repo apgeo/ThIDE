@@ -178,7 +178,8 @@ When Mapiah is started from ThIDE, the two programs stay linked while you work:
 
 > The link needs a Mapiah version with the IDE link, which is not yet in an official Mapiah release.
 > An older Mapiah still opens the file and ThIDE still reloads it when you save; there is simply no
-> link, and the status bar keeps saying **Mapiah: not linked**.
+> link. After half a minute the status bar says **Mapiah: did not link**; its tooltip names the Mapiah
+> ThIDE started, which you can change in **Settings → External Tools**.
 
 - **Selection follows you both ways.** Select a point, line or area in Mapiah and ThIDE shows its
   lines in the `.th2`. Move the caret in a `.th2` that Mapiah has open and Mapiah selects the same

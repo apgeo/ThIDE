@@ -56,7 +56,7 @@ public sealed class MapiahLinkServiceTests
         public string Cave { get; }
         public List<string> GitCalls { get; } = new();
 
-        public Harness()
+        public Harness(TimeSpan? linkWait = null)
         {
             Dir.Write("cave.thconfig", Thconfig);
             Cave = Dir.Write("cave.th", CaveTh);
@@ -80,6 +80,7 @@ public sealed class MapiahLinkServiceTests
                 FollowDelay = TimeSpan.FromMilliseconds(20),
                 ReloadDelay = TimeSpan.FromMilliseconds(20),
                 ModelRefreshDelay = TimeSpan.FromMilliseconds(20),
+                LinkWait = linkWait ?? TimeSpan.FromSeconds(30),
                 Git = new GitLineChangeReader(git),
             });
         }
@@ -129,6 +130,29 @@ public sealed class MapiahLinkServiceTests
 
         Assert.Equal(MapiahEditOutcome.OpenedInLinkedMapiah, (await second.WaitAsync(Wait)).Outcome);
         Assert.Single(h.Mapiah.Launches);   // no second Mapiah
+    }
+
+    [Fact]
+    public async Task A_Mapiah_that_does_not_connect_in_time_is_reported_as_not_linked()
+    {
+        await using var h = new Harness(linkWait: TimeSpan.FromMilliseconds(100));
+        await h.Session.SetRootAsync(h.Dir.Path);
+        Assert.Equal(MapiahEditOutcome.Launched, (await h.Link.EditAsync(h.Plan)).Outcome);
+        Assert.Null(h.Link.UnlinkedMapiahPath);
+
+        await h.WaitFor(() => h.Link.UnlinkedMapiahPath is not null);
+        Assert.Equal("/opt/mapiah/mapiah", h.Link.UnlinkedMapiahPath);
+        Assert.False(h.Link.IsLinked);
+    }
+
+    [Fact]
+    public async Task A_Mapiah_that_links_in_time_is_not_reported_and_a_late_link_clears_the_report()
+    {
+        await using var h = new Harness(linkWait: TimeSpan.FromMilliseconds(300));
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await Task.Delay(500);
+        Assert.Null(h.Link.UnlinkedMapiahPath);
+        Assert.True(h.Link.IsLinked);
     }
 
     [Fact]

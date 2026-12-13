@@ -187,7 +187,8 @@ Când Mapiah este pornit din ThIDE, cele două programe rămân legate cât timp
 
 > Legătura necesită o versiune Mapiah cu legătura IDE, care nu există încă într-o versiune oficială
 > Mapiah. Un Mapiah mai vechi deschide în continuare fișierul, iar ThIDE îl reîncarcă la salvare; doar
-> că nu există legătură, iar bara de stare rămâne la **Mapiah: nelegat**.
+> că nu există legătură. După jumătate de minut bara de stare arată **Mapiah: nu s-a legat**; indicația ei
+> numește Mapiah-ul pornit de ThIDE, pe care îl puteți schimba în **Setări → Unelte externe**.
 
 - **Selecția vă urmează în ambele sensuri.** Selectați un punct, o linie sau o arie în Mapiah și ThIDE
   arată liniile lor din `.th2`. Mutați cursorul într-un `.th2` deschis în Mapiah și Mapiah selectează

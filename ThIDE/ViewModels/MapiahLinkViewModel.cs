@@ -74,10 +74,14 @@ public sealed partial class MapiahLinkViewModel : ObservableObject
     {
         IsLinked = _link.IsLinked;
         IsStatusVisible = IsLinked || (LinkEnabled && _link.HasLaunchedLinked);
-        StatusText = Tr.Get(IsLinked ? "MapiahLink_StatusLinked" : "MapiahLink_StatusNotLinked");
+        var unlinked = IsLinked ? null : _link.UnlinkedMapiahPath;
+        StatusText = Tr.Get(IsLinked ? "MapiahLink_StatusLinked"
+            : unlinked is not null ? "MapiahLink_StatusDidNotLink" : "MapiahLink_StatusNotLinked");
         StatusTip = IsLinked && _link.PeerDescription is { } peer
             ? string.Format(Tr.Get("MapiahLink_StatusLinkedTip"), peer)
-            : Tr.Get("MapiahLink_StatusNotLinkedTip");
+            : unlinked is not null
+                ? string.Format(Tr.Get("MapiahLink_StatusDidNotLinkTip"), unlinked.Length > 0 ? unlinked : "Mapiah")
+                : Tr.Get("MapiahLink_StatusNotLinkedTip");
         FocusMapiahCommand.NotifyCanExecuteChanged();
         DisconnectCommand.NotifyCanExecuteChanged();
     }

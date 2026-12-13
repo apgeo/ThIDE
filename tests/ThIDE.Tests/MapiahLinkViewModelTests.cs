@@ -16,6 +16,7 @@ public sealed class MapiahLinkViewModelTests
         public bool IsLinked { get; set; }
         public string? PeerDescription { get; set; }
         public bool HasLaunchedLinked { get; set; }
+        public string? UnlinkedMapiahPath { get; set; }
         public event EventHandler? StateChanged;
         public void Raise() => StateChanged?.Invoke(this, EventArgs.Empty);
         public int Focused, Disconnected;
@@ -40,6 +41,28 @@ public sealed class MapiahLinkViewModelTests
         Assert.True(vm.GitBaseHead);
         Assert.False(vm.GitBaseMergeBase);
         Assert.Equal(0, vm.StationClickIndex);
+    }
+
+    [Fact]
+    public void A_Mapiah_that_did_not_link_is_named_in_the_status_until_one_links()
+    {
+        UiLanguageCollection.In(new CultureInfo("en"), () =>
+        {
+            var link = new FakeLink { HasLaunchedLinked = true, UnlinkedMapiahPath = "/opt/old/mapiah" };
+            var vm = new MapiahLinkViewModel(link, new FakeSettings());
+            Assert.True(vm.IsStatusVisible);
+            Assert.Equal("Mapiah: did not link", vm.StatusText);
+            Assert.Contains("/opt/old/mapiah", vm.StatusTip);
+
+            link.IsLinked = true;
+            link.Raise();
+            Assert.Equal("Mapiah: linked", vm.StatusText);
+        });
+        UiLanguageCollection.In(new CultureInfo("ro"), () =>
+        {
+            var vm = new MapiahLinkViewModel(new FakeLink { HasLaunchedLinked = true, UnlinkedMapiahPath = "" }, new FakeSettings());
+            Assert.Equal("Mapiah: nu s-a legat", vm.StatusText);
+        });
     }
 
     [Fact]

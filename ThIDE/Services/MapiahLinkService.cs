@@ -39,6 +39,11 @@ public interface IMapiahLinkService : ISelfWriteGuard
     string? PeerDescription { get; }
     /// <summary>True once ThIDE has started a Mapiah with the link this session.</summary>
     bool HasLaunchedLinked { get; }
+    /// <summary>
+    /// The Mapiah ThIDE last started with the link when it did not connect in time (a Mapiah without the
+    /// link ignores the option), or null. Cleared when a Mapiah links.
+    /// </summary>
+    string? UnlinkedMapiahPath { get; }
     /// <summary>Raised on the UI thread when the link comes up or goes, or Mapiah opens, closes or edits a file.</summary>
     event EventHandler? StateChanged;
 
@@ -71,6 +76,8 @@ public sealed record MapiahLinkOptions
     public TimeSpan FollowDelay { get; init; } = TimeSpan.FromMilliseconds(300);
     public TimeSpan ReloadDelay { get; init; } = TimeSpan.FromMilliseconds(400);
     public TimeSpan ModelRefreshDelay { get; init; } = TimeSpan.FromMilliseconds(500);
+    /// <summary>How long a Mapiah started with the link has to connect before the status bar says it did not.</summary>
+    public TimeSpan LinkWait { get; init; } = TimeSpan.FromSeconds(30);
     public GitLineChangeReader? Git { get; init; }
 }
 
@@ -126,6 +133,8 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         : null;
 
     public bool HasLaunchedLinked { get; private set; }
+    public string? UnlinkedMapiahPath { get; private set; }
+    private int _linkedLaunches;
 
     public event EventHandler? StateChanged;
 
@@ -169,10 +178,12 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         }
 
         var result = await _mapiah.EditAsync(file, bridge, ct).ConfigureAwait(true);
-        if (bridge is not null && result.Status == MapiahLaunchStatus.Launched && !HasLaunchedLinked)
+        if (bridge is not null && result.Status == MapiahLaunchStatus.Launched)
         {
             HasLaunchedLinked = true;
+            UnlinkedMapiahPath = null;
             RaiseStateChanged();
+            _ = WatchLinkAsync(++_linkedLaunches, result.ExePath);
         }
         return result.Status switch
         {
@@ -180,6 +191,23 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
             MapiahLaunchStatus.NotInstalled => new MapiahEditResult(MapiahEditOutcome.NotInstalled),
             _ => new MapiahEditResult(MapiahEditOutcome.LaunchFailed, result.Error),
         };
+    }
+
+    /// <summary>
+    /// A Mapiah that doesn't know the link ignores the option and runs unlinked; say so in the status bar
+    /// instead of leaving the user to wonder. Only the latest launch counts.
+    /// </summary>
+    private async Task WatchLinkAsync(int launch, string? exePath)
+    {
+        await Task.Delay(_options.LinkWait).ConfigureAwait(false);
+        _post(() =>
+        {
+            if (launch != _linkedLaunches || IsLinked) return;
+            UnlinkedMapiahPath = exePath ?? string.Empty;
+            _log?.Warning("Mapiah link: the Mapiah started from " + (exePath ?? "?") + " did not connect within "
+                + (int)_options.LinkWait.TotalSeconds + " s. A Mapiah without the live link ignores --ide-bridge.");
+            RaiseStateChanged();
+        });
     }
 
     private MapiahBridgeServer EnsureServer()
@@ -210,7 +238,10 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         if (linked == _wasLinked) return;
         _wasLinked = linked;
         if (linked)
+        {
+            UnlinkedMapiahPath = null;
             _log?.Info("Mapiah link: connected to " + PeerDescription + ".");
+        }
         else
         {
             _log?.Info("Mapiah link: disconnected.");

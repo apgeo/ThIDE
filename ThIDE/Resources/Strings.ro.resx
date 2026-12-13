@@ -2796,6 +2796,8 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="MapiahLink_StatusNotLinked" xml:space="preserve"><value>Mapiah: nelegat</value></data>
   <data name="MapiahLink_StatusLinkedTip" xml:space="preserve"><value>Legat de {0}. Faceți clic pentru opțiunile legăturii.</value></data>
   <data name="MapiahLink_StatusNotLinkedTip" xml:space="preserve"><value>Mapiah nu este legat. „Editează cu Mapiah” îl pornește legat.</value></data>
+  <data name="MapiahLink_StatusDidNotLink" xml:space="preserve"><value>Mapiah: nu s-a legat</value></data>
+  <data name="MapiahLink_StatusDidNotLinkTip" xml:space="preserve"><value>Mapiah pornit de ThIDE ({0}) nu s-a legat. Doar un Mapiah cu legătura activă (opțiunea --ide-bridge) se poate lega; unul mai vechi deschide fișierul fără legătură. Alegeți alt Mapiah în Setări → Unelte externe.</value></data>
   <data name="MapiahLink_ShowInMapiah" xml:space="preserve"><value>Arată în Mapiah</value></data>
   <data name="MapiahLink_Menu" xml:space="preserve"><value>Legătura cu Mapiah</value></data>
   <data name="MapiahLink_FollowSelection" xml:space="preserve"><value>Urmărește selecția</value></data>
