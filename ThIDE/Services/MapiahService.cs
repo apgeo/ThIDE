@@ -25,7 +25,7 @@ public sealed record MapiahLaunchResult(MapiahLaunchStatus Status, string? ExePa
 
 /// <summary>
 /// Where a launched Mapiah should connect for the live link: added as the single argument
-/// <c>--ide-bridge=127.0.0.1:&lt;port&gt;</c> (a Mapiah without the link ignores it) with the token in
+/// <c>--ide_bridge=127.0.0.1:&lt;port&gt;</c> (a Mapiah without the link ignores it) with the token in
 /// the environment, never on the command line. <c>flatpak run</c> passes the environment on.
 /// </summary>
 public sealed record MapiahBridgeLaunch(int Port, string Token);

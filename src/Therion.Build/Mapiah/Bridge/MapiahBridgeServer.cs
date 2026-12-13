@@ -216,6 +216,9 @@ public sealed class MapiahBridgeServer : IAsyncDisposable
         try { init = obj["params"]?.Deserialize<InitializeParams>(BridgeProtocol.Json); }
         catch (JsonException) { return false; }
         if (init is null || !BridgeToken.Matches(Token, init.Token)) return false;   // wrong token: no answer
+        // The highest version both speak: Mapiah offers the highest it speaks, ThIDE speaks only 1. An offer
+        // below 1 (or none) is a version ThIDE doesn't speak: close.
+        if (init.ProtocolVersion < BridgeProtocol.Version) return false;
 
         conn.Peer = new BridgePeer(init.Client?.Name ?? "Mapiah", init.Client?.Version, init.Capabilities);
         await conn.RespondAsync(id.DeepClone(),

@@ -1,6 +1,6 @@
 // Live link between ThIDE and Mapiah ("IDE bridge") — protocol v1 names and message shapes.
 //
-// ThIDE listens on 127.0.0.1 and starts Mapiah with --ide-bridge=127.0.0.1:<port>; the shared secret
+// ThIDE listens on 127.0.0.1 and starts Mapiah with --ide_bridge=127.0.0.1:<port>; the shared secret
 // travels in the MAPIAH_IDE_BRIDGE_TOKEN environment variable, never on the command line. Mapiah
 // stays unaware of Therion projects: every cross-app reference is an absolute file path and a 1-based,
 // inclusive line range of the file as it is on disk. Unknown fields are ignored and unknown
@@ -20,8 +20,8 @@ public static class BridgeProtocol
 {
     public const int Version = 1;
 
-    /// <summary>The command-line switch, given as one token: <c>--ide-bridge=127.0.0.1:&lt;port&gt;</c>.</summary>
-    public const string ArgumentPrefix = "--ide-bridge=";
+    /// <summary>The command-line switch, given as one token: <c>--ide_bridge=127.0.0.1:&lt;port&gt;</c>.</summary>
+    public const string ArgumentPrefix = "--ide_bridge=";
 
     /// <summary>The environment variable that carries the shared secret.</summary>
     public const string TokenEnvironmentVariable = "MAPIAH_IDE_BRIDGE_TOKEN";

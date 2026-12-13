@@ -136,7 +136,7 @@ public sealed class MapiahLinkViewModelTests
     {
         var psi = MapiahService.WithArgs(new System.Diagnostics.ProcessStartInfo("flatpak"), "/w",
             new MapiahBridgeLaunch(4711, "secret"), "run", "org.mapiah.mapiah", "/w/plan.th2");
-        Assert.Equal(["run", "org.mapiah.mapiah", "/w/plan.th2", "--ide-bridge=127.0.0.1:4711"], psi.ArgumentList);
+        Assert.Equal(["run", "org.mapiah.mapiah", "/w/plan.th2", "--ide_bridge=127.0.0.1:4711"], psi.ArgumentList);
         Assert.Equal("secret", psi.Environment["MAPIAH_IDE_BRIDGE_TOKEN"]);
         Assert.DoesNotContain(psi.ArgumentList, a => a.Contains("secret"));
 

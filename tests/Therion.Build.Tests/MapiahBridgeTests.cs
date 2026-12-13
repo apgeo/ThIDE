@@ -73,7 +73,7 @@ public sealed class BridgeTokenTests
     [Fact]
     public void The_launch_argument_is_one_token()
     {
-        Assert.Equal("--ide-bridge=127.0.0.1:4711", BridgeProtocol.Argument(4711));
+        Assert.Equal("--ide_bridge=127.0.0.1:4711", BridgeProtocol.Argument(4711));
     }
 }
 
@@ -128,6 +128,31 @@ public sealed class MapiahBridgeServerTests : IAsyncLifetime
         await using var mapiah = await FakeMapiah.ConnectAsync(_server.Port);
         await mapiah.SendAsync(FakeMapiah.InitializeMessage("wrong"));
         Assert.Null(await mapiah.ReadAsync());   // closed, nothing sent
+        Assert.False(_server.IsConnected);
+    }
+
+    [Fact]
+    public async Task A_later_protocol_version_is_answered_with_version_1()
+    {
+        await using var mapiah = await FakeMapiah.ConnectAsync(_server.Port);
+        var message = FakeMapiah.InitializeMessage(Secret);
+        message["params"]!["protocolVersion"] = 2;
+        await mapiah.SendAsync(message);
+        var answer = await mapiah.ReadAsync();
+        Assert.Equal(1, (int)answer!["result"]!["protocolVersion"]!);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(null)]
+    public async Task An_offer_without_version_1_closes_the_socket_without_an_answer(int? version)
+    {
+        await using var mapiah = await FakeMapiah.ConnectAsync(_server.Port);
+        var message = FakeMapiah.InitializeMessage(Secret);
+        var parameters = message["params"]!.AsObject();
+        if (version is { } v) parameters["protocolVersion"] = v; else parameters.Remove("protocolVersion");
+        await mapiah.SendAsync(message);
+        Assert.Null(await mapiah.ReadAsync());
         Assert.False(_server.IsConnected);
     }
 

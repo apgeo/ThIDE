@@ -3004,7 +3004,7 @@ This cannot be undone.</value></data>
   <data name="MapiahLink_StatusLinkedTip" xml:space="preserve"><value>Linked to {0}. Click for the link options.</value></data>
   <data name="MapiahLink_StatusNotLinkedTip" xml:space="preserve"><value>Mapiah is not linked. Edit with Mapiah starts it linked.</value></data>
   <data name="MapiahLink_StatusDidNotLink" xml:space="preserve"><value>Mapiah: did not link</value></data>
-  <data name="MapiahLink_StatusDidNotLinkTip" xml:space="preserve"><value>The Mapiah ThIDE started ({0}) did not link. Only a Mapiah with the live link (the --ide-bridge option) can link; an older one opens the file unlinked. Choose another Mapiah in Settings → External Tools.</value></data>
+  <data name="MapiahLink_StatusDidNotLinkTip" xml:space="preserve"><value>The Mapiah ThIDE started ({0}) did not link. Only a Mapiah with the live link (the --ide_bridge option) can link; an older one opens the file unlinked. Choose another Mapiah in Settings → External Tools.</value></data>
   <data name="MapiahLink_ShowInMapiah" xml:space="preserve"><value>Show in Mapiah</value></data>
   <data name="MapiahLink_Menu" xml:space="preserve"><value>Mapiah Link</value></data>
   <data name="MapiahLink_FollowSelection" xml:space="preserve"><value>Follow Selection</value></data>
