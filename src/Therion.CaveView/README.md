@@ -37,9 +37,9 @@ model can fly it with `<a href="#" data-station="<full name>">`. A page opened s
 
 | | |
 |---|---|
-| version | **2.9.0-slx.26** (`CaveViewRuntime.Version`, and `CV2.VERSION` in the bundle) |
-| source | `apgeo/CaveView.js`, branch `silexgis`, commit `7b2c1fb2` |
-| `js/CaveView2.min.js` | SHA-256 `196aefd636e755985b49b079dccda791e38a208bbdf9a3578eb9024cb9291b9a`, reproduced from a clean clone |
+| version | **2.9.0-slx.27** (`CaveViewRuntime.Version`, and `CV2.VERSION` in the bundle) |
+| source | `apgeo/CaveView.js`, branch `silexgis`, commit `e4504754` |
+| `js/CaveView2.min.js` | SHA-256 `8a5fbc86eb97a5ebab18de63d78f0e803125b6f186529c6b229e19e7ab895a4c` |
 
 slx.22 added over slx.21: `focusStation(ref, { span })` — a close-up of a station;
 `getStationScreenPosition(ref, offset)` and `getStationSplays(ref)` — where to draw a host's own mark;
@@ -53,8 +53,10 @@ parent or child survey, matches a splay to its measured direction, flies there a
 (`CV2.STATION_MARK`). The mark draws itself inside the viewer's container, styled by the
 `--cv-station-mark-*` CSS properties. slx.25 translates the toolbar's titles (from the catalogues) and
 covers the window when the browser refuses fullscreen; slx.26 spells the Romanian height shading
-*înălțime* and keeps the dial read-outs inside the view at any `hudScale`. The bundle, the stylesheet and
-`lib/lang-ro.json` differ from slx.23; every other file is byte-identical.
+*înălțime* and keeps the dial read-outs inside the view at any `hudScale`. slx.27 reports the point of
+the walls a reader clicks: `pickSurface(x, y)`, the `surfacePicking` switch and its `surface` event, and a
+live marker placed at a point given by its coordinates (`{ position: [x, y, z] }`), all flagged by
+`CV2.SURFACE_PICKING`. Only the bundle differs from slx.26.
 
 To update: build the fork (`npm ci && npm run build`, then `npm test`), copy the subset above from its
 `build/CaveView/` into `Runtime/`, set `CaveViewRuntime.Version` to the new distribution version (a test

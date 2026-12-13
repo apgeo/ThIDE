@@ -1,0 +1,82 @@
+# Therion.MeshSurvey — changes for consumers
+
+## Unreleased — first version (2026-11)
+
+A survey derived from a 3-D model that carries none. References only Therion.Cave3D and
+Therion.CaveGeometry and starts no process, so any application can take it as it is.
+
+### Pipeline
+- **`MeshSurveySession.Open(path | RawModel, InputOptions)`** reads (STL, PLY, OBJ, glb, XYZ, LAS, LAZ via
+  `ModelReader`) and normalises a model: unit (guessed for files without one, always reported), up
+  axis, north rotation, crop, welding, consistent winding, small parts dropped, recentring. Public
+  coordinates are *model coordinates* (metres, Z up, north applied); `Model.SourceToModel` /
+  `ModelToSource` convert from and to the file's own.
+- **`CheckLeg(from, to, LegCheckOptions)`** → `LegCheck`: `Clear`, `Tight`, `OutOfRange`, `Blocked`
+  (first hit, crossings, rock thickness), `EndpointInRock`, `EndpointOutside`; exact against the mesh
+  (or the scan points). Available right after `Open`.
+- **`Inspect()`** → size, holes, loops of a closed mesh, the void's estimated voxels and memory.
+- **`Prepare(options, guide)`** → `PreparedCave`: the void (sparse voxels; winding-number flood for
+  meshes, flood with hole closing for point clouds; thin pillars closed, narrow connections cut and
+  reported), its exact distance transform, loop and cavity count, and the curve skeleton
+  (distance-ordered homotopic thinning; spurs pruned; junctions merged; chambers as hub, axis line or
+  perimeter loop). Cached while the void and skeleton settings stay the same.
+- **`Plan(cave, options, guide)`** → `DerivedSurvey`: stations, legs, splays, branches and a
+  `MeshSurveyReport`. Mainline from the start (guide, largest hole, or highest end); laterals, loop
+  closures and side stations chosen best value first until `CoverageOptions.Target` or a lateral
+  limit stops it (`PlanReport.StopReason`); stations per passage by dynamic programming over the
+  axis with the `LegStrategy` (preferred, fewest, uniform, features), hard limits on length,
+  deviation and clearance, step-by-step relaxation (reported), every leg checked exactly; LRUD;
+  splays (`SplayMode`: LRUD, ring, sphere, adaptive, wall-uniform).
+- **`SurveyGuide`**: optional start, points, legs (`Force`), `GuideMode.Complete | OnlyGiven`,
+  `GuideBlockedPolicy`, `GuideSnap`, `GuideFrame`; failing legs raise `GuideRejectedException` under
+  `Error`. `SurveyGuides.FromCaveModel` makes a guide of every leg of a .lox/.3d survey.
+- **Output**: `TherionCentrelineWriter` (provenance header — derived, not measured — `instrument`,
+  `fix`, `cs` with `grid-angle 0` or `declination 0`, normal or cartesian data, splays as `-`,
+  `dimensions` LRUD, continuations, optional sub-surveys with equates, optional synthetic instrument
+  error), `MeshSurveyJson` (settings, guide, report), `PreviewModel` (a `CaveModel` with the walls as
+  a scrap, for `LoxWriter`; skeleton and points as PLY).
+- **`MeshSurveyOptions`** with defaults, `Validate()`, and `MeshSurveyPresets` (scan-backbone,
+  mainline-only, main-and-major-laterals, thorough, synthetic-survey).
+
+### LAS and LAZ point clouds (2026-12)
+- `MeshSurveySession.Open(path)` reads LAS and LAZ (via `ModelReader`): noise and withheld points
+  dropped, the counts in the read warnings.
+- **`InputOptions.PointSpacing`** (default `DefaultPointSpacing`, 2 cm; 0 keeps every point): a point
+  cloud keeps one point per cube of that edge, the first in the file. LAS/LAZ are thinned while
+  they are read, so a scan of 10^8 points no longer needs tens of GB; the kept and read counts are
+  in the read warnings. Validated (`input.pointSpacing`).
+- **`InputOptions.KeepNoise`, `KeepWithheld`** (default false): keep the LAS/LAZ points classified as
+  noise (7, 18) or flagged withheld. CLI `--keep-noise`, `--keep-withheld`; MCP `mesh_survey_inspect`
+  `keepNoise`, `keepWithheld`; dialog check boxes on the Model tab.
+- **Units the file states** (a LAS/LAZ coordinate system in metres, feet or US survey feet) are taken
+  instead of guessed, exactly (`RawModel.MetresPerUnit`; the US survey foot reports as `Feet` with its
+  own scale).
+- **The file's coordinate system** (an EPSG code from a LAS/LAZ) is written with the fix when no
+  `InputOptions.CoordinateSystem` is given and the model coordinates are the file's (metres, Z up,
+  no north rotation): `MeshSurveySession.CoordinateSystemFor(input)`, `SourceCoordinateSystem`.
+- `MeshSurveySession.SourceFormat`, `SourceLas` (`LasFileInfo`); `InspectReport.Format`, `Las`,
+  `CoordinateSystem`.
+
+### Large models (first real-model trial, 2026-12)
+- `ModelLengthUnit.Decimetres`, for models another program rescaled ten times.
+- Fixed: planning could fail with "the given key was not present in the dictionary" when two skeleton
+  nodes sat at one point (a zero-length edge) while the mainline was chosen.
+- Wall samples far from every passage axis no longer make the coverage set-up take hours (nearest
+  axis point by k-d tree); links inside chambers search only round their two ends, head for the
+  target, and give up (joining straight) after 2 million voxels.
+
+### Pointing at the model (2026-12)
+- **`PreviewModel.ModelOnly(session, voidGrid?, name?)`**: the model alone as a `CaveModel` — its mesh as
+  a scrap, or for a point cloud the surface of a void — with one station in its middle, for a viewer to
+  show and to be clicked on before a survey is derived.
+- **`VoidSurface.Build(grid, session, …)`**: the boundary faces of a void as a closed scrap, outward
+  facing, in model coordinates; coarsened by blocks of 2, 4, … voxels to stay under `maxTriangles`
+  (default 1.5 million).
+- **`MeshSurveySession.VoidForPreview(options)`**: the void of the last run, or one built now.
+- **`MeshSurveySession.SnapToSurface(point, offset)`**: what `GuideSnap.Surface` does, public — a point
+  picked on the wall moved just into the passage. A point cloud's picked point now goes to the nearest
+  void voxel (within 2 m) once the void is built; before, it stayed where it was.
+- A point cloud's guide point picked on the wall is no longer a seed of the flood that finds the void
+  while it may lie on the rock side: it is moved into the last void first, or left out. When none of the
+  points given finds a void, the void is searched for from points enclosed by the scan, as with no
+  points (with a warning). The preparation is reused for the same guide as given.

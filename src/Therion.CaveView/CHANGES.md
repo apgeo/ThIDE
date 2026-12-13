@@ -1,5 +1,14 @@
 # Therion.CaveView — changes for consumers
 
+## 2026-12 — CaveView.js 2.9.0-slx.27: picking a point of the walls
+
+- The runtime moves from slx.26 to slx.27 (`CaveViewRuntime.Version`). Additive only, nothing to migrate.
+- New in the viewer: `viewer.pickSurface(clientX, clientY)` answers the point of the displayed walls
+  (scraps, passage walls, an imported model) under a point of the screen, in the coordinates
+  `station.coordinates()` gives, with the surface normal; with `viewer.surfacePicking = true` a click or
+  tap on the walls dispatches a `surface` event with that point (a drag that turns the model does not);
+  `addLiveMarker(id, { position: [x, y, z] })` places a marker at a point. `CV2.SURFACE_PICKING` flags it.
+
 ## 2026-12 — CaveView.js 2.9.0-slx.26; the station mark is the viewer's own
 
 - The runtime moves from slx.23 to slx.26. `CaveViewRuntime.Version` is `2.9.0-slx.26`.
