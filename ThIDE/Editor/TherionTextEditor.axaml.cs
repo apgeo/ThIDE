@@ -113,7 +113,7 @@ public partial class TherionTextEditor : UserControl
         ["fix"]         = "fix <station> <x> <y> <z> [stdev…] — fixes a station at the given coordinates.",
         ["equate"]      = "equate <station> <station> [...] — declares that the listed stations are the same point.",
         ["station"]     = "station <name> \"comment\" [flags] — annotates a station (entrance, fixed, …).",
-        ["flags"]       = "flags [not] surface|duplicate|splay|approximate — toggles flags for following shots.",
+        ["flags"]       = "flags [not] surface|duplicate|splay|approximate|artificial — toggles flags for following shots.",
         ["join"]        = "join <obj1> <obj2> [-options] — connects scrap point/line objects (or scraps) by id.",
         ["input"]       = "input <path> — includes another source file.",
         ["load"]        = "load <path> — includes another source file.",
@@ -198,7 +198,7 @@ public partial class TherionTextEditor : UserControl
 
     // Context-aware completion vocabularies.
     private static readonly string[] FlagValues =
-        { "surface", "duplicate", "splay", "approximate", "not", "show", "hide" };
+        { "surface", "duplicate", "splay", "approximate", "artificial", "not", "show", "hide" };
     private static readonly string[] DataStyles =
         { "normal", "diving", "cartesian", "cylpolar", "dimensions", "nosurvey", "topofil" };
     private static readonly string[] DataFields =

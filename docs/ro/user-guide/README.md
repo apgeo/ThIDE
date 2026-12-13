@@ -4,7 +4,7 @@
      ghid, NU data la care a fost generat PDF-ul. Actualizați-o ori de câte ori actualizați ghidul (vezi
      about-this-guide.md) și păstrați forma „**For ThIDE <version>**”: build/build-user-guide.* citește
      această linie pentru a pune versiunea pe pagina de titlu a PDF-ului/HTML-ului. -->
-> **For ThIDE 0.4.0-alpha.1** — conținutul ghidului actualizat ultima dată la 2026-11-27.
+> **For ThIDE 0.4.0-alpha.1** — conținutul ghidului actualizat ultima dată la 2026-12-09.
 > Verificați în **Ajutor → Despre ThIDE** ce versiune rulați; dacă a dumneavoastră este mai nouă,
 > unele ecrane s-ar putea să se fi mutat.
 

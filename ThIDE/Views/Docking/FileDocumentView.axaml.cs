@@ -662,9 +662,17 @@ public partial class FileDocumentView : UserControl
 
     private async System.Threading.Tasks.Task HandleMapiahNotFoundAsync(Window owner)
     {
-        var choice = await new MapiahNotFoundDialog().ShowAsync(owner);
+        IMapiahUpdateService? updates = null;
+        try { updates = AppServices.Provider.GetService<IMapiahUpdateService>(); } catch { /* no container (tests) */ }
+        bool canInstall = updates is not null && Therion.Build.Mapiah.MapiahReleaseFeed.CurrentAssetKind() is not null;
+        var choice = await new MapiahNotFoundDialog(canInstall).ShowAsync(owner);
         switch (choice)
         {
+            case MapiahNotFoundChoice.InstallForMe when updates is not null:
+                if (_vm is not null) _vm.InfoBanner = ThIDE.Resources.Tr.Get("MapiahUpd_Installing");
+                var result = await updates.InstallIfMissingAsync().ConfigureAwait(true);
+                if (_vm is not null) _vm.InfoBanner = result.Success ? ThIDE.Resources.Tr.Get("MapiahUpd_InstalledTryAgain") : result.Message;
+                break;
             case MapiahNotFoundChoice.Download:
                 TryShellOpener()?.Open(MapiahLinks.Releases);
                 break;

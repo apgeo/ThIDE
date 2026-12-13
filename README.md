@@ -6,7 +6,7 @@ A cross-platform desktop **workbench / IDE for [Therion](https://therion.speleo.
 ![UI](https://img.shields.io/badge/UI-Avalonia%2012-7B61FF)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-informational)
 ![License](https://img.shields.io/badge/license-MPL--2.0%20(libs)%20%2F%20GPL--3.0--or--later%20(app)-blue)
-![Therion](https://img.shields.io/badge/Therion-v6.4.0-2E7D32)
+![Therion](https://img.shields.io/badge/Therion-v6.4.1-2E7D32)
 
 > ThIDE is an independent IDE that *understands* the Therion languages and *drives* the Therion toolchain — it does not replace it. The core libraries are a C# implementation of the Therion file **formats**; the actual cave compilation is delegated to your installed `therion` binary. ThIDE is not affiliated with or endorsed by the Therion project.
 

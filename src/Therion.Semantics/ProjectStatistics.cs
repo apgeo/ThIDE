@@ -59,7 +59,7 @@ public static class ProjectStatistics
                 var sv = SurveyOf(shot.From, nodeNames);
                 if (sv is null) continue;
                 directShots[sv] = directShots.GetValueOrDefault(sv) + 1;
-                if (shot.Length is { } len && (shot.Flags & (ShotFlags.Duplicate | ShotFlags.Surface)) == 0)
+                if (shot.Length is { } len && (shot.Flags & (ShotFlags.Duplicate | ShotFlags.Surface | ShotFlags.Artificial)) == 0)
                     directLength[sv] = directLength.GetValueOrDefault(sv) + len;
             }
 
@@ -120,7 +120,7 @@ public static class ProjectStatistics
                 if ((shot.Flags & ShotFlags.Splay) != 0) continue;
                 shotCount++;
                 // Surface and duplicate legs are not cave length (thbook, `flags`).
-                if (shot.Length is { } len && (shot.Flags & (ShotFlags.Duplicate | ShotFlags.Surface)) == 0)
+                if (shot.Length is { } len && (shot.Flags & (ShotFlags.Duplicate | ShotFlags.Surface | ShotFlags.Artificial)) == 0)
                     totalLength += len;
             }
 

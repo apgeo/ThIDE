@@ -161,6 +161,11 @@ public partial class MainWindow : Window
                 AttachNotifications(vm);                 // toast layer
                 StartModalDesyncWatchdog();              // un-freeze a window left disabled by a modal
                 OpenStartupFileArgs(vm);                 // "open with" / file association
+                // Mapiah updates: asks once, then checks daily. Not in a session driven by UI automation
+                // (UI tests), where a question popping up after 20 s would land under a test's clicks.
+                if (Environment.GetEnvironmentVariable(ThIDE.Services.UiAutomation.UiAutomationHost.EnableVariable) != "1")
+                    AppServices.Provider.GetService<IMapiahUpdateService>()?.Start();
+                AttachMapiahUpdateIndicator();
                 // mirror the active editor's selection stats into the status bar.
                 ThIDE.Editor.TherionTextEditor.SelectionStatsChanged += (_, s) =>
                     Avalonia.Threading.Dispatcher.UIThread.Post(() => vm.SetSelectionStats(s.Chars, s.Lines));
@@ -762,6 +767,20 @@ public partial class MainWindow : Window
     // ----- tasks --------------------------------------------------------------
 
     /// <summary>Fills Tools ▸ Tasks with the project's tasks each time it opens.</summary>
+    /// <summary>The status-bar "updating Mapiah" indicator follows the Settings panel's view model.</summary>
+    private void AttachMapiahUpdateIndicator()
+    {
+        if (this.FindControl<StackPanel>("MapiahUpdateIndicator") is not { } panel) return;
+        if (AppServices.Provider.GetService<MapiahUpdatesViewModel>() is not { } updates) return;
+        panel.DataContext = updates;
+        panel.Bind(IsVisibleProperty, new Avalonia.Data.Binding(nameof(MapiahUpdatesViewModel.IsInstalling)));
+        // "Install anyway" from a notification warns first, over this window (the click may come from a
+        // background task, so the dialog is opened on the UI thread).
+        if (AppServices.Provider.GetService<IMapiahUpdateService>() is { } service)
+            service.Confirm = (title, message, ok) => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(
+                () => new ConfirmDialog(title, message, ok).ShowAsync(this));
+    }
+
     private void OnTasksSubmenuOpened(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         if (sender is not MenuItem menu || DataContext is not MainWindowViewModel { Tasks: { } runner }) return;
@@ -1364,8 +1383,22 @@ public partial class MainWindow : Window
             _notificationManager.Show(new Avalonia.Controls.Notifications.Notification(n.Title, n.Message, type, expiration));
             return;
         }
-        var action = new Button { Content = n.ActionLabel, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right };
+        var action = new Button { Content = n.ActionLabel };
         Avalonia.Automation.AutomationProperties.SetAutomationId(action, "Toast.Action");
+        var buttons = new StackPanel
+        {
+            Orientation = Avalonia.Layout.Orientation.Horizontal,
+            Spacing = 6,
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
+            Children = { action },
+        };
+        Button? secondary = null;
+        if (n.HasSecondaryAction && n.SecondaryOnToast)
+        {
+            secondary = new Button { Content = n.SecondaryActionLabel };
+            Avalonia.Automation.AutomationProperties.SetAutomationId(secondary, "Toast.SecondaryAction");
+            buttons.Children.Add(secondary);
+        }
         var content = new StackPanel
         {
             Spacing = 4,
@@ -1374,7 +1407,7 @@ public partial class MainWindow : Window
             {
                 new TextBlock { Text = n.Title, FontWeight = Avalonia.Media.FontWeight.SemiBold, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
                 new TextBlock { Text = n.Message, TextWrapping = Avalonia.Media.TextWrapping.Wrap },
-                action,
+                buttons,
             },
         };
         action.Click += (_, _) =>
@@ -1382,6 +1415,12 @@ public partial class MainWindow : Window
             _notificationManager.Close(content);
             n.Action!();
         };
+        if (secondary is not null)
+            secondary.Click += (_, _) =>
+            {
+                _notificationManager.Close(content);
+                n.SecondaryAction!();
+            };
         _notificationManager.Show(content, type, expiration + TimeSpan.FromSeconds(4));
     }
 

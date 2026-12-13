@@ -643,7 +643,7 @@
   <data name="Pref_Vis_MapViewer" xml:space="preserve"><value>In-app map viewer (PNG / SVG / PDF)</value></data>
   <data name="Pref_Vis_MapAuto" xml:space="preserve"><value>Auto-show the rendered map after compiling</value></data>
   <data name="Pref_Vis_MapShowOnLoad" xml:space="preserve"><value>Auto-show first map on workspace load</value></data>
-  <data name="Pref_Vis_Model3D" xml:space="preserve"><value>Embedded 3D model viewer (CaveView.js in a native web view)</value></data>
+  <data name="Pref_Vis_Model3D" xml:space="preserve"><value>Embedded 3D model viewer (in a native web view)</value></data>
   <data name="Pref_Vis_Model3DAuto" xml:space="preserve"><value>Auto-show the 3D model (.lox / .3d) after compiling</value></data>
   <data name="Pref_Vis_Structural" xml:space="preserve"><value>Structural Geology module (plane strike/dip calculator)</value></data>
   <data name="Pref_SurveyAnalytics" xml:space="preserve"><value>Survey analytics</value></data>
@@ -1046,7 +1046,7 @@
   <data name="About_Title" xml:space="preserve"><value>About ThIDE</value></data>
   <data name="About_VersionPrefix" xml:space="preserve"><value>Version </value></data>
   <data name="About_Blurb" xml:space="preserve"><value>An editor and build environment for Therion cave-survey projects.
-Targets Therion v6.4.0 (thbook bundled).</value></data>
+Targets Therion v6.4.1 (thbook bundled).</value></data>
   <data name="About_OpenBook" xml:space="preserve"><value>Open Therion Book</value></data>
   <data name="About_GitHub" xml:space="preserve"><value>Repository</value></data>
   <data name="About_ProjectByPrefix" xml:space="preserve"><value>A project by</value></data>
@@ -1066,6 +1066,63 @@ Targets Therion v6.4.0 (thbook bundled).</value></data>
 Install Mapiah from its releases page, then set the path to {0} in Settings → External Tools (the "mapiah" row).</value></data>
   <data name="Mapiah_Download" xml:space="preserve"><value>Download Mapiah…</value></data>
   <data name="Mapiah_OpenSettings" xml:space="preserve"><value>Open Settings</value></data>
+  <!-- Managed Mapiah updates -->
+  <data name="MapiahUpd_Header" xml:space="preserve"><value>Mapiah updates</value></data>
+  <data name="MapiahUpd_ModeLabel" xml:space="preserve"><value>When Mapiah publishes a new version:</value></data>
+  <data name="MapiahUpd_ModeOff" xml:space="preserve"><value>Do nothing</value></data>
+  <data name="MapiahUpd_ModeNotify" xml:space="preserve"><value>Tell me</value></data>
+  <data name="MapiahUpd_ModeAsk" xml:space="preserve"><value>Offer to install it</value></data>
+  <data name="MapiahUpd_TestedOnly" xml:space="preserve"><value>Only offer versions tested with ThIDE</value></data>
+  <data name="MapiahUpd_Help" xml:space="preserve"><value>ThIDE checks GitHub at most once a day. It installs Mapiah for you alone, keeps the previous version for Roll back, and never changes a copy you installed yourself (on Windows it runs Mapiah's installer, which asks for administrator rights). Which versions are tested comes from ThIDE's compatibility list on GitHub.</value></data>
+  <data name="MapiahUpd_CheckNow" xml:space="preserve"><value>Check now</value></data>
+  <data name="MapiahUpd_Update" xml:space="preserve"><value>Update</value></data>
+  <data name="MapiahUpd_UpdateTo" xml:space="preserve"><value>Update to {0}</value></data>
+  <data name="MapiahUpd_InstallVersion" xml:space="preserve"><value>Install {0}</value></data>
+  <data name="MapiahUpd_RollBack" xml:space="preserve"><value>Roll back</value></data>
+  <data name="MapiahUpd_RollBackTo" xml:space="preserve"><value>Roll back to {0}</value></data>
+  <data name="MapiahUpd_ReleasePage" xml:space="preserve"><value>Release page</value></data>
+  <data name="MapiahUpd_NotCheckedYet" xml:space="preserve"><value>Not checked yet in this session.</value></data>
+  <data name="MapiahUpd_VersionUnknown" xml:space="preserve"><value>version unknown</value></data>
+  <data name="MapiahUpd_KindNotFound" xml:space="preserve"><value>Mapiah is not installed.</value></data>
+  <data name="MapiahUpd_KindManaged" xml:space="preserve"><value>Installed: Mapiah {0}, kept up to date by ThIDE.</value></data>
+  <data name="MapiahUpd_KindFlatpak" xml:space="preserve"><value>Installed: Mapiah {0} (Flatpak).</value></data>
+  <data name="MapiahUpd_KindFlathub" xml:space="preserve"><value>Installed: Mapiah {0} from Flathub, which is no longer updated. ThIDE can install a current copy beside it.</value></data>
+  <data name="MapiahUpd_KindOverride" xml:space="preserve"><value>Installed: Mapiah {0}, at the path you set below. ThIDE does not update it.</value></data>
+  <data name="MapiahUpd_KindExternal" xml:space="preserve"><value>Installed: Mapiah {0}, installed outside ThIDE. ThIDE leaves it as it is and can install its own copy beside it.</value></data>
+  <data name="MapiahUpd_UpToDate" xml:space="preserve"><value>Up to date: the newest Mapiah is {0}.</value></data>
+  <data name="MapiahUpd_Available" xml:space="preserve"><value>Mapiah {0} is available ({1}).</value></data>
+  <data name="MapiahUpd_AvailableTestedOlder" xml:space="preserve"><value>Mapiah {0} is available, the newest version tested with ThIDE ({1} is not tested yet).</value></data>
+  <data name="MapiahUpd_HeldBack" xml:space="preserve"><value>Mapiah {0} is out but not yet tested with ThIDE. You can install it anyway with the button below, after a warning.</value></data>
+  <data name="MapiahUpd_Blocked" xml:space="preserve"><value>Mapiah {0} is out, but ThIDE's compatibility list marks it as not working with ThIDE.</value></data>
+  <data name="MapiahUpd_Skipped" xml:space="preserve"><value>Mapiah {0} is available; you chose to skip it.</value></data>
+  <data name="MapiahUpd_NoAsset" xml:space="preserve"><value>Mapiah {0} has no download for this computer yet.</value></data>
+  <data name="MapiahUpd_OverrideSet" xml:space="preserve"><value>You set Mapiah's path yourself, so ThIDE only opens the release page.</value></data>
+  <data name="MapiahUpd_Tested" xml:space="preserve"><value>tested with ThIDE</value></data>
+  <data name="MapiahUpd_Untested" xml:space="preserve"><value>not yet tested with ThIDE</value></data>
+  <data name="MapiahUpd_CheckFailed" xml:space="preserve"><value>Could not check for Mapiah updates. Check the internet connection and try again.</value></data>
+  <data name="MapiahUpd_NothingToInstall" xml:space="preserve"><value>There is no Mapiah update to install.</value></data>
+  <data name="MapiahUpd_NoAutomaticInstall" xml:space="preserve"><value>ThIDE cannot install Mapiah automatically here; the release page is open.</value></data>
+  <data name="MapiahUpd_Busy" xml:space="preserve"><value>A Mapiah check or install is already running.</value></data>
+  <data name="MapiahUpd_ConsentTitle" xml:space="preserve"><value>Keep Mapiah up to date?</value></data>
+  <data name="MapiahUpd_ConsentMessage" xml:space="preserve"><value>ThIDE can check GitHub once a day for new Mapiah versions and offer to install them. It sends nothing about you or your projects. You can change this in Settings → External Tools.</value></data>
+  <data name="MapiahUpd_ConsentYes" xml:space="preserve"><value>Check daily</value></data>
+  <data name="MapiahUpd_ConsentNo" xml:space="preserve"><value>No thanks</value></data>
+  <data name="MapiahUpd_AvailableTitle" xml:space="preserve"><value>Mapiah {0} is available</value></data>
+  <data name="MapiahUpd_AvailableMessage" xml:space="preserve"><value>You have Mapiah {0}. The new version is {1}.</value></data>
+  <data name="MapiahUpd_Skip" xml:space="preserve"><value>Skip this version</value></data>
+  <data name="MapiahUpd_ReleaseNotes" xml:space="preserve"><value>Release notes</value></data>
+  <data name="MapiahUpd_DoneTitle" xml:space="preserve"><value>Mapiah updated</value></data>
+  <data name="MapiahUpd_FailedTitle" xml:space="preserve"><value>Mapiah was not updated</value></data>
+  <data name="MapiahUpd_InstallForMe" xml:space="preserve"><value>Install Mapiah for me</value></data>
+  <data name="MapiahUpd_Installing" xml:space="preserve"><value>Installing Mapiah…</value></data>
+  <data name="MapiahUpd_InstalledTryAgain" xml:space="preserve"><value>Mapiah is installed. Click Edit with Mapiah again.</value></data>
+  <data name="MapiahUpd_StageDownloading" xml:space="preserve"><value>Downloading Mapiah {0}…</value></data>
+  <data name="MapiahUpd_StageDownloadingPct" xml:space="preserve"><value>Downloading Mapiah {0}… {1} %</value></data>
+  <data name="MapiahUpd_StageInstalling" xml:space="preserve"><value>Installing Mapiah {0}…</value></data>
+  <data name="MapiahUpd_StartedTitle" xml:space="preserve"><value>Updating Mapiah to {0}</value></data>
+  <data name="MapiahUpd_StartedMessage" xml:space="preserve"><value>The download runs in the background; you can keep working. The status bar shows the progress, and a notification says when it is done.</value></data>
+  <data name="MapiahUpd_AlreadyRunningTitle" xml:space="preserve"><value>Mapiah update already running</value></data>
+  <data name="MapiahUpd_NewerUntested" xml:space="preserve"><value>Mapiah {0} is also out, but it is not tested with ThIDE yet, so ThIDE offers the newest tested version.</value></data>
   <!-- Command palette (Ctrl+Shift+P) -->
   <data name="Cmd_Title" xml:space="preserve"><value>Command Palette</value></data>
   <data name="Cmd_Watermark" xml:space="preserve"><value>Type a command…   (@ document symbol · # workspace symbol · :42 go to line)</value></data>
@@ -1887,7 +1944,7 @@ This cannot be undone.</value></data>
   <data name="Diag_Msg_TH0050__identifier" xml:space="preserve"><value>Identifier '{0}' contains an illegal character '{1}'.</value></data>
   <data name="Diag_Msg_TH0051" xml:space="preserve"><value>'{0} {1}' does not match '{2} {3}'.</value></data>
   <data name="Diag_Msg_TH0052" xml:space="preserve"><value>Unknown shot flag '{0}'.</value></data>
-  <data name="Diag_Hint_TH0052" xml:space="preserve"><value>Expected surface, duplicate, splay or approximate (optionally prefixed with 'not').</value></data>
+  <data name="Diag_Hint_TH0052" xml:space="preserve"><value>Expected surface, duplicate, splay, approximate or artificial (optionally prefixed with 'not').</value></data>
   <data name="Diag_Msg_TH0053" xml:space="preserve"><value>Unknown mark type '{0}'.</value></data>
   <data name="Diag_Hint_TH0053" xml:space="preserve"><value>Expected: fixed, painted or temporary.</value></data>
   <data name="Diag_Msg_TH0054" xml:space="preserve"><value>Unknown extend spec '{0}'.</value></data>
@@ -2886,4 +2943,45 @@ This cannot be undone.</value></data>
   <data name="Flatten_DoneWithProblems" xml:space="preserve"><value>Wrote {0}, with problems to check ({1}); the first: {2}</value></data>
   <data name="Flatten_Failed" xml:space="preserve"><value>Single .th export failed</value></data>
   <data name="Flatten_SurveyHint" xml:space="preserve"><value>empty: the project's top-level survey, or the configuration's name</value></data>
+  <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>3D viewer:</value></data>
+  <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
+  <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (new)</value></data>
+  <data name="Pref_Vis_Model3DEngineTip" xml:space="preserve"><value>Which viewer shows models in the 3D panel. Under LochViewer the toolbar disables what it cannot do (the directional light), and “Web page…” still writes a CaveView page.</value></data>
+  <data name="M3D_ShownSplayUnsupported" xml:space="preserve"><value>Showing {0} in 3D. This viewer cannot mark the end of the splay; the station is marked.</value></data>
+  <data name="M3D_FailFormat" xml:space="preserve"><value>this kind of file cannot be shown in the 3D viewer</value></data>
+  <data name="M3D_FailUnreadable" xml:space="preserve"><value>the model could not be read</value></data>
+  <data name="M3D_FailViewer" xml:space="preserve"><value>the 3D viewer failed</value></data>
+  <data name="M3D_FailWebGl" xml:space="preserve"><value>WebGL is not available in this web engine, so the 3D model can’t be shown.</value></data>
+  <data name="M3D_FailLibrary" xml:space="preserve"><value>The 3D viewer (LochViewer) could not be loaded.</value></data>
+  <data name="M3D_OpenFullViewer" xml:space="preserve"><value>⧉ Full viewer</value></data>
+  <data name="M3D_OpenFullViewerTip" xml:space="preserve"><value>Open the model in LochViewer’s complete interface, with its panels, in a window of its own, at the same view</value></data>
+  <data name="M3D_FullViewerTitle" xml:space="preserve"><value>{0} — LochViewer</value></data>
+  <data name="M3D_FullViewerLoading" xml:space="preserve"><value>Loading the model…</value></data>
+  <data name="MapiahUpd_UntestedTitle" xml:space="preserve">
+    <value>Mapiah {0} is out, not yet tested with ThIDE</value>
+  </data>
+  <data name="MapiahUpd_UntestedMessage" xml:space="preserve">
+    <value>You have Mapiah {0}. Mapiah {1} is not tested with ThIDE yet: you can install it now, after a warning, or wait until ThIDE offers it.</value>
+  </data>
+  <data name="MapiahUpd_InstallAnyway" xml:space="preserve">
+    <value>Install anyway…</value>
+  </data>
+  <data name="MapiahUpd_InstallUntestedVersion" xml:space="preserve">
+    <value>Install {0} (untested)…</value>
+  </data>
+  <data name="MapiahUpd_WarnTitle" xml:space="preserve">
+    <value>Install an untested Mapiah?</value>
+  </data>
+  <data name="MapiahUpd_WarnMessage" xml:space="preserve">
+    <value>Mapiah {0} has not been tested with ThIDE yet. It may save .th2 files in a way ThIDE reads differently, or not start from ThIDE as it should. Commit or back up your project before you edit sketches with it.</value>
+  </data>
+  <data name="MapiahUpd_WarnRollback" xml:space="preserve">
+    <value>If it causes problems, Roll back in Settings → External Tools returns to Mapiah {0}.</value>
+  </data>
+  <data name="MapiahUpd_WarnOk" xml:space="preserve">
+    <value>Install anyway</value>
+  </data>
+  <data name="MapiahUpd_Cancelled" xml:space="preserve">
+    <value>Nothing was installed.</value>
+  </data>
 </root>
