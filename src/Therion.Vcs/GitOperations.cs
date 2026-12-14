@@ -57,6 +57,8 @@ public interface IGitOperations
     /// <summary><c>merge --no-edit @{upstream}</c>.</summary>
     Task<GitOpResult> MergeUpstreamAsync(CancellationToken ct);
     Task<GitOpResult> AbortMergeAsync(CancellationToken ct);
+    /// <summary><c>revert --abort</c>: a revert that stopped on conflicts is undone.</summary>
+    Task<GitOpResult> AbortRevertAsync(CancellationToken ct);
     /// <summary>Repository paths that differ between <paramref name="from"/> and <paramref name="to"/>
     /// (null: the working tree).</summary>
     Task<IReadOnlyList<string>> ChangedPathsAsync(string from, string? to, CancellationToken ct);
@@ -161,6 +163,9 @@ public sealed class GitOperations : IGitOperations, IGitConflictOperations
     public async Task<GitOpResult> AbortMergeAsync(CancellationToken ct) =>
         GitOpResult.From(await Run(["merge", "--abort"], ct).ConfigureAwait(false));
 
+    public async Task<GitOpResult> AbortRevertAsync(CancellationToken ct) =>
+        GitOpResult.From(await Run(["revert", "--abort"], ct).ConfigureAwait(false));
+
     public async Task<IReadOnlyList<string>> ChangedPathsAsync(string from, string? to, CancellationToken ct)
     {
         var args = new List<string> { "diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", "--no-textconv", from };
@@ -259,6 +264,17 @@ public sealed class GitOperations : IGitOperations, IGitConflictOperations
 
     public async Task<GitOpResult> CommitMergeAsync(CancellationToken ct) =>
         GitOpResult.From(await Run(["commit", "--no-edit"], ct, new GitRunOptions { Timeout = HookTimeout }).ConfigureAwait(false));
+
+    public async Task<bool> HasStagedChangesAsync(CancellationToken ct)
+    {
+        // Exit 0: the index is the last commit; 1: it differs; anything else is an error.
+        var r = await Run(["diff", "--cached", "--quiet", "--no-ext-diff", "--no-textconv"], ct).ConfigureAwait(false);
+        if (r.ExitCode is 0 or 1 && !r.TimedOut && !r.Cancelled && r.StartError is null) return r.ExitCode == 1;
+        throw new GitCommandException(r);
+    }
+
+    public async Task<GitOpResult> QuitRevertAsync(CancellationToken ct) =>
+        GitOpResult.From(await Run(["revert", "--quit"], ct).ConfigureAwait(false));
 
     public async Task<byte[]?> ShowStageAsync(string path, int stage, CancellationToken ct)
     {

@@ -46,7 +46,7 @@ public enum SyncBlock
     None,
     /// <summary>No branch is checked out.</summary>
     Detached,
-    /// <summary>A rebase, cherry-pick or revert started elsewhere is not finished.</summary>
+    /// <summary>A rebase or cherry-pick started elsewhere is not finished.</summary>
     OperationInProgress,
     /// <summary>A merge is not finished: resolve its conflicts and finish it, or abort it.</summary>
     MergeInProgress,
@@ -60,6 +60,8 @@ public enum SyncBlock
     NoRemote,
     /// <summary>There is no commit yet.</summary>
     NoCommit,
+    /// <summary>A revert stopped on conflicts: resolve them and finish it, or abort it.</summary>
+    RevertInProgress,
 }
 
 /// <summary>What changed in the project's .thide automation, and the diff to show.</summary>
@@ -89,15 +91,25 @@ public sealed record SyncResult(SyncOutcome Outcome)
 /// <param name="Size">Bytes on disk, or null for a deleted file.</param>
 public sealed record CommitCandidate(GitFileEntry Entry, string FullPath, long? Size)
 {
-    /// <summary>GitHub warns at 50 MB and refuses files over 100 MB.</summary>
+    /// <summary>The default size from which a file is flagged: GitHub warns at 50 MB and refuses files over 100 MB.</summary>
     public const long LargeFileBytes = 50L * 1024 * 1024;
-    public bool IsLarge => Size > LargeFileBytes;
+
+    /// <summary>The size above which this file is flagged as large (a setting; <see cref="LargeFileBytes"/> by default).</summary>
+    public long LargeAt { get; init; } = LargeFileBytes;
+
+    public bool IsLarge => Size > LargeAt;
 }
 
 /// <param name="Preselected">Repository paths to tick; null ticks every file.</param>
 public sealed record CommitSheet(IReadOnlyList<CommitCandidate> Files, string SuggestedMessage, IReadOnlySet<string>? Preselected = null)
 {
     public bool IsTicked(CommitCandidate c) => Preselected is null || Preselected.Contains(c.Entry.Path);
+
+    /// <summary>The sheet amends the last commit: the message is that commit's, and no file is needed.</summary>
+    public bool IsAmend { get; init; }
+
+    /// <summary>The repository stores some files with Git LFS (its .gitattributes names the lfs filter).</summary>
+    public bool UsesLfs { get; init; }
 }
 
 public sealed record CommitAnswer(IReadOnlyList<GitFileEntry> Files, string Message);
@@ -122,6 +134,9 @@ public interface ISyncInteraction
     void RememberRemoteChecked(string url);
     void ReportStage(SyncStage stage);
     IProgress<GitProgress>? Progress { get; }
+
+    /// <summary>The size above which the commit sheet flags a file as large (a setting).</summary>
+    long LargeFileBytes => CommitCandidate.LargeFileBytes;
 }
 
 /// <summary>The repository and the folder ThIDE opened in it (Sync commits only inside that folder).</summary>
@@ -245,14 +260,17 @@ public sealed class SyncEngine
         };
     }
 
-    /// <summary><c>merge --abort</c>: back to the local commit. Reports the files it put back.</summary>
+    /// <summary><c>merge --abort</c> (or <c>revert --abort</c> for a revert that stopped on conflicts):
+    /// back to the last commit. Reports the files it put back.</summary>
     public async Task<SyncResult> AbortMergeAsync(CancellationToken ct = default)
     {
         var status = await _git.StatusAsync(ct).ConfigureAwait(false);
-        if (status.Operation != GitOperation.Merge) return new SyncResult(SyncOutcome.Done);
+        if (status.Operation is not (GitOperation.Merge or GitOperation.Revert)) return new SyncResult(SyncOutcome.Done);
         var touched = await _git.ChangedPathsAsync("HEAD", null, ct).ConfigureAwait(false);
         _ui.ReportStage(SyncStage.Aborting);
-        var abort = await _git.AbortMergeAsync(ct).ConfigureAwait(false);
+        var abort = status.Operation == GitOperation.Revert
+            ? await _git.AbortRevertAsync(ct).ConfigureAwait(false)
+            : await _git.AbortMergeAsync(ct).ConfigureAwait(false);
         if (!abort.Succeeded) return FromFailure(abort, network: false);
         return new SyncResult(SyncOutcome.Done) { ChangedPaths = Full(touched) };
     }
@@ -284,6 +302,7 @@ public sealed class SyncEngine
     public static SyncBlock BlockOf(RepoStatus status, bool needUpstream = true, bool allowNoCommit = false)
     {
         if (status.Operation == GitOperation.Merge) return SyncBlock.MergeInProgress;
+        if (status.Operation == GitOperation.Revert) return SyncBlock.RevertInProgress;
         if (status.Operation != GitOperation.None) return SyncBlock.OperationInProgress;
         if (status.HasConflicts) return SyncBlock.Conflicts;
         if (status.Branch.IsDetached) return SyncBlock.Detached;
@@ -316,9 +335,11 @@ public sealed class SyncEngine
         var changes = GitChangeGroups.Split(status, _scope.TopLevel, _scope.ProjectFolder).InProject;
         if (changes.Count == 0) return new SyncResult(SyncOutcome.Done) { NothingToCommit = true };
 
-        var candidates = changes.Select(c => new CommitCandidate(c.Entry, c.FullPath,
-            c.Entry.State == GitFileState.Deleted ? null : _fileSize(c.FullPath))).ToList();
-        var sheet = new CommitSheet(candidates, CommitMessageSuggester.Suggest(changes.Select(c => c.Entry).ToList(), _words), preselected);
+        var candidates = Candidates(changes);
+        var sheet = new CommitSheet(candidates, CommitMessageSuggester.Suggest(changes.Select(c => c.Entry).ToList(), _words), preselected)
+        {
+            UsesLfs = GitLfs.UsesLfs(_scope.TopLevel),
+        };
         var answer = await _ui.ShowCommitSheetAsync(sheet, ct).ConfigureAwait(false);
         if (answer is null || string.IsNullOrWhiteSpace(answer.Message)) return new SyncResult(SyncOutcome.Cancelled);
         if (answer.Files.Count == 0) return new SyncResult(SyncOutcome.Done) { NothingToCommit = true };
@@ -327,6 +348,17 @@ public sealed class SyncEngine
         var commit = await _git.CommitAsync(answer.Files, answer.Message.Trim(), ct).ConfigureAwait(false);
         return commit.Succeeded ? new SyncResult(SyncOutcome.Done) { Committed = true } : FromFailure(commit, network: false);
     }
+
+    /// <summary>The commit sheet's rows for <paramref name="changes"/>: sizes from disk, the large-file setting applied.</summary>
+    public IReadOnlyList<CommitCandidate> Candidates(IEnumerable<GitChange> changes) =>
+        changes.Select(c => new CommitCandidate(c.Entry, c.FullPath, c.Entry.State == GitFileState.Deleted ? null : _fileSize(c.FullPath))
+        {
+            LargeAt = _ui.LargeFileBytes > 0 ? _ui.LargeFileBytes : CommitCandidate.LargeFileBytes,
+        }).ToList();
+
+    /// <summary>Before a push to <paramref name="url"/> that is not a Sync (tags): the same once-per-remote
+    /// check for a remote anyone can read. Null to go on; otherwise why to stop.</summary>
+    public Task<SyncResult?> CheckRemoteBeforePushAsync(string? url, CancellationToken ct = default) => CheckRemoteAsync(url, ct);
 
     private async Task<SyncResult> FetchMergePushAsync(bool push, CancellationToken ct)
     {

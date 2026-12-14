@@ -135,6 +135,7 @@ public sealed class GitSyncIntegrationTests : IDisposable
         public Task<string?> HeadAsync(CancellationToken ct) => inner.HeadAsync(ct);
         public Task<GitOpResult> MergeUpstreamAsync(CancellationToken ct) => inner.MergeUpstreamAsync(ct);
         public Task<GitOpResult> AbortMergeAsync(CancellationToken ct) => inner.AbortMergeAsync(ct);
+        public Task<GitOpResult> AbortRevertAsync(CancellationToken ct) => inner.AbortRevertAsync(ct);
         public Task<IReadOnlyList<string>> ChangedPathsAsync(string f, string? t, CancellationToken ct) => inner.ChangedPathsAsync(f, t, ct);
         public Task<string> DiffAsync(string f, string t, IReadOnlyList<string> p, CancellationToken ct) => inner.DiffAsync(f, t, p, ct);
         public Task<GitUpstream?> UpstreamAsync(CancellationToken ct) => inner.UpstreamAsync(ct);
