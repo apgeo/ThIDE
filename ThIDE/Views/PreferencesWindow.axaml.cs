@@ -2,6 +2,7 @@ using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.VisualTree;
@@ -21,8 +22,15 @@ public partial class PreferencesWindow : Window
             if (DataContext is PreferencesViewModel { Keyboard: { } kb })
                 kb.Confirm = question => new ConfirmDialog(ThIDE.Resources.Tr.Get("Pref_ResetAll"), question,
                     ThIDE.Resources.Tr.Get("Kb_ResetAllConfirmOk")).ShowAsync(this);
+            if (DataContext is PreferencesViewModel { Git: { } git })
+                git.ConfirmNoPassphrase = question => new ConfirmDialog(ThIDE.Resources.Tr.Get("Pref_Ssh"), question,
+                    ThIDE.Resources.Tr.Get("Pref_Ssh_NoPassphraseOk")).ShowAsync(this);
         };
-        Closed += (_, _) => { if (DataContext is PreferencesViewModel { Keyboard: { } kb }) kb.Confirm = null; };
+        Closed += (_, _) =>
+        {
+            if (DataContext is PreferencesViewModel { Keyboard: { } kb }) kb.Confirm = null;
+            if (DataContext is PreferencesViewModel { Git: { } git }) git.ConfirmNoPassphrase = null;
+        };
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
@@ -56,6 +64,29 @@ public partial class PreferencesWindow : Window
     }
 
     private void OnCancel(object? sender, RoutedEventArgs e) => Close();
+
+    // SSH key helper: copy the public key; open a hosting service's page for SSH keys.
+    private async void OnCopySshPublicKey(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is PreferencesViewModel { Git.SshPublicKey: { Length: > 0 } key } && Clipboard is { } cb)
+            await cb.SetTextAsync(key);
+    }
+
+    private void OnOpenSshKeyPage(object? sender, RoutedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is SshKeyPage page) OpenUrl(page.Url);
+    }
+
+    private void OnOpenForgejoKeyPage(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is PreferencesViewModel { Git: { } git } && git.ForgejoKeyPage() is { } url) OpenUrl(url);
+    }
+
+    private async void OpenUrl(string url)
+    {
+        try { if (Launcher is { } launcher) await launcher.LaunchUriAsync(new Uri(url)); }
+        catch (Exception ex) when (ex is UriFormatException or InvalidOperationException) { /* nothing to open */ }
+    }
 
     // Keyboard-shortcut capture (#11): pressing a chord in a gesture field records it as the
     // new gesture for that command, instead of forcing the user to type gesture text by hand.

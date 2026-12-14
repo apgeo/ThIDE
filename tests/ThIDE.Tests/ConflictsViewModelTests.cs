@@ -206,4 +206,49 @@ public sealed class ConflictsViewModelTests
         sc.OpenConflictsViewCommand.Execute(null);
         Assert.Equal(1, shown);
     });
+
+    [Fact]
+    public void A_revert_that_stopped_on_conflicts_is_finished_or_aborted_as_a_revert() => UiThread.Run(() =>
+    {
+        OnDisk("cave/a.th", "survey a\n<<<<<<< HEAD\nx\n=======\ny\n>>>>>>> parent\nendsurvey\n");
+        var git = new FakeGit { Current = Snap(GitOperation.Revert, U("cave/a.th")) };
+        var vm = Vm(git);
+        var shown = 0;
+        vm.ShowRequested += (_, _) => shown++;
+        git.Raise();
+
+        Assert.Equal(1, shown);
+        Assert.True(vm.IsMerging && vm.IsReverting && vm.CanAbort);
+        Assert.Equal(Tr.Get("Git_FinishRevert"), vm.FinishLabel);
+        Assert.Equal(Tr.Get("Git_AbortRevert"), vm.AbortLabel);
+        Assert.Equal(Tr.Get("Git_Conflicts_IntroRevert"), vm.GuidanceText);
+
+        git.Current = Snap(GitOperation.Revert);
+        git.Raise();
+        Assert.True(vm.CanFinish);
+        Assert.Equal(Tr.Get("Git_Conflicts_AllResolvedRevert"), vm.GuidanceText);
+    });
+
+    [Fact]
+    public void Work_brought_back_with_conflicts_shows_the_view_with_nothing_to_finish() => UiThread.Run(() =>
+    {
+        OnDisk("cave/a.th", "survey a\n<<<<<<< Updated upstream\nx\n=======\ny\n>>>>>>> Stashed changes\nendsurvey\n");
+        var git = new FakeGit { Current = Snap(GitOperation.None) };
+        var vm = Vm(git);
+        var shown = 0;
+        vm.ShowRequested += (_, _) => shown++;
+        git.Raise();
+        Assert.Equal(0, shown);
+
+        git.Current = Snap(GitOperation.None, U("cave/a.th"));
+        git.Raise();
+        Assert.Equal(1, shown);
+        Assert.True(vm.HasConflicts);
+        Assert.False(vm.IsMerging);
+        Assert.Equal(Tr.Get("Git_Conflicts_IntroStash"), vm.GuidanceText);
+
+        var sc = new SourceControlViewModel(git, null, _ => Task.FromResult(true), new FakeSync());
+        Assert.True(sc.ShowConflicts);
+        Assert.False(sc.IsMerging);
+    });
 }

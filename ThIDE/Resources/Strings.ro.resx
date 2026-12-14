@@ -2798,7 +2798,7 @@ Aceasta nu acordă încredere hook-urilor, sarcinilor sau macro-urilor proiectul
   <data name="Git_Stage_Discarding" xml:space="preserve"><value>Se renunță la modificări…</value></data>
   <data name="Git_Stage_Cloning" xml:space="preserve"><value>Se clonează…</value></data>
   <data name="Git_Block_Detached" xml:space="preserve"><value>Nu este activă nicio ramură (HEAD detașat). Treceți întâi pe o ramură, într-un terminal.</value></data>
-  <data name="Git_Block_OperationInProgress" xml:space="preserve"><value>Un rebase, cherry-pick sau revert nu este încheiat. Încheiați-l sau renunțați la el într-un terminal mai întâi.</value></data>
+  <data name="Git_Block_OperationInProgress" xml:space="preserve"><value>Un rebase sau cherry-pick nu este încheiat. Încheiați-l sau renunțați la el într-un terminal mai întâi.</value></data>
   <data name="Git_Block_Conflicts" xml:space="preserve"><value>Unele fișiere sunt în conflict. Rezolvați-le sau renunțați întâi la îmbinare.</value></data>
   <data name="Git_Block_NoUpstream" xml:space="preserve"><value>Această ramură nu are încă o ramură din amonte. Folosiți Publică ramura (sau întâi Adaugă un depozit la distanță…).</value></data>
   <data name="Git_Block_UpstreamGone" xml:space="preserve"><value>Ramura din amonte nu mai există în depozitul la distanță. Publicați din nou ramura sau stabiliți alt amonte într-un terminal.</value></data>
@@ -2817,8 +2817,8 @@ Aceasta nu acordă încredere hook-urilor, sarcinilor sau macro-urilor proiectul
   <data name="Git_Commit_All" xml:space="preserve"><value>Toate fișierele</value></data>
   <data name="Git_Commit_MessageLabel" xml:space="preserve"><value>Mesaj (ce s-a schimbat, pentru ceilalți)</value></data>
   <data name="Git_Commit_Confirm" xml:space="preserve"><value>Commit</value></data>
-  <data name="Git_Commit_LargeFmt" xml:space="preserve"><value>{0:0.#} MB, peste 50 MB</value></data>
-  <data name="Git_Commit_LargeWarningFmt" xml:space="preserve"><value>Fișiere de peste 50 MB: {0}. Serviciile de găzduire avertizează la 50 MB și refuză fișierele de peste 100 MB; luați în calcul să le lăsați deoparte.</value></data>
+  <data name="Git_Commit_LargeFmt" xml:space="preserve"><value>{0:0.#} MB, peste {1} MB</value></data>
+  <data name="Git_Commit_LargeWarningFmt" xml:space="preserve"><value>Fișiere de peste {1} MB: {0}. Serviciile de găzduire avertizează la 50 MB și refuză fișierele de peste 100 MB; luați în calcul să le lăsați deoparte.</value></data>
   <data name="Git_Identity_Title" xml:space="preserve"><value>Numele dumneavoastră pentru commituri</value></data>
   <data name="Git_Identity_Intro" xml:space="preserve"><value>Git înregistrează cine a făcut fiecare commit. Introduceți numele și adresa de email pe care ceilalți trebuie să le vadă. Implicit se salvează în setările git pentru toate proiectele.</value></data>
   <data name="Git_Identity_Name" xml:space="preserve"><value>Nume</value></data>
@@ -2960,4 +2960,191 @@ Rezolvați-le pe fiecare mai întâi.</value></data>
   <data name="Build_ConflictMarkersFmt" xml:space="preserve"><value>Nu s-a compilat: conflict de îmbinare nerezolvat în {0}. Rezolvați-l mai întâi (Git ▸ Conflicte de îmbinare).</value></data>
   <data name="Diag_Msg_TH_VCS_001" xml:space="preserve"><value>Conflict de îmbinare nerezolvat (rândurile {0}-{1}): păstrați o versiune sau pe amândouă și ștergeți marcajele de conflict.</value></data>
   <data name="Diag_Msg_TH_VCS_001__stray" xml:space="preserve"><value>Marcaj de conflict de îmbinare rămas „{0}”.</value></data>
+  <data name="Git_Overwrite_PutAside" xml:space="preserve"><value>Pune deoparte munca și continuă</value></data>
+  <data name="Git_Overwrite_PutAsideTip" xml:space="preserve"><value>Pune deoparte toate modificările fără commit (git stash), aduce modificările care sosesc, apoi vă propune să readuceți munca.</value></data>
+  <data name="Git_Overwrite_Choices" xml:space="preserve"><value>Faceți mai întâi commit cu ele sau puneți-le deoparte pentru moment și readuceți-le după îmbinare.</value></data>
+  <data name="Git_Stash_Title" xml:space="preserve"><value>Pune deoparte munca</value></data>
+  <data name="Git_Stash_ListTitle" xml:space="preserve"><value>Munca pusă deoparte</value></data>
+  <data name="Git_Stash_None" xml:space="preserve"><value>Nu este nicio muncă pusă deoparte în acest depozit.</value></data>
+  <data name="Git_Stash_DropConfirmFmt" xml:space="preserve"><value>Ștergeți munca pusă deoparte ca „{0}”? Nu mai poate fi readusă după aceea.</value></data>
+  <data name="Git_Stash_Drop" xml:space="preserve"><value>Șterge</value></data>
+  <data name="Git_Stash_DropTip" xml:space="preserve"><value>Șterge definitiv această muncă (git stash drop).</value></data>
+  <data name="Git_Stash_Restore" xml:space="preserve"><value>Readu</value></data>
+  <data name="Git_Stash_RestoreTip" xml:space="preserve"><value>Pune modificările înapoi în fișiere și le scoate din această listă (git stash pop).</value></data>
+  <data name="Git_Stash_Apply" xml:space="preserve"><value>Readu o copie</value></data>
+  <data name="Git_Stash_ApplyTip" xml:space="preserve"><value>Pune modificările înapoi în fișiere și le păstrează și în această listă (git stash apply).</value></data>
+  <data name="Git_Stash_PutAside" xml:space="preserve"><value>Pune deoparte</value></data>
+  <data name="Git_Stash_PutAsideMenu" xml:space="preserve"><value>Pune deoparte munca…</value></data>
+  <data name="Git_Stash_PutAsideTip" xml:space="preserve"><value>Pune deoparte toate modificările fără commit, inclusiv fișierele noi, astfel încât fișierele să fie ca la ultimul commit. Readuceți munca mai târziu din Munca pusă deoparte (git stash).</value></data>
+  <data name="Git_Stash_ShowMenu" xml:space="preserve"><value>Munca pusă deoparte…</value></data>
+  <data name="Git_Stash_DefaultFmt" xml:space="preserve"><value>Lucru în curs, {0}</value></data>
+  <data name="Git_Stash_NothingToSave" xml:space="preserve"><value>Nu sunt modificări de pus deoparte.</value></data>
+  <data name="Git_Stash_Blocked" xml:space="preserve"><value>Munca nu poate fi pusă deoparte acum: o îmbinare sau altă operație git este în desfășurare, unele fișiere sunt în conflict sau nu există încă niciun commit.</value></data>
+  <data name="Git_Stash_Gone" xml:space="preserve"><value>Această muncă nu mai este în listă (a fost readusă sau ștearsă în altă parte). Nu s-a schimbat nimic.</value></data>
+  <data name="Git_Stash_ConflictsShort" xml:space="preserve"><value>Munca a revenit cu conflicte.</value></data>
+  <data name="Git_Stash_ConflictsFmt" xml:space="preserve"><value>Munca a revenit, dar aceste fișiere au fost modificate și între timp, pe aceleași rânduri:
+{0}
+
+Rezolvați-le în Conflicte de îmbinare. Munca rămâne și în lista Munca pusă deoparte până când o ștergeți.</value></data>
+  <data name="Git_Stash_BeforeSync" xml:space="preserve"><value>Pusă deoparte înainte de sincronizare</value></data>
+  <data name="Git_Stash_BeforeRevertFmt" xml:space="preserve"><value>Pusă deoparte înainte de revert {0}</value></data>
+  <data name="Git_Stash_BringBackNow" xml:space="preserve"><value>Munca dumneavoastră a fost pusă deoparte. O readuceți acum în fișiere?</value></data>
+  <data name="Git_Stash_KeptAside" xml:space="preserve"><value>Munca dumneavoastră este încă pusă deoparte: readuceți-o din Git ▸ Munca pusă deoparte.</value></data>
+  <data name="Git_Stash_MessageLabel" xml:space="preserve"><value>Nume (ca s-o recunoașteți mai târziu)</value></data>
+  <data name="Git_Stash_Intro" xml:space="preserve"><value>Toate modificările fără commit din depozit, inclusiv fișierele noi, sunt puse deoparte, iar fișierele revin la ultimul commit. Nu se trimite nimic nicăieri: munca rămâne pe acest calculator până o readuceți.</value></data>
+  <data name="Git_Stash_ListIntro" xml:space="preserve"><value>Munca pusă deoparte în acest depozit, cea mai nouă prima. Readuceți-o în fișiere sau ștergeți-o.</value></data>
+  <data name="Git_Stage_Stashing" xml:space="preserve"><value>Se pune deoparte munca…</value></data>
+  <data name="Git_Stage_Restoring" xml:space="preserve"><value>Se readuce munca…</value></data>
+  <data name="Git_Stage_Reverting" xml:space="preserve"><value>Revert în curs…</value></data>
+  <data name="Git_Stage_Exporting" xml:space="preserve"><value>Se scrie copia…</value></data>
+  <data name="Git_Done_Stashed" xml:space="preserve"><value>Munca a fost pusă deoparte.</value></data>
+  <data name="Git_Done_StashDropped" xml:space="preserve"><value>Munca pusă deoparte a fost ștearsă.</value></data>
+  <data name="Git_Done_StashRestored" xml:space="preserve"><value>Munca a fost readusă.</value></data>
+  <data name="Git_Done_StashApplied" xml:space="preserve"><value>O copie a muncii a fost readusă; rămâne și în listă.</value></data>
+  <data name="Git_Done_UndoneFmt" xml:space="preserve"><value>Commitul „{0}” a fost anulat. Modificările lui sunt în fișiere, gata pentru un nou commit.</value></data>
+  <data name="Git_Done_Amended" xml:space="preserve"><value>Ultimul commit a fost modificat.</value></data>
+  <data name="Git_Done_RevertedFmt" xml:space="preserve"><value>S-a făcut revert pentru „{0}” într-un commit nou. Sincronizați pentru a-l trimite.</value></data>
+  <data name="Git_Done_RevertAborted" xml:space="preserve"><value>S-a renunțat la revert: ați revenit la ultimul dumneavoastră commit.</value></data>
+  <data name="Git_Done_RevertEnded" xml:space="preserve"><value>Revert încheiat: după rezolvarea conflictelor nu a rămas nimic de schimbat, așa că nu s-a făcut niciun commit.</value></data>
+  <data name="Git_Done_RevertFinished" xml:space="preserve"><value>Revert încheiat într-un commit nou. Sincronizați pentru a-l trimite.</value></data>
+  <data name="Git_Undo_Title" xml:space="preserve"><value>Anulează ultimul commit</value></data>
+  <data name="Git_Undo_ConfirmFmt" xml:space="preserve"><value>Anulați ultimul commit, „{0}”? Modificările lui rămân în fișiere (nu se pierde nimic) și pot primi din nou commit.</value></data>
+  <data name="Git_Undo" xml:space="preserve"><value>Anulează commitul</value></data>
+  <data name="Git_Undo_Menu" xml:space="preserve"><value>Anulează ultimul commit…</value></data>
+  <data name="Git_Undo_Tip" xml:space="preserve"><value>Retrage ultimul commit și păstrează modificările în fișiere. Doar cât timp commitul nu a fost trimis.</value></data>
+  <data name="Git_Amend_Title" xml:space="preserve"><value>Modifică ultimul commit</value></data>
+  <data name="Git_Amend_Intro" xml:space="preserve"><value>Schimbați mesajul ultimului commit și bifați fișierele modificate pentru a le adăuga la el. Doar cât timp commitul nu a fost trimis.</value></data>
+  <data name="Git_Amend" xml:space="preserve"><value>Modifică</value></data>
+  <data name="Git_Amend_Menu" xml:space="preserve"><value>Modifică ultimul commit…</value></data>
+  <data name="Git_Amend_Tip" xml:space="preserve"><value>Schimbă mesajul ultimului commit sau îi adaugă fișiere modificate (git commit --amend). Doar cât timp commitul nu a fost trimis.</value></data>
+  <data name="Git_LastCommit_NoCommit" xml:space="preserve"><value>Nu există încă niciun commit.</value></data>
+  <data name="Git_LastCommit_FirstCommit" xml:space="preserve"><value>Ultimul commit este primul din depozit, deci nu există la ce să se revină. Modificați-l sau faceți un nou commit.</value></data>
+  <data name="Git_LastCommit_Pushed" xml:space="preserve"><value>Ultimul commit a fost deja trimis, deci colegii îl pot avea. Schimbarea lui ar rescrie istoricul comun. Faceți în schimb un nou commit sau un revert.</value></data>
+  <data name="Git_LastCommit_Merge" xml:space="preserve"><value>Ultimul commit este o îmbinare. Anulați-l sau modificați-l într-un terminal dacă este cu adevărat necesar.</value></data>
+  <data name="Git_LastCommit_Detached" xml:space="preserve"><value>Nicio ramură nu este activă (HEAD detașat). Treceți mai întâi pe o ramură într-un terminal.</value></data>
+  <data name="Git_LastCommit_Busy" xml:space="preserve"><value>O îmbinare sau altă operație git este în desfășurare. Încheiați-o sau renunțați la ea mai întâi.</value></data>
+  <data name="Git_LastCommit_Moved" xml:space="preserve"><value>Ultimul commit s-a schimbat între timp (alt program a făcut un commit). Nu s-a schimbat nimic; încercați din nou.</value></data>
+  <data name="Git_FinishRevert" xml:space="preserve"><value>Încheie revertul</value></data>
+  <data name="Git_FinishRevertTip" xml:space="preserve"><value>Face commit pentru revert (git commit --no-edit) când niciun fișier nu mai este în conflict. Apoi sincronizați pentru a-l trimite.</value></data>
+  <data name="Git_AbortRevert" xml:space="preserve"><value>Renunță la revert</value></data>
+  <data name="Git_AbortRevertTip" xml:space="preserve"><value>Oprește revertul și revine la ultimul dumneavoastră commit (git revert --abort).</value></data>
+  <data name="Git_Revert_Title" xml:space="preserve"><value>Revert pentru un commit</value></data>
+  <data name="Git_Revert" xml:space="preserve"><value>Revert</value></data>
+  <data name="Git_Revert_Menu" xml:space="preserve"><value>Revert pentru un commit…</value></data>
+  <data name="Git_Revert_Tip" xml:space="preserve"><value>Face un commit nou care anulează modificările unuia mai vechi. Istoricul se păstrează, deci este sigur și pentru commiturile deja trimise (git revert).</value></data>
+  <data name="Git_Revert_Intro" xml:space="preserve"><value>Alegeți commitul ale cărui modificări le anulați. Un commit nou le anulează; commitul ales rămâne în istoric.</value></data>
+  <data name="Git_Revert_Merge" xml:space="preserve"><value>Acel commit este o îmbinare. Revertul unei îmbinări cere alegerea unei părți; faceți-l într-un terminal dacă este cu adevărat necesar.</value></data>
+  <data name="Git_Revert_MergeTag" xml:space="preserve"><value>(îmbinare)</value></data>
+  <data name="Git_Revert_LocalChanges" xml:space="preserve"><value>Unele fișiere au modificări fără commit, care s-ar amesteca în revert. Le puneți mai întâi deoparte? Le puteți readuce după aceea.</value></data>
+  <data name="Git_Revert_ConflictsLeft" xml:space="preserve"><value>Revertul s-a oprit la conflicte.</value></data>
+  <data name="Git_Revert_ConflictsFmt" xml:space="preserve"><value>Commituri ulterioare au modificat aceleași rânduri ca cel pentru care faceți revert, în aceste fișiere:
+{0}
+
+Rezolvați-le în Conflicte de îmbinare, apoi încheiați revertul sau renunțați la el pentru a lăsa totul cum era.</value></data>
+  <data name="Git_Revert_Busy" xml:space="preserve"><value>O îmbinare sau altă operație git este în desfășurare. Încheiați-o sau renunțați la ea mai întâi.</value></data>
+  <data name="Git_Block_RevertInProgress" xml:space="preserve"><value>Un revert este în desfășurare. Rezolvați conflictele și încheiați-l sau renunțați la el.</value></data>
+  <data name="Git_Conflicts_IntroRevert" xml:space="preserve"><value>Commituri ulterioare au modificat aceleași rânduri ca commitul pentru care faceți revert. Pentru fiecare fișier, păstrați versiunea actuală, luați-o pe cea cu revert sau deschideți-l și combinați-le, apoi marcați-l ca rezolvat. Când nu mai rămâne niciun fișier, încheiați revertul.</value></data>
+  <data name="Git_Conflicts_AllResolvedRevert" xml:space="preserve"><value>Toate conflictele sunt rezolvate. Încheiați revertul pentru a face commit, apoi sincronizați pentru a-l trimite.</value></data>
+  <data name="Git_Conflicts_IntroStash" xml:space="preserve"><value>Munca readusă din Munca pusă deoparte a atins aceleași rânduri ca modificări ulterioare. Pentru fiecare fișier, păstrați versiunea actuală (a mea), luați versiunea pusă deoparte (a lor) sau deschideți-l și combinați-le, apoi marcați-l ca rezolvat. Nu mai este nimic de încheiat după aceea.</value></data>
+  <data name="Git_Tag_DeleteTitle" xml:space="preserve"><value>Șterge eticheta</value></data>
+  <data name="Git_Tag_DeleteConfirmFmt" xml:space="preserve"><value>Ștergeți eticheta „{0}” de pe acest calculator? O copie deja trimisă rămâne în depozitul la distanță.</value></data>
+  <data name="Git_Tag_CreateTitle" xml:space="preserve"><value>Etichetă nouă</value></data>
+  <data name="Git_Tag_PushTitle" xml:space="preserve"><value>Trimite etichetele</value></data>
+  <data name="Git_Tag_OpenTitle" xml:space="preserve"><value>Deschide cum era la o etichetă</value></data>
+  <data name="Git_Tag_ListTitle" xml:space="preserve"><value>Etichete</value></data>
+  <data name="Git_Tag_ListIntro" xml:space="preserve"><value>Etichetele numesc un moment din istoricul proiectului, de exemplu o campanie de cartare sau o hartă publicată. Cele mai noi primele.</value></data>
+  <data name="Git_Tag_None" xml:space="preserve"><value>Încă nu există etichete.</value></data>
+  <data name="Git_Tag_CreateIntro" xml:space="preserve"><value>O etichetă numește definitiv ultimul commit, de exemplu „2026-campania-de-vara” sau „harta-v2”. Trimiteți-o pentru a o partaja.</value></data>
+  <data name="Git_Tag_TargetFmt" xml:space="preserve"><value>Pe: {0}</value></data>
+  <data name="Git_Tag_NameLabel" xml:space="preserve"><value>Nume</value></data>
+  <data name="Git_Tag_MessageLabel" xml:space="preserve"><value>Descriere</value></data>
+  <data name="Git_Tag_MessageWm" xml:space="preserve"><value>Ce este această versiune</value></data>
+  <data name="Git_Tag_Create" xml:space="preserve"><value>Creează eticheta</value></data>
+  <data name="Git_Tag_CreateMenu" xml:space="preserve"><value>Etichetă nouă…</value></data>
+  <data name="Git_Tag_ShowMenu" xml:space="preserve"><value>Etichete…</value></data>
+  <data name="Git_Tag_Delete" xml:space="preserve"><value>Șterge</value></data>
+  <data name="Git_Tag_DeleteTip" xml:space="preserve"><value>Șterge eticheta doar de pe acest calculator (git tag -d).</value></data>
+  <data name="Git_Tag_New" xml:space="preserve"><value>Nouă…</value></data>
+  <data name="Git_Tag_NewTip" xml:space="preserve"><value>Etichetează ultimul commit.</value></data>
+  <data name="Git_Tag_Open" xml:space="preserve"><value>Deschide doar pentru citire</value></data>
+  <data name="Git_Tag_OpenTip" xml:space="preserve"><value>Deschide o copie doar pentru citire a proiectului, așa cum era la această etichetă. Proiectul dumneavoastră nu se schimbă.</value></data>
+  <data name="Git_Tag_Push" xml:space="preserve"><value>Trimite</value></data>
+  <data name="Git_Tag_PushTip" xml:space="preserve"><value>Trimite această etichetă în depozitul la distanță, ca s-o primească și colegii.</value></data>
+  <data name="Git_Tag_PushAll" xml:space="preserve"><value>Trimite toate</value></data>
+  <data name="Git_Tag_PushAllTip" xml:space="preserve"><value>Trimite toate etichetele în depozitul la distanță (git push --tags).</value></data>
+  <data name="Git_Tag_NameEmpty" xml:space="preserve"><value>Introduceți un nume pentru etichetă.</value></data>
+  <data name="Git_Tag_NameInvalid" xml:space="preserve"><value>Git nu acceptă acest nume. Folosiți litere, cifre, puncte, cratime și bare oblice, fără spații.</value></data>
+  <data name="Git_Tag_NameExists" xml:space="preserve"><value>Există deja o etichetă cu acest nume.</value></data>
+  <data name="Git_Tag_PushRejected" xml:space="preserve"><value>Depozitul la distanță a refuzat etichetele: există deja o etichetă cu același nume, dar pe alt commit. Redenumiți-o pe a dumneavoastră sau întrebați cine a creat-o pe cealaltă.</value></data>
+  <data name="Git_Tag_OpenedFmt" xml:space="preserve"><value>S-a deschis o copie doar pentru citire a proiectului, așa cum era la „{0}”. Modificările făcute acolo nu se păstrează. Proiectul dumneavoastră este la {1}.</value></data>
+  <data name="Git_Tag_BackToProject" xml:space="preserve"><value>Înapoi la proiectul meu</value></data>
+  <data name="Git_Done_TagDeletedFmt" xml:space="preserve"><value>Eticheta „{0}” a fost ștearsă.</value></data>
+  <data name="Git_Done_TagCreatedFmt" xml:space="preserve"><value>Eticheta „{0}” a fost creată. Trimiteți-o pentru a o partaja.</value></data>
+  <data name="Git_Done_TagsPushedFmt" xml:space="preserve"><value>Etichetele au fost trimise la {0}.</value></data>
+  <data name="Git_Ignore_Title" xml:space="preserve"><value>Adaugă la .gitignore</value></data>
+  <data name="Git_Ignore_Menu" xml:space="preserve"><value>Adaugă la .gitignore</value></data>
+  <data name="Git_Ignore_ThisFile" xml:space="preserve"><value>Acest fișier</value></data>
+  <data name="Git_Ignore_ThisFolder" xml:space="preserve"><value>Acest dosar</value></data>
+  <data name="Git_Ignore_FolderFmt" xml:space="preserve"><value>Dosarul „{0}”</value></data>
+  <data name="Git_Ignore_ExtensionFmt" xml:space="preserve"><value>Toate fișierele *{0}</value></data>
+  <data name="Git_Ignore_Outside" xml:space="preserve"><value>Acesta nu este în depozit, deci git oricum nu îl vede.</value></data>
+  <data name="Git_Ignore_NoExtension" xml:space="preserve"><value>Acest fișier nu are o extensie după care să fie ignorat.</value></data>
+  <data name="Git_Done_IgnoredFmt" xml:space="preserve"><value>S-a adăugat „{0}” la .gitignore.</value></data>
+  <data name="Git_Ignore_AlreadyFmt" xml:space="preserve"><value>„{0}” este deja în .gitignore.</value></data>
+  <data name="Git_Ignore_TrackedFmt" xml:space="preserve"><value>„{0}” este acum în .gitignore, dar git urmărește deja aceste fișiere, iar .gitignore nu schimbă asta:
+{1}
+
+Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoate din depozit, iar copiile colegilor se șterg la următoarea lor sincronizare (păstrați o copie în altă parte dacă le trebuie).</value></data>
+  <data name="Git_Ignore_Untrack" xml:space="preserve"><value>Nu mai urmări</value></data>
+  <data name="Git_Ignore_KeptTrackedFmt" xml:space="preserve"><value>S-a adăugat „{0}” la .gitignore; fișierele deja urmărite rămân urmărite.</value></data>
+  <data name="Git_Done_Untracked_One" xml:space="preserve"><value>S-a adăugat „{1}” la .gitignore și nu se mai urmărește {0} fișier. Faceți commit pentru a înregistra.</value></data>
+  <data name="Git_Done_Untracked_Few" xml:space="preserve"><value>S-a adăugat „{1}” la .gitignore și nu se mai urmăresc {0} fișiere. Faceți commit pentru a înregistra.</value></data>
+  <data name="Git_Done_Untracked_Many" xml:space="preserve"><value>S-a adăugat „{1}” la .gitignore și nu se mai urmăresc {0} de fișiere. Faceți commit pentru a înregistra.</value></data>
+  <data name="Git_AndMore_One" xml:space="preserve"><value>și încă {0}</value></data>
+  <data name="Git_AndMore_Few" xml:space="preserve"><value>și încă {0}</value></data>
+  <data name="Git_AndMore_Many" xml:space="preserve"><value>și încă {0}</value></data>
+  <data name="Git_Fetch_NewCommits_One" xml:space="preserve"><value>{0} commit nou de la colegi. Sincronizați pentru a-l aduce.</value></data>
+  <data name="Git_Fetch_NewCommits_Few" xml:space="preserve"><value>{0} commituri noi de la colegi. Sincronizați pentru a le aduce.</value></data>
+  <data name="Git_Fetch_NewCommits_Many" xml:space="preserve"><value>{0} de commituri noi de la colegi. Sincronizați pentru a le aduce.</value></data>
+  <data name="Git_Commit_LargeLfs" xml:space="preserve"><value>Acest depozit folosește Git LFS: verificați că aceste fișiere se potrivesc cu o regulă din .gitattributes (git lfs track), altfel intră în depozit ca fișiere obișnuite.</value></data>
+  <data name="Pref_Git_PeriodicFetch" xml:space="preserve"><value>Verifică în fundal commiturile colegilor</value></data>
+  <data name="Pref_Git_PeriodicFetchEvery" xml:space="preserve"><value>La fiecare</value></data>
+  <data name="Pref_Git_Minutes" xml:space="preserve"><value>minute</value></data>
+  <data name="Pref_Git_PeriodicFetchHelp" xml:space="preserve"><value>Preia discret (fără întrebări de autentificare; o cheie sau o parolă necesară apare în bara de stare) și anunță când au sosit commituri noi. Fișierele nu se schimbă până nu sincronizați. Dezactivat implicit.</value></data>
+  <data name="Pref_Git_LargeFile" xml:space="preserve"><value>Avertizează pentru fișiere de peste</value></data>
+  <data name="Pref_Git_LargeFileHelp" xml:space="preserve"><value>Foaia de commit marchează fișierele peste această dimensiune. Serviciile de găzduire avertizează la 50 MB și refuză fișierele de peste 100 MB; Git LFS se configurează în afara ThIDE.</value></data>
+  <data name="Pref_Ssh" xml:space="preserve"><value>Cheie SSH</value></data>
+  <data name="Pref_Ssh_Help" xml:space="preserve"><value>O cheie SSH permite git să se autentifice la GitHub, GitLab sau Forgejo fără parolă. Fraza de acces protejează fișierul cheii; ThIDE o transmite lui ssh-keygen prin asistentul său de autentificare, niciodată în linia de comandă, și nu o păstrează.</value></data>
+  <data name="Pref_Ssh_KeyFile" xml:space="preserve"><value>Fișierul cheii</value></data>
+  <data name="Pref_Ssh_Passphrase" xml:space="preserve"><value>Frază de acces</value></data>
+  <data name="Pref_Ssh_PassphraseAgain" xml:space="preserve"><value>Fraza de acces, din nou</value></data>
+  <data name="Pref_Ssh_Create" xml:space="preserve"><value>Creează cheia</value></data>
+  <data name="Pref_Ssh_CreateTip" xml:space="preserve"><value>Creează o cheie ed25519 la această cale. Un fișier de cheie existent nu este niciodată suprascris.</value></data>
+  <data name="Pref_Ssh_Creating" xml:space="preserve"><value>Se creează cheia…</value></data>
+  <data name="Pref_Ssh_Created" xml:space="preserve"><value>Cheia a fost creată. Adăugați cheia publică de mai jos la serviciul de găzduire.</value></data>
+  <data name="Pref_Ssh_Exists" xml:space="preserve"><value>Există deja un fișier de cheie; nu a fost atins. Alegeți alt nume de fișier pentru o cheie nouă.</value></data>
+  <data name="Pref_Ssh_KeyThere" xml:space="preserve"><value>Cheia există.</value></data>
+  <data name="Pref_Ssh_NoKey" xml:space="preserve"><value>Încă nu există o cheie la această cale.</value></data>
+  <data name="Pref_Ssh_NoPath" xml:space="preserve"><value>Introduceți calea fișierului cheii.</value></data>
+  <data name="Pref_Ssh_NoKeygen" xml:space="preserve"><value>ssh-keygen nu a fost găsit. Instalați OpenSSH (pe Windows vine cu Git for Windows).</value></data>
+  <data name="Pref_Ssh_NoSsh" xml:space="preserve"><value>ssh nu a fost găsit. Instalați OpenSSH (pe Windows vine cu Git for Windows).</value></data>
+  <data name="Pref_Ssh_PassphraseMismatch" xml:space="preserve"><value>Cele două fraze de acces nu sunt la fel.</value></data>
+  <data name="Pref_Ssh_PassphraseNotTaken" xml:space="preserve"><value>Acest ssh-keygen nu a preluat fraza de acces, așa că cheia a fost ștearsă din nou. Creați cheia într-un terminal cu ssh-keygen -t ed25519.</value></data>
+  <data name="Pref_Ssh_FailedFmt" xml:space="preserve"><value>Cheia nu a putut fi creată: {0}</value></data>
+  <data name="Pref_Ssh_NoPassphraseConfirm" xml:space="preserve"><value>Creați cheia fără frază de acces? Oricine obține o copie a fișierului cheii se poate autentifica în numele dumneavoastră.</value></data>
+  <data name="Pref_Ssh_NoPassphraseOk" xml:space="preserve"><value>Creează fără frază de acces</value></data>
+  <data name="Pref_Ssh_PublicKey" xml:space="preserve"><value>Cheia publică (se poate partaja)</value></data>
+  <data name="Pref_Ssh_AddHelp" xml:space="preserve"><value>Copiați cheia publică, deschideți pagina de chei SSH a serviciului de găzduire, alegeți „Add key” (sau „New SSH key”), lipiți-o și salvați.</value></data>
+  <data name="Pref_Ssh_ForgejoWm" xml:space="preserve"><value>Serverul Forgejo sau Gitea, de ex. git.example.org</value></data>
+  <data name="Pref_Ssh_ForgejoOpen" xml:space="preserve"><value>Deschide pagina de chei</value></data>
+  <data name="Pref_Ssh_TestHostWm" xml:space="preserve"><value>Gazda de testat, de ex. github.com</value></data>
+  <data name="Pref_Ssh_Test" xml:space="preserve"><value>Testează conexiunea</value></data>
+  <data name="Pref_Ssh_TestTip" xml:space="preserve"><value>Se autentifică cu ssh -T (utilizatorul git, dacă nu scrieți utilizator@gazdă). Fraza de acces sau o cheie de gazdă nouă se cer într-o fereastră.</value></data>
+  <data name="Pref_Ssh_TestingFmt" xml:space="preserve"><value>Se conectează la {0}…</value></data>
+  <data name="Pref_Ssh_TestOkFmt" xml:space="preserve"><value>Conectat și autentificat. Serverul a spus:
+{0}</value></data>
+  <data name="Pref_Ssh_TestFailedFmt" xml:space="preserve"><value>Conexiunea nu a funcționat:
+{0}</value></data>
+  <data name="Pref_Ssh_TestCancelled" xml:space="preserve"><value>Autentificare anulată.</value></data>
+  <data name="Pref_Ssh_BadHost" xml:space="preserve"><value>Introduceți o gazdă precum github.com, git@gitlab.com sau git.example.org:2222.</value></data>
 </root>

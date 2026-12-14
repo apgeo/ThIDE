@@ -456,6 +456,87 @@
                                 AutomationProperties.AutomationId="Preferences.Git.ForgetRemotes" />
                     </StackPanel>
 
+                    <CheckBox Content="{l:Loc Pref_Git_PeriodicFetch}" IsChecked="{Binding Git.PeriodicFetch}" Margin="0,6,0,0"
+                              AutomationProperties.AutomationId="Preferences.Git.PeriodicFetch" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="24,0,0,0" IsEnabled="{Binding Git.PeriodicFetch}">
+                        <TextBlock Text="{l:Loc Pref_Git_PeriodicFetchEvery}" VerticalAlignment="Center" />
+                        <NumericUpDown Minimum="1" Maximum="1440" Increment="5" MinWidth="120" FormatString="0"
+                                       Value="{Binding Git.PeriodicFetchMinutes, Mode=TwoWay}"
+                                       AutomationProperties.AutomationId="Preferences.Git.PeriodicFetchMinutes"
+                                       AutomationProperties.Name="{l:Loc Pref_Git_PeriodicFetchEvery}" />
+                        <TextBlock Text="{l:Loc Pref_Git_Minutes}" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="{l:Loc Pref_Git_PeriodicFetchHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                        <TextBlock Text="{l:Loc Pref_Git_LargeFile}" VerticalAlignment="Center" />
+                        <NumericUpDown Minimum="1" Maximum="100000" Increment="10" MinWidth="120" FormatString="0"
+                                       Value="{Binding Git.LargeFileMb, Mode=TwoWay}"
+                                       AutomationProperties.AutomationId="Preferences.Git.LargeFileMb"
+                                       AutomationProperties.Name="{l:Loc Pref_Git_LargeFile}" />
+                        <TextBlock Text="MB" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="{l:Loc Pref_Git_LargeFileHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
+
+                    <!-- SSH key: create (never over an existing file), show and copy the public key, the
+                         hosting services' key pages, test a connection. -->
+                    <TextBlock Text="{l:Loc Pref_Ssh}" FontWeight="SemiBold" Margin="0,6,0,0" />
+                    <TextBlock Text="{l:Loc Pref_Ssh_Help}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto" MaxWidth="560" HorizontalAlignment="Left" MinWidth="360">
+                        <TextBlock Text="{l:Loc Pref_Ssh_KeyFile}" VerticalAlignment="Center" />
+                        <TextBox Grid.Column="1" Text="{Binding Git.SshKeyPath}" Margin="0,0,0,4"
+                                 AutomationProperties.AutomationId="Preferences.Git.SshKeyPath" AutomationProperties.Name="{l:Loc Pref_Ssh_KeyFile}" />
+                        <TextBlock Grid.Row="1" Text="{l:Loc Pref_Ssh_Passphrase}" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Git.SshPassphrase}" PasswordChar="●" Margin="0,0,0,4"
+                                 AutomationProperties.AutomationId="Preferences.Git.SshPassphrase" AutomationProperties.Name="{l:Loc Pref_Ssh_Passphrase}" />
+                        <TextBlock Grid.Row="2" Text="{l:Loc Pref_Ssh_PassphraseAgain}" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Git.SshPassphraseAgain}" PasswordChar="●"
+                                 AutomationProperties.AutomationId="Preferences.Git.SshPassphraseAgain" AutomationProperties.Name="{l:Loc Pref_Ssh_PassphraseAgain}" />
+                    </Grid>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button Content="{l:Loc Pref_Ssh_Create}" Command="{Binding Git.CreateSshKeyCommand}" IsEnabled="{Binding !Git.SshBusy}"
+                                ToolTip.Tip="{l:Loc Pref_Ssh_CreateTip}"
+                                AutomationProperties.AutomationId="Preferences.Git.SshCreate" />
+                        <TextBlock Text="{Binding Git.SshKeyNote}" VerticalAlignment="Center" FontSize="11" TextWrapping="Wrap" MaxWidth="420"
+                                   AutomationProperties.AutomationId="Preferences.Git.SshNote" />
+                    </StackPanel>
+                    <StackPanel Spacing="4" IsVisible="{Binding Git.HasSshPublicKey}">
+                        <TextBlock Text="{l:Loc Pref_Ssh_PublicKey}" FontSize="11" />
+                        <DockPanel MaxWidth="560" HorizontalAlignment="Left" MinWidth="360">
+                            <Button DockPanel.Dock="Right" Content="{l:Loc Common_Copy}" Margin="6,0,0,0" Click="OnCopySshPublicKey"
+                                    AutomationProperties.AutomationId="Preferences.Git.SshCopy" />
+                            <TextBox Text="{Binding Git.SshPublicKey, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="monospace" FontSize="11"
+                                     AutomationProperties.AutomationId="Preferences.Git.SshPublicKey" AutomationProperties.Name="{l:Loc Pref_Ssh_PublicKey}" />
+                        </DockPanel>
+                        <TextBlock Text="{l:Loc Pref_Ssh_AddHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
+                        <ItemsControl ItemsSource="{Binding Git.SshKeyPages}" AutomationProperties.AutomationId="Preferences.Git.SshKeyPages">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Name}" ToolTip.Tip="{Binding Url}" Margin="0,0,6,4" Click="OnOpenSshKeyPage"
+                                            AutomationProperties.AutomationId="{Binding Name, StringFormat='Preferences.Git.SshKeyPage.{0}'}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox Text="{Binding Git.SshForgejoServer}" PlaceholderText="{l:Loc Pref_Ssh_ForgejoWm}" MinWidth="260"
+                                     AutomationProperties.AutomationId="Preferences.Git.SshForgejoServer" AutomationProperties.Name="{l:Loc Pref_Ssh_ForgejoWm}" />
+                            <Button Content="{l:Loc Pref_Ssh_ForgejoOpen}" Click="OnOpenForgejoKeyPage"
+                                    AutomationProperties.AutomationId="Preferences.Git.SshForgejoOpen" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox Text="{Binding Git.SshTestHost}" PlaceholderText="{l:Loc Pref_Ssh_TestHostWm}" MinWidth="260"
+                                 AutomationProperties.AutomationId="Preferences.Git.SshTestHost" AutomationProperties.Name="{l:Loc Pref_Ssh_TestHostWm}" />
+                        <Button Content="{l:Loc Pref_Ssh_Test}" Command="{Binding Git.TestSshCommand}" IsEnabled="{Binding !Git.SshBusy}"
+                                ToolTip.Tip="{l:Loc Pref_Ssh_TestTip}"
+                                AutomationProperties.AutomationId="Preferences.Git.SshTest" />
+                    </StackPanel>
+                    <SelectableTextBlock Text="{Binding Git.SshTestResult}" FontSize="11" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
+                                         AutomationProperties.AutomationId="Preferences.Git.SshTestResult" />
+
                     <TextBlock Text="{l:Loc Pref_Git_AllowedFolders}" FontWeight="SemiBold" Margin="0,6,0,0" />
                     <TextBlock Text="{l:Loc Pref_Git_AllowedFoldersHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
                     <ItemsControl ItemsSource="{Binding Git.AllowedFolders}" AutomationProperties.AutomationId="Preferences.Git.AllowedFolders">

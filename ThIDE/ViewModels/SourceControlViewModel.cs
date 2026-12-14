@@ -50,6 +50,17 @@ public sealed class SourceControlItem
     public bool CanOpen => State != GitFileState.Deleted;
     /// <summary>Discard changes is offered: a tracked file the last commit has, changed or deleted.</summary>
     public bool CanDiscard => SyncEngine.CanDiscard(Entry);
+    /// <summary>The row is a whole new folder (git lists an untracked folder once, with a trailing /).</summary>
+    public bool IsFolder => Entry.Path.EndsWith('/');
+    public bool IsFile => !IsFolder;
+    /// <summary>The folder the file is in, for "Add to .gitignore ▸ this folder" (null at the top).</summary>
+    public string? ContainingFolder => Entry.Path.TrimEnd('/').Contains('/')
+        ? Path.GetDirectoryName(FullPath.TrimEnd('/', Path.DirectorySeparatorChar)) : null;
+    public bool HasContainingFolder => ContainingFolder is not null;
+    public string ContainingFolderLabel => ContainingFolder is { } f ? string.Format(Tr.Get("Git_Ignore_FolderFmt"), Path.GetFileName(f)) : "";
+    /// <summary>"All *.ext files", or null when the file has no extension.</summary>
+    public string? ExtensionLabel => IsFolder ? null : SourceControlViewModel.ExtensionLabel(FullPath);
+    public bool HasExtension => ExtensionLabel is not null;
 }
 
 /// <summary>A titled group of changed files.</summary>
@@ -145,6 +156,15 @@ public sealed partial class SourceControlViewModel : ObservableObject
     [ObservableProperty] private bool _isMerging;
     /// <summary>The opened folder is in no repository: Put project under git is offered.</summary>
     [ObservableProperty] private bool _canPutUnderGit;
+    /// <summary>The conflicts group shows: a merge or revert in progress, or files in conflict.</summary>
+    [ObservableProperty] private bool _showConflicts;
+    [ObservableProperty] private bool _canStash;
+    /// <summary>Undo and Amend last commit are offered (refused when chosen if a remote has the commit).</summary>
+    [ObservableProperty] private bool _canEditLastCommit;
+    [ObservableProperty] private bool _canRevert;
+    [ObservableProperty] private bool _canTag;
+    /// <summary>The workspace root the state belongs to (null without one).</summary>
+    [ObservableProperty] private string? _root;
 
     public ObservableCollection<SourceControlGroup> Groups { get; } = new();
 
@@ -166,6 +186,7 @@ public sealed partial class SourceControlViewModel : ObservableObject
     {
         var snap = _git?.Current ?? GitSnapshot.Nothing;
         State = snap.State;
+        Root = snap.Root;
         IsActive = snap.State != GitRepoState.None;
         IsReady = snap.State == GitRepoState.Ready;
         CanAllowGit = snap.State == GitRepoState.NotAllowed;
@@ -179,7 +200,7 @@ public sealed partial class SourceControlViewModel : ObservableObject
         HasConflicts = IsReady && status.HasConflicts;
         ConflictText = HasConflicts ? string.Format(Tr.Get("Git_ConflictsFmt"), status.ConflictCount) : "";
         // A merge is ThIDE's to resolve, finish or abort; anything else started elsewhere is only named.
-        HasOperation = IsReady && status.Operation is not (GitOperation.None or GitOperation.Merge);
+        HasOperation = IsReady && status.Operation is not (GitOperation.None or GitOperation.Merge or GitOperation.Revert);
         OperationText = HasOperation ? string.Format(Tr.Get("Git_Op_InProgressFmt"), OperationName(status.Operation)) : "";
 
         (StatusBarText, StatusBarTooltip, Message) = snap.State switch
@@ -221,11 +242,19 @@ public sealed partial class SourceControlViewModel : ObservableObject
             : Tr.Get("Git_OfflineTip") + "\n" + _sync.OfflineMessage;
         SyncMessage = _sync?.SignInNeeded == true ? Tr.Get("Git_SignInNeededShort") : _sync?.LastMessage ?? "";
         HasSyncMessage = SyncMessage.Length > 0;
-        IsMerging = IsReady && op == GitOperation.Merge;
+        IsMerging = IsReady && ConflictResolver.CanFinish(op);
+        ShowConflicts = IsMerging || (IsReady && snap.Status.HasConflicts);
         CanPutUnderGit = _sync is not null && snap.State == GitRepoState.None && snap.Root is not null && !IsBusy;
         var hasSync = _sync is not null && IsReady && !IsBusy;
         CanCommit = hasSync && op == GitOperation.None && !snap.Status.HasConflicts && !branch.IsDetached;
         CanPublish = hasSync && op == GitOperation.None && branch.Head is not null && !branch.IsInitial && branch.Upstream is null;
+        // Everyday commands: nothing in progress, a commit to work from (undo and amend also check, when
+        // chosen, that no remote has the last commit).
+        var calm = hasSync && op == GitOperation.None && !snap.Status.HasConflicts && !branch.IsInitial;
+        CanStash = calm;
+        CanEditLastCommit = calm && !branch.IsDetached;
+        CanRevert = calm;
+        CanTag = hasSync && !branch.IsInitial;
 
         var block = SyncEngine.BlockOf(snap.Status);
         CanSync = hasSync && block == SyncBlock.None;
@@ -318,6 +347,31 @@ public sealed partial class SourceControlViewModel : ObservableObject
     [RelayCommand] private Task Clone() => _sync?.CloneAsync() ?? Task.CompletedTask;
     [RelayCommand] private Task PutUnderGit() => _sync?.PutUnderGitAsync() ?? Task.CompletedTask;
     [RelayCommand] private void CancelOperation() => _sync?.CancelCurrent();
+    [RelayCommand] private Task PutWorkAside() => _sync?.PutWorkAsideAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task ShowWorkAside() => _sync?.ShowWorkAsideAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task UndoLastCommit() => _sync?.UndoLastCommitAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task AmendLastCommit() => _sync?.AmendLastCommitAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task RevertCommit() => _sync?.RevertCommitAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task ShowTags() => _sync?.ShowTagsAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task CreateTag() => _sync?.CreateTagAsync() ?? Task.CompletedTask;
+
+    /// <summary>Add to .gitignore: this file (by full path).</summary>
+    [RelayCommand] private Task IgnoreFile(string? fullPath) => Ignore(fullPath, IgnoreKind.File);
+    /// <summary>Add to .gitignore: this folder (by full path).</summary>
+    [RelayCommand] private Task IgnoreFolder(string? fullPath) => Ignore(fullPath, IgnoreKind.Folder);
+    /// <summary>Add to .gitignore: every file with this file's extension.</summary>
+    [RelayCommand] private Task IgnoreExtension(string? fullPath) => Ignore(fullPath, IgnoreKind.Extension);
+
+    private Task Ignore(string? fullPath, IgnoreKind kind) =>
+        string.IsNullOrEmpty(fullPath) || _sync is null || !IsReady ? Task.CompletedTask : _sync.AddToGitIgnoreAsync(fullPath, kind);
+
+    /// <summary>The "All *.ext files" label for a file, or null when it has no extension.</summary>
+    public static string? ExtensionLabel(string? fullPath)
+    {
+        var name = Path.GetFileName(fullPath ?? "");
+        var dot = name.LastIndexOf('.');
+        return dot <= 0 || dot == name.Length - 1 ? null : string.Format(Tr.Get("Git_Ignore_ExtensionFmt"), name[dot..]);
+    }
 
     /// <summary>Discard changes of one file (tracked files only; asks first).</summary>
     [RelayCommand]

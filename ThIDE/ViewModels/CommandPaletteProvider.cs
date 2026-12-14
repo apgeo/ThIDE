@@ -181,8 +181,22 @@ public sealed class CommandPaletteProvider
         {
             list.Add(VmCmd(git, L("Tool_Conflicts"), _vm.ToggleConflictsCommand, "Icon.Branch"));
             if (_vm.SourceControl.Conflicts.CanFinish)
-                list.Add(VmCmd(git, L("Git_FinishMerge"), _vm.SourceControl.Conflicts.FinishCommand, "Icon.CheckCircle"));
-            list.Add(VmCmd(git, L("Git_AbortMerge"), _vm.SourceControl.AbortMergeCommand, "Icon.Undo"));
+                list.Add(VmCmd(git, _vm.SourceControl.Conflicts.FinishLabel, _vm.SourceControl.Conflicts.FinishCommand, "Icon.CheckCircle"));
+            list.Add(VmCmd(git, _vm.SourceControl.Conflicts.AbortLabel, _vm.SourceControl.AbortMergeCommand, "Icon.Undo"));
+        }
+        if (_vm.SourceControl.CanStash)
+            list.Add(VmCmd(git, L("Git_Stash_PutAsideMenu"), _vm.SourceControl.PutWorkAsideCommand, "Icon.Save"));
+        if (_vm.SourceControl.CanEditLastCommit)
+        {
+            list.Add(VmCmd(git, L("Git_Undo_Menu"), _vm.SourceControl.UndoLastCommitCommand, "Icon.Undo"));
+            list.Add(VmCmd(git, L("Git_Amend_Menu"), _vm.SourceControl.AmendLastCommitCommand, "Icon.Save"));
+        }
+        if (_vm.SourceControl.CanRevert)
+            list.Add(VmCmd(git, L("Git_Revert_Menu"), _vm.SourceControl.RevertCommitCommand, "Icon.Undo"));
+        if (_vm.SourceControl.CanTag)
+        {
+            list.Add(VmCmd(git, L("Git_Tag_CreateMenu"), _vm.SourceControl.CreateTagCommand, "Icon.Branch"));
+            list.Add(VmCmd(git, L("Git_Tag_ShowMenu"), _vm.SourceControl.ShowTagsCommand, "Icon.Branch"));
         }
         if (_vm.SourceControl.IsReady)
         {
@@ -191,6 +205,7 @@ public sealed class CommandPaletteProvider
             list.Add(VmCmd(git, L("Git_Push"), _vm.SourceControl.PushCommand, "Icon.Export"));
             list.Add(VmCmd(git, L("Git_AddRemote"), _vm.SourceControl.AddRemoteCommand, "Icon.Branch"));
             list.Add(VmCmd(git, L("Git_Refresh"), _vm.SourceControl.RefreshCommand, "Icon.Refresh"));
+            list.Add(VmCmd(git, L("Git_Stash_ShowMenu"), _vm.SourceControl.ShowWorkAsideCommand, "Icon.Import"));
             if (_documents?.CurrentPath is { Length: > 0 } current)
                 list.Add(ParamCmd(git, L("Git_CompareWithLastCommit"), _vm.SourceControl.CompareFileCommand, current, "Icon.Swap"));
         }

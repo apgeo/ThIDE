@@ -1,5 +1,7 @@
 // Merge conflicts: the files a merge left in conflict, each with Keep mine, Take theirs, Open and
 // edit, Mark resolved and Compare (mine, common ancestor, theirs), then Finish merge or Abort merge.
+// A revert that stopped on conflicts is handled the same way (Finish revert, Abort revert); files left
+// in conflict by bringing back work put aside are resolved here too, with nothing to finish.
 // Shown as a group at the top of Source Control and in its own view, which opens by itself when a
 // merge is found in progress (a Sync that stopped on conflicts, or a project opened mid-merge).
 // The work is IGitSyncService's; what each file is (deleted on one side, binary, markers left) is
@@ -107,8 +109,15 @@ public sealed partial class ConflictsViewModel : ObservableObject
 
     public ObservableCollection<ConflictItem> Items { get; } = new();
 
-    /// <summary>A merge is in progress (git's MERGE_HEAD is there).</summary>
+    /// <summary>A merge or a revert is in progress (git's MERGE_HEAD or REVERT_HEAD is there): it is
+    /// finished or aborted here.</summary>
     [ObservableProperty] private bool _isMerging;
+    /// <summary>The operation in progress is a revert (the buttons read Finish Revert, Abort Revert).</summary>
+    [ObservableProperty] private bool _isReverting;
+    [ObservableProperty] private string _finishLabel = "";
+    [ObservableProperty] private string _finishTip = "";
+    [ObservableProperty] private string _abortLabel = "";
+    [ObservableProperty] private string _abortTip = "";
     [ObservableProperty] private bool _hasConflicts;
     /// <summary>A merge is in progress and nothing is left in conflict: Finish is the next step.</summary>
     [ObservableProperty] private bool _allResolved;
@@ -135,7 +144,9 @@ public sealed partial class ConflictsViewModel : ObservableObject
     {
         var snap = _git?.Current ?? GitSnapshot.Nothing;
         var ready = snap.State == GitRepoState.Ready && snap.Repository is not null && snap.Root is not null;
-        var merging = ready && snap.Status.Operation == GitOperation.Merge;
+        var op = ready ? snap.Status.Operation : GitOperation.None;
+        var merging = ConflictResolver.CanFinish(op);
+        var reverting = op == GitOperation.Revert;
 
         Items.Clear();
         if (ready)
@@ -143,12 +154,18 @@ public sealed partial class ConflictsViewModel : ObservableObject
                 Items.Add(new ConflictItem(ConflictResolver.Describe(change, _readFile)));
 
         IsMerging = merging;
+        IsReverting = reverting;
         HasConflicts = Items.Count > 0;
         AllResolved = merging && Items.Count == 0;
         CountText = HasConflicts ? string.Format(Tr.Get("Git_ConflictsFmt"), Items.Count) : "";
-        GuidanceText = HasConflicts ? Tr.Get("Git_Conflicts_Intro")
-            : AllResolved ? Tr.Get("Git_Conflicts_AllResolved")
+        // Conflicts with no merge or revert in progress come from bringing back work put aside.
+        GuidanceText = HasConflicts ? Tr.Get(reverting ? "Git_Conflicts_IntroRevert" : merging ? "Git_Conflicts_Intro" : "Git_Conflicts_IntroStash")
+            : AllResolved ? Tr.Get(reverting ? "Git_Conflicts_AllResolvedRevert" : "Git_Conflicts_AllResolved")
             : Tr.Get("Git_Conflicts_None");
+        FinishLabel = Tr.Get(reverting ? "Git_FinishRevert" : "Git_FinishMerge");
+        FinishTip = Tr.Get(reverting ? "Git_FinishRevertTip" : "Git_FinishMergeTip");
+        AbortLabel = Tr.Get(reverting ? "Git_AbortRevert" : "Git_AbortMerge");
+        AbortTip = Tr.Get(reverting ? "Git_AbortRevertTip" : "Git_AbortMergeTip");
         ApplyBusy();
 
         // Show the view when a merge is first seen for this project: at start-up recovery (the first
@@ -160,8 +177,10 @@ public sealed partial class ConflictsViewModel : ObservableObject
             _wasMerging = false;
         }
         if (snap.State != GitRepoState.Ready) return;
-        var show = merging && !_wasMerging;
-        _wasMerging = merging;
+        // Also when files fall into conflict with nothing in progress (work put aside coming back).
+        var active = merging || HasConflicts;
+        var show = active && !_wasMerging;
+        _wasMerging = active;
         if (show) ShowRequested?.Invoke(this, EventArgs.Empty);
     }
 

@@ -2798,7 +2798,7 @@ This does not trust the project's hooks, tasks or macros: they still ask separat
   <data name="Git_Stage_Discarding" xml:space="preserve"><value>Discarding changes…</value></data>
   <data name="Git_Stage_Cloning" xml:space="preserve"><value>Cloning…</value></data>
   <data name="Git_Block_Detached" xml:space="preserve"><value>No branch is checked out (detached HEAD). Switch to a branch in a terminal first.</value></data>
-  <data name="Git_Block_OperationInProgress" xml:space="preserve"><value>A rebase, cherry-pick or revert is not finished. Finish or abort it in a terminal first.</value></data>
+  <data name="Git_Block_OperationInProgress" xml:space="preserve"><value>A rebase or cherry-pick is not finished. Finish or abort it in a terminal first.</value></data>
   <data name="Git_Block_Conflicts" xml:space="preserve"><value>Files are in conflict. Resolve them or abort the merge first.</value></data>
   <data name="Git_Block_NoUpstream" xml:space="preserve"><value>This branch has no upstream branch yet. Use Publish Branch (or Add Remote… first).</value></data>
   <data name="Git_Block_UpstreamGone" xml:space="preserve"><value>The upstream branch no longer exists on the remote. Publish the branch again, or set another upstream in a terminal.</value></data>
@@ -2817,8 +2817,8 @@ This does not trust the project's hooks, tasks or macros: they still ask separat
   <data name="Git_Commit_All" xml:space="preserve"><value>All files</value></data>
   <data name="Git_Commit_MessageLabel" xml:space="preserve"><value>Message (what changed, for the others to read)</value></data>
   <data name="Git_Commit_Confirm" xml:space="preserve"><value>Commit</value></data>
-  <data name="Git_Commit_LargeFmt" xml:space="preserve"><value>{0:0.#} MB, over 50 MB</value></data>
-  <data name="Git_Commit_LargeWarningFmt" xml:space="preserve"><value>Files over 50 MB: {0}. Hosting services warn at 50 MB and refuse files over 100 MB; consider leaving them out.</value></data>
+  <data name="Git_Commit_LargeFmt" xml:space="preserve"><value>{0:0.#} MB, over {1} MB</value></data>
+  <data name="Git_Commit_LargeWarningFmt" xml:space="preserve"><value>Files over {1} MB: {0}. Hosting services warn at 50 MB and refuse files over 100 MB; consider leaving them out.</value></data>
   <data name="Git_Identity_Title" xml:space="preserve"><value>Your name for commits</value></data>
   <data name="Git_Identity_Intro" xml:space="preserve"><value>Git records who made each commit. Give the name and email the others should see. By default they are saved in your git settings for every project.</value></data>
   <data name="Git_Identity_Name" xml:space="preserve"><value>Name</value></data>
@@ -2960,4 +2960,191 @@ Resolve each of them first.</value></data>
   <data name="Build_ConflictMarkersFmt" xml:space="preserve"><value>Not compiled: unresolved merge conflict in {0}. Resolve it first (Git ▸ Merge Conflicts).</value></data>
   <data name="Diag_Msg_TH_VCS_001" xml:space="preserve"><value>Unresolved merge conflict (lines {0}-{1}): keep one version, or both, and delete the conflict markers.</value></data>
   <data name="Diag_Msg_TH_VCS_001__stray" xml:space="preserve"><value>Leftover merge conflict marker '{0}'.</value></data>
+  <data name="Git_Overwrite_PutAside" xml:space="preserve"><value>Put my work aside and continue</value></data>
+  <data name="Git_Overwrite_PutAsideTip" xml:space="preserve"><value>Puts all your uncommitted changes aside (git stash), brings in the incoming changes, then offers to bring your work back.</value></data>
+  <data name="Git_Overwrite_Choices" xml:space="preserve"><value>Commit them first, or put them aside for a moment and bring them back after the merge.</value></data>
+  <data name="Git_Stash_Title" xml:space="preserve"><value>Put work aside</value></data>
+  <data name="Git_Stash_ListTitle" xml:space="preserve"><value>Work put aside</value></data>
+  <data name="Git_Stash_None" xml:space="preserve"><value>No work is put aside in this repository.</value></data>
+  <data name="Git_Stash_DropConfirmFmt" xml:space="preserve"><value>Delete the work put aside as “{0}”? It cannot be brought back afterwards.</value></data>
+  <data name="Git_Stash_Drop" xml:space="preserve"><value>Delete</value></data>
+  <data name="Git_Stash_DropTip" xml:space="preserve"><value>Deletes this work for good (git stash drop).</value></data>
+  <data name="Git_Stash_Restore" xml:space="preserve"><value>Bring back</value></data>
+  <data name="Git_Stash_RestoreTip" xml:space="preserve"><value>Puts the changes back into your files and removes them from this list (git stash pop).</value></data>
+  <data name="Git_Stash_Apply" xml:space="preserve"><value>Bring back a copy</value></data>
+  <data name="Git_Stash_ApplyTip" xml:space="preserve"><value>Puts the changes back into your files and keeps them in this list as well (git stash apply).</value></data>
+  <data name="Git_Stash_PutAside" xml:space="preserve"><value>Put aside</value></data>
+  <data name="Git_Stash_PutAsideMenu" xml:space="preserve"><value>Put Work Aside…</value></data>
+  <data name="Git_Stash_PutAsideTip" xml:space="preserve"><value>Sets every uncommitted change aside, new files included, so the files are as in the last commit. Bring the work back later from Work Put Aside (git stash).</value></data>
+  <data name="Git_Stash_ShowMenu" xml:space="preserve"><value>Work Put Aside…</value></data>
+  <data name="Git_Stash_DefaultFmt" xml:space="preserve"><value>Work in progress, {0}</value></data>
+  <data name="Git_Stash_NothingToSave" xml:space="preserve"><value>There are no changes to put aside.</value></data>
+  <data name="Git_Stash_Blocked" xml:space="preserve"><value>Work cannot be put aside now: a merge or another git operation is in progress, files are in conflict, or there is no commit yet.</value></data>
+  <data name="Git_Stash_Gone" xml:space="preserve"><value>That work is no longer in the list (it was brought back or deleted elsewhere). Nothing was changed.</value></data>
+  <data name="Git_Stash_ConflictsShort" xml:space="preserve"><value>The work came back with conflicts.</value></data>
+  <data name="Git_Stash_ConflictsFmt" xml:space="preserve"><value>The work came back, but these files were also changed since it was put aside, on the same lines:
+{0}
+
+Resolve them in Merge Conflicts. The work also stays in the Work Put Aside list until you delete it.</value></data>
+  <data name="Git_Stash_BeforeSync" xml:space="preserve"><value>Put aside before Sync</value></data>
+  <data name="Git_Stash_BeforeRevertFmt" xml:space="preserve"><value>Put aside before reverting {0}</value></data>
+  <data name="Git_Stash_BringBackNow" xml:space="preserve"><value>Your work was put aside. Bring it back into your files now?</value></data>
+  <data name="Git_Stash_KeptAside" xml:space="preserve"><value>Your work is still put aside: bring it back from Git ▸ Work Put Aside.</value></data>
+  <data name="Git_Stash_MessageLabel" xml:space="preserve"><value>Name (to recognise it later)</value></data>
+  <data name="Git_Stash_Intro" xml:space="preserve"><value>Every uncommitted change in the repository, new files included, is set aside and the files go back to the last commit. Nothing is sent anywhere: the work stays on this computer until you bring it back.</value></data>
+  <data name="Git_Stash_ListIntro" xml:space="preserve"><value>Work put aside in this repository, newest first. Bring one back into your files, or delete it.</value></data>
+  <data name="Git_Stage_Stashing" xml:space="preserve"><value>Putting work aside…</value></data>
+  <data name="Git_Stage_Restoring" xml:space="preserve"><value>Bringing work back…</value></data>
+  <data name="Git_Stage_Reverting" xml:space="preserve"><value>Reverting…</value></data>
+  <data name="Git_Stage_Exporting" xml:space="preserve"><value>Writing the copy…</value></data>
+  <data name="Git_Done_Stashed" xml:space="preserve"><value>Work put aside.</value></data>
+  <data name="Git_Done_StashDropped" xml:space="preserve"><value>Work put aside deleted.</value></data>
+  <data name="Git_Done_StashRestored" xml:space="preserve"><value>Work brought back.</value></data>
+  <data name="Git_Done_StashApplied" xml:space="preserve"><value>A copy of the work brought back; it also stays in the list.</value></data>
+  <data name="Git_Done_UndoneFmt" xml:space="preserve"><value>Commit “{0}” undone. Its changes are in your files, ready to commit again.</value></data>
+  <data name="Git_Done_Amended" xml:space="preserve"><value>Last commit amended.</value></data>
+  <data name="Git_Done_RevertedFmt" xml:space="preserve"><value>Reverted “{0}” in a new commit. Sync to send it.</value></data>
+  <data name="Git_Done_RevertAborted" xml:space="preserve"><value>Revert aborted: you are back at your last commit.</value></data>
+  <data name="Git_Done_RevertEnded" xml:space="preserve"><value>Revert ended: with the conflicts resolved, nothing was left to change, so no commit was made.</value></data>
+  <data name="Git_Done_RevertFinished" xml:space="preserve"><value>Revert finished in a new commit. Sync to send it.</value></data>
+  <data name="Git_Undo_Title" xml:space="preserve"><value>Undo last commit</value></data>
+  <data name="Git_Undo_ConfirmFmt" xml:space="preserve"><value>Undo the last commit, “{0}”? Its changes stay in your files (nothing is lost) and can be committed again.</value></data>
+  <data name="Git_Undo" xml:space="preserve"><value>Undo commit</value></data>
+  <data name="Git_Undo_Menu" xml:space="preserve"><value>Undo Last Commit…</value></data>
+  <data name="Git_Undo_Tip" xml:space="preserve"><value>Takes back the last commit and keeps its changes in your files. Only while the commit has not been pushed.</value></data>
+  <data name="Git_Amend_Title" xml:space="preserve"><value>Amend last commit</value></data>
+  <data name="Git_Amend_Intro" xml:space="preserve"><value>Change the last commit's message, and tick changed files to add them to it. Only while the commit has not been pushed.</value></data>
+  <data name="Git_Amend" xml:space="preserve"><value>Amend</value></data>
+  <data name="Git_Amend_Menu" xml:space="preserve"><value>Amend Last Commit…</value></data>
+  <data name="Git_Amend_Tip" xml:space="preserve"><value>Changes the last commit's message or adds changed files to it (git commit --amend). Only while the commit has not been pushed.</value></data>
+  <data name="Git_LastCommit_NoCommit" xml:space="preserve"><value>There is no commit yet.</value></data>
+  <data name="Git_LastCommit_FirstCommit" xml:space="preserve"><value>The last commit is the repository's first one, so there is nothing to go back to. Amend it instead, or commit again.</value></data>
+  <data name="Git_LastCommit_Pushed" xml:space="preserve"><value>The last commit has already been pushed, so teammates may have it. Changing it would rewrite shared history. Make a new commit instead, or revert it.</value></data>
+  <data name="Git_LastCommit_Merge" xml:space="preserve"><value>The last commit is a merge. Undo or amend it in a terminal if you really need to.</value></data>
+  <data name="Git_LastCommit_Detached" xml:space="preserve"><value>No branch is checked out (detached HEAD). Switch to a branch in a terminal first.</value></data>
+  <data name="Git_LastCommit_Busy" xml:space="preserve"><value>A merge or another git operation is in progress. Finish or abort it first.</value></data>
+  <data name="Git_LastCommit_Moved" xml:space="preserve"><value>The last commit changed in the meantime (another program made a commit). Nothing was changed; try again.</value></data>
+  <data name="Git_FinishRevert" xml:space="preserve"><value>Finish Revert</value></data>
+  <data name="Git_FinishRevertTip" xml:space="preserve"><value>Commits the revert (git commit --no-edit) once no file is in conflict. Then Sync to send it.</value></data>
+  <data name="Git_AbortRevert" xml:space="preserve"><value>Abort Revert</value></data>
+  <data name="Git_AbortRevertTip" xml:space="preserve"><value>Stops the revert and goes back to your last commit (git revert --abort).</value></data>
+  <data name="Git_Revert_Title" xml:space="preserve"><value>Revert a commit</value></data>
+  <data name="Git_Revert" xml:space="preserve"><value>Revert</value></data>
+  <data name="Git_Revert_Menu" xml:space="preserve"><value>Revert a Commit…</value></data>
+  <data name="Git_Revert_Tip" xml:space="preserve"><value>Makes a new commit that undoes the changes of an earlier one. History is kept, so it is safe for commits already pushed (git revert).</value></data>
+  <data name="Git_Revert_Intro" xml:space="preserve"><value>Choose the commit whose changes to undo. A new commit undoes them; the chosen commit stays in the history.</value></data>
+  <data name="Git_Revert_Merge" xml:space="preserve"><value>That commit is a merge. Reverting a merge needs a choice of side; do it in a terminal if you really need to.</value></data>
+  <data name="Git_Revert_MergeTag" xml:space="preserve"><value>(merge)</value></data>
+  <data name="Git_Revert_LocalChanges" xml:space="preserve"><value>Some files have uncommitted changes, which would get mixed into the revert. Put them aside first? You can bring them back afterwards.</value></data>
+  <data name="Git_Revert_ConflictsLeft" xml:space="preserve"><value>The revert stopped on conflicts.</value></data>
+  <data name="Git_Revert_ConflictsFmt" xml:space="preserve"><value>Later commits changed the same lines as the one being reverted, in these files:
+{0}
+
+Resolve them in Merge Conflicts, then Finish Revert, or Abort Revert to leave everything as it was.</value></data>
+  <data name="Git_Revert_Busy" xml:space="preserve"><value>A merge or another git operation is in progress. Finish or abort it first.</value></data>
+  <data name="Git_Block_RevertInProgress" xml:space="preserve"><value>A revert is in progress. Resolve its conflicts and finish it, or abort it.</value></data>
+  <data name="Git_Conflicts_IntroRevert" xml:space="preserve"><value>Later commits changed the same lines as the commit being reverted. For each file, keep the current version, take the reverted one, or open it and combine them, then mark it resolved. When no file is left, finish the revert.</value></data>
+  <data name="Git_Conflicts_AllResolvedRevert" xml:space="preserve"><value>All conflicts are resolved. Finish the revert to commit it, then Sync to send it.</value></data>
+  <data name="Git_Conflicts_IntroStash" xml:space="preserve"><value>Work brought back from Work Put Aside touched the same lines as later changes. For each file, keep the current version (mine), take the version put aside (theirs), or open it and combine them, then mark it resolved. There is nothing to finish afterwards.</value></data>
+  <data name="Git_Tag_DeleteTitle" xml:space="preserve"><value>Delete tag</value></data>
+  <data name="Git_Tag_DeleteConfirmFmt" xml:space="preserve"><value>Delete the tag “{0}” on this computer? A copy already pushed stays on the remote.</value></data>
+  <data name="Git_Tag_CreateTitle" xml:space="preserve"><value>New tag</value></data>
+  <data name="Git_Tag_PushTitle" xml:space="preserve"><value>Push tags</value></data>
+  <data name="Git_Tag_OpenTitle" xml:space="preserve"><value>Open as it was at a tag</value></data>
+  <data name="Git_Tag_ListTitle" xml:space="preserve"><value>Tags</value></data>
+  <data name="Git_Tag_ListIntro" xml:space="preserve"><value>Tags name a moment in the project's history, such as a survey season or a published map. Newest first.</value></data>
+  <data name="Git_Tag_None" xml:space="preserve"><value>No tags yet.</value></data>
+  <data name="Git_Tag_CreateIntro" xml:space="preserve"><value>A tag names the last commit for good, e.g. “2026-summer-survey” or “map-v2”. Push it to share it.</value></data>
+  <data name="Git_Tag_TargetFmt" xml:space="preserve"><value>On: {0}</value></data>
+  <data name="Git_Tag_NameLabel" xml:space="preserve"><value>Name</value></data>
+  <data name="Git_Tag_MessageLabel" xml:space="preserve"><value>Description</value></data>
+  <data name="Git_Tag_MessageWm" xml:space="preserve"><value>What this version is</value></data>
+  <data name="Git_Tag_Create" xml:space="preserve"><value>Create tag</value></data>
+  <data name="Git_Tag_CreateMenu" xml:space="preserve"><value>New Tag…</value></data>
+  <data name="Git_Tag_ShowMenu" xml:space="preserve"><value>Tags…</value></data>
+  <data name="Git_Tag_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Git_Tag_DeleteTip" xml:space="preserve"><value>Deletes the tag on this computer only (git tag -d).</value></data>
+  <data name="Git_Tag_New" xml:space="preserve"><value>New…</value></data>
+  <data name="Git_Tag_NewTip" xml:space="preserve"><value>Tags the last commit.</value></data>
+  <data name="Git_Tag_Open" xml:space="preserve"><value>Open read-only</value></data>
+  <data name="Git_Tag_OpenTip" xml:space="preserve"><value>Opens a read-only copy of the project as it was at this tag. Your project is not changed.</value></data>
+  <data name="Git_Tag_Push" xml:space="preserve"><value>Push</value></data>
+  <data name="Git_Tag_PushTip" xml:space="preserve"><value>Sends this tag to the remote, so teammates get it.</value></data>
+  <data name="Git_Tag_PushAll" xml:space="preserve"><value>Push all</value></data>
+  <data name="Git_Tag_PushAllTip" xml:space="preserve"><value>Sends every tag to the remote (git push --tags).</value></data>
+  <data name="Git_Tag_NameEmpty" xml:space="preserve"><value>Enter a name for the tag.</value></data>
+  <data name="Git_Tag_NameInvalid" xml:space="preserve"><value>Git does not accept this name. Use letters, digits, dots, dashes and slashes, without spaces.</value></data>
+  <data name="Git_Tag_NameExists" xml:space="preserve"><value>A tag with this name already exists.</value></data>
+  <data name="Git_Tag_PushRejected" xml:space="preserve"><value>The remote refused the tags: a tag with the same name but on another commit is already there. Rename yours, or ask who made the other one.</value></data>
+  <data name="Git_Tag_OpenedFmt" xml:space="preserve"><value>Opened a read-only copy of the project as it was at “{0}”. Changes made there are not kept. Your project is at {1}.</value></data>
+  <data name="Git_Tag_BackToProject" xml:space="preserve"><value>Back to my project</value></data>
+  <data name="Git_Done_TagDeletedFmt" xml:space="preserve"><value>Tag “{0}” deleted.</value></data>
+  <data name="Git_Done_TagCreatedFmt" xml:space="preserve"><value>Tag “{0}” created. Push it to share it.</value></data>
+  <data name="Git_Done_TagsPushedFmt" xml:space="preserve"><value>Tags pushed to {0}.</value></data>
+  <data name="Git_Ignore_Title" xml:space="preserve"><value>Add to .gitignore</value></data>
+  <data name="Git_Ignore_Menu" xml:space="preserve"><value>Add to .gitignore</value></data>
+  <data name="Git_Ignore_ThisFile" xml:space="preserve"><value>This file</value></data>
+  <data name="Git_Ignore_ThisFolder" xml:space="preserve"><value>This folder</value></data>
+  <data name="Git_Ignore_FolderFmt" xml:space="preserve"><value>Folder “{0}”</value></data>
+  <data name="Git_Ignore_ExtensionFmt" xml:space="preserve"><value>All *{0} files</value></data>
+  <data name="Git_Ignore_Outside" xml:space="preserve"><value>This is not inside the repository, so git does not see it anyway.</value></data>
+  <data name="Git_Ignore_NoExtension" xml:space="preserve"><value>This file has no extension to ignore by.</value></data>
+  <data name="Git_Done_IgnoredFmt" xml:space="preserve"><value>Added “{0}” to .gitignore.</value></data>
+  <data name="Git_Ignore_AlreadyFmt" xml:space="preserve"><value>“{0}” is already in .gitignore.</value></data>
+  <data name="Git_Ignore_TrackedFmt" xml:space="preserve"><value>“{0}” is now in .gitignore, but git already tracks these files, and .gitignore does not change that:
+{1}
+
+Stop tracking them? They stay on this computer, but the next commit removes them from the repository, and teammates' copies are deleted when they next Sync (keep a copy elsewhere if they need it).</value></data>
+  <data name="Git_Ignore_Untrack" xml:space="preserve"><value>Stop tracking</value></data>
+  <data name="Git_Ignore_KeptTrackedFmt" xml:space="preserve"><value>Added “{0}” to .gitignore; the files already tracked stay tracked.</value></data>
+  <data name="Git_Done_Untracked_One" xml:space="preserve"><value>Added “{1}” to .gitignore and stopped tracking {0} file. Commit to record it.</value></data>
+  <data name="Git_Done_Untracked_Few" xml:space="preserve"><value>Added “{1}” to .gitignore and stopped tracking {0} files. Commit to record it.</value></data>
+  <data name="Git_Done_Untracked_Many" xml:space="preserve"><value>Added “{1}” to .gitignore and stopped tracking {0} files. Commit to record it.</value></data>
+  <data name="Git_AndMore_One" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="Git_AndMore_Few" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="Git_AndMore_Many" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="Git_Fetch_NewCommits_One" xml:space="preserve"><value>{0} new commit from teammates. Sync to bring it in.</value></data>
+  <data name="Git_Fetch_NewCommits_Few" xml:space="preserve"><value>{0} new commits from teammates. Sync to bring them in.</value></data>
+  <data name="Git_Fetch_NewCommits_Many" xml:space="preserve"><value>{0} new commits from teammates. Sync to bring them in.</value></data>
+  <data name="Git_Commit_LargeLfs" xml:space="preserve"><value>This repository uses Git LFS: check that these files match a rule in .gitattributes (git lfs track), or they go into the repository as ordinary files.</value></data>
+  <data name="Pref_Git_PeriodicFetch" xml:space="preserve"><value>Check for teammates' commits in the background</value></data>
+  <data name="Pref_Git_PeriodicFetchEvery" xml:space="preserve"><value>Every</value></data>
+  <data name="Pref_Git_Minutes" xml:space="preserve"><value>minutes</value></data>
+  <data name="Pref_Git_PeriodicFetchHelp" xml:space="preserve"><value>Fetches quietly (no sign-in questions; a key or password that is needed shows in the status bar) and says when new commits came in. Nothing in your files changes until you Sync. Off by default.</value></data>
+  <data name="Pref_Git_LargeFile" xml:space="preserve"><value>Warn about files over</value></data>
+  <data name="Pref_Git_LargeFileHelp" xml:space="preserve"><value>The commit sheet flags files above this size. Hosting services warn at 50 MB and refuse files over 100 MB; Git LFS is set up outside ThIDE.</value></data>
+  <data name="Pref_Ssh" xml:space="preserve"><value>SSH key</value></data>
+  <data name="Pref_Ssh_Help" xml:space="preserve"><value>An SSH key lets git sign in to GitHub, GitLab or Forgejo without a password. The passphrase protects the key file; ThIDE hands it to ssh-keygen through its sign-in helper, never on a command line, and does not store it.</value></data>
+  <data name="Pref_Ssh_KeyFile" xml:space="preserve"><value>Key file</value></data>
+  <data name="Pref_Ssh_Passphrase" xml:space="preserve"><value>Passphrase</value></data>
+  <data name="Pref_Ssh_PassphraseAgain" xml:space="preserve"><value>Passphrase again</value></data>
+  <data name="Pref_Ssh_Create" xml:space="preserve"><value>Create key</value></data>
+  <data name="Pref_Ssh_CreateTip" xml:space="preserve"><value>Makes an ed25519 key at this path. An existing key file is never overwritten.</value></data>
+  <data name="Pref_Ssh_Creating" xml:space="preserve"><value>Creating the key…</value></data>
+  <data name="Pref_Ssh_Created" xml:space="preserve"><value>Key created. Add the public key below to your hosting service.</value></data>
+  <data name="Pref_Ssh_Exists" xml:space="preserve"><value>A key file is already there; it was not touched. Choose another file name to make a new key.</value></data>
+  <data name="Pref_Ssh_KeyThere" xml:space="preserve"><value>A key is there.</value></data>
+  <data name="Pref_Ssh_NoKey" xml:space="preserve"><value>No key at this path yet.</value></data>
+  <data name="Pref_Ssh_NoPath" xml:space="preserve"><value>Enter the path of the key file.</value></data>
+  <data name="Pref_Ssh_NoKeygen" xml:space="preserve"><value>ssh-keygen was not found. Install OpenSSH (on Windows it comes with Git for Windows).</value></data>
+  <data name="Pref_Ssh_NoSsh" xml:space="preserve"><value>ssh was not found. Install OpenSSH (on Windows it comes with Git for Windows).</value></data>
+  <data name="Pref_Ssh_PassphraseMismatch" xml:space="preserve"><value>The two passphrases are not the same.</value></data>
+  <data name="Pref_Ssh_PassphraseNotTaken" xml:space="preserve"><value>This ssh-keygen did not take the passphrase, so the key was removed again. Create the key in a terminal with ssh-keygen -t ed25519.</value></data>
+  <data name="Pref_Ssh_FailedFmt" xml:space="preserve"><value>The key could not be created: {0}</value></data>
+  <data name="Pref_Ssh_NoPassphraseConfirm" xml:space="preserve"><value>Create the key without a passphrase? Anyone who gets a copy of the key file can then sign in as you.</value></data>
+  <data name="Pref_Ssh_NoPassphraseOk" xml:space="preserve"><value>Create without passphrase</value></data>
+  <data name="Pref_Ssh_PublicKey" xml:space="preserve"><value>Public key (safe to share)</value></data>
+  <data name="Pref_Ssh_AddHelp" xml:space="preserve"><value>Copy the public key, open your hosting service's SSH key page, choose “Add key” (or “New SSH key”), paste it and save.</value></data>
+  <data name="Pref_Ssh_ForgejoWm" xml:space="preserve"><value>Your Forgejo or Gitea server, e.g. git.example.org</value></data>
+  <data name="Pref_Ssh_ForgejoOpen" xml:space="preserve"><value>Open its key page</value></data>
+  <data name="Pref_Ssh_TestHostWm" xml:space="preserve"><value>Host to test, e.g. github.com</value></data>
+  <data name="Pref_Ssh_Test" xml:space="preserve"><value>Test connection</value></data>
+  <data name="Pref_Ssh_TestTip" xml:space="preserve"><value>Signs in with ssh -T (user git unless you write user@host). A passphrase or a new host key is asked for in a dialog.</value></data>
+  <data name="Pref_Ssh_TestingFmt" xml:space="preserve"><value>Connecting to {0}…</value></data>
+  <data name="Pref_Ssh_TestOkFmt" xml:space="preserve"><value>Connected and signed in. The server said:
+{0}</value></data>
+  <data name="Pref_Ssh_TestFailedFmt" xml:space="preserve"><value>The connection did not work:
+{0}</value></data>
+  <data name="Pref_Ssh_TestCancelled" xml:space="preserve"><value>Sign-in cancelled.</value></data>
+  <data name="Pref_Ssh_BadHost" xml:space="preserve"><value>Enter a host such as github.com, git@gitlab.com or git.example.org:2222.</value></data>
 </root>

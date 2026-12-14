@@ -84,17 +84,19 @@ public static class GitIgnoreEditor
     }
 
     /// <summary>
-    /// The pathspec that lists the files <paramref name="pattern"/> would cover, for <c>git ls-files</c>
-    /// run in the folder of the .gitignore: the anchored path literally, or every file with the
-    /// extension below that folder.
+    /// The pathspec for <c>git ls-files</c> that lists the files a rule covers: the path literally, or
+    /// every file with the extension below the .gitignore's folder. <paramref name="relativePath"/> is
+    /// relative to the folder git runs in, or (<paramref name="fromTop"/>) to the repository's top,
+    /// where the .gitignore then is.
     /// </summary>
-    public static string PathspecFor(IgnoreKind kind, string relativePath)
+    public static string PathspecFor(IgnoreKind kind, string relativePath, bool fromTop = false)
     {
         var rel = relativePath.Replace('\\', '/').Trim('/');
-        if (kind != IgnoreKind.Extension) return ":(literal)" + rel;
+        var top = fromTop ? "top," : "";
+        if (kind != IgnoreKind.Extension) return ":(" + top + "literal)" + rel;
         var name = rel[(rel.LastIndexOf('/') + 1)..];
         var ext = name[name.LastIndexOf('.')..];
-        return ":(glob)**/*" + GlobEscape(ext);
+        return ":(" + top + "glob)**/*" + GlobEscape(ext);
     }
 
     private static string GlobEscape(string s)

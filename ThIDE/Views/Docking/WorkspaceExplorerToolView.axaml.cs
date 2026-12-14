@@ -143,7 +143,45 @@ public partial class WorkspaceExplorerToolView : UserControl
                         case "delete" when fileOps is not null: mi.Header = fileOps.DeleteActionLabel; break;
                         case "setactive": mi.IsVisible = IsThconfigNode(Ctx()); break;
                         case "githead": mi.IsVisible = Ctx() is { Kind: not "folder" } n && SourceControlViewModel.HasHeadVersion(n.GitState); break;
+                        case "gitignore": ShowIgnoreItems(mi); break;
                     }
+    }
+
+    // Add to .gitignore: offered in a git repository; this file, or this folder, and every file with
+    // the same extension when the file has one.
+    private void ShowIgnoreItems(MenuItem menu)
+    {
+        var node = Ctx();
+        var folder = node?.Kind == "folder";
+        menu.IsVisible = Service<SourceControlViewModel>() is { IsReady: true } && node?.FullPath is not null;
+        foreach (var item in menu.Items)
+            if (item is MenuItem mi)
+                switch (mi.Tag as string)
+                {
+                    case "ignorefile": mi.IsVisible = !folder; break;
+                    case "ignorefolder": mi.IsVisible = folder; break;
+                    case "ignoreext":
+                        var label = folder ? null : SourceControlViewModel.ExtensionLabel(node?.FullPath);
+                        mi.IsVisible = label is not null;
+                        mi.Header = label ?? "";
+                        break;
+                }
+    }
+
+    private void OnCtxIgnoreFile(object? sender, RoutedEventArgs e) => IgnoreCtx(Therion.Vcs.IgnoreKind.File);
+    private void OnCtxIgnoreFolder(object? sender, RoutedEventArgs e) => IgnoreCtx(Therion.Vcs.IgnoreKind.Folder);
+    private void OnCtxIgnoreExtension(object? sender, RoutedEventArgs e) => IgnoreCtx(Therion.Vcs.IgnoreKind.Extension);
+
+    private void IgnoreCtx(Therion.Vcs.IgnoreKind kind)
+    {
+        if (Ctx()?.FullPath is not { } path || Service<SourceControlViewModel>() is not { } sc) return;
+        var command = kind switch
+        {
+            Therion.Vcs.IgnoreKind.File => sc.IgnoreFileCommand,
+            Therion.Vcs.IgnoreKind.Folder => sc.IgnoreFolderCommand,
+            _ => sc.IgnoreExtensionCommand,
+        };
+        command.Execute(path);
     }
 
     // Compare the file with its last-commit version (read-only diff).

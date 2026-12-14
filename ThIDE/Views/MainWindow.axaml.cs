@@ -1520,7 +1520,8 @@ public partial class MainWindow : Window
         if (AppServices.Provider.GetService<IWorkspaceTrustService>() is { } trustStore) vm.AttachTrust(trustStore);
         vm.AttachGit(new GitPreferencesViewModel(settings, AppServices.Provider.GetService<IGitPermission>(),
             AppServices.Provider.GetService<Therion.Processing.Abstractions.IExternalToolPathOverrides>(),
-            AppServices.Provider.GetService<IGitService>(), AppServices.Provider.GetService<IGitRemoteMemory>()));
+            AppServices.Provider.GetService<IGitService>(), AppServices.Provider.GetService<IGitRemoteMemory>(),
+            AppServices.Provider.GetService<IAskpassBridge>()));
         if (!string.IsNullOrEmpty(section)) vm.SelectSectionById(section!);
         await new PreferencesWindow { DataContext = vm }.ShowDialog(this);
     }
