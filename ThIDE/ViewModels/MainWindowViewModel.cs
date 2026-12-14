@@ -584,6 +584,11 @@ public partial class MainWindowViewModel : ViewModelBase
 
         Layout = _factory.CreateLayout();
         _factory.InitLayout(Layout);
+        SourceControl.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(SourceControlViewModel.State) or nameof(SourceControlViewModel.Root))
+                OnUiThread(PlaceSourceControl);
+        };
 
         // Bridge the document service and the dock host (kept decoupled to avoid a DI cycle).
         // OpenFileAsync resumes on a thread-pool thread (ConfigureAwait(false)), so adding
@@ -1858,7 +1863,25 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] private void ToggleProject()           => Activate(ProjectTool);
     [RelayCommand] private void ToggleLog()               => Activate(LogTool);      // #3
     [RelayCommand] private void ToggleAutomation()        => _factory.ShowToolById("Automation");
-    [RelayCommand] private void ToggleSourceControl()     => _factory.ShowToolById("SourceControl");
+    [RelayCommand] private void ToggleSourceControl()
+    {
+        _sourceControlAutoShow.UserOpened();
+        _factory.ShowToolById("SourceControl");
+    }
+
+    private readonly SourceControlAutoShow _sourceControlAutoShow = new();
+
+    // Source Control on the left for a project in a git repository, out of the layout for others,
+    // decided once per project folder (the user's own closing or opening of the panel stands).
+    private void PlaceSourceControl()
+    {
+        if (_factory is null) return;
+        switch (_sourceControlAutoShow.Next(SourceControl.Root, SourceControl.State, _factory.IsToolInLayout("SourceControl")))
+        {
+            case SourceControlPlacement.Place: _factory.PlaceToolById("SourceControl"); break;
+            case SourceControlPlacement.Remove: _factory.RemoveToolById("SourceControl"); break;
+        }
+    }
     [RelayCommand] private void ToggleConflicts()         => _factory.ShowToolById("Conflicts");
     [RelayCommand] private void ToggleLivePreview()       => Activate(LivePreviewTool);
     [RelayCommand] private void ToggleMapViewer()         => Activate(MapViewerTool);

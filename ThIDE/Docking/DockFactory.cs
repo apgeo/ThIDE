@@ -200,9 +200,11 @@ public sealed class DockFactory : Factory
         if (_rootDock is null) return;
         try
         {
-            // The Automation panel belongs with the other output panes at the bottom.
-            var home = ReferenceEquals(tool, _automation) ? "BottomTools" : "RightTools";
-            if (!ContainsRef(_rootDock, tool) && FindDockById<IToolDock>(_rootDock, home) is { } dock)
+            // A tool that is not in the layout goes to its home region (Source Control on the left,
+            // the output panes and Merge Conflicts at the bottom, the rest on the right). Everything
+            // used to go to the right rail except Automation, so Source Control and Merge Conflicts
+            // opened there.
+            if (!ContainsRef(_rootDock, tool) && HostWindowOf(tool) is null && HomeDock(tool.Id) is { } dock)
                 AddDockable(dock, tool);
             SetActiveDockable(tool);
             SetFocusedDockable(_rootDock, tool);
@@ -210,6 +212,64 @@ public sealed class DockFactory : Factory
         }
         catch { /* best-effort show */ }
     }
+
+    /// <summary>
+    /// Puts the tool with id <paramref name="id"/> in its home region without selecting it (a tab
+    /// beside the others), when it is not in the layout yet. True when it was added.
+    /// </summary>
+    public bool PlaceToolById(string id)
+    {
+        if (_rootDock is null || !IsToolAvailable(id) || !ToolSingletonsById().TryGetValue(id, out var tool)) return false;
+        if (ContainsRef(_rootDock, tool) || HostWindowOf(tool) is not null) return false;
+        try
+        {
+            if (HomeDock(id) is not { } dock) return false;
+            var active = dock.ActiveDockable;
+            AddDockable(dock, tool);
+            if (active is not null && !ReferenceEquals(dock.ActiveDockable, active)) dock.ActiveDockable = active;
+            return true;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Takes the tool with id <paramref name="id"/> out of the main window's layout (a floating one
+    /// is left alone). True when it was removed.</summary>
+    public bool RemoveToolById(string id)
+    {
+        if (_rootDock is null || !ToolSingletonsById().TryGetValue(id, out var tool)) return false;
+        if (!IsInMainTree(_rootDock, tool)) return false;
+        try
+        {
+            RemoveDockable(tool, collapse: false);
+            return true;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Whether the tool with id <paramref name="id"/> is in the layout (docked or floating).</summary>
+    public bool IsToolInLayout(string id) =>
+        _rootDock is not null && ToolSingletonsById().TryGetValue(id, out var tool) && (ContainsRef(_rootDock, tool) || HostWindowOf(tool) is not null);
+
+    /// <summary>The dock a tool goes to when it is added: its home region's canonical dock, else a dock on
+    /// that side, else the right rail.</summary>
+    private IDock? HomeDock(string id)
+    {
+        if (_rootDock is null) return null;
+        var region = HomeRegion(id);
+        if (region == "center") return _documentDock;
+        var (dockId, side) = region switch
+        {
+            "left" => ("LeftTools", Alignment.Left),
+            "bottom" => ("BottomTools", Alignment.Bottom),
+            _ => ("RightTools", Alignment.Right),
+        };
+        return FindDockById<IToolDock>(_rootDock, dockId)
+            ?? FindInMainTree<IToolDock>(_rootDock, t => t.Alignment == side)
+            ?? FindDockById<IToolDock>(_rootDock, "RightTools");
+    }
+
+    /// <summary>The region a tool with id <paramref name="id"/> goes to: left, bottom, center or right.</summary>
+    internal static string HomeRegionOf(string id) => HomeRegion(id);
 
     /// <summary>
     /// Ensures the tool with id <paramref name="id"/> is visible and focused, adding it to the layout if
