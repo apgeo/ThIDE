@@ -83,11 +83,16 @@ checkout or a fetch made in a terminal), and when you come back to the ThIDE win
 
 ## The Source Control panel
 
-Open it with **View → Source Control**, **Git → Source Control**, from the command palette
-(*Show Source Control*), or by clicking the branch in the status bar. It shows:
+When you open a project that is in a git repository, the panel is added on the left, beside the
+Explorer, without taking the focus. It is added once per project: if you close it, it stays closed
+until you open another project. A project that is not in a repository does not get it, unless you
+opened it yourself. You can always open it with **View → Source Control**, **Git → Source Control**,
+from the command palette (*Show Source Control*), or by clicking the branch in the status bar. It
+shows:
 
 - the branch, ↑ahead ↓behind, and the repository's folder, with **Sync** and a **⋯** menu (Commit…,
-  Fetch, Pull, Push, Publish Branch, Add Remote…, Open Repository Folder);
+  Fetch, Pull, Push, Publish Branch, Put Work Aside…, Work Put Aside…, Undo Last Commit…, Amend Last
+  Commit…, Revert a Commit…, New Tag…, Tags…, Add Remote…, Open Repository Folder);
 - what is running ("Fetching…"), with git's progress and **Cancel**;
 - a line about the last operation (*Synced.*, *Sign-in canceled.*);
 - while a merge is stopped on conflicts, the **Conflicts** group: each file in conflict with its
@@ -100,8 +105,9 @@ Open it with **View → Source Control**, **Git → Source Control**, from the c
     repository for a whole karst area, say), changes outside the opened folder are listed here.
 
 Each row has **Open**, **Compare with Last Commit** and, for a file the last commit has,
-**Discard Changes**. Double-click a row to compare it (or to open it, for a new file). The refresh
-button at the top reads the status again.
+**Discard Changes**. Double-click a row to compare it (or to open it, for a new file). Right-click a
+row for **Add to .gitignore** (see [Files git should not keep](#files-git-should-not-keep)). The
+refresh button at the top reads the status again.
 
 When the opened folder is not in a repository, the panel offers **Put Project under Git…** and
 **Clone…**.
@@ -128,8 +134,10 @@ abort it: see [Conflicts](#conflicts)).
 
 The changed files of the opened folder, all ticked. Untick a file to leave it out of this commit.
 The message is filled in from the file list ("Update entrance.th; add north.th"); change it to say
-what you did. Files over 50 MB are marked: hosting services warn at 50 MB and refuse files over
-100 MB, so think twice before committing a big scan.
+what you did. Files over 50 MB are marked (change the size in **Settings → Git**): hosting services
+warn at 50 MB and refuse files over 100 MB, so think twice before committing a big scan. When the
+repository uses Git LFS, the warning reminds you to check that such files match an LFS rule in
+`.gitattributes`. Setting up LFS is left to you (`git lfs track`); ThIDE does not do it.
 
 When the repository holds more than your project, only the opened folder is offered; changes
 elsewhere stay as they are.
@@ -138,7 +146,9 @@ elsewhere stay as they are.
 
 - **Files in the way.** The incoming changes touch a file you changed but did not commit (one you
   unticked, say). Git does not overwrite it, so nothing is merged. ThIDE names the files and offers
-  to commit them and carry on.
+  to commit them and carry on, or to **put your work aside** and carry on: your uncommitted changes
+  are set aside, the merge runs, and ThIDE then offers to bring them back (see
+  [Put work aside](#put-work-aside)).
 - **Conflicts.** You and someone else changed the same lines of a file. Your work is committed and
   safe. ThIDE lists the files and offers **Resolve** or **Abort Merge**, which goes back to your
   last commit. **Resolve** opens the Merge Conflicts view: see [Conflicts](#conflicts).
@@ -225,6 +235,79 @@ A Therion file with a marker line (one that starts at the beginning of the line 
 conflict*. **Compile** refuses to start while any file of the project has one and names the file and
 line, instead of letting Therion stop with a message that does not say what is wrong.
 
+## Put work aside
+
+**Git → Put Work Aside…** (also in the panel's ⋯ menu) sets every uncommitted change in the
+repository aside, new files included, and puts the files back as they are in the last commit. Give
+it a name you will recognise; a name with the date is suggested. Editors with unsaved changes are
+saved first, so they go aside too. Nothing leaves your computer. (Git calls this a *stash*.)
+
+**Git → Work Put Aside…** lists what is aside, newest first:
+
+- **Bring back** puts the changes back into your files and removes them from the list;
+- **Bring back a copy** does the same but keeps them in the list;
+- **Delete** throws them away, after asking.
+
+If files changed since the work was put aside, on the same lines, bringing it back leaves them in
+conflict. The Merge Conflicts view opens: *mine* is the current version, *theirs* the one put aside.
+Resolve each file there; there is nothing to finish afterwards. The work also stays in the list
+until you delete it.
+
+## Undo or amend the last commit
+
+**Undo Last Commit…** takes the last commit back and keeps its changes in your files, ready to commit
+again. **Amend Last Commit…** opens the commit sheet with the last commit's message: change the
+message, tick changed files to add them to the commit, and choose **Amend**.
+
+Both are offered only while the commit is your own: ThIDE refuses once any remote branch has the
+commit (it was pushed, so teammates may have it), for a merge commit, for the repository's first
+commit (undo only), and on a detached HEAD. Changing a pushed commit would rewrite history others
+already have; make a new commit, or revert, instead.
+
+## Revert a commit
+
+**Git → Revert a Commit…** lists the last 50 commits; pick one and choose **Revert**. ThIDE makes a
+new commit that undoes that commit's changes. History is kept, so this is the safe way to take back
+something that was already pushed. Merge commits are not offered.
+
+If files have uncommitted changes, ThIDE offers to put them aside first and to bring them back once
+the revert is done. If later commits changed the same lines, the revert stops on conflicts: resolve
+them in the Merge Conflicts view as for a merge, then **Finish Revert**, or **Abort Revert** to leave
+everything as it was. If, once resolved, nothing is left to change, the revert ends without a
+commit.
+
+## Tags
+
+A tag names a moment in the project's history for good: a survey season, the version of a map that
+was printed. **Git → New Tag…** tags the last commit with a name and a description (an annotated
+tag). **Git → Tags…** lists the tags, newest first, with:
+
+- **New…**;
+- **Open read-only**: opens the project as it was at that tag, in a read-only copy (below);
+- **Push** sends the selected tag to the remote, and **Push all** sends every tag; both go to the
+  remote of your upstream branch;
+- **Delete** deletes the tag on this computer, after asking. A copy already pushed stays on the
+  remote; ThIDE does not delete tags there.
+
+**Open read-only** writes the files as they were at the tag into a folder of ThIDE's own in the
+temporary folder, marks them read-only, and opens it in place of your project. A notice offers
+**Back to my project**. The copy has no git history and is not a working copy: changes made there
+are not kept. It is deleted when you leave it (or, if ThIDE was closed first, at a later start).
+
+## Files git should not keep
+
+Right-click a file or folder in the Explorer, or a row in the Source Control panel, and choose
+**Add to .gitignore**:
+
+- **This file** or **This folder**;
+- **All \*.ext files**: every file with the same extension, anywhere.
+
+The line goes into the `.gitignore` of the project folder (or of the repository, for files outside
+the project). If git already tracks matching files, `.gitignore` alone does not change that: ThIDE
+lists them and offers to stop tracking them (`git rm --cached`). They stay on your computer, but the
+next commit removes them from the repository, and teammates' copies are deleted when they next
+Sync. Keep a copy elsewhere if they need the files.
+
 ## Commit, Fetch, Pull and Push on their own
 
 The **⋯** menu and the **Git** menu also have the single steps:
@@ -305,8 +388,37 @@ Turn it off, or have every remote checked again, in **Settings → Git**.
   ThIDE asks before the first commit, with an *Only for this project* box.
 - **Fetch when a project is opened** (on by default): shows "↓ behind" before you start editing,
   which avoids most conflicts. It never asks for a sign-in; if one is needed, the panel says so.
+- **Check for teammates' commits in the background** (off by default), every so many minutes. It
+  fetches quietly, like the fetch on open: it never asks for a sign-in (the status bar says when one
+  is needed) and changes none of your files. When new commits came in, a notice says how many, with
+  a **Sync** button. Each batch is announced once.
 - **Check whether anyone can read a remote** before the first push (on by default).
+- **Warn about files over** N MB in the commit sheet (50 MB by default).
+- **SSH key**: see below.
 - **Folders where git may run**, each with **Remove**.
+
+### SSH keys
+
+With an SSH key, git signs in to GitHub, GitLab or Forgejo without a password. **Settings → Git →
+SSH key** helps make one and put it in place:
+
+1. **Key file**: `~/.ssh/id_ed25519` is suggested, the file ssh tries without any configuration.
+   ThIDE never writes over an existing key file; choose another name to make a second key.
+2. **Passphrase**, twice. It protects the key file if someone copies it. ThIDE runs `ssh-keygen`
+   (by its full path) and hands it the passphrase through ThIDE's own sign-in helper, the way ssh
+   asks for a key's passphrase (`SSH_ASKPASS`). The passphrase is never on a command line, where
+   other programs could read it, and is not stored. If this `ssh-keygen` does not take it that
+   way, the key is deleted again and you are told to make it in a terminal. A key without a
+   passphrase is made only after you confirm.
+3. **Create key** makes an ed25519 key. The **public key** is shown, with **Copy**. It is safe to
+   share.
+4. Open your hosting service's SSH key page (GitHub, GitLab, Codeberg, or enter your Forgejo or
+   Gitea server's address and **Open its key page**), choose *Add key* (or *New SSH key*), paste
+   and save.
+5. **Test connection**: enter a host such as `github.com` (the user is `git` unless you write
+   `user@host`, and `host:port` sets a port) and ThIDE runs `ssh -T`. A passphrase, or a question
+   about a host key ssh has not seen before, is asked in a dialog. The server's greeting (which
+   names your account) is shown when it works.
 
 ## Discard changes
 

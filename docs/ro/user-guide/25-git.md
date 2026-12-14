@@ -87,12 +87,17 @@ fereastra ThIDE.
 
 ## Panoul Control versiuni
 
-Îl deschideți cu **Vizualizare → Control versiuni**, **Git → Control versiuni**, din paleta de
-comenzi (*Afișează Controlul versiunilor*) sau cu un clic pe ramura din bara de stare. Arată:
+Când deschideți un proiect aflat într-un depozit git, panoul este adăugat în stânga, lângă
+Explorator, fără să ia focalizarea. Este adăugat o singură dată pentru fiecare proiect: dacă îl
+închideți, rămâne închis până deschideți alt proiect. Un proiect care nu este într-un depozit nu îl
+primește, decât dacă l-ați deschis dumneavoastră. Îl puteți deschide oricând cu **Vizualizare →
+Control versiuni**, **Git → Control versiuni**, din paleta de comenzi (*Afișează Controlul
+versiunilor*) sau cu un clic pe ramura din bara de stare. Arată:
 
 - ramura, ↑înainte ↓în urmă și dosarul depozitului, cu **Sincronizează** și un meniu **⋯** (Commit…,
-  Preia (fetch), Aduce (pull), Trimite (push), Publică ramura, Adaugă un depozit la distanță…,
-  Deschide dosarul depozitului);
+  Preia (fetch), Aduce (pull), Trimite (push), Publică ramura, Pune deoparte munca…, Munca pusă
+  deoparte…, Anulează ultimul commit…, Modifică ultimul commit…, Revert pentru un commit…, Etichetă
+  nouă…, Etichete…, Adaugă un depozit la distanță…, Deschide dosarul depozitului);
 - ce rulează („Se preia (fetch)…”), cu progresul lui git și **Renunță**;
 - un rând despre ultima operație (*Sincronizat.*, *Autentificare anulată.*);
 - cât timp o îmbinare este oprită pe conflicte, grupul **Conflicte**: fiecare fișier în conflict cu
@@ -108,7 +113,9 @@ comenzi (*Afișează Controlul versiunilor*) sau cu un clic pe ramura din bara d
 
 Fiecare rând are **Deschide**, **Compară cu ultimul commit** și, pentru un fișier pe care ultimul
 commit îl are, **Renunță la modificări**. Un dublu clic pe rând îl compară (sau îl deschide, pentru
-un fișier nou). Butonul de reîmprospătare de sus citește din nou starea.
+un fișier nou). Un clic dreapta pe rând oferă **Adaugă la .gitignore** (vedeți
+[Fișiere pe care git nu trebuie să le păstreze](#fișiere-pe-care-git-nu-trebuie-să-le-păstreze)).
+Butonul de reîmprospătare de sus citește din nou starea.
 
 Când dosarul deschis nu se află într-un depozit, panoul oferă **Pune proiectul în git…** și
 **Clonează…**.
@@ -136,9 +143,12 @@ Sincronizează este dezactivat, iar indicația lui spune de ce, cât timp nu exi
 
 Fișierele modificate din dosarul deschis, toate bifate. Debifați un fișier ca să-l lăsați în afara
 acestui commit. Mesajul este completat din lista de fișiere („Actualizează intrare.th; adaugă
-nord.th”); schimbați-l ca să spună ce ați făcut. Fișierele de peste 50 MB sunt marcate: serviciile
-de găzduire avertizează la 50 MB și refuză fișierele de peste 100 MB, așa că gândiți-vă de două ori
-înainte să puneți în commit o scanare mare.
+nord.th”); schimbați-l ca să spună ce ați făcut. Fișierele de peste 50 MB sunt marcate (dimensiunea se
+schimbă în **Setări → Git**): serviciile de găzduire avertizează la 50 MB și refuză fișierele de peste
+100 MB, așa că gândiți-vă de două ori înainte să puneți în commit o scanare mare. Când depozitul
+folosește Git LFS, avertismentul vă amintește să verificați că aceste fișiere se potrivesc cu o regulă
+LFS din `.gitattributes`. Configurarea LFS rămâne în grija dumneavoastră (`git lfs track`); ThIDE nu o
+face.
 
 Când depozitul cuprinde mai mult decât proiectul, este oferit doar dosarul deschis; modificările din
 altă parte rămân cum sunt.
@@ -147,7 +157,9 @@ altă parte rămân cum sunt.
 
 - **Fișiere în cale.** Modificările care sosesc ating un fișier pe care l-ați modificat, dar fără
   commit (unul debifat, de exemplu). Git nu îl suprascrie, așa că nu se îmbină nimic. ThIDE numește
-  fișierele și propune să facă commit cu ele și să continue.
+  fișierele și propune să facă commit cu ele și să continue sau să **pună deoparte munca** și să
+  continue: modificările fără commit sunt puse deoparte, îmbinarea rulează, iar apoi ThIDE propune să
+  le readucă (vedeți [Punerea deoparte a muncii](#punerea-deoparte-a-muncii)).
 - **Conflicte.** Și dumneavoastră, și altcineva ați modificat aceleași rânduri dintr-un fișier.
   Munca dumneavoastră are commit și este în siguranță. ThIDE listează fișierele și oferă **Rezolvă**
   sau **Renunță la îmbinare**, care revine la ultimul dumneavoastră commit. **Rezolvă** deschide
@@ -241,6 +253,85 @@ Un fișier Therion cu un rând de marcaj (unul care începe chiar la începutul 
 nerezolvat*. **Compilarea** refuză să pornească cât timp un fișier al proiectului are unul și numește
 fișierul și rândul, în loc să lase Therion să se oprească cu un mesaj care nu spune ce este greșit.
 
+## Punerea deoparte a muncii
+
+**Git → Pune deoparte munca…** (și în meniul ⋯ al panoului) pune deoparte toate modificările fără
+commit din depozit, inclusiv fișierele noi, și readuce fișierele cum sunt în ultimul commit. Dați-i un
+nume pe care îl veți recunoaște; se propune unul cu data. Editoarele cu modificări nesalvate sunt
+salvate mai întâi, ca să fie puse și ele deoparte. Nimic nu părăsește calculatorul. (Git numește asta
+*stash*.)
+
+**Git → Munca pusă deoparte…** arată ce este deoparte, cea mai nouă prima:
+
+- **Readu** pune modificările înapoi în fișiere și le scoate din listă;
+- **Readu o copie** face la fel, dar le păstrează în listă;
+- **Șterge** le aruncă, după ce întreabă.
+
+Dacă unele fișiere s-au schimbat de când munca a fost pusă deoparte, pe aceleași rânduri, readucerea
+le lasă în conflict. Se deschide vizualizarea Conflicte de îmbinare: *a mea* este versiunea actuală,
+*a lor* cea pusă deoparte. Rezolvați acolo fiecare fișier; după aceea nu mai este nimic de încheiat.
+Munca rămâne și în listă până o ștergeți.
+
+## Anularea sau modificarea ultimului commit
+
+**Anulează ultimul commit…** retrage ultimul commit și păstrează modificările lui în fișiere, gata
+pentru un nou commit. **Modifică ultimul commit…** deschide foaia de commit cu mesajul ultimului
+commit: schimbați mesajul, bifați fișierele modificate pe care vreți să le adăugați și alegeți
+**Modifică**.
+
+Amândouă sunt oferite doar cât timp commitul este doar al dumneavoastră: ThIDE refuză de îndată ce
+o ramură la distanță are commitul (a fost trimis, deci colegii îl pot avea), pentru un commit de
+îmbinare, pentru primul commit al depozitului (doar anularea) și când HEAD este detașat. Schimbarea
+unui commit trimis ar rescrie istoricul pe care îl au deja alții; faceți în schimb un nou commit sau
+un revert.
+
+## Revert pentru un commit
+
+**Git → Revert pentru un commit…** arată ultimele 50 de commituri; alegeți unul și apăsați
+**Revert**. ThIDE face un commit nou care anulează modificările acelui commit. Istoricul se
+păstrează, deci acesta este modul sigur de a retrage ceva deja trimis. Commiturile de îmbinare nu
+sunt oferite.
+
+Dacă unele fișiere au modificări fără commit, ThIDE propune să le pună mai întâi deoparte și să le
+readucă după revert. Dacă commituri ulterioare au modificat aceleași rânduri, revertul se oprește la
+conflicte: rezolvați-le în vizualizarea Conflicte de îmbinare ca la o îmbinare, apoi **Încheie
+revertul** sau **Renunță la revert** pentru a lăsa totul cum era. Dacă, după rezolvare, nu mai rămâne
+nimic de schimbat, revertul se încheie fără commit.
+
+## Etichetele
+
+O etichetă (tag) numește definitiv un moment din istoricul proiectului: o campanie de cartare,
+versiunea tipărită a unei hărți. **Git → Etichetă nouă…** etichetează ultimul commit cu un nume și o
+descriere (etichetă adnotată). **Git → Etichete…** arată etichetele, cele mai noi primele, cu:
+
+- **Nouă…**;
+- **Deschide doar pentru citire**: deschide proiectul cum era la acea etichetă, într-o copie doar
+  pentru citire (mai jos);
+- **Trimite** trimite eticheta aleasă în depozitul la distanță, iar **Trimite toate** le trimite pe
+  toate; amândouă merg la depozitul la distanță al ramurii din amonte;
+- **Șterge** șterge eticheta de pe acest calculator, după ce întreabă. O copie deja trimisă rămâne în
+  depozitul la distanță; ThIDE nu șterge etichete acolo.
+
+**Deschide doar pentru citire** scrie fișierele cum erau la etichetă într-un dosar al ThIDE din
+dosarul temporar, le marchează doar pentru citire și îl deschide în locul proiectului. O notificare
+oferă **Înapoi la proiectul meu**. Copia nu are istoric git și nu este o copie de lucru: modificările
+făcute acolo nu se păstrează. Este ștearsă când o părăsiți (sau, dacă ThIDE a fost închis înainte, la
+o pornire ulterioară).
+
+## Fișiere pe care git nu trebuie să le păstreze
+
+Faceți clic dreapta pe un fișier sau dosar în Explorator, sau pe un rând din panoul Control
+versiuni, și alegeți **Adaugă la .gitignore**:
+
+- **Acest fișier** sau **Acest dosar**;
+- **Toate fișierele \*.ext**: toate fișierele cu aceeași extensie, oriunde.
+
+Rândul intră în `.gitignore` din dosarul proiectului (sau din depozit, pentru fișiere din afara
+proiectului). Dacă git urmărește deja fișiere care se potrivesc, `.gitignore` singur nu schimbă asta:
+ThIDE le listează și propune să nu le mai urmărească (`git rm --cached`). Rămân pe calculatorul
+dumneavoastră, dar următorul commit le scoate din depozit, iar copiile colegilor se șterg la
+următoarea lor sincronizare. Păstrați o copie în altă parte dacă au nevoie de fișiere.
+
 ## Commit, preluare, aducere și trimitere separat
 
 Meniul **⋯** și meniul **Git** au și pașii separați:
@@ -326,9 +417,39 @@ tuturor din nou, în **Setări → Git**.
 - **Preia (fetch) la deschiderea unui proiect** (activ implicit): arată „↓ în urmă” înainte să
   începeți editarea, ceea ce evită cele mai multe conflicte. Nu cere niciodată autentificare; dacă
   este nevoie de ea, panoul o spune.
+- **Verifică în fundal commiturile colegilor** (dezactivat implicit), la fiecare câteva minute.
+  Preia discret, ca preluarea la deschidere: nu cere niciodată autentificare (bara de stare spune când
+  este nevoie de ea) și nu schimbă niciun fișier. Când au sosit commituri noi, o notificare spune
+  câte, cu un buton **Sincronizează**. Fiecare tranșă este anunțată o singură dată.
 - **Verifică dacă oricine poate citi un depozit la distanță** înainte de prima trimitere (activ
   implicit).
+- **Avertizează pentru fișiere de peste** N MB în foaia de commit (implicit 50 MB).
+- **Cheie SSH**: vedeți mai jos.
 - **Dosarele în care git poate rula**, fiecare cu **Elimină**.
+
+### Cheile SSH
+
+Cu o cheie SSH, git se autentifică la GitHub, GitLab sau Forgejo fără parolă. **Setări → Git → Cheie
+SSH** vă ajută s-o creați și s-o puneți la locul ei:
+
+1. **Fișierul cheii**: se propune `~/.ssh/id_ed25519`, fișierul pe care ssh îl încearcă fără nicio
+   configurare. ThIDE nu scrie niciodată peste un fișier de cheie existent; alegeți alt nume pentru
+   o a doua cheie.
+2. **Fraza de acces**, de două ori. Ea protejează fișierul cheii dacă cineva îl copiază. ThIDE
+   rulează `ssh-keygen` (după calea lui completă) și îi transmite fraza de acces prin asistentul de
+   autentificare al ThIDE, cum cere ssh fraza unei chei (`SSH_ASKPASS`). Fraza de acces nu apare
+   niciodată în linia de comandă, unde alte programe ar putea-o citi, și nu este păstrată. Dacă acest
+   `ssh-keygen` nu o preia așa, cheia este ștearsă din nou și vi se spune s-o creați într-un
+   terminal. O cheie fără frază de acces se creează doar după ce confirmați.
+3. **Creează cheia** face o cheie ed25519. Se arată **cheia publică**, cu **Copiază**. Ea se poate
+   partaja.
+4. Deschideți pagina de chei SSH a serviciului de găzduire (GitHub, GitLab, Codeberg sau introduceți
+   adresa serverului Forgejo sau Gitea și **Deschide pagina de chei**), alegeți *Add key* (sau *New
+   SSH key*), lipiți și salvați.
+5. **Testează conexiunea**: introduceți o gazdă precum `github.com` (utilizatorul este `git`, dacă nu
+   scrieți `utilizator@gazdă`, iar `gazdă:port` stabilește portul) și ThIDE rulează `ssh -T`. Fraza
+   de acces sau o întrebare despre o cheie de gazdă pe care ssh nu a mai văzut-o se cer într-o
+   fereastră. Când merge, se arată salutul serverului (care numește contul dumneavoastră).
 
 ## Renunțarea la modificări
 
