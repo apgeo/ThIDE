@@ -119,6 +119,7 @@ jobs:
             ${{ env.WORK }}/verdict.json
             ${{ env.WORK }}/launch.json
             ${{ env.WORK }}/pr-body.md
+            ${{ env.WORK }}/pr-title.txt
             ${{ env.WORK }}/mapiah-compat.json
             ${{ env.WORK }}/mapiah-*.jsonl
             ${{ env.WORK }}/thide-*.json

@@ -205,7 +205,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
             if (launch != _linkedLaunches || IsLinked) return;
             UnlinkedMapiahPath = exePath ?? string.Empty;
             _log?.Warning("Mapiah link: the Mapiah started from " + (exePath ?? "?") + " did not connect within "
-                + (int)_options.LinkWait.TotalSeconds + " s. A Mapiah without the live link ignores --ide_bridge.");
+                + (int)_options.LinkWait.TotalSeconds + " s. Mapiah has the live link from 1.5.0; an older one ignores --ide_bridge.");
             RaiseStateChanged();
         });
     }

@@ -5,6 +5,11 @@
 // stays unaware of Therion projects: every cross-app reference is an absolute file path and a 1-based,
 // inclusive line range of the file as it is on disk. Unknown fields are ignored and unknown
 // notifications dropped, so the two applications can be released independently.
+//
+// Mapiah has the link from 1.5.0; the specification is Mapiah's docs/ide_bridge_protocol.md
+// (https://github.com/rsevero/mapiah/blob/main/docs/ide_bridge_protocol.md). A Mapiah started with
+// --ide_bridge always runs as its own process, even while another Mapiah is open, so the link always
+// belongs to the Mapiah ThIDE started.
 
 using System;
 using System.Collections.Generic;

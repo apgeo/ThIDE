@@ -918,7 +918,19 @@ def cmd_propose(a) -> None:
                "--body-file", body]
         if not verdict["passed"]:
             cmd.append("--draft")
-        url = run_cmd(cmd, capture=True).stdout.strip()
+        done = run_cmd(cmd, capture=True, check=False)
+        if done.returncode != 0:
+            # Usually the repository setting "Allow GitHub Actions to create and approve pull requests" is
+            # off. The branch is pushed, so a person can open the pull request by hand.
+            compare = f"https://github.com/{a.repo}/compare/main...{branch}?expand=1"
+            log(done.stdout.strip())
+            log(f"could not open the pull request; open it by hand: {compare}")
+            summary(f"Could not open the pull request (`gh pr create`: {done.stdout.strip()[-300:]}). "
+                    f"`{branch}` is pushed: [open it by hand]({compare}) with the title and body in the "
+                    f"run's artifact (pr-title.txt, pr-body.md). See \"Repository settings\" in "
+                    f"tools/mapiah-compat/README.md.")
+            sys.exit(1)
+        url = done.stdout.strip()
         log(f"opened {url}")
         summary(f"Opened {url}")
 

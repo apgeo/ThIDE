@@ -3004,7 +3004,7 @@ This cannot be undone.</value></data>
   <data name="MapiahLink_StatusLinkedTip" xml:space="preserve"><value>Linked to {0}. Click for the link options.</value></data>
   <data name="MapiahLink_StatusNotLinkedTip" xml:space="preserve"><value>Mapiah is not linked. Edit with Mapiah starts it linked.</value></data>
   <data name="MapiahLink_StatusDidNotLink" xml:space="preserve"><value>Mapiah: did not link</value></data>
-  <data name="MapiahLink_StatusDidNotLinkTip" xml:space="preserve"><value>The Mapiah ThIDE started ({0}) did not link. Only a Mapiah with the live link (the --ide_bridge option) can link; an older one opens the file unlinked. Choose another Mapiah in Settings → External Tools.</value></data>
+  <data name="MapiahLink_StatusDidNotLinkTip" xml:space="preserve"><value>The Mapiah ThIDE started ({0}) did not link. Only Mapiah 1.5.0 or later can link; an older one opens the file unlinked. Choose another Mapiah in Settings → External Tools, or update it there.</value></data>
   <data name="MapiahLink_ShowInMapiah" xml:space="preserve"><value>Show in Mapiah</value></data>
   <data name="MapiahLink_Menu" xml:space="preserve"><value>Mapiah Link</value></data>
   <data name="MapiahLink_FollowSelection" xml:space="preserve"><value>Follow Selection</value></data>
@@ -3022,5 +3022,5 @@ This cannot be undone.</value></data>
   <data name="MapiahLink_Header" xml:space="preserve"><value>Live link with Mapiah</value></data>
   <data name="MapiahLink_Enable" xml:space="preserve"><value>Link ThIDE and Mapiah (live selection and highlights)</value></data>
   <data name="MapiahLink_StationClickLabel" xml:space="preserve"><value>A station point picked in Mapiah:</value></data>
-  <data name="MapiahLink_Help" xml:space="preserve"><value>Selecting in one application shows the same place in the other, and Mapiah highlights git changes, station checks and problems ThIDE found. Needs a Mapiah version with the IDE link (not yet in an official Mapiah release); other versions open as before. The link is a local connection on this computer (127.0.0.1) only.</value></data>
+  <data name="MapiahLink_Help" xml:space="preserve"><value>Selecting in one application shows the same place in the other, and Mapiah highlights git changes, station checks and problems ThIDE found. Needs Mapiah 1.5.0 or later; older versions open as before. The link is a local connection on this computer (127.0.0.1) only.</value></data>
 </root>

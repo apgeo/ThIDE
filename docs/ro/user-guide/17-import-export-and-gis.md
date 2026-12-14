@@ -185,8 +185,7 @@ arată la ce schițe fac referire schițele (`scrap`) dumneavoastră.
 
 Când Mapiah este pornit din ThIDE, cele două programe rămân legate cât timp lucrați:
 
-> Legătura necesită o versiune Mapiah cu legătura IDE, care nu există încă într-o versiune oficială
-> Mapiah. Un Mapiah mai vechi deschide în continuare fișierul, iar ThIDE îl reîncarcă la salvare; doar
+> Legătura necesită Mapiah 1.5.0 sau mai nou. Un Mapiah mai vechi deschide în continuare fișierul, iar ThIDE îl reîncarcă la salvare; doar
 > că nu există legătură. După jumătate de minut bara de stare arată **Mapiah: nu s-a legat**; indicația ei
 > numește Mapiah-ul pornit de ThIDE, pe care îl puteți schimba în **Setări → Unelte externe**.
 
@@ -220,7 +219,8 @@ implicită)**), ca să **Aduceți Mapiah în față** sau ca să **Deconectați*
 Legătura este pornită implicit; o puteți opri cu **Leagă ThIDE și Mapiah (selecție și evidențieri în
 timp real)** din [Setări → Unelte externe](19-settings-and-preferences.md#legătura-directă-cu-mapiah).
 Funcționează doar pe calculatorul dumneavoastră (`127.0.0.1`) și numai Mapiah-ul pornit de ThIDE se
-poate conecta la ea.
+poate conecta la ea. Un Mapiah deschis de dumneavoastră nu este legat și rămâne cum este: ThIDE pornește
+alături propriul Mapiah legat.
 
 ## Sisteme de coordonate
 

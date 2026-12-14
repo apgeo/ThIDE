@@ -176,8 +176,7 @@ shows which sketches your scraps reference.
 
 When Mapiah is started from ThIDE, the two programs stay linked while you work:
 
-> The link needs a Mapiah version with the IDE link, which is not yet in an official Mapiah release.
-> An older Mapiah still opens the file and ThIDE still reloads it when you save; there is simply no
+> The link needs Mapiah 1.5.0 or later. An older Mapiah still opens the file and ThIDE still reloads it when you save; there is simply no
 > link. After half a minute the status bar says **Mapiah: did not link**; its tooltip names the Mapiah
 > ThIDE started, which you can change in **Settings → External Tools**.
 
@@ -209,6 +208,8 @@ While linked, **Edit with Mapiah** opens the file in the linked Mapiah instead o
 The link is on by default; turn it off with **Link ThIDE and Mapiah (live selection and
 highlights)** in [Settings → External Tools](19-settings-and-preferences.md#live-link-with-mapiah).
 It runs only on your own computer (`127.0.0.1`), and only the Mapiah that ThIDE started can join it.
+A Mapiah you opened yourself is not linked and stays as it is: ThIDE starts its own linked Mapiah
+next to it.
 
 ## Coordinate systems
 

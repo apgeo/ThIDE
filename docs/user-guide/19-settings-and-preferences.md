@@ -126,8 +126,7 @@ override (and says so when that path does not exist), not the detected copy. See
 
 - **Link ThIDE and Mapiah (live selection and highlights)** (on by default): **Edit with Mapiah**
   starts Mapiah linked to ThIDE, so selections follow each other and Mapiah highlights git changes,
-  station checks and diagnostics. It needs a Mapiah version with the IDE link, which is not yet in an
-  official Mapiah release.
+  station checks and diagnostics. It needs Mapiah 1.5.0 or later.
 - **A station point picked in Mapiah:** *Show the station's definition (.th)* (the default) or *Show
   the point's line in the .th2*.
 

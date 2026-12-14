@@ -136,8 +136,8 @@ există), nu copia detectată. Vedeți
 
 - **Leagă ThIDE și Mapiah (selecție și evidențieri în timp real)** (pornit implicit): **Editează cu
   Mapiah** pornește Mapiah legat de ThIDE, astfel încât selecțiile se urmăresc reciproc, iar Mapiah
-  evidențiază modificările git, verificările stațiilor și diagnosticele. Necesită o versiune Mapiah cu
-  legătura IDE, care nu există încă într-o versiune oficială Mapiah.
+  evidențiază modificările git, verificările stațiilor și diagnosticele. Necesită Mapiah 1.5.0 sau
+  mai nou.
 - **Un punct de stație ales în Mapiah:** *Arată definiția stației (.th)* (implicit) sau *Arată linia
   punctului în .th2*.
 
