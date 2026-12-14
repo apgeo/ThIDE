@@ -8,7 +8,7 @@
       "version": "1.5.0",
       "status": "tested",
       "testedOn": "2026-12-14",
-      "notes": "Automatic check: round trip of 488 .th2 files with the same result as 1.4.0 (Mapiah rewrote 372 and refused 116; ThIDE sees 8 element-count changes and 3 new warnings, all as with 1.4.0) and a launch check from a folder with a space.",
+      "notes": "Automatic check: round trip of 488 .th2 files with the same result as 1.4.0 (Mapiah rewrote 372 and refused 116; ThIDE sees 8 element-count changes and 3 new warnings, all as with 1.4.0) and a launch check from a folder with a space. First version with the live link: checked by hand on Linux with ThIDE ff50a09 (links, also while a Mapiah opened by the user is running).",
       "sha256": {
         "Mapiah-1.5.0-linux-x86_64.AppImage": "80de8b9ed8c92fae720c307fa26f7c03718b8572253eeabb4d258f749d13b09c",
         "Mapiah-v1.5.0-windows-x64.exe": "9afc6112edb704db85bd5907c0e8c0f205d54a025af07cb1c263a2a0edca5d7d",
