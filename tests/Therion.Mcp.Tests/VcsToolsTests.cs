@@ -84,7 +84,7 @@ public sealed class VcsToolsTests : IDisposable
     }
 
     // An invented cave: a fixed entrance and two shots.
-    internal const string Main = """
+    internal static readonly string Main = """
         survey main -title "Invented cave"
           centreline
             team "Ana Exemplu"
@@ -97,7 +97,7 @@ public sealed class VcsToolsTests : IDisposable
           endcentreline
         endsurvey
 
-        """;
+        """.Replace("\r\n", "\n");   // the same on a checkout with CRLF line ends
 
     /// <summary>A repository whose folder "cave" is the project, with an unrelated folder beside it, committed once.</summary>
     internal static (string Repo, string Project, string Thconfig) InventedRepository(string under)
