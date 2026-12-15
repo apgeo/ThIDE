@@ -22,7 +22,11 @@ ThIDE nu include Therion. Instalați-l, apoi setați-i calea în **Setări → U
    [docs/3d-viewer.md](../../3d-viewer.md).
 
 **„Mapiah nu a fost găsit.”**
-Instalați Mapiah și setați calea `mapiah` în **Setări → Unelte externe** (dialogul trimite acolo).
+Apăsați **Instalează Mapiah pentru mine** în acel dialog: ThIDE descarcă cea mai nouă versiune Mapiah
+testată cu el, o verifică și o instalează doar pentru utilizatorul dumneavoastră (pe Windows,
+programul de instalare al Mapiah cere drepturi de administrator). Sau instalați Mapiah singur și
+setați calea `mapiah` în **Setări → Unelte externe**. Vedeți
+[Actualizări Mapiah](19-settings-and-preferences.md#actualizări-mapiah).
 
 **Loch / Aven nu se deschid.**
 Setați-le căile în **Setări → Unelte externe**; ThIDE verifică locațiile uzuale de instalare, dar nu
@@ -33,6 +37,18 @@ poate ghici una personalizată.
 **Compilarea eșuează cu o eroare de dosar lipsă.**
 Lăsați activată opțiunea **Creează dosarele de ieșire lipsă înainte de compilare**
 ([Setări → Compilare și ieșire](19-settings-and-preferences.md#compilare-și-ieșire)).
+
+**Compilarea eșuează și ThIDE spune că Therion instalat este mai vechi decât cel pe care îl urmează.**
+ThIDE urmează Therion 6.4.1. Când o compilare eșuează și Therion instalat este mai vechi, ThIDE adaugă
+acest sfat (`TH_BUILD_004`): dacă eroarea numește o comandă, o opțiune sau un indicator pe care Therion
+nu îl cunoaște, de exemplu `flags artificial`, instalați Therion 6.4.1 sau mai nou de pe
+[site-ul Therion](https://therion.speleo.sk/). Proiectele care nu folosesc sintaxa nouă se compilează
+în continuare cu versiunea mai veche.
+
+**Therion se oprește la `convert-path` sau `identify-path` din therion.ini.**
+Therion 6.4.1 citește singur imaginile și nu mai cunoaște aceste două comenzi de inițializare, așa că un
+`therion.ini` care încă setează una dintre ele oprește fiecare rulare. ThIDE vă spune acest lucru
+(`TH_BUILD_005`): ștergeți acea linie.
 
 **Îmi tot cere să salvez înainte de compilare.**
 Aceasta este întrebarea pentru fișierele nesalvate. Activați **Salvează automat fișierele modificate

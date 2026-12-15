@@ -66,6 +66,7 @@ public static class SurveyTables
         if ((flags & ShotFlags.Duplicate) != 0) parts.Add("duplicate");
         if ((flags & ShotFlags.Splay) != 0) parts.Add("splay");
         if ((flags & ShotFlags.Approximate) != 0) parts.Add("approximate");
+        if ((flags & ShotFlags.Artificial) != 0) parts.Add("artificial");
         return string.Join(",", parts);
     }
 }

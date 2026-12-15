@@ -218,6 +218,31 @@ public sealed record AppSettings
     /// <summary>False until the user has picked a data policy in the pane or in Preferences.</summary>
     public bool AssistantDataPolicyChosen { get; init; }
 
+    // ---- managed Mapiah updates ----
+    /// <summary>What ThIDE does when Mapiah publishes a new release: nothing, notify, or offer to install
+    /// (the default). No request leaves the computer until <see cref="MapiahUpdateCheckAllowed"/> is true.</summary>
+    public Therion.Build.Mapiah.MapiahUpdateMode MapiahUpdateMode { get; init; } = Therion.Build.Mapiah.MapiahUpdateMode.AskToInstall;
+    /// <summary>Offer only Mapiah versions that ThIDE's compatibility list marks tested. On by default.</summary>
+    public bool MapiahUpdatesTestedOnly { get; init; } = true;
+    /// <summary>The user's answer to "may ThIDE check GitHub once a day for Mapiah updates?" — null until asked.</summary>
+    public bool? MapiahUpdateCheckAllowed { get; init; }
+
+    // ---- live link with Mapiah ----
+    /// <summary>Start Mapiah linked to ThIDE (selection follows both ways, highlights in Mapiah). On by default.</summary>
+    public bool MapiahLinkEnabled { get; init; } = true;
+    /// <summary>Selecting in one application shows the same place in the other.</summary>
+    public bool MapiahFollowSelection { get; init; } = true;
+    /// <summary>Highlight the lines that differ from the git base in Mapiah.</summary>
+    public bool MapiahShowGitChanges { get; init; } = true;
+    /// <summary>Highlight unresolved, equated and fixed station points in Mapiah.</summary>
+    public bool MapiahShowStationChecks { get; init; } = true;
+    /// <summary>Highlight the elements ThIDE reports problems on in Mapiah.</summary>
+    public bool MapiahShowDiagnostics { get; init; } = true;
+    /// <summary>What the git highlights compare with.</summary>
+    public Therion.Build.Git.GitDiffBase MapiahGitBase { get; init; } = Therion.Build.Git.GitDiffBase.Head;
+    /// <summary>A station point picked in Mapiah shows the station's definition in the .th file (true) or its .th2 line.</summary>
+    public bool MapiahStationShowsDefinition { get; init; } = true;
+
     // ---- telemetry ----
     /// <summary>Opt-in: record anonymous usage events + crash reports to LOCAL files only. Off by default.</summary>
     public bool TelemetryEnabled { get; init; }
@@ -304,6 +329,9 @@ public sealed record AppSettings
     public string Model3DShadingMode { get; init; } = "height";
     /// <summary>"Show in 3D" zooms in on the station (else it only centres it at the current zoom).</summary>
     public bool Model3DZoomOnShow { get; init; } = true;
+    /// <summary>Which viewer the 3D panel shows a model with: <c>caveview</c> (CaveView.js, the default) or
+    /// <c>lochviewer</c> (LochViewer, the vendored dankez-caveview library). See <see cref="Model3DEngines"/>.</summary>
+    public string Model3DViewerEngine { get; init; } = Model3DEngines.CaveView;
     /// <summary>the structural-geology module (plane strike/dip calculator). On by default.</summary>
     public bool EnableStructuralGeology { get; init; } = true;
     /// <summary>the Blender Animation module (render presentations of the 3D model). On by default.</summary>

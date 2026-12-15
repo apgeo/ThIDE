@@ -470,6 +470,29 @@ public sealed class WorkspaceSemanticModel
     }
 
     /// <summary>
+    /// The station a <c>.th2</c> <c>-name</c> points at, by the rule ctrl-click follows:
+    /// <c>point@survey</c> or a fully-qualified name first (<see cref="ResolveStationSymbol(string)"/>),
+    /// then a bare name in the surveys of the <c>.th</c> that inputs the sketch. A bare name the file
+    /// graph does not settle counts only when it is unique in the project — picking the first of
+    /// several same-named stations would name an arbitrary one.
+    /// </summary>
+    public StationSymbol? ResolveSketchStation(string raw, string sketchPath)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var r = StationRef.Parse(raw.Trim());
+
+        if (ResolveStationSymbol(raw) is { } direct) return direct;
+
+        if (r.SurveyLastName is null && !string.IsNullOrEmpty(sketchPath)
+            && StationInInputtingFile(r.Point, sketchPath) is { } inScope)
+            return inScope;
+
+        return StationsByLastName.TryGetValue(r.Point, out var byName) && byName.Length == 1
+            ? byName[0]
+            : null;
+    }
+
+    /// <summary>
     /// The station a bare name in a <c>.th2</c> sketch means, looked up only in the surveys of the
     /// <c>.th</c> file(s) that <c>input</c> the sketch; null when none of them has it.
     /// </summary>

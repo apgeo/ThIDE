@@ -30,13 +30,25 @@ public sealed class ExternalToolLocator : IExternalToolLocator
     private static readonly HashSet<string> GuiTools =
         new(StringComparer.OrdinalIgnoreCase) { Loch, Aven, Mapiah };
 
+    /// <summary>The <see cref="ToolInfo.Source"/> of a copy ThIDE installed itself (managed Mapiah updates).</summary>
+    public const string ManagedSource = "managed";
+
     private readonly IExternalToolPathOverrides? _overrides;
+    private readonly Func<string, string?>? _managedPath;
 
     public ExternalToolLocator() { }
 
     public ExternalToolLocator(IExternalToolPathOverrides overrides)
     {
         _overrides = overrides;
+    }
+
+    /// <param name="managedPath">The executable of a tool ThIDE installed itself (tool id → path or null).
+    /// It is tried after the user's override and before the well-known locations.</param>
+    public ExternalToolLocator(IExternalToolPathOverrides? overrides, Func<string, string?>? managedPath)
+    {
+        _overrides = overrides;
+        _managedPath = managedPath;
     }
 
     public async ValueTask<ToolInfo?> FindAsync(string toolId, CancellationToken cancellationToken = default)
@@ -49,6 +61,13 @@ public sealed class ExternalToolLocator : IExternalToolLocator
         {
             var v = await ResolveVersionAsync(toolId, overridePath, cancellationToken).ConfigureAwait(false);
             return new ToolInfo(toolId, overridePath, v, Source: "override");
+        }
+
+        // 1b) A copy ThIDE installed and keeps up to date itself.
+        if (_managedPath?.Invoke(toolId) is { Length: > 0 } managed && File.Exists(managed))
+        {
+            var v = await ResolveVersionAsync(toolId, managed, cancellationToken).ConfigureAwait(false);
+            return new ToolInfo(toolId, managed, v, Source: ManagedSource);
         }
 
         // 2) Well-known.
@@ -87,8 +106,13 @@ public sealed class ExternalToolLocator : IExternalToolLocator
     }
 
     // Sniff the version unless the tool is a GUI viewer (which we must not spawn).
+    // Mapiah's version is read from the version file in its bundle instead (it has no --version).
     private static async Task<string?> ResolveVersionAsync(string toolId, string exe, CancellationToken ct)
-        => GuiTools.Contains(toolId) ? null : await SniffVersionAsync(exe, ct).ConfigureAwait(false);
+    {
+        if (string.Equals(toolId, Mapiah, StringComparison.OrdinalIgnoreCase))
+            return global::Therion.Build.Mapiah.MapiahVersionReader.Read(exe) is { } mv ? global::Therion.Build.Mapiah.MapiahVersionText.Format(mv) : null;
+        return GuiTools.Contains(toolId) ? null : await SniffVersionAsync(exe, ct).ConfigureAwait(false);
+    }
 
     private static async Task<string?> SniffVersionAsync(string exe, CancellationToken ct)
     {
@@ -356,7 +380,8 @@ public sealed class ExternalToolLocator : IExternalToolLocator
         }
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
         {
-            yield return "/Applications/Mapiah.app/Contents/MacOS/mapiah";
+            foreach (var p in MacMapiahCandidatePaths(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile)))
+                yield return p;
         }
         else
         {
@@ -377,6 +402,14 @@ public sealed class ExternalToolLocator : IExternalToolLocator
         foreach (var p in Flatpak("org.mapiah.mapiah")) yield return p;
         yield return "/usr/bin/mapiah";
         yield return "/usr/local/bin/mapiah";
+        if (!string.IsNullOrEmpty(home))
+        {
+            // Mapiah's Linux release asset is an AppImage (Mapiah-X.Y.Z-linux-x86_64.AppImage),
+            // which users keep in ~/Applications or ~/.local/bin, often next to older ones.
+            yield return Path.Combine(home, ".local/bin/mapiah");
+            foreach (var p in AppImagesNewestFirst(Path.Combine(home, "Applications"))) yield return p;
+            foreach (var p in AppImagesNewestFirst(Path.Combine(home, ".local/bin"))) yield return p;
+        }
         foreach (var p in Flatpak("io.github.rsevero.mapiah")) yield return p;
 
         IEnumerable<string> Flatpak(string id)
@@ -385,5 +418,52 @@ public sealed class ExternalToolLocator : IExternalToolLocator
             if (!string.IsNullOrEmpty(home))
                 yield return Path.Combine(home, ".local/share/flatpak/exports/bin/" + id);
         }
+    }
+
+    /// <summary>
+    /// The <c>Mapiah*.AppImage</c> files in <paramref name="dir"/>, highest version first (the
+    /// version is read from the release asset's name; names without one sort last).
+    /// </summary>
+    internal static IEnumerable<string> AppImagesNewestFirst(string dir)
+    {
+        string[] files;
+        try
+        {
+            if (!Directory.Exists(dir)) return [];
+            files = Directory.GetFiles(dir, "*.AppImage")
+                .Where(f => Path.GetFileName(f).StartsWith("mapiah", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
+
+        return files
+            .OrderByDescending(f => AppImageVersion(Path.GetFileName(f)))
+            .ThenByDescending(f => f, StringComparer.Ordinal);
+    }
+
+    private static Version AppImageVersion(string fileName)
+    {
+        var m = Regex.Match(fileName, @"(\d+)\.(\d+)\.(\d+)");
+        return m.Success
+            && int.TryParse(m.Groups[1].Value, out var a)
+            && int.TryParse(m.Groups[2].Value, out var b)
+            && int.TryParse(m.Groups[3].Value, out var c)
+            ? new Version(a, b, c)
+            : new Version(0, 0, 0);
+    }
+
+    /// <summary>
+    /// macOS Mapiah locations. Up to 1.2.0 the DMG held <c>mapiah.app</c> with the executable
+    /// <c>mapiah</c>; from 1.3.0 it is <c>Mapiah.app</c> with <c>Mapiah</c>. Every spelling is listed
+    /// for case-sensitive volumes, the system folder before the per-user <c>~/Applications</c>.
+    /// </summary>
+    internal static IEnumerable<string> MacMapiahCandidatePaths(string? home)
+    {
+        var roots = new List<string> { "/Applications" };
+        if (!string.IsNullOrEmpty(home)) roots.Add(Path.Combine(home, "Applications"));
+        foreach (var root in roots)
+            foreach (var app in new[] { "Mapiah.app", "mapiah.app" })
+                foreach (var exe in new[] { "Mapiah", "mapiah" })
+                    yield return Path.Combine(root, app, "Contents", "MacOS", exe);
     }
 }
