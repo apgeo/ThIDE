@@ -11,7 +11,7 @@ namespace Therion.Vcs.Tests;
 
 internal sealed class LocalHttpGitServer : IDisposable
 {
-    private readonly HttpListener _listener = new();
+    private HttpListener _listener = new();
     private readonly string _projectRoot;
     private readonly string _git;
     private readonly string _user;
@@ -27,13 +27,27 @@ internal sealed class LocalHttpGitServer : IDisposable
         _projectRoot = projectRoot;
         _user = user;
         _password = password;
-        Port = FreePort();
-        _listener.Prefixes.Add($"http://127.0.0.1:{Port}/");
-        _listener.Start();
+        // A free port can be taken by a parallel test between finding it and listening on it: try again.
+        for (int attempt = 0; ; attempt++)
+        {
+            Port = FreePort();
+            _listener.Prefixes.Clear();
+            _listener.Prefixes.Add($"http://127.0.0.1:{Port}/");
+            try
+            {
+                _listener.Start();
+                break;
+            }
+            catch (HttpListenerException) when (attempt < 20)
+            {
+                _listener.Close();
+                _listener = new HttpListener();
+            }
+        }
         _loop = Task.Run(LoopAsync);
     }
 
-    public int Port { get; }
+    public int Port { get; private set; }
     public string Url(string repo) => $"http://127.0.0.1:{Port}/{repo}";
     /// <summary>Requests answered 401 (no or wrong sign-in).</summary>
     public int Unauthorized => Volatile.Read(ref _unauthorized);
