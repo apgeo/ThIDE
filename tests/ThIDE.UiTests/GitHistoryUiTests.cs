@@ -42,13 +42,14 @@ public class GitHistoryUiTests
         Git(dir, "init", "-q", "-b", "main");
         Git(dir, "add", "-A");
         Git(dir, "commit", "-q", "-m", "First survey trip");
-        lines[3] = "    4 5 5.40 31 -4";                       // a changed word
-        lines.InsertRange(10, ["    11a 11b 2.00 10 0", "    11b 11c 3.00 20 0"]);
-        lines.RemoveRange(25, 3);
+        lines[0] = "    1 2 5.01 7 -1   # checked";
         File.WriteAllText(Path.Combine(dir, "cave.th"), Cave(lines));
         Git(dir, "commit", "-q", "-am", "Second survey trip");
-        lines[0] = "    1 2 5.01 7 -1   # checked";
-        File.WriteAllText(Path.Combine(dir, "cave.th"), Cave(lines));   // uncommitted
+        // Uncommitted: a changed word, two lines added, three removed (the sides need gaps to stay level).
+        lines[3] = "    4 5 5.40 31 -4";
+        lines.InsertRange(10, ["    11a 11b 2.00 10 0", "    11b 11c 3.00 20 0"]);
+        lines.RemoveRange(20, 3);
+        File.WriteAllText(Path.Combine(dir, "cave.th"), Cave(lines));
 
         await using var app = await ThideApp.StartAsync(dir, "cave.th");
         await app.WaitAsync("role:TabItem;name:cave.th;state:selected");

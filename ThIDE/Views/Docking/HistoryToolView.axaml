@@ -90,7 +90,7 @@
                     <Button Content="{l:Loc Git_History_CopyHash}" Command="{Binding History.CopyHashCommand}"
                             AutomationProperties.AutomationId="History.CopyHash" />
                 </WrapPanel>
-                <ListBox Grid.Row="2" ItemsSource="{Binding History.Files}" AutomationProperties.AutomationId="History.Files"
+                <ListBox Grid.Row="2" Classes="historyFiles" ItemsSource="{Binding History.Files}" AutomationProperties.AutomationId="History.Files"
                          ToolTip.Tip="{l:Loc Git_History_FilesTip}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
@@ -117,6 +117,13 @@
     </DockPanel>
 
     <UserControl.Styles>
+        <!-- Screen readers (and UI tests) name each commit by its subject, and each file by its name. -->
+        <Style Selector="ListBox#Commits > ListBoxItem">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Subject}" />
+        </Style>
+        <Style Selector="ListBox.historyFiles > ListBoxItem">
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+        </Style>
         <Style Selector="WrapPanel Button">
             <Setter Property="Padding" Value="8,2" />
             <Setter Property="Margin" Value="0,0,4,3" />
