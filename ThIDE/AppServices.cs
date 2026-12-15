@@ -318,7 +318,7 @@ internal static class AppServices
         services.AddSingleton<ViewModels.Docking.HistoryToolViewModel>();
         services.AddSingleton<ChangeReportViewModel>(sp => new ChangeReportViewModel(sp.GetRequiredService<IGitSurveyService>(), sp.GetService<IGitSyncService>()));
         services.AddSingleton<ViewModels.Docking.ChangeReportToolViewModel>();
-        services.AddSingleton(sp => new GitLogViewModel(sp.GetRequiredService<Therion.Vcs.GitCommandLog>()));
+        services.AddSingleton<GitLogViewModel>(sp => new GitLogViewModel(sp.GetRequiredService<Therion.Vcs.GitCommandLog>()));
         services.AddSingleton<ViewModels.Docking.GitLogToolViewModel>();
         services.AddSingleton<IGitLineService>(sp => new GitLineService(sp.GetRequiredService<IGitService>(), sp.GetRequiredService<IDocumentService>()));
         services.AddSingleton<ViewModels.Docking.LivePreviewToolViewModel>();
