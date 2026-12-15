@@ -121,6 +121,7 @@ public static class SurveyDiff
         var oldCentrelines = before.Centrelines.ToLookup(c => c.Survey, StringComparer.Ordinal);
         var newCentrelines = after.Centrelines.ToLookup(c => c.Survey, StringComparer.Ordinal);
         var centrelineById = after.Centrelines.ToDictionary(c => c.Id);
+        var oldCentrelineById = before.Centrelines.ToDictionary(c => c.Id);
         var movedBySurvey = moved.GroupBy(m => SurveySnapshot.SurveyOfStation(m.Key), StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.OrderBy(m => m.Key, StringComparer.Ordinal).Select(m => new MovedStation(m.Key, m.Value)).ToImmutableArray(), StringComparer.Ordinal);
 
@@ -182,7 +183,10 @@ public static class SurveyDiff
                 LengthChange: lengthChange,
                 SplaysAdded: splaysAdded,
                 SplaysRemoved: splaysRemoved,
-                Shots: [.. shots.Select(s => s.Change)],
+                Shots: [.. shots.Select(s => s.Change with
+                {
+                    Team = Distinct(((s.Change.Kind == ChangeKind.Removed ? oldCentrelineById : centrelineById).GetValueOrDefault(s.Centreline)?.Team) ?? []),
+                })],
                 StationsAdded: stationsAdded,
                 StationsRemoved: stationsRemoved,
                 StationsMoved: stationsMoved,

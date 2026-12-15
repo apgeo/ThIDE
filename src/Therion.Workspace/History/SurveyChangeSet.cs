@@ -37,7 +37,11 @@ public sealed record ShotChange(
     bool FlagsChanged,
     ShotFlags Flags,
     string File,
-    int Line);
+    int Line)
+{
+    /// <summary>The team of the centreline the shot is in (the old one's, for a removed shot).</summary>
+    public ImmutableArray<string> Team { get; init; } = [];
+}
 
 /// <summary>A team member's part in the shots added to a survey: shots and the length they count.</summary>
 public sealed record TeamShare(string Name, int Shots, double Length);
