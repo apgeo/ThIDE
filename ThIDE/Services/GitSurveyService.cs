@@ -18,6 +18,7 @@ using Therion.Core;
 using Therion.Processing.Abstractions;
 using Therion.Semantics;
 using Therion.Vcs;
+using Therion.Workspace;
 using Therion.Workspace.Editing;
 using Therion.Workspace.History;
 using ThIDE.Resources;
@@ -40,9 +41,21 @@ public sealed record CommitCheck(
 {
     public static CommitCheck Nothing { get; } = new(null, false, [], null);
 
+    /// <summary>Files the project uses that git does not have and would not get from this commit unless ticked:
+    /// new files, and files .gitignore leaves out. Warnings: teammates would not have them.</summary>
+    public ImmutableArray<UncommittedFile> Uncommitted { get; init; } = [];
+
     public bool HasErrors => (Diagnostics?.HasErrors ?? false) || !CompileErrors.IsEmpty;
     public bool IsClean => (Diagnostics?.IsClean ?? true) && CompileErrors.IsEmpty && CompileFailure is null;
 }
+
+/// <summary>A file the project pulls in (source, input, load) that is not committed.</summary>
+/// <param name="FullPath">The file.</param>
+/// <param name="RepoPath">Its repository path, as the commit sheet names files.</param>
+/// <param name="Ignored">.gitignore leaves it out (else it is new and not in git yet).</param>
+/// <param name="From">The file with the command that pulls it in (full path).</param>
+/// <param name="Line">That command's line (1-based).</param>
+public sealed record UncommittedFile(string FullPath, string RepoPath, bool Ignored, string From, int Line);
 
 public interface IGitSurveyService
 {
@@ -215,19 +228,41 @@ public sealed class GitSurveyService : IGitSurveyService
             var options = new ProjectDiagnosticOptions { LocalFixGrounds = settings.LocalFixGroundsDisconnected };
             diagnostics = await Task.Run(() => PreCommitCheck.Run(model, fullPaths, options), ct).ConfigureAwait(false);
         }
+        var uncommitted = await UncommittedAsync(ct).ConfigureAwait(false);
         if (!settings.GitCompileBeforeCommit || _activeThconfig() is not { } config || !File.Exists(config))
-            return new CommitCheck(diagnostics, false, [], null);
-        if (_compiler is null) return new CommitCheck(diagnostics, false, [], Tr.Get("Git_Check_CompileUnavailable"));
+            return new CommitCheck(diagnostics, false, [], null) { Uncommitted = uncommitted };
+        if (_compiler is null) return new CommitCheck(diagnostics, false, [], Tr.Get("Git_Check_CompileUnavailable")) { Uncommitted = uncommitted };
         try
         {
             var errors = await CompileAsync(config, ct).ConfigureAwait(false);
-            return new CommitCheck(diagnostics, true, errors, null);
+            return new CommitCheck(diagnostics, true, errors, null) { Uncommitted = uncommitted };
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            return new CommitCheck(diagnostics, false, [], ex.Message);
+            return new CommitCheck(diagnostics, false, [], ex.Message) { Uncommitted = uncommitted };
         }
+    }
+
+    /// <summary>
+    /// The files the project pulls in (from its thconfig, through source, input and load, as the workspace
+    /// resolves them) that git does not have: new ones, and ones .gitignore leaves out. Files outside the
+    /// repository are not git's to keep and are left out.
+    /// </summary>
+    internal async Task<ImmutableArray<UncommittedFile>> UncommittedAsync(CancellationToken ct)
+    {
+        var snap = _git.Current;
+        if (snap.State != GitRepoState.Ready || _activeThconfig() is not { } config || !File.Exists(config)) return [];
+        var index = snap.Index;
+        try
+        {
+            return await Task.Run(() => WorkspaceReachability.ReferencesFrom([config], ct)
+                .Select(r => (Ref: r, State: index.StateOf(r.Target), RepoPath: index.Relative(r.Target)))
+                .Where(x => x.State is GitFileState.Untracked or GitFileState.Ignored && x.RepoPath is { Length: > 0 })
+                .Select(x => new UncommittedFile(x.Ref.Target, x.RepoPath!, x.State == GitFileState.Ignored, x.Ref.From, x.Ref.Span.Start.Line))
+                .ToImmutableArray(), ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
     }
 
     /// <summary>

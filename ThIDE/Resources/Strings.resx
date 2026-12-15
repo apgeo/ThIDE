@@ -3556,6 +3556,8 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Git_Check_CompileFailedFmt" xml:space="preserve"><value>The Therion compile could not run: {0}</value></data>
   <data name="Git_Check_CompileUnavailable" xml:space="preserve"><value>Therion is not available.</value></data>
   <data name="Git_Check_ElsewhereFmt" xml:space="preserve"><value>Files outside this commit have errors: {0}.</value></data>
+  <data name="Git_Check_NewFileFmt" xml:space="preserve"><value>{0} is used by the project but is not in git yet, and not part of this commit: teammates would not get it.</value></data>
+  <data name="Git_Check_IgnoredFileFmt" xml:space="preserve"><value>{0} is used by the project but .gitignore leaves it out of git: teammates would not get it.</value></data>
   <data name="Git_Check_CommitAnyway" xml:space="preserve"><value>Commit anyway</value></data>
   <data name="Git_Stage_CheckingCoordinates" xml:space="preserve"><value>Looking for coordinates in what would be pushed…</value></data>
   <data name="Git_Guard_Title" xml:space="preserve"><value>Cave locations in this push</value></data>

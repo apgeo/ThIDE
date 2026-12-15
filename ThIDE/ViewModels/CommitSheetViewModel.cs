@@ -283,6 +283,15 @@ public sealed partial class CommitSheetViewModel : ObservableObject
             foreach (var d in diag.Warnings.Where(d => ticked.Contains(Path.GetFullPath(d.Span.FilePath)))) Add(d);
         }
         foreach (var d in check.CompileErrors) Add(d, "Therion: ");
+        // Files the project uses that this commit would leave out of git: teammates would not get them.
+        foreach (var u in check.Uncommitted.Where(u => !ticked.Contains(Path.GetFullPath(u.FullPath))))
+        {
+            var from = byPath.GetValueOrDefault(Path.GetFullPath(u.From)) ?? Path.GetFileName(u.From);
+            warnings++;
+            CheckItems.Add(new CommitCheckItem(false, from + ":" + u.Line.ToString(CultureInfo.InvariantCulture),
+                string.Format(Tr.Culture, Tr.Get(u.Ignored ? "Git_Check_IgnoredFileFmt" : "Git_Check_NewFileFmt"), u.RepoPath),
+                u.From, u.Line));
+        }
 
         var parts = new List<string>();
         if (errors == 0 && warnings == 0) parts.Add(Tr.Get(check.Diagnostics is null && !check.CompileRan ? "Git_Check_NoProject" : "Git_Check_Clean"));

@@ -3556,6 +3556,8 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_Check_CompileFailedFmt" xml:space="preserve"><value>Compilarea Therion nu a putut rula: {0}</value></data>
   <data name="Git_Check_CompileUnavailable" xml:space="preserve"><value>Therion nu este disponibil.</value></data>
   <data name="Git_Check_ElsewhereFmt" xml:space="preserve"><value>Fișiere din afara acestui commit au erori: {0}.</value></data>
+  <data name="Git_Check_NewFileFmt" xml:space="preserve"><value>{0} este folosit de proiect, dar nu este încă în git și nu face parte din acest commit: colegii nu l-ar primi.</value></data>
+  <data name="Git_Check_IgnoredFileFmt" xml:space="preserve"><value>{0} este folosit de proiect, dar .gitignore îl lasă în afara git: colegii nu l-ar primi.</value></data>
   <data name="Git_Check_CommitAnyway" xml:space="preserve"><value>Commit oricum</value></data>
   <data name="Git_Stage_CheckingCoordinates" xml:space="preserve"><value>Se caută coordonate în ce s-ar trimite…</value></data>
   <data name="Git_Guard_Title" xml:space="preserve"><value>Locații de peșteri în această trimitere</value></data>

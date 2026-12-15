@@ -232,6 +232,46 @@ public sealed partial class GitSyncServiceTests
         Assert.StartsWith(Tr.Get("Git_Check_Clean"), sheet.CheckSummary);
     }
 
+    [GitFactHere]
+    public async Task A_file_the_project_uses_that_is_left_out_of_the_commit_is_a_warning()
+    {
+        var (_, _, b) = SurveyTeam();
+        Write(b, "lower.th", LowerTh);
+        Write(b, "cave.th", CaveWithLower);
+        var git = await GitAt(b);
+        _dialogs.Sheet = vm =>
+        {
+            vm.Files.Single(f => f.Path == "lower.th").IsTicked = false;   // only cave.th goes in
+            return null;
+        };
+
+        await SurveySync(git, b, model: ModelOf(b)).CommitAsync();
+
+        var sheet = _dialogs.LastSheet!;
+        var item = Assert.Single(sheet.CheckItems, i => i.Message == string.Format(Tr.Culture, Tr.Get("Git_Check_NewFileFmt"), "lower.th"));
+        Assert.False(item.IsError);
+        Assert.Equal(("cave.th:3", Path.Combine(b, "cave.th"), 3), (item.Location, item.FullPath, item.Line));   // Go to: the input line
+
+        sheet.Files.Single(f => f.Path == "lower.th").IsTicked = true;
+        Assert.DoesNotContain(sheet.CheckItems, i => i.Message.Contains("lower.th", StringComparison.Ordinal));
+    }
+
+    [GitFactHere]
+    public async Task A_file_the_project_uses_that_gitignore_leaves_out_is_a_warning()
+    {
+        var (_, _, b) = SurveyTeam();
+        Write(b, ".gitignore", "lower.th\n");
+        Write(b, "lower.th", LowerTh);
+        Write(b, "cave.th", CaveWithLower);
+        var git = await GitAt(b);
+        _dialogs.Sheet = _ => null;
+
+        await SurveySync(git, b, model: ModelOf(b)).CommitAsync();
+
+        Assert.Contains(_dialogs.LastSheet!.CheckItems,
+            i => !i.IsError && i.Message == string.Format(Tr.Culture, Tr.Get("Git_Check_IgnoredFileFmt"), "lower.th"));
+    }
+
     // ---- the coordinates guard before a push -----------------------------------------------------
 
     private void CommitCoordinates(string dir)

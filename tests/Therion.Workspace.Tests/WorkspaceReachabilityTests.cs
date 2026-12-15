@@ -97,4 +97,23 @@ public class WorkspaceReachabilityTests
         }
         finally { Directory.Delete(dir, recursive: true); }
     }
+
+    [Fact]
+    public void References_say_which_command_pulls_each_file_in()
+    {
+        var dir = NewDir();
+        try
+        {
+            var cfg = Path.Combine(dir, "thconfig");
+            File.WriteAllText(cfg, "encoding utf-8\nsource cave.th\n");
+            File.WriteAllText(Path.Combine(dir, "cave.th"), "survey cave\n  input north.th\n  input missing.th\n  input north.th\nendsurvey\n");
+            File.WriteAllText(Path.Combine(dir, "north.th"), "survey north\nendsurvey\n");
+
+            var refs = WorkspaceReachability.ReferencesFrom(new[] { cfg });
+
+            Assert.Equal([("cave.th", "thconfig", 2), ("north.th", "cave.th", 2)],
+                refs.Select(r => (Path.GetFileName(r.Target), Path.GetFileName(r.From), r.Span.Start.Line)));
+        }
+        finally { Directory.Delete(dir, recursive: true); }
+    }
 }

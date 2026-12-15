@@ -175,7 +175,10 @@ erorile și avertismentele găsite în fișierele bifate, cu fișierul și rând
 îi scoate constatările din listă. **Mergi la**, lângă o constatare, închide foaia și deschide
 fișierul ei la acel rând în editor, ca să-l puteți corecta; un mesaj pe care l-ați scris se păstrează,
 iar următoarea foaie de commit începe cu el. Erorile din fișiere care nu fac parte din acest commit sunt doar
-numărate. Când sunt erori, butonul devine **Commit oricum**: o topografie stricată poate fi pusă
+numărate. Verificarea avertizează și despre fișierele pe care le folosește proiectul (prin `source`,
+`input` sau `load`, de la thconfig-ul activ) și pe care git tot nu le-ar avea după acest commit: un
+fișier nou pe care nu l-ați bifat sau unul lăsat deoparte de `.gitignore`. Colegilor care aduc
+modificările le-ar lipsi. **Mergi la** deschide rândul care îl include. Când sunt erori, butonul devine **Commit oricum**: o topografie stricată poate fi pusă
 totuși în commit, dar o vedeți înainte. Când **Rulează și o compilare Therion** este activ în
 **Setări → Git**, Therion compilează și proiectul, într-un dosar separat (nu se scrie nimic în
 proiect), iar erorile lui se adaugă; durează mai mult, de aceea este dezactivat implicit.

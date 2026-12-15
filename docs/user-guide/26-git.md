@@ -161,8 +161,11 @@ references between files, loops, blunders, stations used but never surveyed …)
 errors and warnings it finds in the ticked files, with file and line. Unticking a file takes its
 findings off the list. **Go to** beside a finding closes the sheet and opens its file at that line
 in the editor, so you can put it right; a message you wrote is kept, and the next commit sheet starts
-with it. Errors in files that are not part of this commit are only counted. With
-errors the button reads **Commit anyway**: a broken survey can still be committed, but you see it
+with it. Errors in files that are not part of this commit are only counted.
+The check also warns about files the project uses (through `source`, `input` or `load`, from the
+active thconfig) that git would still not have after this commit: a new file you did not tick, or
+one `.gitignore` leaves out. Teammates who pull would be missing it. **Go to** opens the line that
+pulls it in. With errors the button reads **Commit anyway**: a broken survey can still be committed, but you see it
 first. When **Also run a Therion compile** is on in **Settings → Git**, Therion compiles the
 project too, in a folder of its own (nothing is written into the project), and its errors are added;
 this takes longer, so it is off by default.
