@@ -14,14 +14,58 @@ public readonly record struct CharRange(int Start, int Length)
 /// below line <see cref="Line"/> (0-based), or above it when <see cref="Above"/> (only for line 0).</summary>
 public readonly record struct DiffSpacer(int Line, int Lines, bool Above);
 
+/// <summary>
+/// How a line takes part in a change. <see cref="Changed"/>: the line has a counterpart on the other side
+/// that it was edited into (the changed words are marked inside both); <see cref="Removed"/> and
+/// <see cref="Added"/>: lines only one side has. Each kind has its own colour and its own gutter sign
+/// (<see cref="DiffMarks.Glyph"/>), so the kinds can be told apart without colour too.
+/// </summary>
 public enum DiffLineKind { Same, Changed, Removed, Added }
 
-/// <summary>How one changed line differs: the words that changed in it (empty: the whole line).</summary>
-public sealed record DiffLineDetail(int Line, DiffLineKind Kind, IReadOnlyList<CharRange> Words);
+/// <summary>How one changed line differs: the words that changed in it (empty: the whole line).
+/// On the left side the words are removed text; on the right side, added text.</summary>
+public sealed record DiffLineDetail(int Line, DiffLineKind Kind, IReadOnlyList<CharRange> Words)
+{
+    /// <summary>A changed line whose changed words are only spaces and tabs.</summary>
+    public bool WhitespaceOnly { get; init; }
+}
 
 /// <summary>One row of the inline view: a line of either side, with its line number on each side
 /// (−1 where the line is not on that side).</summary>
-public sealed record UnifiedRow(DiffLineKind Kind, int LeftLine, int RightLine, string Text, IReadOnlyList<CharRange> Words);
+public sealed record UnifiedRow(DiffLineKind Kind, int LeftLine, int RightLine, string Text, IReadOnlyList<CharRange> Words)
+{
+    /// <summary>The row is one half of an edited line (its old or its new text), not a line only one side has.</summary>
+    public bool Edited { get; init; }
+}
+
+/// <summary>The non-colour signs of a diff: what the gutter shows for each kind of line.</summary>
+public static class DiffMarks
+{
+    /// <summary>"+" added, "−" removed, "~" edited (the other side has its old or new text), "" unchanged.</summary>
+    public static string Glyph(DiffLineKind kind) => kind switch
+    {
+        DiffLineKind.Added => "+",
+        DiffLineKind.Removed => "−",
+        DiffLineKind.Changed => "~",
+        _ => "",
+    };
+
+    /// <summary>The colour role of a line: the kind, and for an edited line which side it is on.</summary>
+    public static DiffRole LineRole(DiffLineKind kind) => kind switch
+    {
+        DiffLineKind.Added => DiffRole.Added,
+        DiffLineKind.Removed => DiffRole.Removed,
+        DiffLineKind.Changed => DiffRole.Changed,
+        _ => DiffRole.None,
+    };
+
+    /// <summary>The colour role of the changed words of a line on the left (removed text) or right side (added text).</summary>
+    public static DiffRole WordRole(bool leftSide) => leftSide ? DiffRole.Removed : DiffRole.Added;
+}
+
+/// <summary>The colours a diff uses: one per kind of line; changed words take the colour of what
+/// happened to them (removed on the left, added on the right).</summary>
+public enum DiffRole { None, Added, Removed, Changed }
 
 /// <summary>Everything a side-by-side or inline diff view draws.</summary>
 public sealed class DiffModel
@@ -68,8 +112,9 @@ public sealed class DiffModel
                 var (wa, wb) = a.Length > MaxWordDiffLineLength || b.Length > MaxWordDiffLineLength
                     ? ([], [])
                     : WordDiff.Compare(a, b);
-                l[block.LeftStart + i] = new DiffLineDetail(block.LeftStart + i, DiffLineKind.Changed, wa);
-                r[block.RightStart + i] = new DiffLineDetail(block.RightStart + i, DiffLineKind.Changed, wb);
+                var blank = OnlySpaces(a, wa) && OnlySpaces(b, wb);
+                l[block.LeftStart + i] = new DiffLineDetail(block.LeftStart + i, DiffLineKind.Changed, wa) { WhitespaceOnly = blank };
+                r[block.RightStart + i] = new DiffLineDetail(block.RightStart + i, DiffLineKind.Changed, wb) { WhitespaceOnly = blank };
             }
             for (int i = paired; i < block.LeftCount; i++)
                 l[block.LeftStart + i] = new DiffLineDetail(block.LeftStart + i, DiffLineKind.Removed, []);
@@ -81,6 +126,15 @@ public sealed class DiffModel
             else if (gap < 0) rs.Add(Spacer(block.RightStart, block.RightCount, -gap));
         }
         return new DiffModel(diff, l, r, ls, rs);
+    }
+
+    /// <summary>Every changed run of <paramref name="line"/> is spaces or tabs (and there is at least one).</summary>
+    private static bool OnlySpaces(string line, IReadOnlyList<CharRange> words)
+    {
+        if (words.Count == 0) return false;
+        foreach (var w in words)
+            if (line.AsSpan(w.Start, Math.Min(w.Length, line.Length - w.Start)).Trim(" \t").Length > 0) return false;
+        return true;
     }
 
     /// <summary>Space after a block that is <paramref name="count"/> lines long at <paramref name="start"/> on this side.</summary>
@@ -106,9 +160,15 @@ public sealed class DiffModel
         {
             Same(block.LeftStart);
             for (int k = 0; k < block.LeftCount; k++, i++)
-                rows.Add(new UnifiedRow(DiffLineKind.Removed, i, -1, left[i], LeftLines.TryGetValue(i, out var d) ? d.Words : []));
+            {
+                var d = LeftLines.GetValueOrDefault(i);
+                rows.Add(new UnifiedRow(DiffLineKind.Removed, i, -1, left[i], d?.Words ?? []) { Edited = d?.Kind == DiffLineKind.Changed });
+            }
             for (int k = 0; k < block.RightCount; k++, j++)
-                rows.Add(new UnifiedRow(DiffLineKind.Added, -1, j, right[j], RightLines.TryGetValue(j, out var d) ? d.Words : []));
+            {
+                var d = RightLines.GetValueOrDefault(j);
+                rows.Add(new UnifiedRow(DiffLineKind.Added, -1, j, right[j], d?.Words ?? []) { Edited = d?.Kind == DiffLineKind.Changed });
+            }
         }
         Same(left.Length);
         return rows;

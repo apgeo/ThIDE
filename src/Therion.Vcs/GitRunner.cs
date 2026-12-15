@@ -107,6 +107,9 @@ public sealed class GitRunner
     /// </summary>
     public AskpassSetup? Askpass { get; set; }
 
+    /// <summary>Where every run is recorded (the Git log panel); null: nowhere.</summary>
+    public GitCommandLog? Log { get; set; }
+
     /// <summary>Variables added to every run (tests point git at an empty global configuration).</summary>
     public IReadOnlyDictionary<string, string>? ExtraEnvironment { get; init; }
 
@@ -186,6 +189,33 @@ public sealed class GitRunner
         return StartAsync(spec, options, ct);
     }
 
+    /// <summary>
+    /// Runs a local git command that reads <paramref name="input"/> on its standard input (<c>git credential</c>),
+    /// in <paramref name="folder"/> (git must be allowed there) or, when null, outside any repository.
+    /// The input is never recorded in the log.
+    /// </summary>
+    public async Task<GitResult> RunWithInputAsync(string? folder, IReadOnlyList<string> args, string input, CancellationToken ct = default)
+    {
+        var options = new GitRunOptions { Interactive = false };
+        if (folder is null)
+        {
+            var neutral = NeutralDirectory();
+            var spec = new ProcessSpec(GitPath, args, WorkingDirectory: neutral, Environment: OutsideEnvironment(options, neutral),
+                Timeout: LocalTimeout) { StandardInput = input };
+            return await StartAsync(spec, options, ct).ConfigureAwait(false);
+        }
+        var full = Path.GetFullPath(folder);
+        if (!_isAllowed(full)) throw new GitNotAllowedException(full);
+        var gate = _locks.GetOrAdd(full, _ => new SemaphoreSlim(1, 1));
+        await gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            if (!_isAllowed(full)) throw new GitNotAllowedException(full);
+            return await StartAsync(BuildSpec(full, args, options) with { StandardInput = input }, options, ct).ConfigureAwait(false);
+        }
+        finally { gate.Release(); }
+    }
+
     private Dictionary<string, string> OutsideEnvironment(GitRunOptions options, string neutral)
     {
         var env = EnvironmentFor(options);
@@ -207,11 +237,36 @@ public sealed class GitRunner
         IProgress<string>? lines = options.Progress is { } progress
             ? new SyncProgress<string>(line => { if (GitProgress.TryParse(line) is { } p) progress.Report(p); })
             : null;
-        var result = await _starter.StartAsync(spec, lines, ct).ConfigureAwait(false);
+        var session = options.Interactive ? Askpass?.Session : null;
+        session?.RunStarting();
+        var started = DateTimeOffset.Now;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        GitResult result;
+        try { result = await _starter.StartAsync(spec, lines, ct).ConfigureAwait(false); }
+        catch
+        {
+            session?.RunEnded(false);
+            throw;
+        }
         if (options.Network) result = result with { Error = GitProgress.StripProgress(result.Error) };
         if (Askpass is { } askpass && askpass.Server.CancelCount != cancelsBefore) result = result with { SignInCancelled = true };
         if (Askpass is { } quiet && quiet.Server.QuietCount != quietBefore) result = result with { SignInNeeded = true };
+        Record(spec, result, started, clock.Elapsed, options.Background, session);
+        session?.RunEnded(result.Succeeded);
         return result;
+    }
+
+    private void Record(ProcessSpec spec, GitResult result, DateTimeOffset started, TimeSpan elapsed, bool background, AskpassSession? session)
+    {
+        if (Log is not { } log) return;
+        var args = spec.Args;
+        var folder = spec.WorkingDirectory ?? "";
+        if (args.Count >= 2 && args[0] == "-C") { folder = args[1]; args = args.Skip(2).ToList(); }
+        var secrets = new List<string>();
+        if (Askpass is { } a) { secrets.Add(a.Server.Token); secrets.Add(a.Server.QuietToken); }
+        if ((session ?? Askpass?.Session) is { } s) secrets.AddRange(s.KnownSecrets());
+        try { log.Add(started, folder, args, result, elapsed, background, secrets); }
+        catch (Exception ex) when (ex is not OperationCanceledException) { /* the log is never a reason for a run to fail */ }
     }
 
     /// <summary>Finds the repository <paramref name="folder"/> belongs to.</summary>
