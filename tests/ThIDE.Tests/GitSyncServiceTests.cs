@@ -154,7 +154,9 @@ public sealed partial class GitSyncServiceTests : IDisposable
 
     private string Git(string dir, params string[] args)
     {
-        var psi = new ProcessStartInfo(GitBin.Executable!) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+        var psi = new ProcessStartInfo(GitBin.Executable!) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
+            // git writes UTF-8; on Windows the default would be the console code page.
+            StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8 };
         psi.ArgumentList.Add("-C");
         psi.ArgumentList.Add(dir);
         foreach (var a in args) psi.ArgumentList.Add(a);
