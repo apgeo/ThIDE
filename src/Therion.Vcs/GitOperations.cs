@@ -61,6 +61,8 @@ public interface IGitOperations
     /// <summary><c>merge --no-edit</c> of <paramref name="revision"/> (a full ref name or a commit).</summary>
     Task<GitOpResult> MergeAsync(string revision, CancellationToken ct);
     Task<GitOpResult> AbortMergeAsync(CancellationToken ct);
+    /// <summary><c>commit --no-edit</c>: the merge commit, once no file is in conflict.</summary>
+    Task<GitOpResult> CommitMergeAsync(CancellationToken ct) => Task.FromResult(new GitOpResult(false, "commit of a merge is not available"));
     /// <summary><c>revert --abort</c>: a revert that stopped on conflicts is undone.</summary>
     Task<GitOpResult> AbortRevertAsync(CancellationToken ct);
     /// <summary>Repository paths that differ between <paramref name="from"/> and <paramref name="to"/>

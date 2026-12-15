@@ -6,6 +6,10 @@
 //                 unless the user says so)
 //   Finish        git commit --no-edit (the merge commit, or the revert commit, with git's own message)
 //   Abort         git merge --abort or git revert --abort (SyncEngine.AbortMergeAsync)
+//   Combine both additions   a survey file where both sides only added input lines, shot rows or
+//                 equates: both sides' lines written in place of each conflict block (SurveyMerge),
+//                 then git add. Refused (the conflict stays) when that is not provably safe, or when the
+//                 caller's check of the combined file says no.
 //
 // Conflicts also come from bringing back work put aside (stash apply): no operation is in progress
 // then, so there is nothing to finish; marking each file resolved is all it takes.
@@ -75,6 +79,8 @@ public enum ConflictOutcome
     NotMerging,
     /// <summary>Git failed; <see cref="ConflictResult.Message"/> holds its words.</summary>
     Failed,
+    /// <summary>Combine both additions: not provably safe (<see cref="ConflictResult.Refusal"/>); the conflict stays.</summary>
+    NotCombined,
 }
 
 public sealed record ConflictResult(ConflictOutcome Outcome)
@@ -87,6 +93,10 @@ public sealed record ConflictResult(ConflictOutcome Outcome)
     public int MarkerBlocks { get; init; }
     /// <summary>Finish: the resolution kept everything as it was, so there was nothing to commit (a revert).</summary>
     public bool NothingToCommit { get; init; }
+    /// <summary>Combine both additions: why not.</summary>
+    public CombineRefusal Refusal { get; init; }
+    /// <summary>Combine both additions: the 1-based line of the conflict block refused (0 when none).</summary>
+    public int Line { get; init; }
 
     public static ConflictResult From(GitOpResult r, IReadOnlyList<string>? changed = null) =>
         r.Succeeded ? new ConflictResult(ConflictOutcome.Done) { ChangedPaths = changed ?? [] }
@@ -95,6 +105,17 @@ public sealed record ConflictResult(ConflictOutcome Outcome)
 
 /// <summary>The three versions of a file in conflict, as bytes; null where that side has none.</summary>
 public sealed record ConflictVersions(byte[]? Ancestor, byte[]? Mine, byte[]? Theirs);
+
+/// <summary>The last word on a combined file before it is written: its full path, its bytes and the three versions.</summary>
+public delegate bool CombinedFileCheck(string fullPath, byte[] combined, ConflictVersions versions);
+
+/// <summary>What one automatic pass of Combine both additions did.</summary>
+/// <param name="Resolved">Repository paths combined and marked resolved.</param>
+/// <param name="Refused">Survey files in conflict left as they are, and why.</param>
+public sealed record CombinePass(IReadOnlyList<string> Resolved, IReadOnlyList<(string Path, CombineRefusal Why, int Line)> Refused)
+{
+    public static CombinePass Nothing { get; } = new([], []);
+}
 
 /// <summary>The git commands a conflict resolution runs.</summary>
 public interface IGitConflictOperations
@@ -125,13 +146,16 @@ public sealed class ConflictResolver
     private readonly IGitConflictOperations _git;
     private readonly SyncScope _scope;
     private readonly Func<string, byte[]?> _readFile;
+    private readonly Action<string, byte[]> _writeFile;
 
     /// <param name="readFile">Reads a file by full path; null when it is not there (default: from disk).</param>
-    public ConflictResolver(IGitConflictOperations git, SyncScope scope, Func<string, byte[]?>? readFile = null)
+    /// <param name="writeFile">Writes a file by full path (default: to disk).</param>
+    public ConflictResolver(IGitConflictOperations git, SyncScope scope, Func<string, byte[]?>? readFile = null, Action<string, byte[]>? writeFile = null)
     {
         _git = git;
         _scope = scope;
         _readFile = readFile ?? ReadOrNull;
+        _writeFile = writeFile ?? File.WriteAllBytes;
     }
 
     private static byte[]? ReadOrNull(string fullPath)
@@ -207,6 +231,56 @@ public sealed class ConflictResolver
                 return new ConflictResult(ConflictOutcome.MarkersRemain) { MarkerBlocks = Math.Max(1, scan.Blocks.Count), Files = [file.Path] };
         }
         return ConflictResult.From(await _git.StageAsync([file.Path], ct).ConfigureAwait(false));
+    }
+
+    /// <summary>Whether Combine both additions applies to a file: a survey file both sides changed, with conflict blocks in it.</summary>
+    public static bool CanCombine(ConflictFile file) =>
+        file.Kind == ConflictKind.BothModified && file.CanEdit && file.MarkerBlocks > 0 && SurveyMerge.IsSurveyFile(file.Path);
+
+    /// <summary>
+    /// Combine both additions: when both sides only added input lines, shot rows or equates, every
+    /// conflict block of the file is replaced by both sides' lines (mine first, nothing twice) and the
+    /// file is marked resolved. Otherwise, or when <paramref name="check"/> says no, nothing is written
+    /// and the outcome says why (<see cref="ConflictOutcome.NotCombined"/>).
+    /// </summary>
+    public async Task<ConflictResult> CombineAdditionsAsync(GitFileEntry file, CombinedFileCheck? check = null, CancellationToken ct = default)
+    {
+        var full = Full(file.Path);
+        if (_readFile(full) is not { } working || LooksBinary(working))
+            return new ConflictResult(ConflictOutcome.NotCombined) { Refusal = CombineRefusal.NoConflict, Files = [file.Path] };
+        var versions = await ReadVersionsAsync(file.Path, ct).ConfigureAwait(false);
+        if (versions.Mine is null || versions.Theirs is null)
+            return new ConflictResult(ConflictOutcome.NotCombined) { Refusal = CombineRefusal.NoAncestor, Files = [file.Path] };
+        var (result, bytes) = SurveyMerge.CombineFile(working, versions.Ancestor, versions.Mine, versions.Theirs);
+        if (bytes is null)
+            return new ConflictResult(ConflictOutcome.NotCombined) { Refusal = result.Refusal, Line = result.Line, Files = [file.Path] };
+        if (check is not null && !check(full, bytes, versions))
+            return new ConflictResult(ConflictOutcome.NotCombined) { Refusal = CombineRefusal.NewDiagnostics, Files = [file.Path] };
+        try { _writeFile(full, bytes); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return new ConflictResult(ConflictOutcome.Failed) { Message = ex.Message };
+        }
+        return ConflictResult.From(await _git.StageAsync([file.Path], ct).ConfigureAwait(false), [full]);
+    }
+
+    /// <summary>
+    /// Combine both additions on every survey file in conflict where that is provably safe (the
+    /// automatic pass after a merge stopped); the others stay as they are.
+    /// </summary>
+    public async Task<CombinePass> CombineAllAsync(CombinedFileCheck? check = null, CancellationToken ct = default)
+    {
+        var resolved = new List<string>();
+        var refused = new List<(string, CombineRefusal, int)>();
+        foreach (var file in await ListAsync(ct).ConfigureAwait(false))
+        {
+            if (!CanCombine(file)) continue;
+            ct.ThrowIfCancellationRequested();
+            var r = await CombineAdditionsAsync(file.Entry, check, ct).ConfigureAwait(false);
+            if (r.Outcome == ConflictOutcome.Done) resolved.Add(file.Path);
+            else refused.Add((file.Path, r.Refusal, r.Line));
+        }
+        return new CombinePass(resolved, refused);
     }
 
     /// <summary>Commits the merge (or the revert) once no file is in conflict.</summary>

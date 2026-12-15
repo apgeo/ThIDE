@@ -91,6 +91,15 @@ internal sealed class FakeGit : IGitOperations
     }
 
     public Task<GitOpResult> AbortMergeAsync(CancellationToken ct) { Log("abort"); return Task.FromResult(Abort()); }
+
+    public Func<GitOpResult> CommitMerge = () => GitOpResult.Ok;
+    public Task<GitOpResult> CommitMergeAsync(CancellationToken ct)
+    {
+        Log("commit-merge");
+        var r = CommitMerge();
+        if (r.Succeeded) Status = new RepoStatus(Status.Branch with { Behind = 0, Ahead = Status.Branch.Ahead + 1 }, []);
+        return Task.FromResult(r);
+    }
     public Task<GitOpResult> AbortRevertAsync(CancellationToken ct) { Log("abort-revert"); return Task.FromResult(Abort()); }
 
     public Task<IReadOnlyList<string>> ChangedPathsAsync(string from, string? to, CancellationToken ct)
@@ -159,6 +168,11 @@ internal sealed class FakeUser : ISyncInteraction
         Plans.Add(plan);
         return Task.FromResult(Push?.Invoke(plan) ?? true);
     }
+
+    /// <summary>The pass after a merge stopped on conflicts; null keeps the interface's default (nothing resolved).</summary>
+    public Func<IReadOnlyList<string>, Task<IReadOnlyList<string>>>? Resolve;
+    public Task<IReadOnlyList<string>> ResolveConflictsAsync(IReadOnlyList<string> files, CancellationToken ct) =>
+        Resolve?.Invoke(files) ?? Task.FromResult<IReadOnlyList<string>>([]);
 }
 
 internal sealed class FakeProbe(bool? answer) : IPublicRemoteProbe

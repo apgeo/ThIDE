@@ -391,6 +391,57 @@ public class SyncEngineTests
     }
 
     [Fact]
+    public async Task Conflicts_resolved_without_asking_commit_the_merge_and_sync_goes_on()
+    {
+        _git.Status = FakeGit.Ready(0, 1);
+        _git.Merge = _ =>
+        {
+            _git.Status = FakeGit.Ready(0, 1, FakeGit.Conflicted("cave/a.th")) with { Operation = GitOperation.Merge };
+            return new GitOpResult(false, "CONFLICT (content): Merge conflict in cave/a.th");
+        };
+        IReadOnlyList<string>? offered = null;
+        _user.Resolve = files =>
+        {
+            offered = files;
+            _git.Status = FakeGit.Ready(0, 1) with { Operation = GitOperation.Merge };
+            return Task.FromResult<IReadOnlyList<string>>(["cave/a.th"]);
+        };
+
+        var result = await Engine().SyncAsync();
+
+        Assert.Equal(SyncOutcome.Done, result.Outcome);
+        Assert.Equal(["cave/a.th"], offered);
+        Assert.Equal(["cave/a.th"], result.AutoResolved);
+        Assert.True(result.Merged);
+        Assert.True(result.Pushed);
+        Assert.True(_git.Calls.IndexOf("commit-merge") < _git.Calls.IndexOf("push"));
+    }
+
+    [Fact]
+    public async Task Conflicts_left_after_the_pass_stop_sync_and_say_what_was_resolved()
+    {
+        _git.Status = FakeGit.Ready(0, 1);
+        _git.Merge = _ =>
+        {
+            _git.Status = FakeGit.Ready(0, 1, FakeGit.Conflicted("cave/a.th"), FakeGit.Conflicted("cave/b.th")) with { Operation = GitOperation.Merge };
+            return new GitOpResult(false, "CONFLICT");
+        };
+        _user.Resolve = files =>
+        {
+            _git.Status = FakeGit.Ready(0, 1, FakeGit.Conflicted("cave/b.th")) with { Operation = GitOperation.Merge };
+            return Task.FromResult<IReadOnlyList<string>>(["cave/a.th"]);
+        };
+
+        var result = await Engine().SyncAsync();
+
+        Assert.Equal(SyncOutcome.Conflicts, result.Outcome);
+        Assert.Equal(["cave/b.th"], result.Files);
+        Assert.Equal(["cave/a.th"], result.AutoResolved);
+        Assert.DoesNotContain("commit-merge", _git.Calls);
+        Assert.DoesNotContain("push", _git.Calls);
+    }
+
+    [Fact]
     public async Task A_merge_git_refuses_for_another_reason_is_a_failure()
     {
         _git.Status = FakeGit.Ready(0, 1);
