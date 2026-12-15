@@ -92,7 +92,7 @@ public sealed class CredentialHelperTests : IDisposable
         Assert.Equal("osxkeychain", GitCredentialHelpers.Suggest(Has("osxkeychain", "cache"), windows: false, mac: true));
         Assert.Equal("manager", GitCredentialHelpers.Suggest(Has("manager", "libsecret"), windows: false, mac: false));
         Assert.Equal("libsecret", GitCredentialHelpers.Suggest(Has("libsecret", "cache"), windows: false, mac: false));
-        Assert.Equal(GitCredentialHelpers.CacheOneHour, GitCredentialHelpers.Suggest(Has("cache", "store"), windows: false, mac: false));
+        Assert.Equal(GitCredentialHelpers.CacheTwoDays, GitCredentialHelpers.Suggest(Has("cache", "store"), windows: false, mac: false));
         Assert.Null(GitCredentialHelpers.Suggest(Has("store"), windows: false, mac: false));
     }
 
@@ -123,9 +123,9 @@ public sealed class CredentialHelperTests : IDisposable
         Assert.Empty(before.Configured);
         Assert.False(before.HasGeneralHelper);
 
-        var written = await GitCredentialHelpers.ConfigureAsync(runner, null, new CredentialHelperChoice(GitCredentialHelpers.CacheOneHour, Global: true));
+        var written = await GitCredentialHelpers.ConfigureAsync(runner, null, new CredentialHelperChoice(GitCredentialHelpers.CacheTwoDays, Global: true));
         Assert.True(written.Succeeded, written.Message);
-        Assert.Contains("helper = cache --timeout=3600", File.ReadAllText(_global));
+        Assert.Contains("helper = cache --timeout=172800", File.ReadAllText(_global));
 
         var after = await GitCredentialHelpers.ReadAsync(runner, null);
         var entry = Assert.Single(after.Configured);

@@ -3764,6 +3764,7 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Git_Cred_Store_Keychain" xml:space="preserve"><value>brelocul macOS (Keychain Access; căutați numele serverului)</value></data>
   <data name="Git_Cred_Store_Libsecret" xml:space="preserve"><value>Secret Service al mediului grafic: GNOME Keyring sau KWallet (Parole și chei, KWalletManager)</value></data>
   <data name="Git_Cred_Store_CacheFmt" xml:space="preserve"><value>doar memoria git, timp de {0} minute de la ultima folosire; nu se scrie nimic pe disc</value></data>
+  <data name="Git_Cred_Store_CacheHoursFmt" xml:space="preserve"><value>doar memoria git, timp de {0} de ore de la ultima folosire; nu se scrie nimic pe disc</value></data>
   <data name="Git_Cred_Store_PlainFmt" xml:space="preserve"><value>un fișier text simplu ({0}): oricine poate citi fișierul poate citi parola sau tokenul</value></data>
   <data name="Git_Cred_Store_ProgramFmt" xml:space="preserve"><value>un alt program o păstrează în propriul depozit ({0})</value></data>
   <data name="Git_Cred_Store_UnknownFmt" xml:space="preserve"><value>asistentul „{0}”: vedeți documentația lui pentru locul în care păstrează autentificările</value></data>

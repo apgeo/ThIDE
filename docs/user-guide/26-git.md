@@ -457,8 +457,8 @@ Between operations a sign-in is remembered only by a credential helper:
 - When git has one, the Sign in window names it and says where it keeps sign-ins.
 - When git has none, the window offers **Remember it with** the safe helper this computer has (Git
   Credential Manager, the Windows Credential Manager, the macOS keychain, libsecret, or else git's
-  memory for an hour), for every project or for this project only. Nothing changes unless you tick
-  it: then ThIDE sets `credential.helper` in git's configuration and hands the sign-in to that
+  memory for 48 hours after the last use, which writes nothing to disk), for every project or for
+  this project only. Nothing changes unless you tick it: then ThIDE sets `credential.helper` in git's configuration and hands the sign-in to that
   helper after it worked. The plain-text `store` helper is never offered.
 
 The **?** button in the Sign in window and in **Settings → Git → Sign-in** says which helpers git

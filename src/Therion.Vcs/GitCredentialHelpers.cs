@@ -48,7 +48,7 @@ public sealed record CredentialHelperEntry(string Origin, string? UrlPattern, st
 }
 
 /// <summary>A credential helper the user chose to set: the value, and where it is written.</summary>
-/// <param name="Helper">The <c>credential.helper</c> value, e.g. <c>cache --timeout=3600</c>.</param>
+/// <param name="Helper">The <c>credential.helper</c> value, e.g. <c>cache --timeout=172800</c>.</param>
 /// <param name="Global">In the user's global git configuration (every repository); false: this repository only.</param>
 public sealed record CredentialHelperChoice(string Helper, bool Global);
 
@@ -66,8 +66,9 @@ public sealed record CredentialSetup(IReadOnlyList<CredentialHelperEntry> Config
 
 public static class GitCredentialHelpers
 {
-    /// <summary>The memory helper suggested on Linux when nothing safer is installed: one hour.</summary>
-    public const string CacheOneHour = "cache --timeout=3600";
+    /// <summary>The memory helper suggested on Linux when nothing safer is installed: 48 hours after
+    /// the last use, so a sign-in lasts a weekend's work; nothing is written to disk.</summary>
+    public const string CacheTwoDays = "cache --timeout=172800";
 
     /// <summary>The helper's name without options and path: <c>/usr/lib/git-core/git-credential-libsecret</c> → <c>libsecret</c>.</summary>
     public static string NameOf(string value)
@@ -201,7 +202,7 @@ public static class GitCredentialHelpers
     /// <summary>
     /// The safe helper to offer when none is set, most preferred first: Git Credential Manager where
     /// it is installed; then the system's own store (wincred on Windows, osxkeychain on macOS, libsecret
-    /// on Linux); on Linux without libsecret, git's memory for an hour. Never <c>store</c>.
+    /// on Linux); on Linux without libsecret, git's memory for 48 hours. Never <c>store</c>.
     /// </summary>
     /// <param name="helperInstalled">Whether <c>git-credential-&lt;name&gt;</c> is installed (git's exec-path or PATH).</param>
     public static string? Suggest(Func<string, bool> helperInstalled, bool windows, bool mac)
@@ -210,7 +211,7 @@ public static class GitCredentialHelpers
         if (windows) return helperInstalled("wincred") ? "wincred" : null;
         if (mac) return helperInstalled("osxkeychain") ? "osxkeychain" : null;
         if (helperInstalled("libsecret")) return "libsecret";
-        return helperInstalled("cache") ? CacheOneHour : null;
+        return helperInstalled("cache") ? CacheTwoDays : null;
     }
 
     /// <summary>The helper program for <paramref name="name"/> exists in one of <paramref name="folders"/>.</summary>

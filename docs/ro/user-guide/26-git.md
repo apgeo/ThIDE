@@ -490,8 +490,8 @@ Dacă autentificarea este refuzată, următoarea operație întreabă din nou.
 - Când git are unul, fereastra de autentificare îl numește și spune unde păstrează autentificările.
 - Când git nu are niciunul, fereastra oferă **Păstrați-o cu** asistentul sigur pe care îl are acest
   calculator (Git Credential Manager, Managerul de acreditări Windows, keychain-ul macOS, libsecret
-  sau, altfel, memoria git timp de o oră), pentru toate proiectele sau doar pentru acest proiect. Nu
-  se schimbă nimic dacă nu bifați: atunci ThIDE setează `credential.helper` în configurația git și îi
+  sau, altfel, memoria git timp de 48 de ore de la ultima folosire, care nu scrie nimic pe disc),
+  pentru toate proiectele sau doar pentru acest proiect. Nu se schimbă nimic dacă nu bifați: atunci ThIDE setează `credential.helper` în configurația git și îi
   dă autentificarea acelui asistent după ce a reușit. Asistentul `store`, care scrie în text simplu,
   nu este oferit niciodată.
 

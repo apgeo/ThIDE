@@ -3764,6 +3764,7 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Git_Cred_Store_Keychain" xml:space="preserve"><value>the macOS keychain (Keychain Access; look for the server's name)</value></data>
   <data name="Git_Cred_Store_Libsecret" xml:space="preserve"><value>the desktop's Secret Service: GNOME Keyring or KWallet (Passwords and Keys, KWalletManager)</value></data>
   <data name="Git_Cred_Store_CacheFmt" xml:space="preserve"><value>git's memory only, for {0} minutes after the last use; nothing is written to disk</value></data>
+  <data name="Git_Cred_Store_CacheHoursFmt" xml:space="preserve"><value>git's memory only, for {0} hours after the last use; nothing is written to disk</value></data>
   <data name="Git_Cred_Store_PlainFmt" xml:space="preserve"><value>a plain-text file ({0}): anyone who can read that file can read the password or token</value></data>
   <data name="Git_Cred_Store_ProgramFmt" xml:space="preserve"><value>another program keeps it in its own store ({0})</value></data>
   <data name="Git_Cred_Store_UnknownFmt" xml:space="preserve"><value>the helper „{0}”: see its documentation for where it keeps sign-ins</value></data>
