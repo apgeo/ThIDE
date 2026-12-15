@@ -75,6 +75,7 @@ public sealed partial class GitSyncService
 
     public Task FinishMergeAsync() => RunCoreAsync(quiet: false, async ctx =>
     {
+        var reverting = _git.Current.Status.Operation == GitOperation.Revert;
         // The merge commit needs a name and email (a merge started in a terminal may never have asked).
         if (await ctx.Engine.EnsureIdentityAsync(Token).ConfigureAwait(true) is { } stop)
         {
@@ -83,7 +84,8 @@ public sealed partial class GitSyncService
         }
         SetStageText(Tr.Get("Git_Stage_Finishing"));
         var result = await new ConflictResolver(ctx.Conflicts, ctx.Scope).FinishAsync(Token).ConfigureAwait(true);
-        await HandleConflictAsync(Tr.Get("Git_FinishMerge"), result, Tr.Get("Git_Done_MergeFinished"), false).ConfigureAwait(true);
+        var done = result.NothingToCommit ? "Git_Done_RevertEnded" : reverting ? "Git_Done_RevertFinished" : "Git_Done_MergeFinished";
+        await HandleConflictAsync(Tr.Get(reverting ? "Git_FinishRevert" : "Git_FinishMerge"), result, Tr.Get(done), false).ConfigureAwait(true);
     });
 
     private async Task HandleConflictAsync(string title, ConflictResult result, string doneText, bool reloadUnsaved)

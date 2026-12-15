@@ -162,6 +162,16 @@
                                 <MenuItem Header="{l:Loc Git_CompareWithLastCommit}" Tag="githead"
                                           AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.CompareWithLastCommit"
                                           Click="OnCtxCompareWithLastCommit" />
+                                <!-- Only shown in a git repository (toggled in OnContextMenuOpening). -->
+                                <MenuItem Header="{l:Loc Git_Ignore_Menu}" Tag="gitignore"
+                                          AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.GitIgnore">
+                                    <MenuItem Header="{l:Loc Git_Ignore_ThisFile}" Tag="ignorefile" Click="OnCtxIgnoreFile"
+                                              AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.GitIgnore.File" />
+                                    <MenuItem Header="{l:Loc Git_Ignore_ThisFolder}" Tag="ignorefolder" Click="OnCtxIgnoreFolder"
+                                              AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.GitIgnore.Folder" />
+                                    <MenuItem Header="" Tag="ignoreext" Click="OnCtxIgnoreExtension"
+                                              AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.GitIgnore.Extension" />
+                                </MenuItem>
                                 <!-- Only shown for .thconfig nodes (toggled in OnContextMenuOpening, #7). -->
                                 <MenuItem Header="{l:Loc Ctx_SetActive}" Tag="setactive"
                                           AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.SetActiveThconfig"

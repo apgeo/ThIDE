@@ -4,8 +4,11 @@
 //   Take theirs   git checkout --theirs, then git add    (the version that came in)
 //   Mark resolved git add, after the user edited the file (refused while conflict markers remain,
 //                 unless the user says so)
-//   Finish        git commit --no-edit (the merge commit, with git's own message)
-//   Abort         git merge --abort (SyncEngine.AbortMergeAsync)
+//   Finish        git commit --no-edit (the merge commit, or the revert commit, with git's own message)
+//   Abort         git merge --abort or git revert --abort (SyncEngine.AbortMergeAsync)
+//
+// Conflicts also come from bringing back work put aside (stash apply): no operation is in progress
+// then, so there is nothing to finish; marking each file resolved is all it takes.
 //
 // When one side deleted the file, that side has no version to check out: choosing it removes the
 // file (git rm) and the other side keeps it. A binary file (a scan) can only be taken whole from
@@ -82,6 +85,8 @@ public sealed record ConflictResult(ConflictOutcome Outcome)
     /// <summary>Full paths of files git wrote or removed (to reload).</summary>
     public IReadOnlyList<string> ChangedPaths { get; init; } = [];
     public int MarkerBlocks { get; init; }
+    /// <summary>Finish: the resolution kept everything as it was, so there was nothing to commit (a revert).</summary>
+    public bool NothingToCommit { get; init; }
 
     public static ConflictResult From(GitOpResult r, IReadOnlyList<string>? changed = null) =>
         r.Succeeded ? new ConflictResult(ConflictOutcome.Done) { ChangedPaths = changed ?? [] }
@@ -103,6 +108,10 @@ public interface IGitConflictOperations
     Task<GitOpResult> StageAsync(IReadOnlyList<string> paths, CancellationToken ct);
     /// <summary><c>commit --no-edit</c>: the merge commit with git's prepared message.</summary>
     Task<GitOpResult> CommitMergeAsync(CancellationToken ct);
+    /// <summary>Whether the index differs from the last commit (<c>diff --cached --quiet</c>).</summary>
+    Task<bool> HasStagedChangesAsync(CancellationToken ct);
+    /// <summary><c>revert --quit</c>: forget a revert whose resolution changed nothing (the files stay as they are).</summary>
+    Task<GitOpResult> QuitRevertAsync(CancellationToken ct);
     /// <summary>The bytes of index stage <paramref name="stage"/> (1 ancestor, 2 mine, 3 theirs) of
     /// <paramref name="path"/>, or null when that stage has no such file.</summary>
     Task<byte[]?> ShowStageAsync(string path, int stage, CancellationToken ct);
@@ -200,16 +209,23 @@ public sealed class ConflictResolver
         return ConflictResult.From(await _git.StageAsync([file.Path], ct).ConfigureAwait(false));
     }
 
-    /// <summary>Commits the merge once no file is in conflict.</summary>
+    /// <summary>Commits the merge (or the revert) once no file is in conflict.</summary>
     public async Task<ConflictResult> FinishAsync(CancellationToken ct = default)
     {
         var status = await _git.StatusAsync(ct).ConfigureAwait(false);
-        if (status.Operation != GitOperation.Merge) return new ConflictResult(ConflictOutcome.NotMerging);
+        if (!CanFinish(status.Operation)) return new ConflictResult(ConflictOutcome.NotMerging);
         if (status.HasConflicts)
             return new ConflictResult(ConflictOutcome.ConflictsRemain)
             {
                 Files = status.Entries.Where(e => e.State == GitFileState.Conflicted).Select(e => e.Path).OrderBy(p => p, StringComparer.Ordinal).ToList(),
             };
+        // A revert resolved by keeping every file as it is changes nothing: git would refuse an empty
+        // commit, so the revert is simply ended. (A merge commit is never empty: it has two parents.)
+        if (status.Operation == GitOperation.Revert && !await _git.HasStagedChangesAsync(ct).ConfigureAwait(false))
+        {
+            var quit = await _git.QuitRevertAsync(ct).ConfigureAwait(false);
+            return ConflictResult.From(quit) with { NothingToCommit = quit.Succeeded };
+        }
         return ConflictResult.From(await _git.CommitMergeAsync(ct).ConfigureAwait(false));
     }
 
@@ -218,6 +234,9 @@ public sealed class ConflictResolver
         new(await _git.ShowStageAsync(path, 1, ct).ConfigureAwait(false),
             await _git.ShowStageAsync(path, 2, ct).ConfigureAwait(false),
             await _git.ShowStageAsync(path, 3, ct).ConfigureAwait(false));
+
+    /// <summary>An operation ThIDE finishes with a commit (and aborts): a merge or a revert.</summary>
+    public static bool CanFinish(GitOperation op) => op is GitOperation.Merge or GitOperation.Revert;
 
     private string Full(string repoPath) => GitChangeGroups.FullPath(_scope.TopLevel, repoPath);
 }

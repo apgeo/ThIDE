@@ -451,8 +451,16 @@
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Pull" Header="{l:Loc Git_Pull}" Command="{Binding SourceControl.PullCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Push" Header="{l:Loc Git_Push}" Command="{Binding SourceControl.PushCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Publish" Header="{l:Loc Git_PublishBranch}" Command="{Binding SourceControl.PublishBranchCommand}" IsEnabled="{Binding SourceControl.CanPublish}" />
-                <MenuItem AutomationProperties.AutomationId="Menu.Git.FinishMerge" Header="{l:Loc Git_FinishMerge}" Command="{Binding SourceControl.Conflicts.FinishCommand}" IsEnabled="{Binding SourceControl.Conflicts.CanFinish}" />
-                <MenuItem AutomationProperties.AutomationId="Menu.Git.AbortMerge" Header="{l:Loc Git_AbortMerge}" Command="{Binding SourceControl.AbortMergeCommand}" IsEnabled="{Binding SourceControl.IsMerging}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.FinishMerge" Header="{Binding SourceControl.Conflicts.FinishLabel}" Command="{Binding SourceControl.Conflicts.FinishCommand}" IsEnabled="{Binding SourceControl.Conflicts.CanFinish}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.AbortMerge" Header="{Binding SourceControl.Conflicts.AbortLabel}" Command="{Binding SourceControl.AbortMergeCommand}" IsEnabled="{Binding SourceControl.IsMerging}" />
+                <Separator />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.PutAside" Header="{l:Loc Git_Stash_PutAsideMenu}" Command="{Binding SourceControl.PutWorkAsideCommand}" IsEnabled="{Binding SourceControl.CanStash}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.ShowAside" Header="{l:Loc Git_Stash_ShowMenu}" Command="{Binding SourceControl.ShowWorkAsideCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.UndoCommit" Header="{l:Loc Git_Undo_Menu}" Command="{Binding SourceControl.UndoLastCommitCommand}" IsEnabled="{Binding SourceControl.CanEditLastCommit}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.AmendCommit" Header="{l:Loc Git_Amend_Menu}" Command="{Binding SourceControl.AmendLastCommitCommand}" IsEnabled="{Binding SourceControl.CanEditLastCommit}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.Revert" Header="{l:Loc Git_Revert_Menu}" Command="{Binding SourceControl.RevertCommitCommand}" IsEnabled="{Binding SourceControl.CanRevert}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.CreateTag" Header="{l:Loc Git_Tag_CreateMenu}" Command="{Binding SourceControl.CreateTagCommand}" IsEnabled="{Binding SourceControl.CanTag}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.Tags" Header="{l:Loc Git_Tag_ShowMenu}" Command="{Binding SourceControl.ShowTagsCommand}" IsEnabled="{Binding SourceControl.CanTag}" />
                 <Separator />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Clone" Header="{l:Loc Git_Clone}" Command="{Binding SourceControl.CloneCommand}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.PutUnderGit" Header="{l:Loc Git_PutUnderGit}" Command="{Binding SourceControl.PutUnderGitCommand}" IsEnabled="{Binding SourceControl.CanPutUnderGit}" />

@@ -253,6 +253,14 @@ public sealed class SourceControlViewModelTests
         public Task TakeSideAsync(GitFileEntry file, ConflictSide side) => Call($"take-{side}:{file.Path}");
         public Task MarkResolvedAsync(GitFileEntry file) => Call("resolved:" + file.Path);
         public Task FinishMergeAsync() => Call("finish");
+        public Task PutWorkAsideAsync() => Call("stash");
+        public Task ShowWorkAsideAsync() => Call("stash-list");
+        public Task UndoLastCommitAsync() => Call("undo");
+        public Task AmendLastCommitAsync() => Call("amend");
+        public Task RevertCommitAsync() => Call("revert");
+        public Task ShowTagsAsync() => Call("tags");
+        public Task CreateTagAsync() => Call("new-tag");
+        public Task AddToGitIgnoreAsync(string fullPath, IgnoreKind kind) => Call($"ignore-{kind}:{fullPath}");
         public ConflictTexts? Versions;
         public Task<ConflictTexts?> ReadConflictVersionsAsync(string fullPath) { Calls.Add("versions:" + fullPath); return Task.FromResult(Versions); }
     }

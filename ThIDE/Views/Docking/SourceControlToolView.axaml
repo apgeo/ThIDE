@@ -40,6 +40,27 @@
                                 <MenuItem Header="{l:Loc Git_PublishBranch}" Command="{Binding SourceControl.PublishBranchCommand}" IsEnabled="{Binding SourceControl.CanPublish}"
                                           AutomationProperties.AutomationId="SourceControl.More.Publish" />
                                 <Separator />
+                                <MenuItem Header="{l:Loc Git_Stash_PutAsideMenu}" Command="{Binding SourceControl.PutWorkAsideCommand}" IsEnabled="{Binding SourceControl.CanStash}"
+                                          ToolTip.Tip="{l:Loc Git_Stash_PutAsideTip}"
+                                          AutomationProperties.AutomationId="SourceControl.More.PutAside" />
+                                <MenuItem Header="{l:Loc Git_Stash_ShowMenu}" Command="{Binding SourceControl.ShowWorkAsideCommand}"
+                                          AutomationProperties.AutomationId="SourceControl.More.ShowAside" />
+                                <Separator />
+                                <MenuItem Header="{l:Loc Git_Undo_Menu}" Command="{Binding SourceControl.UndoLastCommitCommand}" IsEnabled="{Binding SourceControl.CanEditLastCommit}"
+                                          ToolTip.Tip="{l:Loc Git_Undo_Tip}"
+                                          AutomationProperties.AutomationId="SourceControl.More.UndoCommit" />
+                                <MenuItem Header="{l:Loc Git_Amend_Menu}" Command="{Binding SourceControl.AmendLastCommitCommand}" IsEnabled="{Binding SourceControl.CanEditLastCommit}"
+                                          ToolTip.Tip="{l:Loc Git_Amend_Tip}"
+                                          AutomationProperties.AutomationId="SourceControl.More.AmendCommit" />
+                                <MenuItem Header="{l:Loc Git_Revert_Menu}" Command="{Binding SourceControl.RevertCommitCommand}" IsEnabled="{Binding SourceControl.CanRevert}"
+                                          ToolTip.Tip="{l:Loc Git_Revert_Tip}"
+                                          AutomationProperties.AutomationId="SourceControl.More.Revert" />
+                                <Separator />
+                                <MenuItem Header="{l:Loc Git_Tag_CreateMenu}" Command="{Binding SourceControl.CreateTagCommand}" IsEnabled="{Binding SourceControl.CanTag}"
+                                          AutomationProperties.AutomationId="SourceControl.More.CreateTag" />
+                                <MenuItem Header="{l:Loc Git_Tag_ShowMenu}" Command="{Binding SourceControl.ShowTagsCommand}" IsEnabled="{Binding SourceControl.CanTag}"
+                                          AutomationProperties.AutomationId="SourceControl.More.Tags" />
+                                <Separator />
                                 <MenuItem Header="{l:Loc Git_AddRemote}" Command="{Binding SourceControl.AddRemoteCommand}"
                                           AutomationProperties.AutomationId="SourceControl.More.AddRemote" />
                                 <MenuItem Header="{l:Loc Git_OpenRepositoryFolder}" Command="{Binding SourceControl.OpenRepositoryFolderCommand}"
@@ -97,7 +118,7 @@
         <!-- A merge in progress: the files in conflict, each with its actions, then Finish or Abort.
              The Merge Conflicts view shows the same with more room. -->
         <Border DockPanel.Dock="Top" Margin="0,6,0,0" Padding="0,0,0,4" BorderBrush="Gray" BorderThickness="0,0,0,1"
-                IsVisible="{Binding SourceControl.IsMerging}">
+                IsVisible="{Binding SourceControl.ShowConflicts}">
             <StackPanel Spacing="4">
                 <DockPanel Margin="8,0">
                     <Button DockPanel.Dock="Right" Classes="scAction" Command="{Binding SourceControl.OpenConflictsViewCommand}"
@@ -143,13 +164,13 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <StackPanel Orientation="Horizontal" Spacing="6" Margin="10,2,10,0">
-                    <Button Content="{l:Loc Git_FinishMerge}" Command="{Binding SourceControl.Conflicts.FinishCommand}"
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="10,2,10,0" IsVisible="{Binding SourceControl.IsMerging}">
+                    <Button Content="{Binding SourceControl.Conflicts.FinishLabel}" Command="{Binding SourceControl.Conflicts.FinishCommand}"
                             IsEnabled="{Binding SourceControl.Conflicts.CanFinish}"
-                            ToolTip.Tip="{l:Loc Git_FinishMergeTip}" ToolTip.ShowOnDisabled="True"
+                            ToolTip.Tip="{Binding SourceControl.Conflicts.FinishTip}" ToolTip.ShowOnDisabled="True"
                             AutomationProperties.AutomationId="SourceControl.FinishMerge" />
-                    <Button Content="{l:Loc Git_AbortMerge}" Command="{Binding SourceControl.AbortMergeCommand}"
-                            ToolTip.Tip="{l:Loc Git_AbortMergeTip}"
+                    <Button Content="{Binding SourceControl.Conflicts.AbortLabel}" Command="{Binding SourceControl.AbortMergeCommand}"
+                            ToolTip.Tip="{Binding SourceControl.Conflicts.AbortTip}"
                             AutomationProperties.AutomationId="SourceControl.AbortMerge" />
                 </StackPanel>
             </StackPanel>
@@ -197,6 +218,24 @@
                                         <Border Classes="scRow" Padding="14,2,6,2" Background="Transparent"
                                                 DoubleTapped="OnRowDoubleTapped"
                                                 ToolTip.Tip="{Binding FullPath}">
+                                            <Border.ContextMenu>
+                                                <ContextMenu AutomationProperties.AutomationId="SourceControl.Row.Menu">
+                                                    <MenuItem Header="{l:Loc Git_Ignore_Menu}" AutomationProperties.AutomationId="SourceControl.Row.Ignore">
+                                                        <MenuItem Header="{l:Loc Git_Ignore_ThisFile}" IsVisible="{Binding IsFile}"
+                                                                  Click="OnIgnoreFile"
+                                                                  AutomationProperties.AutomationId="SourceControl.Row.Ignore.File" />
+                                                        <MenuItem Header="{l:Loc Git_Ignore_ThisFolder}" IsVisible="{Binding IsFolder}"
+                                                                  Click="OnIgnoreFolder"
+                                                                  AutomationProperties.AutomationId="SourceControl.Row.Ignore.Folder" />
+                                                        <MenuItem Header="{Binding ContainingFolderLabel}" IsVisible="{Binding HasContainingFolder}"
+                                                                  Click="OnIgnoreContainingFolder"
+                                                                  AutomationProperties.AutomationId="SourceControl.Row.Ignore.ContainingFolder" />
+                                                        <MenuItem Header="{Binding ExtensionLabel}" IsVisible="{Binding HasExtension}"
+                                                                  Click="OnIgnoreExtension"
+                                                                  AutomationProperties.AutomationId="SourceControl.Row.Ignore.Extension" />
+                                                    </MenuItem>
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
                                             <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
                                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" ClipToBounds="True">
                                                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"

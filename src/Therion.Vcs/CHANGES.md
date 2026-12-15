@@ -1,5 +1,42 @@
 # Therion.Vcs — changes for consumers
 
+## 2026-12 — everyday git: put work aside, undo and amend, revert, tags, .gitignore, SSH keys
+
+### Additive API
+- `GitStash`: put every change aside (`stash push --include-untracked`, with a message), list
+  (`StashEntry`), bring back (`stash apply`, optionally removing the entry once it came back without
+  conflicts) and remove (`stash drop`). An entry is checked to still be at `stash@{n}` before git acts
+  on it (`StashOutcome.Gone` otherwise). Conflicts on the way back are left for `ConflictResolver`.
+- `GitHistory`: recent commits (`CommitInfo`), `IsPushedAsync` (any remote-tracking branch or the
+  upstream contains it), `CheckLastCommitAsync` / `UndoLastCommitAsync` (`update-ref` with the old
+  value, like `reset --soft HEAD~1`) / `AmendAsync` (message only, or with files), all refused with a
+  `LastCommitBlock` once the commit is pushed, for a merge or the first commit; `RevertAsync`
+  (`revert --no-edit`, refused while tracked files have changes); `FetchAndCountAsync` (a quiet fetch
+  and the number of commits it brought, `FetchNews`).
+- `GitTags`: list (`TagInfo`), `CheckNameAsync` / `LooksValid`, create (annotated), delete locally,
+  push (named tags or all, never forced), `ExportAsync` (the files at a tag through `git archive`,
+  read-only). `ReadOnlySnapshot`: where such copies go, extraction (regular files and folders only),
+  read-only marking, removal, removal of old copies.
+- `GitIgnoreEditor`: the `.gitignore` line for a file, a folder or an extension (escaped, anchored),
+  appending without duplicates, the files a rule covers that git tracks, and `rm --cached`.
+- `SshKeys`: find ssh-keygen and ssh, create an ed25519 key (the passphrase goes through a one-run
+  askpass endpoint, never a command line; never overwrites; a key that came out without the passphrase
+  is removed again), read the public key, `IsEncrypted`, parse `[user@]host[:port]` and `ssh -T`.
+- `GitLfs.UsesLfs`. `CommitCandidate.LargeAt` (the large-file limit as a setting) and
+  `ISyncInteraction.LargeFileBytes` (a default member). `CommitSheet.IsAmend` and `CommitSheet.UsesLfs`.
+  `SyncEngine.Candidates` and `SyncEngine.CheckRemoteBeforePushAsync` (the public-remote check for
+  pushes that are not a Sync).
+- `IGitOperations.AbortRevertAsync`; `IGitConflictOperations.HasStagedChangesAsync` and
+  `QuitRevertAsync`; `ConflictResult.NothingToCommit`; `ConflictResolver.CanFinish`.
+
+### Behaviour changes
+- A revert in progress blocks Sync with the new `SyncBlock.RevertInProgress` (it was
+  `OperationInProgress`). ThIDE now finishes it like a merge: `ConflictResolver.FinishAsync` commits it
+  (or, when the resolution changed nothing, ends it with `revert --quit`), and
+  `SyncEngine.AbortMergeAsync` aborts it with `revert --abort`. Migration: implementers of
+  `IGitOperations` and `IGitConflictOperations` add the new members; callers that treated
+  `OperationInProgress` as "not now" treat `RevertInProgress` the same way.
+
 ## 2026-12 — resolving merge conflicts
 
 ### Additive API

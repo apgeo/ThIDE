@@ -83,6 +83,7 @@ internal sealed class FakeGit : IGitOperations
     }
 
     public Task<GitOpResult> AbortMergeAsync(CancellationToken ct) { Log("abort"); return Task.FromResult(Abort()); }
+    public Task<GitOpResult> AbortRevertAsync(CancellationToken ct) { Log("abort-revert"); return Task.FromResult(Abort()); }
 
     public Task<IReadOnlyList<string>> ChangedPathsAsync(string from, string? to, CancellationToken ct)
     {

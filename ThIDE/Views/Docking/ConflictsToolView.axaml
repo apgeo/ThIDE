@@ -17,13 +17,13 @@
                 <TextBlock Text="{Binding Conflicts.GuidanceText}" TextWrapping="Wrap" FontSize="12"
                            AutomationProperties.AutomationId="Conflicts.Guidance" />
                 <WrapPanel IsVisible="{Binding Conflicts.IsMerging}">
-                    <Button Content="{l:Loc Git_FinishMerge}" Command="{Binding Conflicts.FinishCommand}" Margin="0,2,6,0"
+                    <Button Content="{Binding Conflicts.FinishLabel}" Command="{Binding Conflicts.FinishCommand}" Margin="0,2,6,0"
                             IsEnabled="{Binding Conflicts.CanFinish}"
-                            ToolTip.Tip="{l:Loc Git_FinishMergeTip}" ToolTip.ShowOnDisabled="True"
+                            ToolTip.Tip="{Binding Conflicts.FinishTip}" ToolTip.ShowOnDisabled="True"
                             AutomationProperties.AutomationId="Conflicts.Finish" />
-                    <Button Content="{l:Loc Git_AbortMerge}" Command="{Binding Conflicts.AbortCommand}" Margin="0,2,6,0"
+                    <Button Content="{Binding Conflicts.AbortLabel}" Command="{Binding Conflicts.AbortCommand}" Margin="0,2,6,0"
                             IsEnabled="{Binding Conflicts.CanAbort}"
-                            ToolTip.Tip="{l:Loc Git_AbortMergeTip}"
+                            ToolTip.Tip="{Binding Conflicts.AbortTip}"
                             AutomationProperties.AutomationId="Conflicts.Abort" />
                 </WrapPanel>
             </StackPanel>

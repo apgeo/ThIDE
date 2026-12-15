@@ -22,6 +22,9 @@ public sealed class ConflictResolverTests
         public Task<GitOpResult> RemoveAsync(string path, CancellationToken ct) { Calls.Add("rm:" + path); return Task.FromResult(Result); }
         public Task<GitOpResult> StageAsync(IReadOnlyList<string> paths, CancellationToken ct) { Calls.Add("add:" + string.Join(",", paths)); return Task.FromResult(Result); }
         public Task<GitOpResult> CommitMergeAsync(CancellationToken ct) { Calls.Add("commit"); return Task.FromResult(Result); }
+        public bool Staged = true;
+        public Task<bool> HasStagedChangesAsync(CancellationToken ct) { Calls.Add("staged?"); return Task.FromResult(Staged); }
+        public Task<GitOpResult> QuitRevertAsync(CancellationToken ct) { Calls.Add("quit-revert"); return Task.FromResult(Result); }
         public Task<byte[]?> ShowStageAsync(string path, int stage, CancellationToken ct) =>
             Task.FromResult(Stages.TryGetValue(stage, out var b) ? b : null);
     }

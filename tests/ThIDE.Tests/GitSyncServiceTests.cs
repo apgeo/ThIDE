@@ -67,7 +67,18 @@ public sealed partial class GitSyncServiceTests : IDisposable
         }
         public Task<bool> ConfirmPublicRemoteAsync(string url) { Shown.Add("public"); return Task.FromResult(true); }
         public Task<bool> ConfirmRetrustAsync(string root, AutomationChange change) { Shown.Add("retrust:" + string.Join(",", change.Paths)); return Task.FromResult(Retrust); }
-        public Task<bool> OfferCommitForOverwriteAsync(IReadOnlyList<string> files) { Shown.Add("overwrite"); return Task.FromResult(false); }
+        public OverwriteChoice Overwrite = OverwriteChoice.Cancel;
+        public Task<OverwriteChoice> OfferCommitForOverwriteAsync(IReadOnlyList<string> files) { Shown.Add("overwrite"); return Task.FromResult(Overwrite); }
+        public string? StashMessage = "aside";
+        public Task<string?> AskStashMessageAsync(string suggested) { Shown.Add("stash-message"); return Task.FromResult(StashMessage); }
+        public Func<IReadOnlyList<StashEntry>, StashChoice?> Stash = _ => null;
+        public Task<StashChoice?> ChooseStashAsync(IReadOnlyList<StashEntry> entries) { Shown.Add("stash-list:" + entries.Count); return Task.FromResult(Stash(entries)); }
+        public Func<IReadOnlyList<CommitInfo>, CommitInfo?> Pick = _ => null;
+        public Task<CommitInfo?> PickCommitAsync(IReadOnlyList<CommitInfo> commits) { Shown.Add("pick:" + commits.Count); return Task.FromResult(Pick(commits)); }
+        public Func<IReadOnlyList<TagInfo>, TagChoice?> Tag = _ => null;
+        public Task<TagChoice?> ChooseTagAsync(IReadOnlyList<TagInfo> tags) { Shown.Add("tags:" + tags.Count); return Task.FromResult(Tag(tags)); }
+        public TagAnswer? NewTag;
+        public Task<TagAnswer?> AskCreateTagAsync(IReadOnlyList<string> existingNames, string target) { Shown.Add("new-tag"); return Task.FromResult(NewTag); }
         public Task<bool> OfferAbortMergeAsync(IReadOnlyList<string> files, string message) { Shown.Add("conflicts:" + string.Join(",", files)); return Task.FromResult(AbortOnConflict); }
         public Task<bool> ConfirmDiscardAsync(IReadOnlyList<string> fileNames) { Shown.Add("discard"); return Task.FromResult(true); }
         public Task<CloneRequest?> AskCloneAsync() { Shown.Add("clone"); return Task.FromResult(Clone); }

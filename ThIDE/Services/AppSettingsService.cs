@@ -133,6 +133,12 @@ public sealed record AppSettings
     public bool GitFetchOnOpen { get; init; } = true;
     /// <summary>Before the first push to a remote, check whether anyone can read it without signing in.</summary>
     public bool GitCheckPublicRemotes { get; init; } = true;
+    /// <summary>Fetch in the background every <see cref="GitPeriodicFetchMinutes"/> minutes and say when
+    /// teammates' commits came in (off by default; never asks for a sign-in).</summary>
+    public bool GitPeriodicFetch { get; init; }
+    public int GitPeriodicFetchMinutes { get; init; } = 10;
+    /// <summary>The commit sheet flags files larger than this many megabytes.</summary>
+    public int GitLargeFileMb { get; init; } = 50;
 
     // ---- plugins ----
     /// <summary>Load external plugin assemblies (custom semantic rules) from the plugins folder.

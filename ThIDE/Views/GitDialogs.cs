@@ -49,8 +49,8 @@ public sealed class GitDialogs : IGitDialogs
             string.Format(Tr.Get("Git_Retrust_MessageFmt"), root, string.Join("\n", change.Paths)), change.Diff,
             Tr.Get("Git_Retrust_Confirm"), Tr.Get("Git_Retrust_Later")).ShowAsync(o), false);
 
-    public Task<bool> OfferCommitForOverwriteAsync(IReadOnlyList<string> files) =>
-        Show(o => new GitFileListDialog(Tr.Get("Git_Overwrite_Title"), Tr.Get("Git_Overwrite_Message"), files, Tr.Get("Git_Overwrite_Confirm"), "Git.Overwrite").ShowAsync(o), false);
+    public Task<OverwriteChoice> OfferCommitForOverwriteAsync(IReadOnlyList<string> files) =>
+        Show(o => new GitOverwriteDialog(files).ShowAsync(o), OverwriteChoice.Cancel);
 
     public Task<bool> OfferAbortMergeAsync(IReadOnlyList<string> files, string message) =>
         Show(o => new GitFileListDialog(Tr.Get("Git_Conflicts_Title"), Tr.Get("Git_Conflicts_Message"), files, Tr.Get("Git_AbortMerge"), "Git.Conflicts",
@@ -72,6 +72,21 @@ public sealed class GitDialogs : IGitDialogs
 
     public Task ShowMessageAsync(string title, string message) =>
         Show(async o => { await new MessageDialog(title, message).ShowAsync(o); return true; }, true);
+
+    public Task<string?> AskStashMessageAsync(string suggested) =>
+        Show(o => new GitStashMessageDialog(suggested).ShowAsync(o), (string?)null);
+
+    public Task<StashChoice?> ChooseStashAsync(IReadOnlyList<StashEntry> entries) =>
+        Show(o => new GitStashListDialog(entries).ShowAsync(o), (StashChoice?)null);
+
+    public Task<CommitInfo?> PickCommitAsync(IReadOnlyList<CommitInfo> commits) =>
+        Show(o => new GitCommitPickerDialog(commits).ShowAsync(o), (CommitInfo?)null);
+
+    public Task<TagChoice?> ChooseTagAsync(IReadOnlyList<TagInfo> tags) =>
+        Show(o => new GitTagListDialog(tags).ShowAsync(o), (TagChoice?)null);
+
+    public Task<TagAnswer?> AskCreateTagAsync(IReadOnlyList<string> existingNames, string target) =>
+        Show(o => new GitCreateTagDialog(existingNames, target).ShowAsync(o), (TagAnswer?)null);
 }
 
 /// <summary>Layout helpers shared by the git dialogs.</summary>
@@ -206,7 +221,7 @@ public sealed class CommitSheetDialog : Window
 
     public CommitSheetDialog(CommitSheet sheet)
     {
-        this.Setup(Tr.Get("Git_Commit_Title"), 620, "Git.Commit");
+        this.Setup(Tr.Get(sheet.IsAmend ? "Git_Amend_Title" : "Git_Commit_Title"), 620, "Git.Commit");
         var message = new TextBox
         {
             Text = sheet.SuggestedMessage, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60,
@@ -222,7 +237,7 @@ public sealed class CommitSheetDialog : Window
             if (file.IsLarge)
                 label.Children.Add(new TextBlock
                 {
-                    Text = string.Format(Tr.Get("Git_Commit_LargeFmt"), file.Size!.Value / (1024.0 * 1024.0)),
+                    Text = string.Format(Tr.Get("Git_Commit_LargeFmt"), file.Size!.Value / (1024.0 * 1024.0), Megabytes(file.LargeAt)),
                     Foreground = Brushes.DarkOrange, FontSize = 11,
                 });
             var box = new CheckBox { IsChecked = sheet.IsTicked(file), Content = label };
@@ -231,7 +246,7 @@ public sealed class CommitSheetDialog : Window
             _rows.Add(new Row(file, box));
             list.Children.Add(box);
         }
-        var commit = GitDialogParts.Button(Tr.Get("Git_Commit_Confirm"), "Git.Commit.Ok", isDefault: true);
+        var commit = GitDialogParts.Button(Tr.Get(sheet.IsAmend ? "Git_Amend" : "Git_Commit_Confirm"), "Git.Commit.Ok", isDefault: true);
         var cancel = GitDialogParts.Button(Tr.Get("Common_Cancel"), "Git.Commit.Cancel", isCancel: true);
         var all = new CheckBox { Content = Tr.Get("Git_Commit_All"), IsChecked = _rows.All(r => r.Box.IsChecked == true) };
         AutomationProperties.SetAutomationId(all, "Git.Commit.All");
@@ -246,14 +261,18 @@ public sealed class CommitSheetDialog : Window
         };
         cancel.Click += (_, _) => Close();
 
-        var body = GitDialogParts.Body(
-            GitDialogParts.Text(Tr.Get("Git_Commit_Intro")),
-            all,
-            new ScrollViewer { Content = list, MaxHeight = 280 });
-        var large = sheet.Files.Count(f => f.IsLarge);
-        if (large > 0) body.Children.Add(new TextBlock
+        var body = GitDialogParts.Body(GitDialogParts.Text(Tr.Get(sheet.IsAmend ? "Git_Amend_Intro" : "Git_Commit_Intro")));
+        if (sheet.Files.Count > 0)
         {
-            Text = string.Format(Tr.Get("Git_Commit_LargeWarningFmt"), large), TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DarkOrange,
+            body.Children.Add(all);
+            body.Children.Add(new ScrollViewer { Content = list, MaxHeight = 280 });
+        }
+        var largeFiles = sheet.Files.Where(f => f.IsLarge).ToList();
+        if (largeFiles.Count > 0) body.Children.Add(new TextBlock
+        {
+            Text = string.Format(Tr.Get("Git_Commit_LargeWarningFmt"), largeFiles.Count, Megabytes(largeFiles[0].LargeAt))
+                + (sheet.UsesLfs ? "\n" + Tr.Get("Git_Commit_LargeLfs") : ""),
+            TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DarkOrange,
             [AutomationProperties.AutomationIdProperty] = "Git.Commit.LargeWarning",
         });
         body.Children.Add(GitDialogParts.Text(Tr.Get("Git_Commit_MessageLabel")));
@@ -268,6 +287,8 @@ public sealed class CommitSheetDialog : Window
         await ShowDialog(owner);
         return _answer;
     }
+
+    private static string Megabytes(long bytes) => (bytes / (1024.0 * 1024.0)).ToString("0.#", System.Globalization.CultureInfo.CurrentCulture);
 }
 
 /// <summary>Name and email for commits: saved in the global git configuration, or for this project only.</summary>

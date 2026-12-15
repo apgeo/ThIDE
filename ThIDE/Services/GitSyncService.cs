@@ -39,8 +39,8 @@ public interface IGitDialogs
     Task<bool> ConfirmPublicRemoteAsync(string url);
     /// <summary>A pull changed the project's automation; true to trust it again.</summary>
     Task<bool> ConfirmRetrustAsync(string root, AutomationChange change);
-    /// <summary>A merge would overwrite these files; true to commit them first.</summary>
-    Task<bool> OfferCommitForOverwriteAsync(IReadOnlyList<string> files);
+    /// <summary>A merge would overwrite these files: commit them first, put them aside, or stop.</summary>
+    Task<OverwriteChoice> OfferCommitForOverwriteAsync(IReadOnlyList<string> files);
     /// <summary>A merge stopped with conflicts; true to abort it, false to resolve them.</summary>
     Task<bool> OfferAbortMergeAsync(IReadOnlyList<string> files, string message);
     Task<bool> ConfirmDiscardAsync(IReadOnlyList<string> fileNames);
@@ -49,7 +49,29 @@ public interface IGitDialogs
     Task<RemoteAnswer?> AskAddRemoteAsync(IReadOnlyList<string> existingNames);
     Task<bool> ConfirmAsync(string title, string message, string confirmLabel);
     Task ShowMessageAsync(string title, string message);
+
+    // ---- everyday git ----
+    /// <summary>The message for work put aside (pre-filled with <paramref name="suggested"/>); null when cancelled.</summary>
+    Task<string?> AskStashMessageAsync(string suggested);
+    /// <summary>The work put aside, with Bring back, Bring back and remove, and Remove; null when closed.</summary>
+    Task<StashChoice?> ChooseStashAsync(IReadOnlyList<StashEntry> entries);
+    /// <summary>A recent commit to revert; null when cancelled.</summary>
+    Task<CommitInfo?> PickCommitAsync(IReadOnlyList<CommitInfo> commits);
+    /// <summary>The tags, with Create, Push, Delete and Open read-only; null when closed.</summary>
+    Task<TagChoice?> ChooseTagAsync(IReadOnlyList<TagInfo> tags);
+    /// <summary>A new tag's name and message, on the commit described by <paramref name="target"/>; null when cancelled.</summary>
+    Task<TagAnswer?> AskCreateTagAsync(IReadOnlyList<string> existingNames, string target);
 }
+
+/// <summary>What to do with uncommitted files a merge would overwrite.</summary>
+public enum OverwriteChoice { Cancel, Commit, PutAside }
+
+public enum StashAction { Apply, Restore, Drop }
+public sealed record StashChoice(StashEntry Entry, StashAction Action);
+
+public enum TagAction { Create, PushAll, Push, Delete, OpenReadOnly }
+public sealed record TagChoice(TagAction Action, TagInfo? Tag = null);
+public sealed record TagAnswer(string Name, string Message);
 
 public interface IGitSyncService
 {
@@ -94,6 +116,24 @@ public interface IGitSyncService
     /// <summary>The common ancestor's, my and their version of a file in conflict, decoded the way
     /// the editor decodes it; null when the file is not in conflict.</summary>
     Task<ConflictTexts?> ReadConflictVersionsAsync(string fullPath);
+
+    // ---- everyday git ----
+    /// <summary>Puts every change aside (new files too), with a message.</summary>
+    Task PutWorkAsideAsync();
+    /// <summary>The work put aside: bring it back, or remove it.</summary>
+    Task ShowWorkAsideAsync();
+    /// <summary>Undoes the last commit while no remote has it; its changes stay in the files.</summary>
+    Task UndoLastCommitAsync();
+    /// <summary>Changes the last commit's message and adds files to it, while no remote has it.</summary>
+    Task AmendLastCommitAsync();
+    /// <summary>Picks a recent commit and undoes it with a new commit.</summary>
+    Task RevertCommitAsync();
+    /// <summary>The tags: create, push, delete, open the project as it was at one (read-only).</summary>
+    Task ShowTagsAsync();
+    Task CreateTagAsync();
+    /// <summary>Adds a file, a folder or every file with an extension to the project's .gitignore; files
+    /// git already tracks can then leave the repository (they stay on disk).</summary>
+    Task AddToGitIgnoreAsync(string fullPath, IgnoreKind kind);
 }
 
 public sealed partial class GitSyncService : IGitSyncService
@@ -107,6 +147,7 @@ public sealed partial class GitSyncService : IGitSyncService
     private readonly IWorkspaceSession? _session;
     private readonly IDocumentService? _documents;
     private readonly ILogService? _log;
+    private readonly INotificationService? _notifications;
     private readonly IPublicRemoteProbe _probe;
     private readonly Func<GitRunner, GitRepository, IGitOperations> _ops;
     private readonly Func<Func<Task>, Task> _onUi;
@@ -118,16 +159,23 @@ public sealed partial class GitSyncService : IGitSyncService
 
     public GitSyncService(IGitService git, IGitPermission permission, IWorkspaceTrustService trust, IAppSettingsService settings,
         IGitDialogs dialogs, IGitRemoteMemory remotes, IWorkspaceSession? session = null, IDocumentService? documents = null,
-        ILogService? log = null)
-        : this(git, permission, trust, settings, dialogs, remotes, session, documents, log, probe: null, ops: null, onUi: null) { }
+        ILogService? log = null, INotificationService? notifications = null)
+        : this(git, permission, trust, settings, dialogs, remotes, session, documents, log, probe: null, ops: null, onUi: null, notifications)
+    {
+        StartPeriodicFetch();
+        // Read-only copies of a project at a tag left by a run that ended without removing them.
+        _ = Task.Run(() => { try { ReadOnlySnapshot.RemoveOld(TimeSpan.FromHours(12)); } catch { /* next start */ } });
+    }
 
     /// <param name="probe">The public-remote check (tests pass a fake: no request leaves a test).</param>
     /// <param name="ops">Makes the git operations for a repository (tests may wrap them).</param>
     /// <param name="onUi">Runs work on the UI thread (tests run it directly).</param>
     internal GitSyncService(IGitService git, IGitPermission permission, IWorkspaceTrustService trust, IAppSettingsService settings,
         IGitDialogs dialogs, IGitRemoteMemory remotes, IWorkspaceSession? session, IDocumentService? documents,
-        ILogService? log, IPublicRemoteProbe? probe, Func<GitRunner, GitRepository, IGitOperations>? ops, Func<Func<Task>, Task>? onUi)
+        ILogService? log, IPublicRemoteProbe? probe, Func<GitRunner, GitRepository, IGitOperations>? ops, Func<Func<Task>, Task>? onUi,
+        INotificationService? notifications = null)
     {
+        _notifications = notifications;
         _git = git;
         _permission = permission;
         _trust = trust;
@@ -169,11 +217,11 @@ public sealed partial class GitSyncService : IGitSyncService
         Changed();
     }
 
-    private bool TryBegin()
+    private bool TryBegin(bool keepMessage = false)
     {
         if (Interlocked.CompareExchange(ref _busy, 1, 0) != 0) return false;
         lock (_gate) _cts = new CancellationTokenSource();
-        LastMessage = "";
+        if (!keepMessage) LastMessage = "";
         Changed();
         return true;
     }
@@ -202,7 +250,8 @@ public sealed partial class GitSyncService : IGitSyncService
     public Task PullAsync() => RunAsync(GitOp.Pull, (e, ct) => e.PullAsync(ct));
     public Task PushAsync() => RunAsync(GitOp.Push, (e, ct) => e.PushAsync(ct));
     public Task PublishBranchAsync() => RunAsync(GitOp.Publish, (e, ct) => e.PublishBranchAsync(null, ct));
-    public Task AbortMergeAsync() => RunAsync(GitOp.Abort, (e, ct) => e.AbortMergeAsync(ct));
+    public Task AbortMergeAsync() =>
+        RunAsync(_git.Current.Status.Operation == GitOperation.Revert ? GitOp.AbortRevert : GitOp.Abort, (e, ct) => e.AbortMergeAsync(ct));
 
     public async Task DiscardAsync(IReadOnlyList<GitFileEntry> files)
     {
@@ -212,7 +261,7 @@ public sealed partial class GitSyncService : IGitSyncService
         await RunAsync(GitOp.Discard, (e, ct) => e.DiscardAsync(discardable, ct)).ConfigureAwait(true);
     }
 
-    private enum GitOp { Sync, Commit, Fetch, FetchOnOpen, Pull, Push, Publish, Abort, Discard }
+    private enum GitOp { Sync, Commit, Fetch, FetchOnOpen, Pull, Push, Publish, Abort, AbortRevert, Discard }
 
     private Task RunAsync(GitOp op, Func<SyncEngine, CancellationToken, Task<SyncResult>> step)
     {
@@ -228,7 +277,7 @@ public sealed partial class GitSyncService : IGitSyncService
     /// then the status is read again. Git refusing to run here, or failing outright, is reported.</summary>
     private async Task RunCoreAsync(bool quiet, Func<EngineContext, Task> body)
     {
-        if (!TryBegin())
+        if (!TryBegin(keepMessage: quiet))
         {
             if (!quiet) await _dialogs.ShowMessageAsync(Tr.Get("Git_Title"), Tr.Get("Git_Busy")).ConfigureAwait(true);
             return;
@@ -316,7 +365,13 @@ public sealed partial class GitSyncService : IGitSyncService
                 await _dialogs.ShowMessageAsync(title, op == GitOp.Sync ? Tr.Get("Git_PushRejectedAgain") : Tr.Get("Git_PushRejected")).ConfigureAwait(true);
                 break;
             case SyncOutcome.WouldOverwrite:
-                if (!await _dialogs.OfferCommitForOverwriteAsync(result.Files).ConfigureAwait(true) || retried) break;
+                var choice = await _dialogs.OfferCommitForOverwriteAsync(result.Files).ConfigureAwait(true);
+                if (choice == OverwriteChoice.Cancel || retried) break;
+                if (choice == OverwriteChoice.PutAside)
+                {
+                    await PutAsideAndContinueAsync(op, ctx, quiet).ConfigureAwait(true);
+                    break;
+                }
                 var commit = await ctx.Engine.CommitAsync(new HashSet<string>(result.Files), Token).ConfigureAwait(true);
                 if (commit.Outcome != SyncOutcome.Done || !commit.Committed)
                 {
@@ -360,6 +415,7 @@ public sealed partial class GitSyncService : IGitSyncService
         GitOp.Pull => Tr.Get(r.Merged ? "Git_Done_Pulled" : "Git_Done_UpToDate"),
         GitOp.Push or GitOp.Publish => Tr.Get(r.Pushed ? "Git_Done_Pushed" : "Git_Done_NothingToPush"),
         GitOp.Abort => Tr.Get("Git_Done_Aborted"),
+        GitOp.AbortRevert => Tr.Get("Git_Done_RevertAborted"),
         GitOp.Discard => Tr.Get("Git_Done_Discarded"),
         _ => Tr.Get("Git_Done_Synced"),
     };
@@ -397,6 +453,7 @@ public sealed partial class GitSyncService : IGitSyncService
         var snap = _git.Current;
         if (!FilePaths.Comparer.Equals(snap.Root ?? "", _lastRoot ?? ""))
         {
+            if (_lastRoot is { } left) LeaveSnapshot(left);
             _lastRoot = snap.Root;
             if (IsOffline || SignInNeeded)
             {
@@ -600,6 +657,7 @@ public sealed partial class GitSyncService : IGitSyncService
         public void RememberRemoteChecked(string url) => s._remotes.RememberChecked(url);
         public void ReportStage(SyncStage stage) => s.SetStage(stage);
         public IProgress<GitProgress>? Progress => new SyncProgressAdapter(s.SetProgress);
+        public long LargeFileBytes => Math.Max(1, s._settings.Current.GitLargeFileMb) * 1024L * 1024L;
     }
 
     private sealed class SyncProgressAdapter(Action<GitProgress> report) : IProgress<GitProgress>
