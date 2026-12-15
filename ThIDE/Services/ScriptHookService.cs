@@ -1,5 +1,5 @@
-// Hooks: commands run when a workspace opens, a file is opened or saved, or a build starts or
-// ends. The three original single-command settings still run detached, exactly as before; the
+// Hooks: commands run when a workspace opens, a file is opened or saved, a build starts or ends,
+// or a git Sync / Pull / Push finishes. The three original single-command settings still run detached, exactly as before; the
 // user's hook list and the project's hooks.json run through ProcessRunner with their output in the
 // Automation panel, a timeout and the THIDE_* environment. Project hooks run only in a trusted folder.
 // A failing hook never blocks the app.
@@ -26,10 +26,16 @@ public interface IScriptHookService
     void Run(ScriptHookEvent ev, string? filePath = null);
 
     /// <summary>Runs every hook for an event in the background, in order.</summary>
-    void Fire(HookContext context);
+    /// <param name="projectHooks">False leaves the project's own hooks out without asking about the
+    /// folder's trust (the user has just declined to trust it again).</param>
+    void Fire(HookContext context, bool projectHooks = true);
 
     /// <summary>Runs every hook for an event and waits for the attached ones.</summary>
-    Task RunAsync(HookContext context, CancellationToken ct = default);
+    Task RunAsync(HookContext context, CancellationToken ct = default) => RunAsync(context, projectHooks: true, ct);
+
+    /// <inheritdoc cref="RunAsync(HookContext, CancellationToken)"/>
+    /// <param name="projectHooks">False leaves the project's own hooks out without asking.</param>
+    Task RunAsync(HookContext context, bool projectHooks, CancellationToken ct = default);
 
     /// <summary>Runs a task by id, with the hook's context, for hooks that name one (set by the task runner).</summary>
     Func<string, HookContext, Task>? RunTask { get; set; }
@@ -73,21 +79,24 @@ public sealed class ScriptHookService : IScriptHookService
     public HookContext Context(HookEvent ev, string? file = null, string? entry = null, BuildOutcome? outcome = null) =>
         new(ev, file, _session?.RootPath, _session?.ActiveThconfig?.FullPath, entry, outcome);
 
-    public void Fire(HookContext context)
+    public void Fire(HookContext context, bool projectHooks = true)
     {
         if (!_settings.Current.EnableScriptHooks) return;
         _ = Task.Run(async () =>
         {
-            try { await RunAsync(context).ConfigureAwait(false); }
+            try { await RunAsync(context, projectHooks).ConfigureAwait(false); }
             catch (Exception ex) { _log?.Warning($"{context.Event} hooks failed: {ex.Message}"); }
         });
     }
 
-    public async Task RunAsync(HookContext context, CancellationToken ct = default)
+    public Task RunAsync(HookContext context, CancellationToken ct = default) => RunAsync(context, projectHooks: true, ct);
+
+    public async Task RunAsync(HookContext context, bool projectHooks, CancellationToken ct = default)
     {
         var s = _settings.Current;
         if (!s.EnableScriptHooks) return;
-        var hooks = HookCatalog.For(HookCatalog.Merge(s.HookOnOpen, s.HookOnSave, s.HookOnBuild, s.Hooks, ProjectHooks(s, context.WorkspaceRoot)), context.Event)
+        var project = projectHooks ? ProjectHooks(s, context.WorkspaceRoot) : [];
+        var hooks = HookCatalog.For(HookCatalog.Merge(s.HookOnOpen, s.HookOnSave, s.HookOnBuild, s.Hooks, project), context.Event)
             .Where(h => !string.IsNullOrWhiteSpace(h.Command) || !string.IsNullOrWhiteSpace(h.Task))
             .ToList();
         if (hooks.Count == 0) return;

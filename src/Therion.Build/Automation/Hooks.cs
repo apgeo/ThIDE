@@ -1,4 +1,5 @@
-// Hooks: commands run when something happens in the IDE. They come from three places, in this
+// Hooks: commands run when something happens in the IDE (a workspace or file opened, a save, a build,
+// a git Sync / Pull / Push finished). They come from three places, in this
 // order: the three original single-command settings (open, save, build — still detached, so nothing
 // changes for people who use them), the user's hook list in the settings, and the project's
 // `hooks.json` in its config folder (run only in a trusted folder).
@@ -8,7 +9,7 @@ using System.Text.Json.Serialization;
 
 namespace Therion.Build.Automation;
 
-public enum HookEvent { WorkspaceOpened, FileOpened, FileSaved, BuildStarted, BuildFinished, BuildFailed }
+public enum HookEvent { WorkspaceOpened, FileOpened, FileSaved, BuildStarted, BuildFinished, BuildFailed, SyncFinished }
 
 public enum HookSource { Legacy, User, Project }
 
@@ -28,6 +29,18 @@ public sealed record HookDefinition(
     [JsonIgnore] public HookSource Source { get; init; } = HookSource.User;
 }
 
+/// <summary>How a git Sync, Pull or Push ended, for the <see cref="HookEvent.SyncFinished"/> hooks.</summary>
+/// <param name="Operation">"sync", "pull" or "push".</param>
+/// <param name="Succeeded">The operation did all it set out to do.</param>
+/// <param name="Outcome">How it ended: done, failed, cancelled, conflicts, blocked, pushRejected, wouldOverwrite, signInCancelled.</param>
+/// <param name="From">The commit HEAD was at before (null before the first commit, or when not known).</param>
+/// <param name="To">The commit HEAD is at after.</param>
+public sealed record GitSyncOutcome(string Operation, bool Succeeded, string Outcome, string? From = null, string? To = null)
+{
+    /// <summary>HEAD moved: commits came in (a merge) or were made.</summary>
+    public bool Changed => From is not null && To is not null && !string.Equals(From, To, StringComparison.Ordinal);
+}
+
 /// <summary>What happened, for variables and the hook's environment.</summary>
 public sealed record HookContext(
     HookEvent Event,
@@ -35,7 +48,8 @@ public sealed record HookContext(
     string? WorkspaceRoot = null,
     string? ActiveThconfig = null,
     string? Entry = null,
-    BuildOutcome? Outcome = null);
+    BuildOutcome? Outcome = null,
+    GitSyncOutcome? Sync = null);
 
 public static class HookCatalog
 {
@@ -123,6 +137,9 @@ public static class HookVariables
                 "workspaceRoot" => Q(ctx.WorkspaceRoot),
                 "activeThconfig" => Q(ctx.ActiveThconfig),
                 "entry" => Q(ctx.Entry),
+                "gitOperation" => Q(ctx.Sync?.Operation),
+                "gitFrom" => Q(ctx.Sync?.From),
+                "gitTo" => Q(ctx.Sync?.To),
                 _ => m.Value,
             };
         });
@@ -147,6 +164,15 @@ public static class HookVariables
             env["THIDE_BUILD_LOG"] = o.LogPath ?? "";
             env["THIDE_OUTPUTS"] = string.Join(Path.PathSeparator, o.Artifacts);
             env["THIDE_ELAPSED_MS"] = ((long)o.Elapsed.TotalMilliseconds).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+        if (ctx.Sync is { } g)
+        {
+            env["THIDE_GIT_OPERATION"] = g.Operation;
+            env["THIDE_GIT_SUCCEEDED"] = g.Succeeded ? "1" : "0";
+            env["THIDE_GIT_OUTCOME"] = g.Outcome;
+            env["THIDE_GIT_FROM"] = g.From ?? "";
+            env["THIDE_GIT_TO"] = g.To ?? "";
+            env["THIDE_GIT_CHANGED"] = g.Changed ? "1" : "0";
         }
         return env;
     }

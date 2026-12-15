@@ -205,6 +205,17 @@ rulează comenzi pe calculatorul dumneavoastră), un dosar de încredere încete
 încredere. ThIDE arată modificările și întreabă dacă îi acordați din nou încrederea; până atunci nu
 rulează nimic definit de proiect.
 
+### Hook-uri după o sincronizare
+
+Un hook pentru evenimentul *SyncFinished* (vedeți [Hook-uri de script](20-extensibility.md#hook-uri-de-script))
+rulează când o **Sincronizare**, o **Aducere** (pull) sau o **Trimitere** (push) s-a încheiat — după ce
+i s-a răspuns la întrebări, fie că a reușit, fie că nu. Află ce operație a fost, dacă a reușit, cum s-a
+încheiat și commitul de dinainte și cel de după (`THIDE_GIT_FROM`, `THIDE_GIT_TO`; `${gitFrom}`,
+`${gitTo}`), ca să poată, de exemplu, recompila numai când au venit commituri noi. Preluarea (fetch),
+Commit-ul și ceilalți pași nu rulează niciunul. Hook-urile *SyncFinished* ale proiectului rulează numai
+într-un dosar de încredere, ca orice alt hook al proiectului; iar când chiar aducerea le-a schimbat și
+nu ați acordat din nou încrederea dosarului, ele sunt lăsate deoparte fără o a doua întrebare.
+
 ## Conflictele
 
 Un conflict înseamnă că dumneavoastră și altcineva ați modificat aceleași rânduri dintr-un fișier,

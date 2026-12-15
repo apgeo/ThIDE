@@ -112,4 +112,28 @@ public class ProjectHookTrustTests : IDisposable
         Assert.Equal(TrustState.Untrusted, trust.Get(stranger));
         Assert.DoesNotContain(output.Lines, l => l.Contains("hooked-from-stranger"));
     }
+
+    [Fact]
+    public async Task Project_hooks_left_out_on_purpose_are_skipped_without_asking_and_the_users_still_run()
+    {
+        var root = Path.Combine(_dir, "pulled");
+        Directory.CreateDirectory(Path.Combine(root, ".thide"));
+        File.WriteAllText(Path.Combine(root, ".thide", "hooks.json"),
+            """{ "hooks": [ { "event": "SyncFinished", "command": "echo from-the-project" } ] }""");
+        var asked = 0;
+        var trust = new WorkspaceTrustService(Path.Combine(_dir, "trust.json"), (_, _) => { asked++; return Task.FromResult(true); });
+        var settings = new FakeSettings();
+        settings.Save(settings.Current with { Hooks = [new HookDefinition(HookEvent.SyncFinished, "echo ${gitOperation} ${gitTo}")] });
+        var output = new FakeOutput();
+        var notifications = new FakeNotifications();
+        var hooks = new ScriptHookService(settings, session: SessionAt(root), trust: trust, output: output, notifications: notifications);
+        var ctx = new HookContext(HookEvent.SyncFinished, WorkspaceRoot: root, Sync: new GitSyncOutcome("pull", true, "done", "aaa", "bbb"));
+
+        await hooks.RunAsync(ctx, projectHooks: false);
+
+        Assert.Equal(0, asked);
+        Assert.Empty(notifications.Posted);
+        Assert.DoesNotContain(output.Lines, l => l.Contains("from-the-project"));
+        Assert.Contains(output.Lines, l => l.StartsWith("$ echo", StringComparison.Ordinal) && l.Contains("pull") && l.Contains("bbb"));
+    }
 }

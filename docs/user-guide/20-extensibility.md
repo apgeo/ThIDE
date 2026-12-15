@@ -91,15 +91,23 @@ Run an external command at key moments:
    forgotten. `{file}` is the file path (for compile, the thconfig being compiled), now quoted so a
    path with spaces stays one argument; *on save* now also follows **Save All** and auto-save.
 3. **More hooks** adds as many as you like, each for one event — *WorkspaceOpened*, *FileOpened*,
-   *FileSaved*, *BuildStarted*, *BuildFinished*, *BuildFailed* — with a timeout. Their output goes to
-   the **Automation** panel (**View → Automation**) unless marked *detached*.
+   *FileSaved*, *BuildStarted*, *BuildFinished*, *BuildFailed*, *SyncFinished* — with a timeout. Their
+   output goes to the **Automation** panel (**View → Automation**) unless marked *detached*.
+   *SyncFinished* runs when a git **Sync**, **Pull** or **Push** (publishing a branch included) has
+   ended, whether it worked or not — see [Git](26-git.md#hooks-after-a-sync).
+
 
 Commands may use `{file}`, `${file}`, `${fileDirname}`, `${fileBasename}`, `${workspaceRoot}`,
-`${activeThconfig}`, `${entry}` and `${env:NAME}`. Every hook also gets environment variables:
-`THIDE_EVENT`, `THIDE_FILE`, `THIDE_WORKSPACE`, `THIDE_THCONFIG`, `THIDE_ENTRY`, and after a build
-`THIDE_BUILD_EXIT`, `THIDE_BUILD_ERRORS`, `THIDE_BUILD_WARNINGS`, `THIDE_BUILD_LOG`, `THIDE_OUTPUTS`
-(separated like `PATH`) and `THIDE_ELAPSED_MS` — so *BuildFinished* can publish the PDF, *BuildFailed*
-can notify you. Use them for backups, post-processing, notifications or a version-control commit.
+`${activeThconfig}`, `${entry}`, `${gitOperation}`, `${gitFrom}`, `${gitTo}` and `${env:NAME}`. Every
+hook also gets environment variables: `THIDE_EVENT`, `THIDE_FILE`, `THIDE_WORKSPACE`, `THIDE_THCONFIG`,
+`THIDE_ENTRY`, and after a build `THIDE_BUILD_EXIT`, `THIDE_BUILD_ERRORS`, `THIDE_BUILD_WARNINGS`,
+`THIDE_BUILD_LOG`, `THIDE_OUTPUTS` (separated like `PATH`) and `THIDE_ELAPSED_MS` — so *BuildFinished*
+can publish the PDF, *BuildFailed* can notify you. After a git operation (*SyncFinished*):
+`THIDE_GIT_OPERATION` (`sync`, `pull` or `push`), `THIDE_GIT_SUCCEEDED` (`1` or `0`),
+`THIDE_GIT_OUTCOME` (`done`, `failed`, `cancelled`, `conflicts`, `blocked`, `pushRejected`,
+`wouldOverwrite`, `signInCancelled`), `THIDE_GIT_FROM` and `THIDE_GIT_TO` (the commit before and
+after; empty when there was none) and `THIDE_GIT_CHANGED` (`1` when they differ). Use them for
+backups, post-processing, notifications or a version-control commit.
 
 ### Project hooks and tasks (`.thide/`)
 

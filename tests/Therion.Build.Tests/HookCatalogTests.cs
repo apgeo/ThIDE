@@ -90,4 +90,38 @@ public class HookCatalogTests
         Assert.Equal("x " + Sh("/c/${workspaceRoot}/a.th"), HookVariables.Expand("x {file}", ctx, Sh));
         Assert.Equal("x " + Sh("/c/${workspaceRoot}/a.th"), HookVariables.Expand("x ${file}", ctx, Sh));
     }
+
+    [Fact]
+    public void SyncFinished_reads_from_a_project_file_and_carries_the_git_outcome()
+    {
+        var (hooks, error) = HookCatalog.LoadProject("""{ "hooks": [ { "event": "SyncFinished", "command": "notify ${gitOperation} ${gitFrom}..${gitTo}" } ] }""");
+        Assert.Null(error);
+        Assert.Equal(HookEvent.SyncFinished, Assert.Single(hooks).Event);
+
+        var ctx = new HookContext(HookEvent.SyncFinished, WorkspaceRoot: "/c",
+            Sync: new GitSyncOutcome("pull", true, "done", "1111111", "2222222"));
+        Assert.Equal($"notify {Sh("pull")} {Sh("1111111")}..{Sh("2222222")}", HookVariables.Expand(hooks[0].Command!, ctx, Sh));
+
+        var env = HookVariables.Environment(ctx);
+        Assert.Equal("SyncFinished", env["THIDE_EVENT"]);
+        Assert.Equal("pull", env["THIDE_GIT_OPERATION"]);
+        Assert.Equal("1", env["THIDE_GIT_SUCCEEDED"]);
+        Assert.Equal("done", env["THIDE_GIT_OUTCOME"]);
+        Assert.Equal("1111111", env["THIDE_GIT_FROM"]);
+        Assert.Equal("2222222", env["THIDE_GIT_TO"]);
+        Assert.Equal("1", env["THIDE_GIT_CHANGED"]);
+    }
+
+    [Fact]
+    public void A_failed_push_with_no_commit_known_has_empty_range_and_other_events_have_no_git_variables()
+    {
+        var env = HookVariables.Environment(new HookContext(HookEvent.SyncFinished, Sync: new GitSyncOutcome("push", false, "pushRejected")));
+        Assert.Equal("0", env["THIDE_GIT_SUCCEEDED"]);
+        Assert.Equal("", env["THIDE_GIT_FROM"]);
+        Assert.Equal("0", env["THIDE_GIT_CHANGED"]);
+
+        var saved = new HookContext(HookEvent.FileSaved, "/c/a.th");
+        Assert.DoesNotContain("THIDE_GIT_OPERATION", HookVariables.Environment(saved).Keys);
+        Assert.Equal($"x {Sh("")}", HookVariables.Expand("x ${gitTo}", saved, Sh));
+    }
 }

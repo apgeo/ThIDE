@@ -190,6 +190,16 @@ If a pull brings changes to the project's `.thide` hooks, tasks or macros (they 
 your computer), a trusted folder stops being trusted. ThIDE shows the changes and asks whether to
 trust it again; until you do, nothing the project defines runs.
 
+### Hooks after a sync
+
+A hook for the *SyncFinished* event (see [Script hooks](20-extensibility.md#script-hooks)) runs when a
+**Sync**, **Pull** or **Push** has ended — after its questions are answered, whether it worked or not.
+It is told which operation it was, whether it succeeded, how it ended, and the commit before and after
+(`THIDE_GIT_FROM`, `THIDE_GIT_TO`; `${gitFrom}`, `${gitTo}`), so it can, say, rebuild only when
+commits came in. Fetch, Commit and the other steps run none. The project's own *SyncFinished* hooks
+run only in a trusted folder, like every other project hook; and when the pull itself changed them and
+you did not trust the folder again, they are left out without a second question.
+
 ## Conflicts
 
 A conflict means that you and someone else changed the same lines of a file, and git cannot tell
