@@ -3576,4 +3576,27 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Git_Combine_Why_DataContextDiffers" xml:space="preserve"><value>the two sides read the new shot rows with different data, units or calibrate lines.</value></data>
   <data name="Git_Combine_Why_InterleavedData" xml:space="preserve"><value>the shot rows are interleaved data (one shot over several lines), where the order matters.</value></data>
   <data name="Git_Combine_Why_NewDiagnostics" xml:space="preserve"><value>the combined file would have errors or warnings that neither side had.</value></data>
+  <data name="Passages_Toggle" xml:space="preserve"><value>New passages</value></data>
+  <data name="Passages_ToggleTip" xml:space="preserve"><value>Highlight the new passages: the legs added in the range shown in What Changed (with none shown, since the last Sync or Pull). Removed legs are drawn dashed.</value></data>
+  <data name="Passages_ShowIn3D" xml:space="preserve"><value>Show in 3D</value></data>
+  <data name="Passages_ShowIn3DSurveyTip" xml:space="preserve"><value>Frame this survey's new and removed legs in the 3D Viewer</value></data>
+  <data name="Passages_ShowIn3DTeamTip" xml:space="preserve"><value>Frame in the 3D Viewer the new and removed legs this person surveyed</value></data>
+  <data name="Passages_NothingToShow" xml:space="preserve"><value>No new passages to highlight: open What Changed first (from History, or after a Sync that brought in changes).</value></data>
+  <data name="Passages_LegendAdded_One" xml:space="preserve"><value>{0} new leg, {1} m</value></data>
+  <data name="Passages_LegendAdded_Few" xml:space="preserve"><value>{0} new legs, {1} m</value></data>
+  <data name="Passages_LegendAdded_Many" xml:space="preserve"><value>{0} new legs, {1} m</value></data>
+  <data name="Passages_LegendRemoved_One" xml:space="preserve"><value>{0} removed leg (dashed)</value></data>
+  <data name="Passages_LegendRemoved_Few" xml:space="preserve"><value>{0} removed legs (dashed)</value></data>
+  <data name="Passages_LegendRemoved_Many" xml:space="preserve"><value>{0} removed legs (dashed)</value></data>
+  <data name="Passages_Shown_One" xml:space="preserve"><value>Framed {0} new or removed leg.</value></data>
+  <data name="Passages_Shown_Few" xml:space="preserve"><value>Framed {0} new or removed legs.</value></data>
+  <data name="Passages_Shown_Many" xml:space="preserve"><value>Framed {0} new or removed legs.</value></data>
+  <data name="Passages_NoneInModel_One" xml:space="preserve"><value>{0} leg is not in this 3D model: compile the project again to see it.</value></data>
+  <data name="Passages_NoneInModel_Few" xml:space="preserve"><value>None of the {0} legs is in this 3D model: compile the project again to see them.</value></data>
+  <data name="Passages_NoneInModel_Many" xml:space="preserve"><value>None of the {0} legs is in this 3D model: compile the project again to see them.</value></data>
+  <data name="Passages_SomeInModel_One" xml:space="preserve"><value>{0} of the new or removed legs is in this 3D model, {1} are not: compile the project again to see them all.</value></data>
+  <data name="Passages_SomeInModel_Few" xml:space="preserve"><value>{0} of the new or removed legs are in this 3D model, {1} are not: compile the project again to see them all.</value></data>
+  <data name="Passages_SomeInModel_Many" xml:space="preserve"><value>{0} of the new or removed legs are in this 3D model, {1} are not: compile the project again to see them all.</value></data>
+  <data name="Pref_Git_HighlightRemoved" xml:space="preserve"><value>Draw removed legs too (dashed) when new passages are highlighted</value></data>
+  <data name="Pref_Git_HighlightRemovedHelp" xml:space="preserve"><value>New passages are highlighted in the 3D Viewer and the Mainline Preview from What Changed. The Mainline Preview draws a removed leg only where both of its stations are still drawn.</value></data>
 </root>

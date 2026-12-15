@@ -101,7 +101,8 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
         IShellOpener shell,
         ILogService? log = null,
         IAppSettingsService? settings = null,
-        IWorkspaceSession? session = null)
+        IWorkspaceSession? session = null,
+        IPassageHighlightService? highlight = null)
     {
         _host = host;
         _resolver = resolver;
@@ -120,6 +121,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
         // access this object". Every other session subscriber marshals; keep this one consistent.
         if (_session is not null) _session.Changed += (_, _) => ProjectFormat.OnUi(OnSessionChanged);
         LocProxy.Instance.PropertyChanged += (_, _) => ProjectFormat.OnUi(OnUiLanguageChanged);
+        AttachHighlight(highlight);
         RefreshModels();
     }
 
@@ -362,7 +364,15 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
                     Status = HasModel
                         ? $"{Path.GetFileName(CurrentModelPath)}{(IsStale ? "  ·  ⚠ stale (rebuild to refresh)" : string.Empty)}"
                         : "Model loaded.";
+                    OnModelLoadedHighlight();
                     if (_pendingSelect is { } sel) { _pendingSelect = null; SelectInModel(sel); }
+                    break;
+                case "highlight":
+                    // all there: the model's own status line stays; some missing: the model is older than the change
+                    if (Int(root, "missing") > 0) Status = HighlightStatus(Int(root, "drawn"), Int(root, "missing"));
+                    break;
+                case "focused":
+                    Status = HighlightStatus(Int(root, "found"), Int(root, "missing"));
                     break;
                 case "station":
                     HandlePick(root);
@@ -385,6 +395,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
                     {
                         _modelLoading = false;
                         _pendingSelect = null;
+                        _pendingFocus = null;
                         Status = string.Format(CultureInfo.CurrentCulture, Tr.Get("M3D_LoadFailed"),
                             Path.GetFileName(CurrentModelPath), alert);
                     }
@@ -671,6 +682,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
         IsStale = false;
         GeneratedNotice = string.Empty;
         _pendingModelName = null;
+        _pendingFocus = null;
         _modelLoading = false;
         _suppressModelSelection = true;
         try { SelectedModel = null; } finally { _suppressModelSelection = false; }

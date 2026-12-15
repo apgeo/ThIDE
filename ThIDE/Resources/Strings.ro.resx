@@ -3576,4 +3576,27 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Git_Combine_Why_DataContextDiffers" xml:space="preserve"><value>cele două părți citesc vizele noi cu rânduri data, units sau calibrate diferite.</value></data>
   <data name="Git_Combine_Why_InterleavedData" xml:space="preserve"><value>vizele sunt date intercalate (o viză pe mai multe rânduri), unde ordinea contează.</value></data>
   <data name="Git_Combine_Why_NewDiagnostics" xml:space="preserve"><value>fișierul combinat ar avea erori sau avertismente pe care nu le avea niciuna dintre părți.</value></data>
+  <data name="Passages_Toggle" xml:space="preserve"><value>Galerii noi</value></data>
+  <data name="Passages_ToggleTip" xml:space="preserve"><value>Evidențiază galeriile noi: vizele adăugate în intervalul afișat în Ce s-a schimbat (dacă nu e afișat niciunul, de la ultima sincronizare sau aducere). Vizele scoase sunt desenate întrerupt.</value></data>
+  <data name="Passages_ShowIn3D" xml:space="preserve"><value>Arată în 3D</value></data>
+  <data name="Passages_ShowIn3DSurveyTip" xml:space="preserve"><value>Încadrează în Vizualizatorul 3D vizele noi și scoase ale acestei topografii</value></data>
+  <data name="Passages_ShowIn3DTeamTip" xml:space="preserve"><value>Încadrează în Vizualizatorul 3D vizele noi și scoase măsurate de această persoană</value></data>
+  <data name="Passages_NothingToShow" xml:space="preserve"><value>Nu există galerii noi de evidențiat: deschideți mai întâi Ce s-a schimbat (din Istoric sau după o sincronizare care a adus modificări).</value></data>
+  <data name="Passages_LegendAdded_One" xml:space="preserve"><value>{0} viză nouă, {1} m</value></data>
+  <data name="Passages_LegendAdded_Few" xml:space="preserve"><value>{0} vize noi, {1} m</value></data>
+  <data name="Passages_LegendAdded_Many" xml:space="preserve"><value>{0} de vize noi, {1} m</value></data>
+  <data name="Passages_LegendRemoved_One" xml:space="preserve"><value>{0} viză scoasă (întrerupt)</value></data>
+  <data name="Passages_LegendRemoved_Few" xml:space="preserve"><value>{0} vize scoase (întrerupt)</value></data>
+  <data name="Passages_LegendRemoved_Many" xml:space="preserve"><value>{0} de vize scoase (întrerupt)</value></data>
+  <data name="Passages_Shown_One" xml:space="preserve"><value>S-a încadrat {0} viză nouă sau scoasă.</value></data>
+  <data name="Passages_Shown_Few" xml:space="preserve"><value>S-au încadrat {0} vize noi sau scoase.</value></data>
+  <data name="Passages_Shown_Many" xml:space="preserve"><value>S-au încadrat {0} de vize noi sau scoase.</value></data>
+  <data name="Passages_NoneInModel_One" xml:space="preserve"><value>{0} viză nu este în acest model 3D: compilați din nou proiectul pentru a o vedea.</value></data>
+  <data name="Passages_NoneInModel_Few" xml:space="preserve"><value>Niciuna dintre cele {0} vize nu este în acest model 3D: compilați din nou proiectul pentru a le vedea.</value></data>
+  <data name="Passages_NoneInModel_Many" xml:space="preserve"><value>Niciuna dintre cele {0} de vize nu este în acest model 3D: compilați din nou proiectul pentru a le vedea.</value></data>
+  <data name="Passages_SomeInModel_One" xml:space="preserve"><value>{0} dintre vizele noi sau scoase este în acest model 3D, {1} nu: compilați din nou proiectul pentru a le vedea pe toate.</value></data>
+  <data name="Passages_SomeInModel_Few" xml:space="preserve"><value>{0} dintre vizele noi sau scoase sunt în acest model 3D, {1} nu: compilați din nou proiectul pentru a le vedea pe toate.</value></data>
+  <data name="Passages_SomeInModel_Many" xml:space="preserve"><value>{0} dintre vizele noi sau scoase sunt în acest model 3D, {1} nu: compilați din nou proiectul pentru a le vedea pe toate.</value></data>
+  <data name="Pref_Git_HighlightRemoved" xml:space="preserve"><value>Desenează și vizele scoase (întrerupt) la evidențierea galeriilor noi</value></data>
+  <data name="Pref_Git_HighlightRemovedHelp" xml:space="preserve"><value>Galeriile noi sunt evidențiate în Vizualizatorul 3D și în Previzualizare drumuire pe baza Ce s-a schimbat. Previzualizarea drumuirii desenează o viză scoasă doar dacă ambele ei stații sunt încă desenate.</value></data>
 </root>

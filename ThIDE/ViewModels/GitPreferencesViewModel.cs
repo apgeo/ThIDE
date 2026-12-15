@@ -49,6 +49,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
     [ObservableProperty] private bool _compileBeforeCommit;
     /// <summary>After a merge stops on conflicts, combine survey files where both sides only added lines.</summary>
     [ObservableProperty] private bool _combineAdditions;
+    [ObservableProperty] private bool _highlightRemovedLegs;
     /// <summary>Metres: the report shows a station as moved beyond this.</summary>
     [ObservableProperty] private decimal _movedStationTolerance;
     /// <summary>A project is open: its rule can be set.</summary>
@@ -88,6 +89,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         _commitMessageLanguageIndex = Math.Max(0, Array.IndexOf(MessageLanguages, s.GitCommitMessageLanguage));
         _compileBeforeCommit = s.GitCompileBeforeCommit;
         _combineAdditions = s.GitCombineAdditions;
+        _highlightRemovedLegs = s.HighlightRemovedLegs;
         _movedStationTolerance = (decimal)Math.Clamp(s.GitMovedStationTolerance, 0, 100);
         _projectRoot = string.IsNullOrEmpty(projectRoot) ? null : projectRoot;
         _loadedNeverPush = _neverPushCoordinates = ProjectGitRules.NeverPushCoordinatesPublicly(_projectRoot, s.ProjectConfigLocation);
@@ -148,6 +150,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
             GitCommitMessageLanguage = MessageLanguages[Math.Clamp(CommitMessageLanguageIndex, 0, MessageLanguages.Length - 1)],
             GitCompileBeforeCommit = CompileBeforeCommit,
             GitCombineAdditions = CombineAdditions,
+            HighlightRemovedLegs = HighlightRemovedLegs,
             GitMovedStationTolerance = (double)Math.Clamp(MovedStationTolerance, 0m, 100m),
         });
         if (CompareTools.Count > 0)

@@ -213,6 +213,9 @@ internal static class AppServices
         services.AddSingleton<IGitSurveyService>(sp => new GitSurveyService(sp.GetRequiredService<IGitService>(),
             sp.GetRequiredService<IAppSettingsService>(), sp.GetRequiredService<IWorkspaceSession>(), sp.GetService<ITherionCompiler>()));
         services.AddSingleton<IGitSyncService, GitSyncService>();
+        // New passages highlighted in the 3D viewer and the Mainline Preview (one switch for both).
+        services.AddSingleton<IPassageHighlightService>(sp => new PassageHighlightService(sp.GetService<IGitSurveyService>(),
+            sp.GetService<IGitSyncService>(), sp.GetService<IAppSettingsService>()));
         // Same instance, narrow view: the in-app MCP host reads unsaved buffers through this (T-03.2).
         services.AddSingleton<IUnsavedBufferProvider>(sp => (IUnsavedBufferProvider)sp.GetRequiredService<IDocumentService>());
         // Same instance, narrow view: the assistant pane drops code snippets into the active editor (CAP-03).
@@ -316,7 +319,8 @@ internal static class AppServices
         services.AddSingleton<ViewModels.Docking.ConflictsToolViewModel>();
         services.AddSingleton<HistoryViewModel>(sp => new HistoryViewModel(sp.GetRequiredService<IGitService>(), sp.GetService<IGitSyncService>()));
         services.AddSingleton<ViewModels.Docking.HistoryToolViewModel>();
-        services.AddSingleton<ChangeReportViewModel>(sp => new ChangeReportViewModel(sp.GetRequiredService<IGitSurveyService>(), sp.GetService<IGitSyncService>()));
+        services.AddSingleton<ChangeReportViewModel>(sp => new ChangeReportViewModel(sp.GetRequiredService<IGitSurveyService>(), sp.GetService<IGitSyncService>(),
+            sp.GetService<IPassageHighlightService>()));
         services.AddSingleton<ViewModels.Docking.ChangeReportToolViewModel>();
         services.AddSingleton<GitLogViewModel>(sp => new GitLogViewModel(sp.GetRequiredService<Therion.Vcs.GitCommandLog>()));
         services.AddSingleton<ViewModels.Docking.GitLogToolViewModel>();

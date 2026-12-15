@@ -2,6 +2,8 @@
 // member and per commit, with totals, the fixed points and files touched. Opened after a Sync or Pull
 // that brought in teammates' work ("See what changed"), and from History (since a commit, or between
 // two). Computed by Therion.Workspace.History through IGitSurveyService; exported as Markdown or CSV.
+// The legs the report shows as added or removed become the new passages the 3D viewer and the Mainline
+// Preview highlight; "Show in 3D" on a survey or a team member frames theirs.
 
 using System;
 using System.Collections.ObjectModel;
@@ -18,8 +20,10 @@ using ThIDE.Services;
 
 namespace ThIDE.ViewModels;
 
-public sealed record ReportSurveyItem(string Survey, string Title, string Change, string Shots, string Length, string Net, string Stations, string Team, string Dates);
-public sealed record ReportTeamItem(string Name, string Shots, string Length, string Surveys);
+/// <param name="Key">The survey's full name as the report gives it (empty for the top level).</param>
+/// <param name="CanShow3D">The survey has new or removed legs to frame in the 3D viewer.</param>
+public sealed record ReportSurveyItem(string Survey, string Title, string Change, string Shots, string Length, string Net, string Stations, string Team, string Dates, string Key = "", bool CanShow3D = false);
+public sealed record ReportTeamItem(string Name, string Shots, string Length, string Surveys, bool CanShow3D = false);
 public sealed record ReportCommitItem(string Id, string Author, string Date, string Subject, string Shots, string Length, string Net);
 public sealed record ReportLineItem(string Text);
 
@@ -27,15 +31,17 @@ public sealed partial class ChangeReportViewModel : ObservableObject
 {
     private readonly IGitSurveyService? _survey;
     private readonly IGitSyncService? _sync;
+    private readonly IPassageHighlightService? _highlight;
     private CancellationTokenSource? _cts;
     private int _generation;
 
     public ChangeReportViewModel() { } // design-time
 
-    public ChangeReportViewModel(IGitSurveyService survey, IGitSyncService? sync = null)
+    public ChangeReportViewModel(IGitSurveyService survey, IGitSyncService? sync = null, IPassageHighlightService? highlight = null)
     {
         _survey = survey;
         _sync = sync;
+        _highlight = highlight;
         SetMessage(Tr.Get("Git_Report_Hint"));
         if (sync is not null)
         {
@@ -113,6 +119,22 @@ public sealed partial class ChangeReportViewModel : ObservableObject
     [RelayCommand]
     private void Cancel() => _cts?.Cancel();
 
+    /// <summary>Frames the new (and removed) legs of a survey row in the 3D viewer.</summary>
+    [RelayCommand]
+    private void ShowSurveyIn3D(ReportSurveyItem? item)
+    {
+        if (item is null || Report is not { } r) return;
+        _highlight?.Focus([.. PassageHighlight.OfSurvey(r.Legs, item.Key)], item.Survey);
+    }
+
+    /// <summary>Frames the legs of the centrelines a team member surveyed in the 3D viewer.</summary>
+    [RelayCommand]
+    private void ShowTeamIn3D(ReportTeamItem? item)
+    {
+        if (item is null || Report is not { } r) return;
+        _highlight?.Focus([.. PassageHighlight.OfTeamMember(r.Legs, item.Name)], item.Name);
+    }
+
     private void Clear()
     {
         Report = null;
@@ -151,9 +173,11 @@ public sealed partial class ChangeReportViewModel : ObservableObject
                 "+" + N(s.ShotsAdded) + " / −" + N(s.ShotsRemoved) + (s.ShotsChanged > 0 ? " / " + string.Format(Tr.Culture, Tr.Get("Git_Report_CorrectedFmt"), s.ShotsChanged) : ""),
                 "+" + M(s.LengthAdded) + " / −" + M(s.LengthRemoved), Signed(s.LengthChange),
                 "+" + N(s.StationsAdded) + (s.StationsMoved > 0 ? " / " + string.Format(Tr.Culture, Tr.Get("Git_Report_MovedFmt"), s.StationsMoved) : ""),
-                string.Join(", ", s.Team), IsoDates.Range(s.Dates) ?? ""));
+                string.Join(", ", s.Team), IsoDates.Range(s.Dates) ?? "", s.Survey,
+                _highlight is not null && PassageHighlight.OfSurvey(report.Legs, s.Survey).Any()));
         foreach (var r in report.Team)
-            Team.Add(new ReportTeamItem(r.Name, N(r.ShotsAdded), M(r.LengthAdded), string.Join(", ", r.Surveys)));
+            Team.Add(new ReportTeamItem(r.Name, N(r.ShotsAdded), M(r.LengthAdded), string.Join(", ", r.Surveys),
+                _highlight is not null && PassageHighlight.OfTeamMember(report.Legs, r.Name).Any()));
         foreach (var c in report.Commits)
             Commits.Add(new ReportCommitItem(Short(c.Commit.Id), c.Commit.Author,
                 c.Commit.Date?.LocalDateTime.ToString("d", Tr.Culture) ?? "", c.Commit.Subject,
@@ -170,6 +194,7 @@ public sealed partial class ChangeReportViewModel : ObservableObject
         HasCommits = Commits.Count > 0;
         HasOther = Other.Count > 0;
         HasReport = true;
+        _highlight?.Set(report.Legs, Title);
     }
 
     // ---- export ------------------------------------------------------------------------------

@@ -732,6 +732,13 @@ public partial class MainWindowViewModel : ViewModelBase
             Model3DViewerTool.Viewer.OnPanelActivated();   // ensure a default model is loaded first
             Model3DViewerTool.Viewer.SelectInModel(target);
         });
+        // "Show in 3D" for new passages (What changed): the viewer frames them once it is shown.
+        Model3DViewerTool.Viewer.ShowRequested += (_, _) =>
+        {
+            if (!Model3DViewerEnabled) return;
+            _factory.ShowTool(Model3DViewerTool);
+            Model3DViewerTool.Viewer.OnPanelActivated();
+        };
 
         // Compiler diagnostics stay listed (across document switches and re-validation) until the
         // next build replaces them.

@@ -23,6 +23,7 @@ using Avalonia.Media.Immutable;
 using Avalonia.Threading;
 using Therion.Core;
 using Therion.Semantics;
+using ThIDE.Services;
 using ThIDE.ViewModels;
 
 namespace ThIDE.Views;
@@ -325,13 +326,24 @@ public sealed class LivePreviewControl : Control
         set => SetValue(HighlightedStationsProperty, value);
     }
 
+    /// <summary>New passages drawn over the sketch: added legs thick, removed legs dashed.</summary>
+    public static readonly StyledProperty<IReadOnlyList<PassageSegment>?> PassageLegsProperty =
+        AvaloniaProperty.Register<LivePreviewControl, IReadOnlyList<PassageSegment>?>(nameof(PassageLegs));
+
+    public IReadOnlyList<PassageSegment>? PassageLegs
+    {
+        get => GetValue(PassageLegsProperty);
+        set => SetValue(PassageLegsProperty, value);
+    }
+
     static LivePreviewControl()
     {
         AffectsRender<LivePreviewControl>(
             SegmentsProperty, SplaysProperty, SplaysAsLinesProperty, StationPointsProperty,
             LeadMarkersProperty, EquateMarkersProperty, PlaneLinesProperty, ShowJunctionsProperty,
             ShowSplaysProperty, ShowStationSymbolsProperty, ShowLabelsProperty, ShowSurveyNamesProperty,
-            ShowNorthArrowProperty, ColorModeProperty, EmphasizedFileProperty, HighlightedStationsProperty);
+            ShowNorthArrowProperty, ColorModeProperty, EmphasizedFileProperty, HighlightedStationsProperty,
+            PassageLegsProperty);
     }
 
     public LivePreviewControl()
@@ -451,6 +463,27 @@ public sealed class LivePreviewControl : Control
             && Math.Abs(a.MaxX - b.MaxX) <= tol && Math.Abs(a.MaxY - b.MaxY) <= tol;
     }
 
+    /// <summary>
+    /// New passages in the diff palette of the theme, over a halo of the background so they stand out
+    /// from the legs around them: removed legs first (dashed), then added legs (thick).
+    /// </summary>
+    private void DrawPassages(DrawingContext ctx, IReadOnlyList<PassageSegment> passages, Size size)
+    {
+        bool dark = PassageColors.DarkTheme(), contrast = PassageColors.HighContrast();
+        var palette = PassageColors.For(dark, contrast);
+        var halo = new ImmutableSolidColorBrush(dark || contrast ? Color.FromRgb(0x10, 0x10, 0x10) : Colors.White);
+        var dash = new ImmutableDashStyle([3, 2], 0);
+        foreach (var added in new[] { false, true })
+        {
+            var color = new ImmutableSolidColorBrush(added ? palette.Added : palette.Removed);
+            IPen under = new ImmutablePen(halo, added ? 6.5 : 5, added ? null : dash, PenLineCap.Round);
+            IPen over = new ImmutablePen(color, added ? 3.4 : 2.4, added ? null : dash, PenLineCap.Round);
+            foreach (var pen in new[] { under, over })
+                foreach (var p in passages)
+                    if (p.Added == added) ctx.DrawLine(pen, ToScreen(p.X1, p.Y1, size), ToScreen(p.X2, p.Y2, size));
+        }
+    }
+
     public override void Render(DrawingContext ctx)
     {
         var size = Bounds.Size;
@@ -503,6 +536,8 @@ public sealed class LivePreviewControl : Control
             foreach (var s in segs)
                 if (string.Equals(s.File, emphasized, StringComparison.OrdinalIgnoreCase))
                     ctx.DrawLine(EmphasisPen, ToScreen(s.X1, s.Y1, size), ToScreen(s.X2, s.Y2, size));
+
+        if (PassageLegs is { Count: > 0 } passages) DrawPassages(ctx, passages, size);
 
         // Station dots only when enabled and the layout isn't too dense.
         if (ShowStationSymbols && segs.Count <= 1500)

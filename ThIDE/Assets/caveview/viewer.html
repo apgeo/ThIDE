@@ -15,12 +15,15 @@
         padding: 24px; background: #1e1e1e; box-sizing: border-box; pointer-events: none;
     }
     #overlay.hidden { display: none; }
+    /* new passages, drawn over the model; clicks go through to CaveView */
+    #passages { position: absolute; inset: 0; pointer-events: none; }
     /* When the host hides CaveView's own menu, suppress its control panel (the left sidebar). */
     #scene.cv-hide-ui .cv-frame { display: none !important; }
 </style>
 </head>
 <body>
 <div id="scene" class="cv-container"></div>
+<canvas id="passages"></canvas>
 <div id="overlay">Loading 3D engine…</div>
 
 <!-- CaveView.js (the apgeo fork, MIT), served from Therion.CaveView. Detector provides WebGL
@@ -120,7 +123,7 @@
     function fitToWindow() {
         var w = window.innerWidth, h = window.innerHeight;
         if (!w || !h) return;
-        ["scene", "overlay"].forEach(function (id) {
+        ["scene", "overlay", "passages"].forEach(function (id) {
             var el = document.getElementById(id);
             if (el) { el.style.width = w + "px"; el.style.height = h + "px"; }
         });
@@ -158,6 +161,8 @@
         try {
             hideOverlay();
             modelLoaded = false;
+            hlStop();
+            hlStations = null;
             viewer.clearView();
             viewer.loadCave(file);
         } catch (e) { post({ type: "error", message: String(e) }); }
@@ -188,6 +193,147 @@
     };
 
     window.cvClearMark = function () { if (viewer) viewer.clearStationMark(); };
+
+    // ---- New passages: the legs a range of commits added (and removed), drawn over the model ----
+    // The host sends the legs by station name (top-down dotted, as the model names them); each name is
+    // resolved once per model (CaveView's resolveStationName also finds a name written against a parent
+    // or child survey), then every frame the leg is drawn between its stations' screen positions, over
+    // a dark halo: added legs solid and thick, removed ones dashed. A leg with an end off the screen is
+    // left out of that frame. The page reports how many legs the model has ("highlight"), so the host
+    // can say when the model is older than the change.
+    var hl = null;              // { legs: [{ a, b, added, ra, rb }], added, removed, halo }
+    var hlFrame = 0;            // requestAnimationFrame id while drawing
+    var hlStations = null;      // full name -> public station, for framing legs (per model)
+
+    function hlCanvas() { return document.getElementById("passages"); }
+
+    function hlResolve(name) {
+        try { return viewer.resolveStationName(String(name)); } catch (e) { return null; }
+    }
+
+    function hlPrepare() {
+        if (!hl || !viewer || !modelLoaded) return;
+        var drawn = 0, missing = 0;
+        hl.legs.forEach(function (l) {
+            l.ra = hlResolve(l.a);
+            l.rb = hlResolve(l.b);
+            if (l.ra && l.rb) drawn++; else missing++;
+        });
+        hl.ready = true;
+        post({ type: "highlight", drawn: drawn, missing: missing });
+        hlStart();
+    }
+
+    function hlStart() { if (!hlFrame) hlFrame = window.requestAnimationFrame(hlDraw); }
+
+    function hlStop() {
+        if (hlFrame) window.cancelAnimationFrame(hlFrame);
+        hlFrame = 0;
+        var c = hlCanvas();
+        if (c) { var g = c.getContext("2d"); if (g) g.clearRect(0, 0, c.width, c.height); }
+    }
+
+    function hlDraw() {
+        hlFrame = 0;
+        var c = hlCanvas();
+        if (!c || !hl || !hl.ready || !viewer || !modelLoaded) { hlStop(); return; }
+        var ratio = window.devicePixelRatio || 1;
+        var w = c.clientWidth, h = c.clientHeight;
+        if (c.width !== Math.round(w * ratio) || c.height !== Math.round(h * ratio)) {
+            c.width = Math.round(w * ratio);
+            c.height = Math.round(h * ratio);
+        }
+        var g = c.getContext("2d");
+        g.setTransform(ratio, 0, 0, ratio, 0, 0);
+        g.clearRect(0, 0, w, h);
+        var at = new Map();     // a station's screen position, once per frame
+        function pos(r) {
+            var key = Array.isArray(r) ? r.join(".") : r;
+            if (at.has(key)) return at.get(key);
+            var p = null;
+            try { p = viewer.getStationScreenPosition(r); } catch (e) { p = null; }
+            at.set(key, p);
+            return p;
+        }
+        g.lineCap = "round";
+        // removed legs first, under the added ones; each pass draws the halo, then the color
+        [false, true].forEach(function (added) {
+            var segs = [];
+            hl.legs.forEach(function (l) {
+                if (l.added !== added || !l.ra || !l.rb) return;
+                var p = pos(l.ra), q = pos(l.rb);
+                if (p && q) segs.push([p, q]);
+            });
+            if (!segs.length) return;
+            g.setLineDash(added ? [] : [7, 5]);
+            [[hl.halo, added ? 7 : 5], [added ? hl.added : hl.removed, added ? 3.5 : 2.5]].forEach(function (style) {
+                g.strokeStyle = style[0];
+                g.lineWidth = style[1];
+                g.beginPath();
+                segs.forEach(function (s) { g.moveTo(s[0].x, s[0].y); g.lineTo(s[1].x, s[1].y); });
+                g.stroke();
+            });
+        });
+        g.setLineDash([]);
+        hlFrame = window.requestAnimationFrame(hlDraw);
+    }
+
+    // spec: null to clear, else { added, removed, halo: "#rrggbb", legs: [[from, to, 1 = added | 0 = removed]] }
+    window.cvSetHighlight = function (spec) {
+        hlStop();
+        hl = null;
+        if (!spec || !spec.legs || !spec.legs.length) return;
+        hl = {
+            added: spec.added || "#2bc48a", removed: spec.removed || "#f07a3a", halo: spec.halo || "#101010",
+            legs: spec.legs.map(function (l) { return { a: l[0], b: l[1], added: !!l[2] }; })
+        };
+        hlPrepare();
+    };
+
+    function hlStation(r) {
+        if (!hlStations) {
+            hlStations = new Map();
+            try { viewer.forEachStation(function (st) { if (st) hlStations.set(st.name(), st); }); } catch (e) { /* none */ }
+        }
+        return hlStations.get(Array.isArray(r) ? r.join(".") : String(r)) || null;
+    }
+
+    // "Show in 3D" for new passages: frames the legs [[from, to], …] around the station nearest their
+    // middle. Reports { type: "focused", found, missing }.
+    window.cvFocusLegs = function (spec) {
+        if (!viewer || !modelLoaded || !spec || !spec.legs) return;
+        try {
+            var pts = [], missing = 0;
+            spec.legs.forEach(function (l) {
+                var ra = hlResolve(l[0]), rb = hlResolve(l[1]);
+                if (!ra || !rb) { missing++; return; }
+                [ra, rb].forEach(function (r) {
+                    var st = hlStation(r), c = st ? st.coordinates() : null;
+                    pts.push({ r: r, c: c });
+                });
+            });
+            if (!pts.length) { post({ type: "focused", found: 0, missing: missing }); return; }
+            var withXyz = pts.filter(function (p) { return p.c; });
+            var target = pts[0].r, span;
+            if (withXyz.length) {
+                var lo = { x: Infinity, y: Infinity, z: Infinity }, hi = { x: -Infinity, y: -Infinity, z: -Infinity };
+                withXyz.forEach(function (p) {
+                    ["x", "y", "z"].forEach(function (k) { lo[k] = Math.min(lo[k], p.c[k]); hi[k] = Math.max(hi[k], p.c[k]); });
+                });
+                var mid = { x: (lo.x + hi.x) / 2, y: (lo.y + hi.y) / 2, z: (lo.z + hi.z) / 2 }, best = Infinity;
+                withXyz.forEach(function (p) {
+                    var d = Math.pow(p.c.x - mid.x, 2) + Math.pow(p.c.y - mid.y, 2) + Math.pow(p.c.z - mid.z, 2);
+                    if (d < best) { best = d; target = p.r; }
+                });
+                span = Math.max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z) * 1.3;
+            }
+            var opts = { highlight: false, animate: true };
+            if (span > 0 && isFinite(span)) opts.span = Math.max(span, 15);
+            viewer.focusStation(target, opts).then(function () {
+                post({ type: "focused", found: spec.legs.length - missing, missing: missing });
+            }, function (e) { post({ type: "error", message: String(e) }); });
+        } catch (e) { post({ type: "error", message: String(e) }); }
+    };
 
     window.cvResetView = function () {
         if (!viewer) return;
@@ -261,6 +407,8 @@
     window.cvClear = function () {
         modelLoaded = false;
         pendingShow = null;
+        hlStop();
+        hlStations = null;
         try { if (viewer) viewer.clearView(); } catch (e) { /* ignore */ }   // the mark goes with the model
         showOverlay("Build a 3D model (.lox / .3d) to view it here.");
     };
@@ -321,7 +469,8 @@
             viewer.addEventListener("newCave", function () {
                 hideOverlay();
                 modelLoaded = true;
-                post({ type: "loaded" });
+                hlStations = null;
+                post({ type: "loaded" });   // the host sends the highlight again then
                 if (pendingShow) { var p = pendingShow; pendingShow = null; window.cvShow(p.name, p.opts); }
             });
             viewer.addEventListener("station", onStation);

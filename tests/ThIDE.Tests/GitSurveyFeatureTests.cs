@@ -338,7 +338,8 @@ public sealed partial class GitSyncServiceTests
         var (_, label, action) = Assert.Single(notices.Posted, p => p.Message == Tr.Get("Git_Report_Arrived"));
         Assert.Equal(Tr.Get("Git_Report_SeeWhatChanged"), label);
 
-        var report = new ChangeReportViewModel(Survey(git, b), sync);
+        var highlight = new PassageHighlightService(Survey(git, b), sync);
+        var report = new ChangeReportViewModel(Survey(git, b), sync, highlight);
         ChangeRange? asked = null;
         sync.WhatChangedRequested += (_, r) => asked = r;
         action!();   // "See what changed"
@@ -352,6 +353,23 @@ public sealed partial class GitSyncServiceTests
         Assert.Equal("Lower passage", Assert.Single(report.Commits).Subject);
         Assert.Contains("lower.th", report.ToMarkdown());
         Assert.Contains("lower.cave,Lower passage,", report.ToCsv());
+
+        // the new passages: the report's legs are highlighted, and Show in 3D frames a survey's or a caver's
+        Assert.True(highlight.IsOn);
+        Assert.Equal([("0@lower.cave", "1@lower.cave"), ("1@lower.cave", "2@lower.cave")], highlight.Legs.Select(l => (l.From, l.To)));
+        Assert.True(lower.CanShow3D);
+        var framed = new List<PassageFocus>();
+        highlight.FocusRequested += (_, f) => framed.Add(f);
+        report.ShowSurveyIn3DCommand.Execute(lower);
+        report.ShowTeamIn3DCommand.Execute(report.Team[0]);
+        Assert.Equal([2, 2], framed.Select(f => f.Legs.Count));
+        Assert.Equal("Sample Caver", framed[1].Label);
+
+        // the highlight's own way in: with nothing shown, the last pull's range
+        highlight.Clear();
+        Assert.True(await highlight.TurnOnAsync());
+        Assert.Equal(2, highlight.Legs.Count);
+        Assert.Equal(range.Title, highlight.Label);
     }
 
     [GitFactHere]

@@ -316,10 +316,11 @@ public sealed partial class LivePreviewViewModel : ObservableObject
 
     /// <summary>Called by the view when a station point is clicked.</summary>
     public void ActivateStation(StationPoint point) => StationActivated?.Invoke(this, point);
-    public LivePreviewViewModel(IDocumentService documents, IWorkspaceSession? session = null)
+    public LivePreviewViewModel(IDocumentService documents, IWorkspaceSession? session = null, IPassageHighlightService? highlight = null)
     {
         _documents = documents;
         _session = session;
+        AttachHighlight(highlight);
         // DocumentChanged alone is enough: SetActive always raises it right after
         // ActiveDocumentChanged, so subscribing to both rebuilt the preview twice per tab switch.
         _documents.DocumentChanged += (_, _) => OnUi(Rebuild);
