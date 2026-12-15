@@ -68,6 +68,22 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
     public bool CanCopyOutsideImports => HasProject && CommitRawImports;
     partial void OnCommitRawImportsChanged(bool value) => OnPropertyChanged(nameof(CanCopyOutsideImports));
 
+    /// <summary>Append every git command to <see cref="LogFilePath"/> (off by default).</summary>
+    [ObservableProperty] private bool _logFileEnabled;
+    /// <summary>The Git log file; empty for <see cref="LogFileDefault"/>.</summary>
+    [ObservableProperty] private string _logFilePath = "";
+    public string LogFileDefault => GitLogFileWriter.DefaultPath;
+    /// <summary>Asks for a file to log to (set by the window; null in tests): the chosen path, or null.</summary>
+    public Func<string, Task<string?>>? PickLogFile { get; set; }
+
+    [RelayCommand]
+    private async Task BrowseLogFile()
+    {
+        if (PickLogFile is null) return;
+        var current = string.IsNullOrWhiteSpace(LogFilePath) ? LogFileDefault : LogFilePath.Trim();
+        if (await PickLogFile(current).ConfigureAwait(true) is { Length: > 0 } chosen) LogFilePath = chosen;
+    }
+
     /// <summary>The setting values of <see cref="CommitMessageLanguageIndex"/>.</summary>
     internal static readonly string[] MessageLanguages = ["ui", "en", "ro"];
 
@@ -94,6 +110,8 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         _largeFileMb = Math.Max(1, s.GitLargeFileMb);
         _commitMessageLanguageIndex = Math.Max(0, Array.IndexOf(MessageLanguages, s.GitMessageLanguage));
         _compileBeforeCommit = s.GitCompileBeforeCommit;
+        _logFileEnabled = s.GitLogFileEnabled;
+        _logFilePath = s.GitLogFilePath;
         _combineAdditions = s.GitCombineAdditions;
         _highlightRemovedLegs = s.HighlightRemovedLegs;
         _movedStationTolerance = (decimal)Math.Clamp(s.GitMovedStationTolerance, 0, 100);
@@ -157,6 +175,8 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
             GitLargeFileMb = Math.Max(1, LargeFileMb),
             GitMessageLanguage = MessageLanguages[Math.Clamp(CommitMessageLanguageIndex, 0, MessageLanguages.Length - 1)],
             GitCompileBeforeCommit = CompileBeforeCommit,
+            GitLogFileEnabled = LogFileEnabled,
+            GitLogFilePath = (LogFilePath ?? "").Trim(),
             GitCombineAdditions = CombineAdditions,
             HighlightRemovedLegs = HighlightRemovedLegs,
             GitMovedStationTolerance = (double)Math.Clamp(MovedStationTolerance, 0m, 100m),

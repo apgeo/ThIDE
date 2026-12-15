@@ -3824,6 +3824,11 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Pref_Git_Compare_CommandWm" xml:space="preserve"><value>de ex. meld {left} {right}</value></data>
   <data name="Pref_Git_Compare_CustomHelp" xml:space="preserve"><value>{left} și {right} sunt înlocuite cu cele două fișiere; {leftTitle} și {rightTitle} cu numele lor. Programul este pornit direct, fără shell.</value></data>
   <data name="Pref_Git_Compare_Help" xml:space="preserve"><value>Folosit de Deschide în programul de comparare (fereastra de comparare, Istoric, Control versiuni). Versiunile mai vechi se scriu într-un dosar temporar privat, doar pentru citire, și se șterg apoi; programele nu sunt pornite niciodată din dosarul proiectului.</value></data>
+  <data name="Pref_Git_LogFile" xml:space="preserve"><value>Fișier jurnal git</value></data>
+  <data name="Pref_Git_LogFileEnable" xml:space="preserve"><value>Scrie într-un fișier fiecare comandă git pe care o rulează ThIDE</value></data>
+  <data name="Pref_Git_LogFileBrowse" xml:space="preserve"><value>Răsfoiește…</value></data>
+  <data name="Pref_Git_LogFileHelp" xml:space="preserve"><value>Dezactivat implicit. Același text ca la Copiază din panoul Jurnal Git, adăugat la sfârșitul fișierului; ThIDE nu îl scurtează și nu îl șterge niciodată, deci ștergeți-l dumneavoastră când devine mare. Parolele, tokenurile și ce tastați într-o fereastră de autentificare sunt înlocuite cu ***. Lăsați calea goală pentru git.log în dosarul logs din dosarul de setări ThIDE.</value></data>
+  <data name="Git_LogFile_FailedFmt" xml:space="preserve"><value>ThIDE nu a putut scrie fișierul jurnal git {0}: {1}. Git continuă ca de obicei; verificați calea în Setări ▸ Git.</value></data>
   <data name="Pref_Git_Compare_MissingFmt" xml:space="preserve"><value>{0} (negăsit acum)</value></data>
   <data name="Pref_Git_Cred" xml:space="preserve"><value>Autentificare</value></data>
   <data name="Pref_Git_Cred_NoGit" xml:space="preserve"><value>Necunoscut: git nu a fost găsit.</value></data>

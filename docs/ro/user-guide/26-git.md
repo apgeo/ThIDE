@@ -899,6 +899,14 @@ fie păstrat ceva, inclusiv o parolă scrisă în adresa unui depozit la distan�
 Jurnalul păstrează ultimele 500 de comenzi, doar în memorie. Când cereți ajutor pentru o problemă
 git, o copie a comenzii eșuate de aici spune exact ce a făcut git.
 
+Pentru o evidență mai lungă, bifați **Scrie într-un fișier fiecare comandă git pe care o rulează ThIDE**
+la **Fișier jurnal git** în **Setări → Git** (dezactivat implicit). Fiecare comandă este adăugată la
+sfârșitul fișierului în aceeași formă ca la **Copiază**, cu același `***` în locul parolelor și
+tokenurilor; o rulare în fundal reușită este scrisă fără ieșirea ei. ThIDE nu scurtează și nu șterge
+niciodată fișierul, deci ștergeți-l dumneavoastră când devine mare. Lăsați calea goală pentru
+`logs/git.log` din dosarul de setări ThIDE sau alegeți alt fișier cu **Răsfoiește…**. Dacă fișierul nu
+poate fi scris (o unitate lipsă, fără permisiune), ThIDE spune asta o dată și git continuă ca de obicei.
+
 ## Când nu se arată ceva
 
 - *Nimic legat de git*: dosarul nu se află într-un depozit git.

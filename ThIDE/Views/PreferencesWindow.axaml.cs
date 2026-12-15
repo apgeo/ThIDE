@@ -27,6 +27,7 @@ public partial class PreferencesWindow : Window
                 git.ConfirmNoPassphrase = question => new ConfirmDialog(ThIDE.Resources.Tr.Get("Pref_Ssh"), question,
                     ThIDE.Resources.Tr.Get("Pref_Ssh_NoPassphraseOk")).ShowAsync(this);
                 git.PreviewServerMaps = plan => new ServerMapsPreviewDialog(plan).ShowAsync(this);
+                git.PickLogFile = PickLogFileAsync;
                 git.ConfirmRemoveServerMaps = question => new ConfirmDialog(ThIDE.Resources.Tr.Get("Pref_Git_ServerMaps_Title"), question,
                     ThIDE.Resources.Tr.Get("Pref_Git_ServerMaps_RemoveOk")).ShowAsync(this);
             }
@@ -41,6 +42,7 @@ public partial class PreferencesWindow : Window
             {
                 git.ConfirmNoPassphrase = null;
                 git.PreviewServerMaps = null;
+                git.PickLogFile = null;
                 git.ConfirmRemoveServerMaps = null;
             }
             if (DataContext is PreferencesViewModel { ExternalTools.MapiahUpdates: { } mu }) mu.Confirm = null;
@@ -48,6 +50,11 @@ public partial class PreferencesWindow : Window
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
+
+    // The Git log file: a save picker, starting in the folder of the current file.
+    private System.Threading.Tasks.Task<string?> PickLogFileAsync(string current) =>
+        new AvaloniaStoragePicker(this).PickSaveFileAsync(ThIDE.Resources.Tr.Get("Pref_Git_LogFile"),
+            System.IO.Path.GetFileName(current), System.IO.Path.GetDirectoryName(current));
 
     // Once shown, shrink the window to fit the screen it opened on (height first) so its default
     // size never runs off the monitor. The XAML default height is intentionally generous (so the

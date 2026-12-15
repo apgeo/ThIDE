@@ -3824,6 +3824,11 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Pref_Git_Compare_CommandWm" xml:space="preserve"><value>e.g. meld {left} {right}</value></data>
   <data name="Pref_Git_Compare_CustomHelp" xml:space="preserve"><value>{left} and {right} are replaced by the two files; {leftTitle} and {rightTitle} by their names. The program is run directly, without a shell.</value></data>
   <data name="Pref_Git_Compare_Help" xml:space="preserve"><value>Used by Open in external compare (compare window, History, Source Control). Older versions are written to a private temporary folder, read-only, and deleted afterward; programs are never run from the project folder.</value></data>
+  <data name="Pref_Git_LogFile" xml:space="preserve"><value>Git log file</value></data>
+  <data name="Pref_Git_LogFileEnable" xml:space="preserve"><value>Write every git command ThIDE runs to a file</value></data>
+  <data name="Pref_Git_LogFileBrowse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="Pref_Git_LogFileHelp" xml:space="preserve"><value>Off by default. The same text as Copy in the Git Log panel, added at the end of the file; ThIDE never shortens or deletes it, so remove it yourself when it gets large. Passwords, tokens and what you type in a sign-in window are replaced by ***. Leave the path empty for git.log in the logs folder of ThIDE's settings folder.</value></data>
+  <data name="Git_LogFile_FailedFmt" xml:space="preserve"><value>ThIDE could not write the Git log file {0}: {1}. Git goes on as usual; check the path in Settings ▸ Git.</value></data>
   <data name="Pref_Git_Compare_MissingFmt" xml:space="preserve"><value>{0} (not found now)</value></data>
   <data name="Pref_Git_Cred" xml:space="preserve"><value>Sign-in</value></data>
   <data name="Pref_Git_Cred_NoGit" xml:space="preserve"><value>Not known: git was not found.</value></data>

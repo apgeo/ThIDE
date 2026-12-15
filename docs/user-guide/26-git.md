@@ -831,6 +831,14 @@ including a password written into a remote's address.
 The log keeps the last 500 commands, in memory only. When asking for help with a git problem, a copy
 of the failed command from here says exactly what git did.
 
+To keep a longer record, tick **Write every git command ThIDE runs to a file** under **Git log file**
+in **Settings → Git** (off by default). Each command is added at the end of the file in the same form
+as **Copy**, with the same `***` in place of passwords and tokens; a successful background run is
+written without its output. ThIDE never shortens or deletes the file, so delete it yourself when it
+gets large. Leave the path empty for `logs/git.log` in ThIDE's settings folder, or choose another file
+with **Browse…**. If the file cannot be written (a missing drive, no permission), ThIDE says so once
+and git goes on as usual.
+
 ## When something is not shown
 
 - *Nothing git-related at all*: the folder is not inside a git repository.

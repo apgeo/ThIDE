@@ -160,6 +160,12 @@ public sealed record AppSettings
     public string GitCompareTool { get; init; } = "";
     /// <summary>A command line with {left}, {right} (and optionally {leftTitle}, {rightTitle}) for "custom".</summary>
     public string GitCompareCommand { get; init; } = "";
+    /// <summary>Shown once: the built-in compare named the other compare programs this computer has.</summary>
+    public bool GitCompareHintShown { get; init; }
+    /// <summary>Append every git command ThIDE runs to <see cref="GitLogFilePath"/> (off by default; never trimmed).</summary>
+    public bool GitLogFileEnabled { get; init; }
+    /// <summary>The Git log file; empty for logs/git.log in the user data folder.</summary>
+    public string GitLogFilePath { get; init; } = "";
 
     // ---- plugins ----
     /// <summary>Load external plugin assemblies (custom semantic rules) from the plugins folder.

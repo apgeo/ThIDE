@@ -56,8 +56,12 @@ public partial class App : Application
         if (!string.IsNullOrEmpty(uiLanguage))
             services.GetRequiredService<Services.ILanguageService>().SetLanguage(uiLanguage);
 
+        // The optional Git log file listens from the start (it writes only when turned on).
+        var gitLogFile = services.GetRequiredService<Services.GitLogFileWriter>();
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            desktop.Exit += (_, _) => gitLogFile.Dispose();
             // stash any file paths passed on the command line so MainWindow can open them
             // after it has shown (covers OS file association + "Open with ThIDE").
             StartupFileArgs = ParseFileArgs(desktop.Args);
