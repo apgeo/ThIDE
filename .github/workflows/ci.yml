@@ -76,7 +76,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            xvfb xfwm4 dbus-x11 at-spi2-core libwebkit2gtk-4.1-0 therion survex
+            xvfb xfwm4 dbus-x11 at-spi2-core libwebkit2gtk-4.1-0 therion survex xdotool
 
       - name: Run in-app UI tests (failed tests re-run once)
         run: UI_RETRY=1 tests/run-ui-tests.sh mcp
@@ -135,6 +135,34 @@ jobs:
         with:
           name: ui-test-artifacts-atspi
           path: tests/ui-artifacts/
+
+  # The 3D panel's LochViewer host page (ThIDE/Assets/lochviewer) against the vendored library, in Chromium
+  # and WebKit: the bridge functions, station clicks, Show in 3D, errors, no request off the page's origin.
+  lochviewer-page:
+    name: LochViewer page (Chromium + WebKit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tests/lochviewer-page
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the vendored library against its release checksums
+        working-directory: ThIDE/Vendor/lochviewer/lib
+        run: sha256sum -c --quiet ../lib.SHA256SUMS
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install the spec's packages and browsers
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium webkit
+
+      - name: Run the page spec
+        run: npx playwright test
 
   # net10.0 leg. The libraries (and, through the same switch, the library test projects)
   # also build for net10.0; the matrix above is pinned to the 8.0 SDK and never compiles or

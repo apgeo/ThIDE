@@ -13,8 +13,23 @@ public static class BuildVerb
 {
     private sealed class FixedTool(string path) : IExternalToolLocator
     {
-        public ValueTask<ToolInfo?> FindAsync(string toolId, CancellationToken cancellationToken = default) =>
-            ValueTask.FromResult<ToolInfo?>(new ToolInfo(toolId, path, null, "command line"));
+        // An existing file is asked its version (as an override path is in the app), so a failed run
+        // by a Therion older than the one ThIDE follows gets the advice to upgrade (TH_BUILD_004).
+        public async ValueTask<ToolInfo?> FindAsync(string toolId, CancellationToken cancellationToken = default)
+        {
+            var version = File.Exists(path)
+                ? (await new ExternalToolLocator(new OnePath(toolId, path)).FindAsync(toolId, cancellationToken)
+                    .ConfigureAwait(false))?.Version
+                : null;
+            return new ToolInfo(toolId, path, version, "command line");
+        }
+    }
+
+    private sealed class OnePath(string toolId, string path) : IExternalToolPathOverrides
+    {
+        public IReadOnlyDictionary<string, string> Overrides { get; } = new Dictionary<string, string> { [toolId] = path };
+        public void Set(string id, string? p) { }
+        public event EventHandler? OverridesChanged { add { } remove { } }
     }
 
     /// <summary>

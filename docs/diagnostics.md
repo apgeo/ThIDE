@@ -154,6 +154,18 @@ Produced by `DirectiveScanner` and surfaced through `DocumentParser`.
 |---|---|---|---|
 | `TH_VCS_001` | Error | Unresolved merge conflict (lines `<a>`-`<b>`): keep one version, or both, and delete the conflict markers. Also: Leftover merge conflict marker `<marker>`. A marker is a line that starts at column 0 with `<<<<<<<`, `\|\|\|\|\|\|\|`, `=======` or `>>>>>>>`. The parser's own complaints about the marker lines are left out, and a build refuses to start while any file it reads has markers. | `ThParser`, `Th2Parser`, `ThconfigParser` (through `ConflictMarkerScanner`) |
 
+## Build (`TH_BUILD_xxx`)
+
+Reported on a Therion run, not on a source line (no span). Produced by `TherionCompiler`.
+
+| Code | Severity | Message | Source |
+|---|---|---|---|
+| `TH_BUILD_001` | Error   | Therion executable not found (set its path, or install Therion). | `TherionCompiler` |
+| `TH_BUILD_002` | Error   | The Therion process could not be started. | `TherionCompiler` |
+| `TH_BUILD_003` | Error   | The Therion run failed with an exception (`<message>`). | `TherionCompiler` |
+| `TH_BUILD_004` | Warning | A **failed** run by a Therion older than the release ThIDE follows (now 6.4.1): the error may come from syntax only the newer release knows (`flags artificial`), so install it. Not added to a run that succeeds, nor when the version is unknown. `TherionCompiler.OlderTherionCode`, which a consumer that compiles with an older Therion on purpose can drop. | `TherionCompiler` |
+| `TH_BUILD_005` | Warning | Therion stopped on `convert-path` or `identify-path` in its initialization file: 6.4.1 removed both (it reads images itself, without ImageMagick). Delete that line from `therion.ini`. `TherionCompiler.RemovedInitCommandCode`. | `TherionCompiler` |
+
 ## Workspace (`TH_WS_xxx`)
 
 | Code | Severity | Message | Source |

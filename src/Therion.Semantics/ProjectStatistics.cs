@@ -59,7 +59,7 @@ public static class ProjectStatistics
                 var sv = SurveyOf(shot.From, nodeNames);
                 if (sv is null) continue;
                 directShots[sv] = directShots.GetValueOrDefault(sv) + 1;
-                if (shot.Length is { } len && (shot.Flags & (ShotFlags.Duplicate | ShotFlags.Surface)) == 0)
+                if (shot.Length is { } len && (shot.Flags & (ShotFlags.Duplicate | ShotFlags.Surface | ShotFlags.Artificial)) == 0)
                     directLength[sv] = directLength.GetValueOrDefault(sv) + len;
             }
 
@@ -120,7 +120,7 @@ public static class ProjectStatistics
                 if ((shot.Flags & ShotFlags.Splay) != 0) continue;
                 shotCount++;
                 // Surface and duplicate legs are not cave length (thbook, `flags`).
-                if (shot.Length is { } len && (shot.Flags & (ShotFlags.Duplicate | ShotFlags.Surface)) == 0)
+                if (shot.Length is { } len && (shot.Flags & (ShotFlags.Duplicate | ShotFlags.Surface | ShotFlags.Artificial)) == 0)
                     totalLength += len;
             }
 
@@ -170,7 +170,7 @@ public static class ProjectStatistics
         foreach (var obj in model.Th2Objects)
         {
             if (obj.StationName is not { Length: > 0 } name) continue;
-            if (ResolveStation(model, name, obj.Span.FilePath) is not { } station) continue;
+            if (model.ResolveSketchStation(name, obj.Span.FilePath) is not { } station) continue;
             if (SurveyOf(station.Name, nodeNames) is { } sv) drawn.Add(sv);
         }
 
@@ -186,28 +186,6 @@ public static class ProjectStatistics
             .Where(sv => !drawn.Contains(sv))
             .OrderBy(sv => sv, StringComparer.OrdinalIgnoreCase)
             .ToList();
-    }
-
-    /// <summary>
-    /// The station a <c>.th2</c> <c>-name</c> points at, by the rule ctrl-click follows:
-    /// <c>point@survey</c> or a fully-qualified name first (<see cref="WorkspaceSemanticModel.ResolveStationSymbol"/>),
-    /// then a bare name in the surveys of the <c>.th</c> that inputs the sketch. A bare name the file
-    /// graph does not settle counts only when it is unique in the project — crediting the first of
-    /// several same-named stations would mark an arbitrary survey as drawn.
-    /// </summary>
-    private static StationSymbol? ResolveStation(WorkspaceSemanticModel model, string raw, string sketchPath)
-    {
-        var r = StationRef.Parse(raw.Trim());
-
-        if (model.ResolveStationSymbol(raw) is { } direct) return direct;
-
-        if (r.SurveyLastName is null && !string.IsNullOrEmpty(sketchPath)
-            && model.StationInInputtingFile(r.Point, sketchPath) is { } inScope)
-            return inScope;
-
-        return model.StationsByLastName.TryGetValue(r.Point, out var byName) && byName.Length == 1
-            ? byName[0]
-            : null;
     }
 
     /// <summary>The known survey a station belongs to: its parent path, walked up to the nearest node.</summary>

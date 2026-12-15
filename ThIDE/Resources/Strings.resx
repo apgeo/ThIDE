@@ -643,7 +643,7 @@
   <data name="Pref_Vis_MapViewer" xml:space="preserve"><value>In-app map viewer (PNG / SVG / PDF)</value></data>
   <data name="Pref_Vis_MapAuto" xml:space="preserve"><value>Auto-show the rendered map after compiling</value></data>
   <data name="Pref_Vis_MapShowOnLoad" xml:space="preserve"><value>Auto-show first map on workspace load</value></data>
-  <data name="Pref_Vis_Model3D" xml:space="preserve"><value>Embedded 3D model viewer (CaveView.js in a native web view)</value></data>
+  <data name="Pref_Vis_Model3D" xml:space="preserve"><value>Embedded 3D model viewer (in a native web view)</value></data>
   <data name="Pref_Vis_Model3DAuto" xml:space="preserve"><value>Auto-show the 3D model (.lox / .3d) after compiling</value></data>
   <data name="Pref_Vis_Structural" xml:space="preserve"><value>Structural Geology module (plane strike/dip calculator)</value></data>
   <data name="Pref_SurveyAnalytics" xml:space="preserve"><value>Survey analytics</value></data>
@@ -1046,7 +1046,7 @@
   <data name="About_Title" xml:space="preserve"><value>About ThIDE</value></data>
   <data name="About_VersionPrefix" xml:space="preserve"><value>Version </value></data>
   <data name="About_Blurb" xml:space="preserve"><value>An editor and build environment for Therion cave-survey projects.
-Targets Therion v6.4.0 (thbook bundled).</value></data>
+Targets Therion v6.4.1 (thbook bundled).</value></data>
   <data name="About_OpenBook" xml:space="preserve"><value>Open Therion Book</value></data>
   <data name="About_GitHub" xml:space="preserve"><value>Repository</value></data>
   <data name="About_ProjectByPrefix" xml:space="preserve"><value>A project by</value></data>
@@ -1066,6 +1066,63 @@ Targets Therion v6.4.0 (thbook bundled).</value></data>
 Install Mapiah from its releases page, then set the path to {0} in Settings → External Tools (the "mapiah" row).</value></data>
   <data name="Mapiah_Download" xml:space="preserve"><value>Download Mapiah…</value></data>
   <data name="Mapiah_OpenSettings" xml:space="preserve"><value>Open Settings</value></data>
+  <!-- Managed Mapiah updates -->
+  <data name="MapiahUpd_Header" xml:space="preserve"><value>Mapiah updates</value></data>
+  <data name="MapiahUpd_ModeLabel" xml:space="preserve"><value>When Mapiah publishes a new version:</value></data>
+  <data name="MapiahUpd_ModeOff" xml:space="preserve"><value>Do nothing</value></data>
+  <data name="MapiahUpd_ModeNotify" xml:space="preserve"><value>Tell me</value></data>
+  <data name="MapiahUpd_ModeAsk" xml:space="preserve"><value>Offer to install it</value></data>
+  <data name="MapiahUpd_TestedOnly" xml:space="preserve"><value>Only offer versions tested with ThIDE</value></data>
+  <data name="MapiahUpd_Help" xml:space="preserve"><value>ThIDE checks GitHub at most once a day. It installs Mapiah for you alone, keeps the previous version for Roll back, and never changes a copy you installed yourself (on Windows it runs Mapiah's installer, which asks for administrator rights). Which versions are tested comes from ThIDE's compatibility list on GitHub.</value></data>
+  <data name="MapiahUpd_CheckNow" xml:space="preserve"><value>Check now</value></data>
+  <data name="MapiahUpd_Update" xml:space="preserve"><value>Update</value></data>
+  <data name="MapiahUpd_UpdateTo" xml:space="preserve"><value>Update to {0}</value></data>
+  <data name="MapiahUpd_InstallVersion" xml:space="preserve"><value>Install {0}</value></data>
+  <data name="MapiahUpd_RollBack" xml:space="preserve"><value>Roll back</value></data>
+  <data name="MapiahUpd_RollBackTo" xml:space="preserve"><value>Roll back to {0}</value></data>
+  <data name="MapiahUpd_ReleasePage" xml:space="preserve"><value>Release page</value></data>
+  <data name="MapiahUpd_NotCheckedYet" xml:space="preserve"><value>Not checked yet in this session.</value></data>
+  <data name="MapiahUpd_VersionUnknown" xml:space="preserve"><value>version unknown</value></data>
+  <data name="MapiahUpd_KindNotFound" xml:space="preserve"><value>Mapiah is not installed.</value></data>
+  <data name="MapiahUpd_KindManaged" xml:space="preserve"><value>Installed: Mapiah {0}, kept up to date by ThIDE.</value></data>
+  <data name="MapiahUpd_KindFlatpak" xml:space="preserve"><value>Installed: Mapiah {0} (Flatpak).</value></data>
+  <data name="MapiahUpd_KindFlathub" xml:space="preserve"><value>Installed: Mapiah {0} from Flathub, which is no longer updated. ThIDE can install a current copy beside it.</value></data>
+  <data name="MapiahUpd_KindOverride" xml:space="preserve"><value>Installed: Mapiah {0}, at the path you set below. ThIDE does not update it.</value></data>
+  <data name="MapiahUpd_KindExternal" xml:space="preserve"><value>Installed: Mapiah {0}, installed outside ThIDE. ThIDE leaves it as it is and can install its own copy beside it.</value></data>
+  <data name="MapiahUpd_UpToDate" xml:space="preserve"><value>Up to date: the newest Mapiah is {0}.</value></data>
+  <data name="MapiahUpd_Available" xml:space="preserve"><value>Mapiah {0} is available ({1}).</value></data>
+  <data name="MapiahUpd_AvailableTestedOlder" xml:space="preserve"><value>Mapiah {0} is available, the newest version tested with ThIDE ({1} is not tested yet).</value></data>
+  <data name="MapiahUpd_HeldBack" xml:space="preserve"><value>Mapiah {0} is out but not yet tested with ThIDE. You can install it anyway with the button below, after a warning.</value></data>
+  <data name="MapiahUpd_Blocked" xml:space="preserve"><value>Mapiah {0} is out, but ThIDE's compatibility list marks it as not working with ThIDE.</value></data>
+  <data name="MapiahUpd_Skipped" xml:space="preserve"><value>Mapiah {0} is available; you chose to skip it.</value></data>
+  <data name="MapiahUpd_NoAsset" xml:space="preserve"><value>Mapiah {0} has no download for this computer yet.</value></data>
+  <data name="MapiahUpd_OverrideSet" xml:space="preserve"><value>You set Mapiah's path yourself, so ThIDE only opens the release page.</value></data>
+  <data name="MapiahUpd_Tested" xml:space="preserve"><value>tested with ThIDE</value></data>
+  <data name="MapiahUpd_Untested" xml:space="preserve"><value>not yet tested with ThIDE</value></data>
+  <data name="MapiahUpd_CheckFailed" xml:space="preserve"><value>Could not check for Mapiah updates. Check the internet connection and try again.</value></data>
+  <data name="MapiahUpd_NothingToInstall" xml:space="preserve"><value>There is no Mapiah update to install.</value></data>
+  <data name="MapiahUpd_NoAutomaticInstall" xml:space="preserve"><value>ThIDE cannot install Mapiah automatically here; the release page is open.</value></data>
+  <data name="MapiahUpd_Busy" xml:space="preserve"><value>A Mapiah check or install is already running.</value></data>
+  <data name="MapiahUpd_ConsentTitle" xml:space="preserve"><value>Keep Mapiah up to date?</value></data>
+  <data name="MapiahUpd_ConsentMessage" xml:space="preserve"><value>ThIDE can check GitHub once a day for new Mapiah versions and offer to install them. It sends nothing about you or your projects. You can change this in Settings → External Tools.</value></data>
+  <data name="MapiahUpd_ConsentYes" xml:space="preserve"><value>Check daily</value></data>
+  <data name="MapiahUpd_ConsentNo" xml:space="preserve"><value>No thanks</value></data>
+  <data name="MapiahUpd_AvailableTitle" xml:space="preserve"><value>Mapiah {0} is available</value></data>
+  <data name="MapiahUpd_AvailableMessage" xml:space="preserve"><value>You have Mapiah {0}. The new version is {1}.</value></data>
+  <data name="MapiahUpd_Skip" xml:space="preserve"><value>Skip this version</value></data>
+  <data name="MapiahUpd_ReleaseNotes" xml:space="preserve"><value>Release notes</value></data>
+  <data name="MapiahUpd_DoneTitle" xml:space="preserve"><value>Mapiah updated</value></data>
+  <data name="MapiahUpd_FailedTitle" xml:space="preserve"><value>Mapiah was not updated</value></data>
+  <data name="MapiahUpd_InstallForMe" xml:space="preserve"><value>Install Mapiah for me</value></data>
+  <data name="MapiahUpd_Installing" xml:space="preserve"><value>Installing Mapiah…</value></data>
+  <data name="MapiahUpd_InstalledTryAgain" xml:space="preserve"><value>Mapiah is installed. Click Edit with Mapiah again.</value></data>
+  <data name="MapiahUpd_StageDownloading" xml:space="preserve"><value>Downloading Mapiah {0}…</value></data>
+  <data name="MapiahUpd_StageDownloadingPct" xml:space="preserve"><value>Downloading Mapiah {0}… {1} %</value></data>
+  <data name="MapiahUpd_StageInstalling" xml:space="preserve"><value>Installing Mapiah {0}…</value></data>
+  <data name="MapiahUpd_StartedTitle" xml:space="preserve"><value>Updating Mapiah to {0}</value></data>
+  <data name="MapiahUpd_StartedMessage" xml:space="preserve"><value>The download runs in the background; you can keep working. The status bar shows the progress, and a notification says when it is done.</value></data>
+  <data name="MapiahUpd_AlreadyRunningTitle" xml:space="preserve"><value>Mapiah update already running</value></data>
+  <data name="MapiahUpd_NewerUntested" xml:space="preserve"><value>Mapiah {0} is also out, but it is not tested with ThIDE yet, so ThIDE offers the newest tested version.</value></data>
   <!-- Command palette (Ctrl+Shift+P) -->
   <data name="Cmd_Title" xml:space="preserve"><value>Command Palette</value></data>
   <data name="Cmd_Watermark" xml:space="preserve"><value>Type a command…   (@ document symbol · # workspace symbol · :42 go to line)</value></data>
@@ -1887,7 +1944,7 @@ This cannot be undone.</value></data>
   <data name="Diag_Msg_TH0050__identifier" xml:space="preserve"><value>Identifier '{0}' contains an illegal character '{1}'.</value></data>
   <data name="Diag_Msg_TH0051" xml:space="preserve"><value>'{0} {1}' does not match '{2} {3}'.</value></data>
   <data name="Diag_Msg_TH0052" xml:space="preserve"><value>Unknown shot flag '{0}'.</value></data>
-  <data name="Diag_Hint_TH0052" xml:space="preserve"><value>Expected surface, duplicate, splay or approximate (optionally prefixed with 'not').</value></data>
+  <data name="Diag_Hint_TH0052" xml:space="preserve"><value>Expected surface, duplicate, splay, approximate or artificial (optionally prefixed with 'not').</value></data>
   <data name="Diag_Msg_TH0053" xml:space="preserve"><value>Unknown mark type '{0}'.</value></data>
   <data name="Diag_Hint_TH0053" xml:space="preserve"><value>Expected: fixed, painted or temporary.</value></data>
   <data name="Diag_Msg_TH0054" xml:space="preserve"><value>Unknown extend spec '{0}'.</value></data>
@@ -2592,6 +2649,213 @@ This cannot be undone.</value></data>
   <data name="Blender_Branch_WhyExcluded" xml:space="preserve"><value>left out by hand</value></data>
   <data name="Blender_Branch_WhySkipped" xml:space="preserve"><value>passed by</value></data>
   <data name="Blender_Tour_Summary" xml:space="preserve"><value>The tour: {1:0.#} s; shots: {0}; side passages: {2}.</value></data>
+  <data name="Menu_Tools_MeshSurvey" xml:space="preserve"><value>Derive Survey from 3-D Model…</value></data>
+  <data name="MeshSurvey_Title" xml:space="preserve"><value>Derive Survey from 3-D Model</value></data>
+  <data name="MeshSurvey_Tab_Model" xml:space="preserve"><value>Model</value></data>
+  <data name="MeshSurvey_Tab_Settings" xml:space="preserve"><value>Settings</value></data>
+  <data name="MeshSurvey_Tab_Guide" xml:space="preserve"><value>Guide</value></data>
+  <data name="MeshSurvey_Intro" xml:space="preserve"><value>Turns a scanned or modelled cave (a closed or nearly closed 3-D mesh, or a point cloud) into a Therion survey: stations, legs, LRUD and splays that fit the model. You can give a start point and some or all legs yourself.</value></data>
+  <data name="MeshSurvey_Model" xml:space="preserve"><value>3-D model</value></data>
+  <data name="MeshSurvey_Browse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="MeshSurvey_BrowseTitle" xml:space="preserve"><value>Choose a 3-D model (STL, PLY, OBJ, GLB, XYZ, PTS, LAS, LAZ)</value></data>
+  <data name="MeshSurvey_Open" xml:space="preserve"><value>Open</value></data>
+  <data name="MeshSurvey_FormatsHint" xml:space="preserve"><value>Formats: STL, PLY, OBJ, GLB, XYZ, PTS, LAS, LAZ. Opening the model reads it with the input settings below.</value></data>
+  <data name="MeshSurvey_Input" xml:space="preserve"><value>Input</value></data>
+  <data name="MeshSurvey_Input_Units" xml:space="preserve"><value>Units</value></data>
+  <data name="MeshSurvey_Input_Up" xml:space="preserve"><value>Up axis</value></data>
+  <data name="MeshSurvey_Input_North" xml:space="preserve"><value>North rotation (°)</value></data>
+  <data name="MeshSurvey_Input_Cs" xml:space="preserve"><value>Coordinate system</value></data>
+  <data name="MeshSurvey_Input_PointSpacing" xml:space="preserve"><value>Point spacing (m)</value></data>
+  <data name="MeshSurvey_Input_PointSpacingHint" xml:space="preserve"><value>empty = every point</value></data>
+  <data name="MeshSurvey_Input_PointSpacingTip" xml:space="preserve"><value>A point cloud keeps one point per cube of this size, so large scans fit in memory. 0.02 m is well below any voxel size.</value></data>
+  <data name="MeshSurvey_Input_LasPoints" xml:space="preserve"><value>LAS/LAZ points</value></data>
+  <data name="MeshSurvey_Input_KeepNoise" xml:space="preserve"><value>Keep noise</value></data>
+  <data name="MeshSurvey_Input_KeepNoiseTip" xml:space="preserve"><value>Keep the points the file classifies as noise (classes 7 and 18). Usually stray returns from dust, water drops or people; kept, they put rock in the air.</value></data>
+  <data name="MeshSurvey_Input_KeepWithheld" xml:space="preserve"><value>Keep withheld</value></data>
+  <data name="MeshSurvey_Input_KeepWithheldTip" xml:space="preserve"><value>Keep the points the file flags as withheld, which the program that wrote it marked to be left out.</value></data>
+  <data name="MeshSurvey_Input_CsHint" xml:space="preserve"><value>e.g. UTM34N (empty = local)</value></data>
+  <data name="MeshSurvey_InputChanged" xml:space="preserve"><value>The input settings changed: press Open to read the model again.</value></data>
+  <data name="MeshSurvey_Inspect" xml:space="preserve"><value>What the model looks like</value></data>
+  <data name="MeshSurvey_Inspect_Size" xml:space="preserve"><value>Size: {0:0.0} × {1:0.0} × {2:0.0} m (east × north × up)</value></data>
+  <data name="MeshSurvey_Inspect_Units" xml:space="preserve"><value>Units: {0}</value></data>
+  <data name="MeshSurvey_Inspect_UnitsGuessed" xml:space="preserve"><value>Units: {0} (guessed from the size)</value></data>
+  <data name="MeshSurvey_Inspect_Triangles" xml:space="preserve"><value>Triangles: {0}</value></data>
+  <data name="MeshSurvey_Inspect_Points" xml:space="preserve"><value>Points: {0}</value></data>
+  <data name="MeshSurvey_Inspect_Holes" xml:space="preserve"><value>Holes in the surface: {0} (largest {1:0.0} m²)</value></data>
+  <data name="MeshSurvey_Inspect_Loops" xml:space="preserve"><value>Loops: {0}</value></data>
+  <data name="MeshSurvey_Inspect_LoopsUnknown" xml:space="preserve"><value>Loops: not known (the surface has holes)</value></data>
+  <data name="MeshSurvey_Inspect_Voxels" xml:space="preserve"><value>Estimated voxel size {0:0.00} m: {1:N0} voxels, about {2:0} MB</value></data>
+  <data name="MeshSurvey_Issue_NoFile" xml:space="preserve"><value>The model file does not exist.</value></data>
+  <data name="MeshSurvey_Issue_NotNumber" xml:space="preserve"><value>{0}: not a number.</value></data>
+  <data name="MeshSurvey_Issue_PointCoords" xml:space="preserve"><value>Guide point '{0}': the coordinates are not numbers.</value></data>
+  <data name="MeshSurvey_Preset" xml:space="preserve"><value>Preset</value></data>
+  <data name="MeshSurvey_Unlimited" xml:space="preserve"><value>unlimited</value></data>
+  <data name="MeshSurvey_NoLimit" xml:space="preserve"><value>no limit</value></data>
+  <data name="MeshSurvey_NoSplit" xml:space="preserve"><value>no split</value></data>
+  <data name="MeshSurvey_Legs" xml:space="preserve"><value>Legs</value></data>
+  <data name="MeshSurvey_Legs_Preferred" xml:space="preserve"><value>Preferred length (m)</value></data>
+  <data name="MeshSurvey_Legs_Min" xml:space="preserve"><value>Shortest (m)</value></data>
+  <data name="MeshSurvey_Legs_Max" xml:space="preserve"><value>Longest (m)</value></data>
+  <data name="MeshSurvey_Legs_MaxVertical" xml:space="preserve"><value>Longest vertical (m)</value></data>
+  <data name="MeshSurvey_Legs_Strategy" xml:space="preserve"><value>Strategy</value></data>
+  <data name="MeshSurvey_Legs_Clearance" xml:space="preserve"><value>Clearance from walls (m)</value></data>
+  <data name="MeshSurvey_Anchor" xml:space="preserve"><value>Stations</value></data>
+  <data name="MeshSurvey_Anchor_Mode" xml:space="preserve"><value>Station position</value></data>
+  <data name="MeshSurvey_Anchor_FloorOffset" xml:space="preserve"><value>Floor offset (m)</value></data>
+  <data name="MeshSurvey_Laterals" xml:space="preserve"><value>Side galleries</value></data>
+  <data name="MeshSurvey_Laterals_Depth" xml:space="preserve"><value>Depth</value></data>
+  <data name="MeshSurvey_Laterals_Loops" xml:space="preserve"><value>Loops</value></data>
+  <data name="MeshSurvey_Laterals_MinLength" xml:space="preserve"><value>Shortest gallery (m)</value></data>
+  <data name="MeshSurvey_Laterals_MinWidth" xml:space="preserve"><value>Narrowest gallery (m)</value></data>
+  <data name="MeshSurvey_Laterals_MaxCount" xml:space="preserve"><value>Most galleries</value></data>
+  <data name="MeshSurvey_Laterals_Budget" xml:space="preserve"><value>Length budget (m)</value></data>
+  <data name="MeshSurvey_Laterals_SideStations" xml:space="preserve"><value>Side stations into niches</value></data>
+  <data name="MeshSurvey_Coverage" xml:space="preserve"><value>Coverage</value></data>
+  <data name="MeshSurvey_Coverage_Target" xml:space="preserve"><value>Target (%)</value></data>
+  <data name="MeshSurvey_Coverage_MinFeature" xml:space="preserve"><value>Smallest feature (m)</value></data>
+  <data name="MeshSurvey_Coverage_Range" xml:space="preserve"><value>Range (m)</value></data>
+  <data name="MeshSurvey_Splays" xml:space="preserve"><value>Splays</value></data>
+  <data name="MeshSurvey_Splays_Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="MeshSurvey_Splays_Count" xml:space="preserve"><value>Shots per station</value></data>
+  <data name="MeshSurvey_Splays_Scale" xml:space="preserve"><value>More shots in large passages, fewer in small ones</value></data>
+  <data name="MeshSurvey_Void" xml:space="preserve"><value>Void and chambers</value></data>
+  <data name="MeshSurvey_Void_Voxel" xml:space="preserve"><value>Voxel size (m, 0 = automatic)</value></data>
+  <data name="MeshSurvey_Void_PassageWidth" xml:space="preserve"><value>Narrowest passage (m)</value></data>
+  <data name="MeshSurvey_Void_Pillar" xml:space="preserve"><value>Smallest pillar (m)</value></data>
+  <data name="MeshSurvey_Void_Chamber" xml:space="preserve"><value>Large chambers</value></data>
+  <data name="MeshSurvey_Output" xml:space="preserve"><value>Readings and output</value></data>
+  <data name="MeshSurvey_Output_Naming" xml:space="preserve"><value>Station names</value></data>
+  <data name="MeshSurvey_Output_PerSurvey" xml:space="preserve"><value>Stations per survey</value></data>
+  <data name="MeshSurvey_Output_Noise" xml:space="preserve"><value>Add synthetic instrument error</value></data>
+  <data name="MeshSurvey_Output_Cartesian" xml:space="preserve"><value>Write cartesian readings</value></data>
+  <data name="MeshSurvey_Guide_Intro" xml:space="preserve"><value>Optionally give a start point and some or all legs. Two points joined by a leg are tested against the model: a leg that cuts through rock is shown in red.</value></data>
+  <data name="MeshSurvey_Guide_Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="MeshSurvey_Guide_Blocked" xml:space="preserve"><value>On a blocked leg</value></data>
+  <data name="MeshSurvey_Guide_Frame" xml:space="preserve"><value>Coordinates</value></data>
+  <data name="MeshSurvey_Guide_Load" xml:space="preserve"><value>Load guide…</value></data>
+  <data name="MeshSurvey_Guide_Save" xml:space="preserve"><value>Save guide…</value></data>
+  <data name="MeshSurvey_LoadGuideTitle" xml:space="preserve"><value>Load a guide (.json, .th, .lox, .3d)</value></data>
+  <data name="MeshSurvey_SaveGuideTitle" xml:space="preserve"><value>Save the guide</value></data>
+  <data name="MeshSurvey_Guide_Start" xml:space="preserve"><value>Start point</value></data>
+  <data name="MeshSurvey_Guide_StartAuto" xml:space="preserve"><value>Automatic (unchecked: use the start point below)</value></data>
+  <data name="MeshSurvey_Guide_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="MeshSurvey_Guide_Snap" xml:space="preserve"><value>Snap</value></data>
+  <data name="MeshSurvey_Guide_Points" xml:space="preserve"><value>Points</value></data>
+  <data name="MeshSurvey_Guide_AddPoint" xml:space="preserve"><value>Add point</value></data>
+  <data name="MeshSurvey_Guide_Up" xml:space="preserve"><value>Move up</value></data>
+  <data name="MeshSurvey_Guide_Down" xml:space="preserve"><value>Move down</value></data>
+  <data name="MeshSurvey_Guide_Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="MeshSurvey_Guide_Legs" xml:space="preserve"><value>Legs</value></data>
+  <data name="MeshSurvey_Guide_AddLeg" xml:space="preserve"><value>Add leg</value></data>
+  <data name="MeshSurvey_Pick_Title" xml:space="preserve"><value>Point at the model</value></data>
+  <data name="MeshSurvey_Pick_ShowModel" xml:space="preserve"><value>Show model in 3D Viewer</value></data>
+  <data name="MeshSurvey_Pick_Toggle" xml:space="preserve"><value>Pick points in 3D Viewer</value></data>
+  <data name="MeshSurvey_Pick_Connect" xml:space="preserve"><value>Join each picked point to the one before</value></data>
+  <data name="MeshSurvey_Pick_Hint" xml:space="preserve"><value>Click the walls in the 3D Viewer to add a point there; turning the model does not add one. A picked point is moved just inside the passage (snap: Surface). The crosshair button beside a point moves that point to the next click. A point cloud is shown by the surface of its void, which is built first.</value></data>
+  <data name="MeshSurvey_Pick_Adding" xml:space="preserve"><value>Click the walls in the 3D Viewer to add a point.</value></data>
+  <data name="MeshSurvey_Pick_Into" xml:space="preserve"><value>Click the walls in the 3D Viewer to move {0} there.</value></data>
+  <data name="MeshSurvey_Pick_Into_Tip" xml:space="preserve"><value>Pick this point in the 3D Viewer</value></data>
+  <data name="MeshSurvey_Pick_OtherModel" xml:space="preserve"><value>The 3D Viewer shows another model: press “Show model in 3D Viewer”.</value></data>
+  <data name="MeshSurvey_Guide_Chain" xml:space="preserve"><value>Chain points into legs</value></data>
+  <data name="MeshSurvey_Guide_LegsHint" xml:space="preserve"><value>Legs are checked against the model as soon as both points are valid. Force keeps a leg even if it fails.</value></data>
+  <data name="MeshSurvey_Guide_From" xml:space="preserve"><value>From</value></data>
+  <data name="MeshSurvey_Guide_To" xml:space="preserve"><value>To</value></data>
+  <data name="MeshSurvey_Guide_Force" xml:space="preserve"><value>Force</value></data>
+  <data name="MeshSurvey_Leg_Checking" xml:space="preserve"><value>checking…</value></data>
+  <data name="MeshSurvey_Leg_NoModel" xml:space="preserve"><value>open a model to check</value></data>
+  <data name="MeshSurvey_Leg_NeedPoints" xml:space="preserve"><value>needs two different valid points</value></data>
+  <data name="MeshSurvey_Leg_Clear" xml:space="preserve"><value>clear</value></data>
+  <data name="MeshSurvey_Leg_Tight" xml:space="preserve"><value>tight: {0:0.00} m from a wall at {1:0.00} m along the leg</value></data>
+  <data name="MeshSurvey_Leg_TooShort" xml:space="preserve"><value>clear, but {0:0.00} m is too short</value></data>
+  <data name="MeshSurvey_Leg_TooLong" xml:space="preserve"><value>clear, but {0:0.00} m is too long</value></data>
+  <data name="MeshSurvey_Leg_Blocked" xml:space="preserve"><value>blocked {0:0.00} m from the start ({1} wall crossings, {2:0.00} m of rock)</value></data>
+  <data name="MeshSurvey_Leg_StartOutside" xml:space="preserve"><value>the start is outside the model</value></data>
+  <data name="MeshSurvey_Leg_EndOutside" xml:space="preserve"><value>the end is outside the model</value></data>
+  <data name="MeshSurvey_Leg_StartInRock" xml:space="preserve"><value>the start is not in the passage</value></data>
+  <data name="MeshSurvey_Leg_EndInRock" xml:space="preserve"><value>the end is not in the passage</value></data>
+  <data name="MeshSurvey_DebugLayers" xml:space="preserve"><value>Also write debug layers (skeleton, uncovered regions, preview)</value></data>
+  <data name="MeshSurvey_Run" xml:space="preserve"><value>Run</value></data>
+  <data name="MeshSurvey_Preview" xml:space="preserve"><value>Preview in 3-D</value></data>
+  <data name="MeshSurvey_Save" xml:space="preserve"><value>Save .th…</value></data>
+  <data name="MeshSurvey_SaveTitle" xml:space="preserve"><value>Save the derived survey</value></data>
+  <data name="MeshSurvey_Progress_Start" xml:space="preserve"><value>starting…</value></data>
+  <data name="MeshSurvey_Progress_Stage" xml:space="preserve"><value>{0}: {1:0} %</value></data>
+  <data name="MeshSurvey_Progress_Done" xml:space="preserve"><value>done</value></data>
+  <data name="MeshSurvey_Progress_Cancelled" xml:space="preserve"><value>canceled</value></data>
+  <data name="MeshSurvey_Progress_Rejected" xml:space="preserve"><value>the guide was rejected</value></data>
+  <data name="MeshSurvey_Stage_void" xml:space="preserve"><value>finding the void</value></data>
+  <data name="MeshSurvey_Stage_skeleton" xml:space="preserve"><value>skeleton</value></data>
+  <data name="MeshSurvey_Stage_chambers" xml:space="preserve"><value>chambers</value></data>
+  <data name="MeshSurvey_Stage_plan" xml:space="preserve"><value>planning stations and legs</value></data>
+  <data name="MeshSurvey_Stage_splays" xml:space="preserve"><value>splays</value></data>
+  <data name="MeshSurvey_Report_Heading" xml:space="preserve"><value>Result</value></data>
+  <data name="MeshSurvey_Report_Totals" xml:space="preserve"><value>Stations: {0}, legs: {1}, length {2:0.0} m (mainline {3:0.0} m)</value></data>
+  <data name="MeshSurvey_Report_Laterals" xml:space="preserve"><value>Side galleries: {0}, loop closures: {1}, side stations: {2}</value></data>
+  <data name="MeshSurvey_Report_LegLengths" xml:space="preserve"><value>Leg length shortest / median / longest: {0:0.00} / {1:0.00} / {2:0.00} m</value></data>
+  <data name="MeshSurvey_Report_Coverage" xml:space="preserve"><value>Coverage: {0:0.0} % reached, target {1:0.0} %</value></data>
+  <data name="MeshSurvey_Report_Stop" xml:space="preserve"><value>Stopped because: {0}</value></data>
+  <data name="MeshSurvey_Report_Splays" xml:space="preserve"><value>Splays: {0} ({1})</value></data>
+  <data name="MeshSurvey_Report_Problems" xml:space="preserve"><value>Blocked legs: {0}, tight legs: {1}, places where settings were relaxed: {2}</value></data>
+  <data name="MeshSurvey_Report_Guide" xml:space="preserve"><value>Guide legs kept: {0} of {1}</value></data>
+  <data name="MeshSurvey_Units_Auto" xml:space="preserve"><value>Automatic</value></data>
+  <data name="MeshSurvey_Units_Metres" xml:space="preserve"><value>Meters (m)</value></data>
+  <data name="MeshSurvey_Units_Decimetres" xml:space="preserve"><value>Decimeters (dm)</value></data>
+  <data name="MeshSurvey_Units_Centimetres" xml:space="preserve"><value>Centimeters (cm)</value></data>
+  <data name="MeshSurvey_Units_Millimetres" xml:space="preserve"><value>Millimeters (mm)</value></data>
+  <data name="MeshSurvey_Units_Feet" xml:space="preserve"><value>Feet (ft)</value></data>
+  <data name="MeshSurvey_UpAxis_Auto" xml:space="preserve"><value>Automatic</value></data>
+  <data name="MeshSurvey_UpAxis_Z" xml:space="preserve"><value>Z up</value></data>
+  <data name="MeshSurvey_UpAxis_Y" xml:space="preserve"><value>Y up</value></data>
+  <data name="MeshSurvey_LegStrategy_Preferred" xml:space="preserve"><value>Close to the preferred length</value></data>
+  <data name="MeshSurvey_LegStrategy_Fewest" xml:space="preserve"><value>Fewest legs</value></data>
+  <data name="MeshSurvey_LegStrategy_Uniform" xml:space="preserve"><value>Equal spacing</value></data>
+  <data name="MeshSurvey_LegStrategy_Features" xml:space="preserve"><value>At junctions and bends</value></data>
+  <data name="MeshSurvey_Anchor_Axial" xml:space="preserve"><value>On the passage axis</value></data>
+  <data name="MeshSurvey_Anchor_Floor" xml:space="preserve"><value>On the floor</value></data>
+  <data name="MeshSurvey_Anchor_Ceiling" xml:space="preserve"><value>On the roof</value></data>
+  <data name="MeshSurvey_Anchor_Wall" xml:space="preserve"><value>On the wall</value></data>
+  <data name="MeshSurvey_Depth_Mainline" xml:space="preserve"><value>Mainline only</value></data>
+  <data name="MeshSurvey_Depth_OneLevel" xml:space="preserve"><value>1 level</value></data>
+  <data name="MeshSurvey_Depth_TwoLevels" xml:space="preserve"><value>2 levels</value></data>
+  <data name="MeshSurvey_Depth_Unlimited" xml:space="preserve"><value>Unlimited</value></data>
+  <data name="MeshSurvey_Loops_Close" xml:space="preserve"><value>Close loops</value></data>
+  <data name="MeshSurvey_Loops_IfCheap" xml:space="preserve"><value>Close loops if cheap</value></data>
+  <data name="MeshSurvey_Loops_Never" xml:space="preserve"><value>Never close loops</value></data>
+  <data name="MeshSurvey_Splay_None" xml:space="preserve"><value>None</value></data>
+  <data name="MeshSurvey_Splay_Lrud" xml:space="preserve"><value>LRUD (4 shots)</value></data>
+  <data name="MeshSurvey_Splay_Ring" xml:space="preserve"><value>Ring</value></data>
+  <data name="MeshSurvey_Splay_Sphere" xml:space="preserve"><value>Sphere</value></data>
+  <data name="MeshSurvey_Splay_Adaptive" xml:space="preserve"><value>Adaptive</value></data>
+  <data name="MeshSurvey_Splay_WallUniform" xml:space="preserve"><value>Even on the wall</value></data>
+  <data name="MeshSurvey_Chamber_Hub" xml:space="preserve"><value>Hub (one central station)</value></data>
+  <data name="MeshSurvey_Chamber_Axis" xml:space="preserve"><value>Along the long axis</value></data>
+  <data name="MeshSurvey_Chamber_Perimeter" xml:space="preserve"><value>Round the perimeter</value></data>
+  <data name="MeshSurvey_Chamber_Keep" xml:space="preserve"><value>Keep the skeleton as it is</value></data>
+  <data name="MeshSurvey_Naming_Sequential" xml:space="preserve"><value>Sequential (1, 2, 3 …)</value></data>
+  <data name="MeshSurvey_Naming_Branch" xml:space="preserve"><value>By branch</value></data>
+  <data name="MeshSurvey_Snap_None" xml:space="preserve"><value>None</value></data>
+  <data name="MeshSurvey_Snap_Axis" xml:space="preserve"><value>Axis</value></data>
+  <data name="MeshSurvey_Snap_Floor" xml:space="preserve"><value>Floor</value></data>
+  <data name="MeshSurvey_Snap_Wall" xml:space="preserve"><value>Wall</value></data>
+  <data name="MeshSurvey_Snap_Surface" xml:space="preserve"><value>Surface</value></data>
+  <data name="MeshSurvey_GuideMode_Complete" xml:space="preserve"><value>Complete the rest automatically</value></data>
+  <data name="MeshSurvey_GuideMode_OnlyGiven" xml:space="preserve"><value>Only the given legs</value></data>
+  <data name="MeshSurvey_Blocked_Error" xml:space="preserve"><value>Stop with an error</value></data>
+  <data name="MeshSurvey_Blocked_Warn" xml:space="preserve"><value>Keep and warn</value></data>
+  <data name="MeshSurvey_Blocked_Drop" xml:space="preserve"><value>Leave out</value></data>
+  <data name="MeshSurvey_Frame_Model" xml:space="preserve"><value>Model coordinates</value></data>
+  <data name="MeshSurvey_Frame_Source" xml:space="preserve"><value>File coordinates</value></data>
+  <data name="MeshSurvey_Stop_TargetReached" xml:space="preserve"><value>the coverage target was reached</value></data>
+  <data name="MeshSurvey_Stop_MaxCount" xml:space="preserve"><value>the most galleries were placed</value></data>
+  <data name="MeshSurvey_Stop_MaxTotalLength" xml:space="preserve"><value>the length budget was used up</value></data>
+  <data name="MeshSurvey_Stop_BelowEfficiency" xml:space="preserve"><value>the remaining galleries add too little</value></data>
+  <data name="MeshSurvey_Stop_NoCandidates" xml:space="preserve"><value>no gallery fits the limits</value></data>
+  <data name="MeshSurvey_Stop_GuideOnly" xml:space="preserve"><value>only the given legs were wanted</value></data>
+  <data name="MeshSurvey_Preset_scan-backbone" xml:space="preserve"><value>Scan backbone</value></data>
+  <data name="MeshSurvey_Preset_mainline-only" xml:space="preserve"><value>Mainline only</value></data>
+  <data name="MeshSurvey_Preset_main-and-major-laterals" xml:space="preserve"><value>Mainline and major galleries</value></data>
+  <data name="MeshSurvey_Preset_thorough" xml:space="preserve"><value>Thorough</value></data>
+  <data name="MeshSurvey_Preset_synthetic-survey" xml:space="preserve"><value>Synthetic survey</value></data>
   <data name="Opt_Blender_Camera_Static" xml:space="preserve"><value>Static</value></data>
   <data name="Opt_Blender_Camera_Orbit" xml:space="preserve"><value>Orbit</value></data>
   <data name="Opt_Blender_Camera_Helix" xml:space="preserve"><value>Helix</value></data>
@@ -2960,4 +3224,84 @@ Resolve each of them first.</value></data>
   <data name="Build_ConflictMarkersFmt" xml:space="preserve"><value>Not compiled: unresolved merge conflict in {0}. Resolve it first (Git ▸ Merge Conflicts).</value></data>
   <data name="Diag_Msg_TH_VCS_001" xml:space="preserve"><value>Unresolved merge conflict (lines {0}-{1}): keep one version, or both, and delete the conflict markers.</value></data>
   <data name="Diag_Msg_TH_VCS_001__stray" xml:space="preserve"><value>Leftover merge conflict marker '{0}'.</value></data>
+  <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>3D viewer:</value></data>
+  <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
+  <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (new)</value></data>
+  <data name="Pref_Vis_Model3DEngineTip" xml:space="preserve"><value>Which viewer shows models in the 3D panel. Under LochViewer the toolbar disables what it cannot do (the directional light), and “Web page…” still writes a CaveView page.</value></data>
+  <data name="M3D_ShownSplayUnsupported" xml:space="preserve"><value>Showing {0} in 3D. This viewer cannot mark the end of the splay; the station is marked.</value></data>
+  <data name="M3D_FailFormat" xml:space="preserve"><value>this kind of file cannot be shown in the 3D viewer</value></data>
+  <data name="M3D_FailUnreadable" xml:space="preserve"><value>the model could not be read</value></data>
+  <data name="M3D_FailViewer" xml:space="preserve"><value>the 3D viewer failed</value></data>
+  <data name="M3D_FailWebGl" xml:space="preserve"><value>WebGL is not available in this web engine, so the 3D model can’t be shown.</value></data>
+  <data name="M3D_FailLibrary" xml:space="preserve"><value>The 3D viewer (LochViewer) could not be loaded.</value></data>
+  <data name="M3D_OpenFullViewer" xml:space="preserve"><value>⧉ Full viewer</value></data>
+  <data name="M3D_OpenFullViewerTip" xml:space="preserve"><value>Open the model in LochViewer’s complete interface, with its panels, in a window of its own, at the same view</value></data>
+  <data name="M3D_FullViewerTitle" xml:space="preserve"><value>{0} — LochViewer</value></data>
+  <data name="M3D_FullViewerLoading" xml:space="preserve"><value>Loading the model…</value></data>
+  <data name="MapiahUpd_UntestedTitle" xml:space="preserve">
+    <value>Mapiah {0} is out, not yet tested with ThIDE</value>
+  </data>
+  <data name="MapiahUpd_UntestedMessage" xml:space="preserve">
+    <value>You have Mapiah {0}. Mapiah {1} is not tested with ThIDE yet: you can install it now, after a warning, or wait until ThIDE offers it.</value>
+  </data>
+  <data name="MapiahUpd_InstallAnyway" xml:space="preserve">
+    <value>Install anyway…</value>
+  </data>
+  <data name="MapiahUpd_InstallUntestedVersion" xml:space="preserve">
+    <value>Install {0} (untested)…</value>
+  </data>
+  <data name="MapiahUpd_WarnTitle" xml:space="preserve">
+    <value>Install an untested Mapiah?</value>
+  </data>
+  <data name="MapiahUpd_WarnMessage" xml:space="preserve">
+    <value>Mapiah {0} has not been tested with ThIDE yet. It may save .th2 files in a way ThIDE reads differently, or not start from ThIDE as it should. Commit or back up your project before you edit sketches with it.</value>
+  </data>
+  <data name="MapiahUpd_WarnRollback" xml:space="preserve">
+    <value>If it causes problems, Roll back in Settings → External Tools returns to Mapiah {0}.</value>
+  </data>
+  <data name="MapiahUpd_WarnOk" xml:space="preserve">
+    <value>Install anyway</value>
+  </data>
+  <data name="MapiahUpd_Cancelled" xml:space="preserve">
+    <value>Nothing was installed.</value>
+  </data>
+  <data name="File_MapiahOpened" xml:space="preserve"><value>Opened in Mapiah — saved changes will reload here automatically.</value></data>
+  <data name="File_MapiahLaunchFailed" xml:space="preserve"><value>Could not launch Mapiah: {0}</value></data>
+  <data name="MapiahLink_OpenedInLinked" xml:space="preserve"><value>Shown in the linked Mapiah.</value></data>
+  <data name="MapiahLink_OpenFailed" xml:space="preserve"><value>The linked Mapiah did not open the file.</value></data>
+  <data name="MapiahLink_WriteCancelled" xml:space="preserve"><value>Nothing was written: a sketch has unsaved changes in Mapiah.</value></data>
+  <data name="MapiahLink_GitSinceCommit" xml:space="preserve"><value>the last commit</value></data>
+  <data name="MapiahLink_GitSinceBranch" xml:space="preserve"><value>the branch point</value></data>
+  <data name="MapiahLink_GitAdded" xml:space="preserve"><value>Added since {0}</value></data>
+  <data name="MapiahLink_GitModified" xml:space="preserve"><value>Changed since {0}</value></data>
+  <data name="MapiahLink_GitRemoved" xml:space="preserve"><value>Lines removed here since {1}: {0}</value></data>
+  <data name="MapiahLink_StationUnresolved" xml:space="preserve"><value>Station “{0}” is not defined in the project</value></data>
+  <data name="MapiahLink_StationAmbiguous" xml:space="preserve"><value>“{0}” matches {1} stations; the survey that inputs this sketch does not say which</value></data>
+  <data name="MapiahLink_StationFixed" xml:space="preserve"><value>Fixed station {0}</value></data>
+  <data name="MapiahLink_StationShowsDefinition" xml:space="preserve"><value>Show the station's definition (.th)</value></data>
+  <data name="MapiahLink_StationShowsLine" xml:space="preserve"><value>Show the point's line in the .th2</value></data>
+  <data name="MapiahLink_StatusLinked" xml:space="preserve"><value>Mapiah: linked</value></data>
+  <data name="MapiahLink_StatusNotLinked" xml:space="preserve"><value>Mapiah: not linked</value></data>
+  <data name="MapiahLink_StatusLinkedTip" xml:space="preserve"><value>Linked to {0}. Click for the link options.</value></data>
+  <data name="MapiahLink_StatusNotLinkedTip" xml:space="preserve"><value>Mapiah is not linked. Edit with Mapiah starts it linked.</value></data>
+  <data name="MapiahLink_StatusDidNotLink" xml:space="preserve"><value>Mapiah: did not link</value></data>
+  <data name="MapiahLink_StatusDidNotLinkTip" xml:space="preserve"><value>The Mapiah ThIDE started ({0}) did not link. Only Mapiah 1.5.0 or later can link; an older one opens the file unlinked. Choose another Mapiah in Settings → External Tools, or update it there.</value></data>
+  <data name="MapiahLink_ShowInMapiah" xml:space="preserve"><value>Show in Mapiah</value></data>
+  <data name="MapiahLink_Menu" xml:space="preserve"><value>Mapiah Link</value></data>
+  <data name="MapiahLink_FollowSelection" xml:space="preserve"><value>Follow Selection</value></data>
+  <data name="MapiahLink_ShowGitChanges" xml:space="preserve"><value>Show Git Changes</value></data>
+  <data name="MapiahLink_ShowStationChecks" xml:space="preserve"><value>Show Station Checks</value></data>
+  <data name="MapiahLink_ShowDiagnostics" xml:space="preserve"><value>Show Diagnostics</value></data>
+  <data name="MapiahLink_GitBase" xml:space="preserve"><value>Compare Git Changes With</value></data>
+  <data name="MapiahLink_GitBaseHead" xml:space="preserve"><value>Last Commit (HEAD)</value></data>
+  <data name="MapiahLink_GitBaseMergeBase" xml:space="preserve"><value>Branch Point (Default Branch)</value></data>
+  <data name="MapiahLink_FocusMapiah" xml:space="preserve"><value>Bring Mapiah to Front</value></data>
+  <data name="MapiahLink_Disconnect" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="MapiahLink_OverwriteTitle" xml:space="preserve"><value>Unsaved changes in Mapiah</value></data>
+  <data name="MapiahLink_OverwriteMessage" xml:space="preserve"><value>{0} has unsaved changes in Mapiah. If ThIDE writes the file now, Mapiah will ask whether to load the new version or keep its own. Write anyway?</value></data>
+  <data name="MapiahLink_OverwriteConfirm" xml:space="preserve"><value>Write anyway</value></data>
+  <data name="MapiahLink_Header" xml:space="preserve"><value>Live link with Mapiah</value></data>
+  <data name="MapiahLink_Enable" xml:space="preserve"><value>Link ThIDE and Mapiah (live selection and highlights)</value></data>
+  <data name="MapiahLink_StationClickLabel" xml:space="preserve"><value>A station point picked in Mapiah:</value></data>
+  <data name="MapiahLink_Help" xml:space="preserve"><value>Selecting in one application shows the same place in the other, and Mapiah highlights git changes, station checks and problems ThIDE found. Needs Mapiah 1.5.0 or later; older versions open as before. The link is a local connection on this computer (127.0.0.1) only.</value></data>
 </root>
