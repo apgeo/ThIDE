@@ -242,7 +242,7 @@ public sealed class ExternalCompareService : IExternalCompareService, IDisposabl
         // A compare program stays open as long as the user likes: no time limit, and not in the
         // repository's queue (other git commands go on meanwhile).
         var spec = runner.BuildSpec(repo.Folder, args, background: true, timeout: TimeSpan.FromDays(1));
-        using var logged = GitCommandLog.BeginOperation("ExternalCompare");
+        using var logged = GitCommandLog.BeginOperation(GitOperationNames.ExternalCompare);
         _ = Task.Run(async () =>
         {
             var r = await ProcessRunner.RunAsync(spec, null, CancellationToken.None).ConfigureAwait(false);

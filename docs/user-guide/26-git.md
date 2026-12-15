@@ -779,8 +779,9 @@ trusted and its `.thide` hooks, tasks or macros differ on the new branch, ThIDE 
 ## The Git log
 
 **Git → Git Log** opens a panel at the bottom that lists every git command ThIDE ran: the time, the
-operation it was part of (Sync, Commit, Fetch, Clone…), the command line, the exit code and how long
-it took. **▸** on a row shows the folder it ran in and what git wrote (its messages, and the start of
+operation it was part of (Sync, Commit, Switch branch, Put work aside, New tag, Revert a commit, Import
+bundle, Combine additions…), the command line, the exit code and how long it took. A command that
+belongs to no operation is named by git's own command, as in *Other (git config)*. **▸** on a row shows the folder it ran in and what git wrote (its messages, and the start of
 its output). Passwords, tokens and the askpass keys are replaced by `***` before anything is kept,
 including a password written into a remote's address.
 

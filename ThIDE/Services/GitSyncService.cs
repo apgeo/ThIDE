@@ -334,29 +334,45 @@ public sealed partial class GitSyncService : IGitSyncService
 
     private enum GitOp { Sync, Commit, Fetch, FetchOnOpen, Pull, Push, Publish, Abort, AbortRevert, Discard, ImportBundle }
 
+    /// <summary>The Git log's name of an engine step.</summary>
+    private static string OperationName(GitOp op) => op switch
+    {
+        GitOp.Sync => GitOperationNames.Sync,
+        GitOp.Commit => GitOperationNames.Commit,
+        GitOp.Fetch => GitOperationNames.Fetch,
+        GitOp.FetchOnOpen => GitOperationNames.FetchOnOpen,
+        GitOp.Pull => GitOperationNames.Pull,
+        GitOp.Push => GitOperationNames.Push,
+        GitOp.Publish => GitOperationNames.Publish,
+        GitOp.Abort => GitOperationNames.Abort,
+        GitOp.AbortRevert => GitOperationNames.AbortRevert,
+        GitOp.Discard => GitOperationNames.Discard,
+        GitOp.ImportBundle => GitOperationNames.ImportBundle,
+        _ => throw new ArgumentOutOfRangeException(nameof(op)),
+    };
+
     private Task RunAsync(GitOp op, Func<SyncEngine, CancellationToken, Task<SyncResult>> step)
     {
         var quiet = op == GitOp.FetchOnOpen;
-        return RunCoreAsync(quiet, async engine =>
+        return RunCoreAsync(OperationName(op), quiet, async engine =>
         {
             var result = await step(engine.Engine, Token).ConfigureAwait(true);
             await HandleAsync(op, engine, result, quiet).ConfigureAwait(true);
-        }, op.ToString());
+        });
     }
 
     /// <summary>One operation at a time: <paramref name="body"/> runs with the repository's engine,
     /// then the status is read again. Git refusing to run here, or failing outright, is reported.
     /// Within it, a sign-in or passphrase is asked at most once (the askpass session), and every git
-    /// command is recorded under <paramref name="operation"/> in the Git log.</summary>
-    private async Task RunCoreAsync(bool quiet, Func<EngineContext, Task> body,
-        [System.Runtime.CompilerServices.CallerMemberName] string operation = "")
+    /// command is recorded under <paramref name="operation"/> (one of <see cref="GitOperationNames"/>) in the Git log.</summary>
+    private async Task RunCoreAsync(string operation, bool quiet, Func<EngineContext, Task> body)
     {
         if (!TryBegin(keepMessage: quiet))
         {
             if (!quiet) await _dialogs.ShowMessageAsync(Tr.Get("Git_Title"), Tr.Get("Git_Busy")).ConfigureAwait(true);
             return;
         }
-        using var logged = GitCommandLog.BeginOperation(OperationName(operation));
+        using var logged = GitCommandLog.BeginOperation(operation);
         IDisposable? signIns = null;
         EngineContext? context = null;
         try
@@ -384,10 +400,6 @@ public sealed partial class GitSyncService : IGitSyncService
             await _git.RefreshAsync(refreshIndex: true).ConfigureAwait(true);
         }
     }
-
-    /// <summary>"SwitchBranchAsync" → "SwitchBranch": the operation's name in the Git log.</summary>
-    internal static string OperationName(string member) =>
-        member.EndsWith("Async", StringComparison.Ordinal) ? member[..^5] : member;
 
     /// <summary>
     /// The sign-ins of the operation that worked and that the user asked to keep: the credential helper
@@ -613,7 +625,7 @@ public sealed partial class GitSyncService : IGitSyncService
         }
         if (!TryBegin()) return;
         GitResult result;
-        using var logged = GitCommandLog.BeginOperation("Clone");
+        using var logged = GitCommandLog.BeginOperation(GitOperationNames.Clone);
         var signIns = runner.Askpass?.Session?.BeginOperation();
         try
         {
@@ -651,6 +663,7 @@ public sealed partial class GitSyncService : IGitSyncService
 
     public async Task PutUnderGitAsync()
     {
+        using var logged = GitCommandLog.BeginOperation(GitOperationNames.PutUnderGit);
         var root = _session?.RootPath ?? _git.Current.Root;
         var title = Tr.Get("Git_Title_PutUnderGit");
         if (string.IsNullOrEmpty(root))
@@ -739,6 +752,7 @@ public sealed partial class GitSyncService : IGitSyncService
 
     public async Task AddRemoteAsync()
     {
+        using var logged = GitCommandLog.BeginOperation(GitOperationNames.AddRemote);
         var snap = _git.Current;
         var title = Tr.Get("Git_AddRemote");
         if (snap.State != GitRepoState.Ready || snap.Repository is not { } repo)

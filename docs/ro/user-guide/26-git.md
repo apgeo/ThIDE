@@ -845,8 +845,10 @@ proiectului](#când-s-a-schimbat-automatizarea-proiectului)).
 ## Jurnalul Git
 
 **Git → Jurnal Git** deschide un panou jos care listează fiecare comandă git rulată de ThIDE: ora,
-operația din care a făcut parte (sincronizare, commit, preluare, clonare…), linia de comandă, codul
-de ieșire și cât a durat. **▸** pe un rând arată dosarul în care a rulat și ce a scris git (mesajele
+operația din care a făcut parte (sincronizare, commit, schimbarea ramurii, punerea deoparte a muncii,
+etichetă nouă, revert pentru un commit, import din fișier, combinarea adăugărilor…), linia de comandă,
+codul de ieșire și cât a durat. O comandă care nu ține de nicio operație este numită după comanda git
+însăși, ca în *Altele (git config)*. **▸** pe un rând arată dosarul în care a rulat și ce a scris git (mesajele
 lui și începutul ieșirii). Parolele, tokenurile și cheile askpass sunt înlocuite cu `***` înainte să
 fie păstrat ceva, inclusiv o parolă scrisă în adresa unui depozit la distanță.
 

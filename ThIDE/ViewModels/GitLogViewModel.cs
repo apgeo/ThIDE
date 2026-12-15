@@ -26,7 +26,11 @@ public sealed partial class GitLogEntry : ObservableObject
 
     public string Time => Record.Started.ToLocalTime().ToString("HH:mm:ss", CultureInfo.InvariantCulture);
     public string FullTime => Record.Started.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
-    public string Operation => Record.Operation is { } op ? DisplayName(op) : Record.Background ? Tr.Get("GitLog_Background") : "-";
+    /// <summary>The operation's name; a run outside any named operation is named by git's command
+    /// ("Other (git config)"), a background run by "background".</summary>
+    public string Operation => Record.Operation is { } op ? DisplayName(op)
+        : Record.Background ? Tr.Get("GitLog_Background")
+        : string.Format(Tr.Get("GitLog_OtherFmt"), Record.Subcommand);
 
     /// <summary>An operation's name in the interface language ("Sync" → "Sincronizare").</summary>
     public static string DisplayName(string operation) => Tr.Find("GitLog_Op_" + operation) ?? operation;

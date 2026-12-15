@@ -73,6 +73,7 @@ public sealed partial class GitPreferencesViewModel
     /// <summary>Reads the credential helpers and the compare programs (after the window opened).</summary>
     public async Task LoadCredentialsAsync()
     {
+        using var logged = GitCommandLog.BeginOperation(GitOperationNames.Settings);
         var runner = _git is null ? null : await _git.GetRunnerAsync().ConfigureAwait(true);
         var repo = _git?.Current is { State: GitRepoState.Ready, Repository: { } r } ? r : null;
         if (runner is not null)
@@ -136,6 +137,7 @@ public sealed partial class GitPreferencesViewModel
     [RelayCommand]
     private async Task SetUpHelper()
     {
+        using var logged = GitCommandLog.BeginOperation(GitOperationNames.Settings);
         if (_credentials?.Suggested is not { } helper || _git is null || await _git.GetRunnerAsync().ConfigureAwait(true) is not { } runner) return;
         var repo = _git.Current is { State: GitRepoState.Ready, Repository: { } r } ? r : null;
         var global = HelperScopeIndex == 0 || repo is null;
@@ -151,6 +153,7 @@ public sealed partial class GitPreferencesViewModel
     [RelayCommand]
     private async Task ForgetSignIn()
     {
+        using var logged = GitCommandLog.BeginOperation(GitOperationNames.Settings);
         var url = ForgetServer.Trim();
         if (!url.Contains("://", StringComparison.Ordinal) || _git is null || await _git.GetRunnerAsync().ConfigureAwait(true) is not { } runner)
         {

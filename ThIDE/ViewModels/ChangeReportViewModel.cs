@@ -90,6 +90,7 @@ public sealed partial class ChangeReportViewModel : ObservableObject
         RangeText = Short(range.From) + " → " + Short(range.To);
         IsBusy = true;
         SetMessage(Tr.Get("Git_Report_Working"));
+        using var logged = GitCommandLog.BeginOperation(GitOperationNames.WhatChanged);
         try
         {
             if (_survey is null || await _survey.ContextAsync().ConfigureAwait(true) is not { } ctx)

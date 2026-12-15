@@ -144,6 +144,7 @@ public sealed class PassageHighlightService : IPassageHighlightService
         var cts = _cts = new CancellationTokenSource();
         IsLoading = true;
         Raise();
+        using var logged = GitCommandLog.BeginOperation(GitOperationNames.HighlightChanges);
         try
         {
             if (await _survey.ContextAsync().ConfigureAwait(true) is not { } ctx) return false;

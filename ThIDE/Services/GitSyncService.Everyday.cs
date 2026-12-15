@@ -22,7 +22,7 @@ public sealed partial class GitSyncService
 {
     // ---- put work aside -----------------------------------------------------------------------
 
-    public Task PutWorkAsideAsync() => RunCoreAsync(quiet: false, async ctx =>
+    public Task PutWorkAsideAsync() => RunCoreAsync(GitOperationNames.PutWorkAside, quiet: false, async ctx =>
     {
         // Unsaved edits are part of the work: they go aside with the rest.
         if (!await new Interaction(this).SaveAllAsync(Token).ConfigureAwait(true)) return;
@@ -33,7 +33,7 @@ public sealed partial class GitSyncService
         await HandleStashAsync(result, Tr.Get("Git_Done_Stashed")).ConfigureAwait(true);
     });
 
-    public Task ShowWorkAsideAsync() => RunCoreAsync(quiet: false, async ctx =>
+    public Task ShowWorkAsideAsync() => RunCoreAsync(GitOperationNames.WorkPutAside, quiet: false, async ctx =>
     {
         var title = Tr.Get("Git_Stash_ListTitle");
         var stash = new GitStash(ctx.Runner, ctx.Repository);
@@ -142,7 +142,7 @@ public sealed partial class GitSyncService
 
     // ---- undo and amend the last commit ---------------------------------------------------------
 
-    public Task UndoLastCommitAsync() => RunCoreAsync(quiet: false, async ctx =>
+    public Task UndoLastCommitAsync() => RunCoreAsync(GitOperationNames.UndoLastCommit, quiet: false, async ctx =>
     {
         var title = Tr.Get("Git_Undo_Title");
         var history = new GitHistory(ctx.Runner, ctx.Repository);
@@ -158,7 +158,7 @@ public sealed partial class GitSyncService
             SetLastMessage(string.Format(Tr.Get("Git_Done_UndoneFmt"), last.Subject));
     });
 
-    public Task AmendLastCommitAsync() => RunCoreAsync(quiet: false, async ctx =>
+    public Task AmendLastCommitAsync() => RunCoreAsync(GitOperationNames.AmendLastCommit, quiet: false, async ctx =>
     {
         var title = Tr.Get("Git_Amend_Title");
         var history = new GitHistory(ctx.Runner, ctx.Repository);
@@ -206,7 +206,7 @@ public sealed partial class GitSyncService
 
     // ---- revert ------------------------------------------------------------------------------
 
-    public Task RevertCommitAsync(CommitInfo pick) => RunCoreAsync(quiet: false, async ctx =>
+    public Task RevertCommitAsync(CommitInfo pick) => RunCoreAsync(GitOperationNames.RevertCommit, quiet: false, async ctx =>
     {
         var title = Tr.Get("Git_Revert_Title");
         var history = new GitHistory(ctx.Runner, ctx.Repository);
@@ -271,7 +271,7 @@ public sealed partial class GitSyncService
 
     // ---- tags ----------------------------------------------------------------------------------
 
-    public Task ShowTagsAsync() => RunCoreAsync(quiet: false, async ctx =>
+    public Task ShowTagsAsync() => RunCoreAsync(GitOperationNames.Tags, quiet: false, async ctx =>
     {
         var tags = new GitTags(ctx.Runner, ctx.Repository);
         var list = await tags.ListAsync(Token).ConfigureAwait(true);
@@ -301,10 +301,10 @@ public sealed partial class GitSyncService
         }
     });
 
-    public Task CreateTagAsync() => RunCoreAsync(quiet: false, ctx => CreateTagCoreAsync(ctx, new GitTags(ctx.Runner, ctx.Repository)));
+    public Task CreateTagAsync() => RunCoreAsync(GitOperationNames.CreateTag, quiet: false, ctx => CreateTagCoreAsync(ctx, new GitTags(ctx.Runner, ctx.Repository)));
 
     public Task CreateTagAtAsync(CommitInfo commit) =>
-        RunCoreAsync(quiet: false, ctx => CreateTagCoreAsync(ctx, new GitTags(ctx.Runner, ctx.Repository), commit));
+        RunCoreAsync(GitOperationNames.CreateTag, quiet: false, ctx => CreateTagCoreAsync(ctx, new GitTags(ctx.Runner, ctx.Repository), commit));
 
     /// <summary>A new tag on <paramref name="target"/>, or on the last commit.</summary>
     private async Task CreateTagCoreAsync(EngineContext ctx, GitTags tags, CommitInfo? target = null)
@@ -464,7 +464,7 @@ public sealed partial class GitSyncService
             return;
         }
 
-        await RunCoreAsync(quiet: false, async ctx =>
+        await RunCoreAsync(GitOperationNames.AddToGitIgnore, quiet: false, async ctx =>
         {
             var tracked = await GitIgnoreEditor.TrackedAsync(ctx.Runner, ctx.Repository, GitIgnoreEditor.PathspecFor(kind, rel, fromTop), Token)
                 .ConfigureAwait(true);
@@ -539,7 +539,7 @@ public sealed partial class GitSyncService
         var snap = _git.Current;
         if (snap.State != GitRepoState.Ready || snap.Status.Branch.Upstream is null || snap.Status.Branch.UpstreamGone) return 0;
         var announced = 0;
-        await RunCoreAsync(quiet: true, async ctx =>
+        await RunCoreAsync(GitOperationNames.PeriodicFetch, quiet: true, async ctx =>
         {
             var news = await new GitHistory(ctx.Runner, ctx.Repository).FetchAndCountAsync(ctx.Ops, Token).ConfigureAwait(true);
             if (!news.Run.Succeeded)

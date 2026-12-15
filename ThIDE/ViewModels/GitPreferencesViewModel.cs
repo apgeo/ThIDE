@@ -104,6 +104,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
     /// <summary>Reads the global name and email (git must be found; no repository is entered).</summary>
     public async Task LoadIdentityAsync()
     {
+        using var logged = GitCommandLog.BeginOperation(GitOperationNames.Settings);
         ReadSshKey();
         GitRunner? runner = null;
         try { runner = _git is null ? null : await _git.GetRunnerAsync().ConfigureAwait(true); }
@@ -175,6 +176,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
 
     private async Task WriteIdentityAsync(GitIdentity identity)
     {
+        using var logged = GitCommandLog.BeginOperation(GitOperationNames.Settings);
         if (_git is null || await _git.GetRunnerAsync().ConfigureAwait(false) is not { } runner) return;
         await GitGlobalConfig.WriteIdentityAsync(runner, identity).ConfigureAwait(false);
     }

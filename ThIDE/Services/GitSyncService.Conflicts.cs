@@ -38,7 +38,7 @@ public sealed partial class GitSyncService
             && !await _dialogs.ConfirmAsync(title, string.Format(Tr.Get("Git_Conflict_ReplaceUnsavedFmt"), name), Tr.Get("Git_Conflict_Replace")).ConfigureAwait(true))
             return;
 
-        await RunCoreAsync(quiet: false, async ctx =>
+        await RunCoreAsync(side == ConflictSide.Mine ? GitOperationNames.KeepMine : GitOperationNames.TakeTheirs, quiet: false, async ctx =>
         {
             SetStageText(Tr.Get("Git_Stage_Resolving"));
             var kind = ConflictResolver.KindOf(file);
@@ -61,7 +61,7 @@ public sealed partial class GitSyncService
             if (!saved) return;
         }
 
-        await RunCoreAsync(quiet: false, async ctx =>
+        await RunCoreAsync(GitOperationNames.MarkResolved, quiet: false, async ctx =>
         {
             SetStageText(Tr.Get("Git_Stage_Resolving"));
             var resolver = new ConflictResolver(ctx.Conflicts, ctx.Scope);
@@ -87,7 +87,7 @@ public sealed partial class GitSyncService
             && !await _dialogs.ConfirmAsync(title, string.Format(Tr.Get("Git_Conflict_ReplaceUnsavedFmt"), name), Tr.Get("Git_Conflict_Replace")).ConfigureAwait(true))
             return;
 
-        await RunCoreAsync(quiet: false, async ctx =>
+        await RunCoreAsync(GitOperationNames.CombineAdditions, quiet: false, async ctx =>
         {
             SetStageText(Tr.Get("Git_Stage_Combining"));
             var result = await new ConflictResolver(ctx.Conflicts, ctx.Scope).CombineAdditionsAsync(file, CheckCombined, Token).ConfigureAwait(true);
@@ -145,7 +145,8 @@ public sealed partial class GitSyncService
         _notifications?.Info(Tr.Get("Git_Title"), text);
     }
 
-    public Task FinishMergeAsync() => RunCoreAsync(quiet: false, async ctx =>
+    public Task FinishMergeAsync() => RunCoreAsync(
+        _git.Current.Status.Operation == GitOperation.Revert ? GitOperationNames.FinishRevert : GitOperationNames.FinishMerge, quiet: false, async ctx =>
     {
         var reverting = _git.Current.Status.Operation == GitOperation.Revert;
         // The merge commit needs a name and email (a merge started in a terminal may never have asked).
@@ -189,6 +190,7 @@ public sealed partial class GitSyncService
 
     public async Task<ConflictTexts?> ReadConflictVersionsAsync(string fullPath)
     {
+        using var logged = GitCommandLog.BeginOperation(GitOperationNames.CompareVersions);
         var snap = _git.Current;
         if (snap.State != GitRepoState.Ready || snap.Repository is not { } repo || snap.Root is not { } root) return null;
         var full = Path.GetFullPath(fullPath);
