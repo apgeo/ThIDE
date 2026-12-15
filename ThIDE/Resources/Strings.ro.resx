@@ -3509,6 +3509,9 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_Commit_FromFiles" xml:space="preserve"><value>Propus după fișierele modificate.</value></data>
   <data name="Git_Commit_FromSurvey" xml:space="preserve"><value>Propus după datele topografice; îl puteți modifica.</value></data>
   <data name="Git_Check_Title" xml:space="preserve"><value>Verificare înainte de commit</value></data>
+  <data name="Git_Check_GoTo" xml:space="preserve"><value>Mergi la</value></data>
+  <data name="Git_Check_GoToTip" xml:space="preserve"><value>Arată acest loc în editor, în spatele acestei ferestre (commitul așteaptă; alegeți Renunță ca să modificați întâi fișierul)</value></data>
+  <data name="Git_Check_GoToFmt" xml:space="preserve"><value>Mergi la {0}</value></data>
   <data name="Git_Check_Error" xml:space="preserve"><value>Eroare</value></data>
   <data name="Git_Check_Warning" xml:space="preserve"><value>Avertisment</value></data>
   <data name="Git_Check_Running" xml:space="preserve"><value>Se verifică fișierele pentru commit…</value></data>

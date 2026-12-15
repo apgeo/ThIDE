@@ -48,7 +48,16 @@ public sealed partial class GitSyncService
         return new CommitSheetAssist(
             SurveyMessage: (files, ct) => survey.SuggestCommitMessageAsync(ctx, files, ct),
             FileMessage: FileMessage,
-            Check: (paths, ct) => survey.CheckBeforeCommitAsync(paths, ct));
+            Check: (paths, ct) => survey.CheckBeforeCommitAsync(paths, ct),
+            GoTo: _documents is { } docs ? (path, line) => _onUi(() => RevealAsync(docs, path, line)) : null);
+    }
+
+    /// <summary>Opens <paramref name="path"/> with line <paramref name="line"/> selected (the file only when 0),
+    /// leaving the keyboard focus where it is (in the commit sheet).</summary>
+    private static Task RevealAsync(IDocumentService docs, string path, int line)
+    {
+        var at = new Therion.Core.SourceLocation(Math.Max(1, line), 1);
+        return docs.RevealSpanAsync(new Therion.Core.SourceSpan(path, at, at, 0, 0), selectLines: line > 0);
     }
 
     /// <summary>

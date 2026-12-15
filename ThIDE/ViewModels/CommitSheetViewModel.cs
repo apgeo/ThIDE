@@ -26,10 +26,12 @@ namespace ThIDE.ViewModels;
 /// <param name="SurveyMessage">The message from the survey content for the ticked files; null when their survey data does not change.</param>
 /// <param name="FileMessage">The message from the ticked files' names.</param>
 /// <param name="Check">The check before committing the given files (full paths).</param>
+/// <param name="GoTo">Shows a file (full path) at a line (1-based; 0: no line) in the editor.</param>
 public sealed record CommitSheetAssist(
     Func<IReadOnlyList<CommitCandidate>, CancellationToken, Task<string?>>? SurveyMessage = null,
     Func<IReadOnlyList<CommitCandidate>, string>? FileMessage = null,
-    Func<IReadOnlyList<string>, CancellationToken, Task<CommitCheck>>? Check = null);
+    Func<IReadOnlyList<string>, CancellationToken, Task<CommitCheck>>? Check = null,
+    Func<string, int, Task>? GoTo = null);
 
 /// <summary>A file on the sheet.</summary>
 public sealed partial class CommitSheetFile : ObservableObject
@@ -55,6 +57,15 @@ public sealed partial class CommitSheetFile : ObservableObject
 public sealed record CommitCheckItem(bool IsError, string Location, string Message, string FullPath, int Line)
 {
     public string SeverityText => Tr.Get(IsError ? "Git_Check_Error" : "Git_Check_Warning");
+
+    /// <summary>The finding is in a file (it can be shown there).</summary>
+    public bool HasPlace => FullPath.Length > 0;
+
+    /// <summary>What "Go to" says to a screen reader: "Go to north.th:12".</summary>
+    public string GoToName => string.Format(Tr.Culture, Tr.Get("Git_Check_GoToFmt"), Location.Length > 0 ? Location : System.IO.Path.GetFileName(FullPath));
+
+    /// <summary>The whole finding as one line (shown, and read by a screen reader).</summary>
+    public string Text => $"{SeverityText}  {Location}  {Message}";
 }
 
 public sealed partial class CommitSheetViewModel : ObservableObject
@@ -111,6 +122,13 @@ public sealed partial class CommitSheetViewModel : ObservableObject
     [ObservableProperty] private string _commitLabel = "";
 
     public bool CanCommit => !string.IsNullOrWhiteSpace(Message);
+
+    /// <summary>A finding can be shown in the editor (its file and line).</summary>
+    public bool CanGoTo => _assist.GoTo is not null;
+
+    /// <summary>Shows the finding's file at its line in the editor (the sheet stays open).</summary>
+    public Task GoToAsync(CommitCheckItem? item) =>
+        item is { HasPlace: true } && _assist.GoTo is { } goTo ? goTo(item.FullPath, Math.Max(0, item.Line)) : Task.CompletedTask;
 
     public string LargeWarning
     {

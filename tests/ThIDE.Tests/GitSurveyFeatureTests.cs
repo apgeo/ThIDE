@@ -528,6 +528,42 @@ public sealed class CommitSheetViewModelTests
     }
 
     [Fact]
+    public async Task A_finding_goes_to_its_file_and_line_and_the_sheet_stays()
+    {
+        var sheet = new CommitSheet([File("a.th")], "Update");
+        var result = new PreCommitResult([Error("a.th", 7)], [], 0, 0);
+        var shown = new List<(string, int)>();
+        var vm = new CommitSheetViewModel(sheet, new CommitSheetAssist(
+            Check: (_, _) => Task.FromResult(new CommitCheck(result, false,
+                [Diagnostic.Create("TH9", DiagnosticSeverity.Error, "Therion stopped", SourceSpan.None)], null)),
+            GoTo: (path, line) => { shown.Add((path, line)); return Task.CompletedTask; }));
+
+        await vm.StartAsync();
+        Assert.True(vm.CanGoTo);
+        var inFile = vm.CheckItems.Single(i => i.HasPlace);
+        await vm.GoToAsync(inFile);
+        Assert.Equal([(Path.Combine(Root, "a.th"), 7)], shown);
+        Assert.Equal(string.Format(Tr.Culture, Tr.Get("Git_Check_GoToFmt"), "a.th:7"), inFile.GoToName);
+
+        // A finding without a place (Therion's own failure) goes nowhere.
+        var nowhere = vm.CheckItems.Single(i => !i.HasPlace);
+        await vm.GoToAsync(nowhere);
+        Assert.Single(shown);
+        Assert.Equal("Update", vm.Message);   // nothing on the sheet changed
+    }
+
+    [Fact]
+    public async Task Without_an_editor_to_show_it_in_a_finding_has_no_go_to()
+    {
+        var sheet = new CommitSheet([File("a.th")], "Update");
+        var vm = new CommitSheetViewModel(sheet, new CommitSheetAssist(
+            Check: (_, _) => Task.FromResult(new CommitCheck(new PreCommitResult([Error("a.th", 7)], [], 0, 0), false, [], null))));
+        await vm.StartAsync();
+        Assert.False(vm.CanGoTo);
+        await vm.GoToAsync(vm.CheckItems.Single());   // nothing happens
+    }
+
+    [Fact]
     public async Task An_amend_has_no_check_and_keeps_its_message()
     {
         var sheet = new CommitSheet([File("a.th")], "Old message", new HashSet<string>()) { IsAmend = true };
