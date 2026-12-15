@@ -318,6 +318,7 @@
                 <MenuItem AutomationProperties.AutomationId="Menu.Tools.ImportSurvey" Header="{l:Loc Menu_Tools_ImportSurvey}" Command="{Binding ImportSurveyCommand}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Tools.ImportDem" Header="{l:Loc Menu_Tools_ImportDem}" Command="{Binding ImportDemSurfaceCommand}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Tools.ImportGpx" Header="{l:Loc Menu_Tools_ImportGpx}" Command="{Binding ImportGpxCommand}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Tools.MeshSurvey" Header="{l:Loc Menu_Tools_MeshSurvey}" Command="{Binding MeshSurveyCommand}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Tools.ScaffoldProject" Header="{l:Loc Menu_Tools_ScaffoldProject}" Command="{Binding ScaffoldProjectCommand}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Tools.ScaffoldActive" Header="{l:Loc Menu_Tools_ScaffoldActive}" Command="{Binding ScaffoldProjectCommand}" CommandParameter="active" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Tools.LinkSurvey" Header="{l:Loc Menu_Tools_LinkSurvey}" Command="{Binding LinkSurveyCommand}" />
@@ -363,6 +364,36 @@
                 <MenuItem AutomationProperties.AutomationId="Menu.Tools.GenerateReport" Header="{l:Loc Menu_Tools_GenReport}" InputGesture="{l:Gesture GenerateReport}" Command="{Binding GenerateReportCommand}" />
                 <Separator />
                 <MenuItem AutomationProperties.AutomationId="Menu.Tools.NewScrap" Header="{l:Loc Menu_Tools_NewScrap}" InputGesture="{l:Gesture NewScrapScaffold}" Command="{Binding NewScrapScaffoldCommand}" />
+                <!-- Live link with Mapiah. DataContext: the MapiahLinkViewModel singleton (set in code-behind). -->
+                <MenuItem x:Name="MapiahLinkMenu" AutomationProperties.AutomationId="Menu.Tools.MapiahLink" Header="{l:Loc MapiahLink_Menu}"
+                          x:CompileBindings="False">
+                    <MenuItem Header="{l:Loc MapiahLink_FollowSelection}" ToggleType="CheckBox"
+                              AutomationProperties.AutomationId="Menu.Tools.MapiahLink.FollowSelection"
+                              IsChecked="{Binding FollowSelection, Mode=TwoWay}" />
+                    <Separator />
+                    <MenuItem Header="{l:Loc MapiahLink_ShowGitChanges}" ToggleType="CheckBox"
+                              AutomationProperties.AutomationId="Menu.Tools.MapiahLink.ShowGitChanges"
+                              IsChecked="{Binding ShowGitChanges, Mode=TwoWay}" />
+                    <MenuItem Header="{l:Loc MapiahLink_ShowStationChecks}" ToggleType="CheckBox"
+                              AutomationProperties.AutomationId="Menu.Tools.MapiahLink.ShowStationChecks"
+                              IsChecked="{Binding ShowStationChecks, Mode=TwoWay}" />
+                    <MenuItem Header="{l:Loc MapiahLink_ShowDiagnostics}" ToggleType="CheckBox"
+                              AutomationProperties.AutomationId="Menu.Tools.MapiahLink.ShowDiagnostics"
+                              IsChecked="{Binding ShowDiagnostics, Mode=TwoWay}" />
+                    <MenuItem Header="{l:Loc MapiahLink_GitBase}" AutomationProperties.AutomationId="Menu.Tools.MapiahLink.GitBase">
+                        <MenuItem Header="{l:Loc MapiahLink_GitBaseHead}" ToggleType="Radio" GroupName="MapiahGitBase"
+                                  AutomationProperties.AutomationId="Menu.Tools.MapiahLink.GitBase.Head"
+                                  IsChecked="{Binding GitBaseHead, Mode=TwoWay}" />
+                        <MenuItem Header="{l:Loc MapiahLink_GitBaseMergeBase}" ToggleType="Radio" GroupName="MapiahGitBase"
+                                  AutomationProperties.AutomationId="Menu.Tools.MapiahLink.GitBase.MergeBase"
+                                  IsChecked="{Binding GitBaseMergeBase, Mode=TwoWay}" />
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="{l:Loc MapiahLink_FocusMapiah}" Command="{Binding FocusMapiahCommand}"
+                              AutomationProperties.AutomationId="Menu.Tools.MapiahLink.Focus" />
+                    <MenuItem Header="{l:Loc MapiahLink_Disconnect}" Command="{Binding DisconnectCommand}"
+                              AutomationProperties.AutomationId="Menu.Tools.MapiahLink.Disconnect" />
+                </MenuItem>
                 <Separator />
                 <MenuItem Header="{l:Loc Menu_Tools_BlenderAnimation}" InputGesture="{l:Gesture ToggleBlenderAnimation}" Command="{Binding ToggleBlenderAnimationCommand}"
                           AutomationProperties.AutomationId="Menu.Tools.BlenderAnimation"
@@ -514,6 +545,7 @@
                             <MenuItem AutomationProperties.AutomationId="Toolbar.Import.Survey" Header="{l:Loc Menu_Tools_ImportSurvey}" Command="{Binding ImportSurveyCommand}" />
                             <MenuItem AutomationProperties.AutomationId="Toolbar.Import.Dem" Header="{l:Loc Menu_Tools_ImportDem}" Command="{Binding ImportDemSurfaceCommand}" />
                             <MenuItem AutomationProperties.AutomationId="Toolbar.Import.Gpx" Header="{l:Loc Menu_Tools_ImportGpx}" Command="{Binding ImportGpxCommand}" />
+                            <MenuItem AutomationProperties.AutomationId="Toolbar.Import.MeshSurvey" Header="{l:Loc Menu_Tools_MeshSurvey}" Command="{Binding MeshSurveyCommand}" />
                             <MenuItem AutomationProperties.AutomationId="Toolbar.Import.ScaffoldProject" Header="{l:Loc Menu_Tools_ScaffoldProject}" Command="{Binding ScaffoldProjectCommand}" />
                         </MenuFlyout>
                     </Button.Flyout>
@@ -829,6 +861,52 @@
                               Width="12" Height="12" Foreground="Gray" RenderTransformOrigin="50%,50%" />
                     <TextBlock Text="{l:Loc Status_Indexing}" Foreground="Gray" FontSize="11" VerticalAlignment="Center" />
                 </StackPanel>
+
+                <!-- Mapiah update in progress: spinner, "Downloading Mapiah 1.4.0… 45 %", a small bar. Its
+                     DataContext is the MapiahUpdatesViewModel singleton (set in code-behind). -->
+                <StackPanel x:Name="MapiahUpdateIndicator" DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6"
+                            Margin="8,0,0,0" VerticalAlignment="Center" IsVisible="False"
+                            AutomationProperties.AutomationId="StatusBar.MapiahUpdate" x:CompileBindings="False">
+                    <PathIcon Classes="buildSpinner" Data="{DynamicResource Icon.Loading}"
+                              Width="12" Height="12" Foreground="Gray" RenderTransformOrigin="50%,50%" />
+                    <TextBlock Text="{Binding ActivityText}" Foreground="Gray" FontSize="11" VerticalAlignment="Center" />
+                    <ProgressBar Width="90" Height="6" Minimum="0" Maximum="100" VerticalAlignment="Center"
+                                 Value="{Binding ProgressPercent}" IsIndeterminate="{Binding ProgressIndeterminate}" />
+                </StackPanel>
+
+                <!-- Live link with Mapiah: "Mapiah: linked" / "not linked"; a click opens the link menu. Shown once
+                     ThIDE has started a linked Mapiah. DataContext: MapiahLinkViewModel (set in code-behind). -->
+                <Button x:Name="MapiahLinkStatus" DockPanel.Dock="Left" Background="Transparent" BorderThickness="0"
+                        Padding="6,0" Margin="8,0,0,0" Cursor="Hand" IsVisible="False" x:CompileBindings="False"
+                        AutomationProperties.AutomationId="StatusBar.MapiahLink" AutomationProperties.Name="{Binding StatusText}"
+                        ToolTip.Tip="{Binding StatusTip}">
+                    <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <Ellipse Width="7" Height="7" Fill="#2E7D32" VerticalAlignment="Center" IsVisible="{Binding IsLinked}" />
+                        <Ellipse Width="7" Height="7" Fill="Gray" VerticalAlignment="Center" IsVisible="{Binding !IsLinked}" />
+                        <TextBlock Text="{Binding StatusText}" FontSize="11" Foreground="Gray" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <Button.Flyout>
+                        <MenuFlyout>
+                            <MenuItem Header="{l:Loc MapiahLink_FollowSelection}" ToggleType="CheckBox"
+                                      AutomationProperties.AutomationId="StatusBar.MapiahLink.FollowSelection"
+                                      IsChecked="{Binding FollowSelection, Mode=TwoWay}" />
+                            <MenuItem Header="{l:Loc MapiahLink_ShowGitChanges}" ToggleType="CheckBox"
+                                      AutomationProperties.AutomationId="StatusBar.MapiahLink.ShowGitChanges"
+                                      IsChecked="{Binding ShowGitChanges, Mode=TwoWay}" />
+                            <MenuItem Header="{l:Loc MapiahLink_ShowStationChecks}" ToggleType="CheckBox"
+                                      AutomationProperties.AutomationId="StatusBar.MapiahLink.ShowStationChecks"
+                                      IsChecked="{Binding ShowStationChecks, Mode=TwoWay}" />
+                            <MenuItem Header="{l:Loc MapiahLink_ShowDiagnostics}" ToggleType="CheckBox"
+                                      AutomationProperties.AutomationId="StatusBar.MapiahLink.ShowDiagnostics"
+                                      IsChecked="{Binding ShowDiagnostics, Mode=TwoWay}" />
+                            <Separator />
+                            <MenuItem Header="{l:Loc MapiahLink_FocusMapiah}" Command="{Binding FocusMapiahCommand}"
+                                      AutomationProperties.AutomationId="StatusBar.MapiahLink.Focus" />
+                            <MenuItem Header="{l:Loc MapiahLink_Disconnect}" Command="{Binding DisconnectCommand}"
+                                      AutomationProperties.AutomationId="StatusBar.MapiahLink.Disconnect" />
+                        </MenuFlyout>
+                    </Button.Flyout>
+                </Button>
 
                 <!-- in-app MCP server indicator: shown while the loopback AI-tools listener is up. The
                      "MCP" acronym stays literal (like LSP/CLI); the tooltip is localized. -->

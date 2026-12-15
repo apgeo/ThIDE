@@ -9,14 +9,16 @@ Această pagină vă ajută să porniți ThIDE și să-l conectați la uneltele 
 | Cerință | De ce | Note |
 |---|---|---|
 | **Runtime/SDK .NET 8** (`8.0.x`) | ThIDE este o aplicație .NET 8 | SDK-ul este necesar dacă compilați din sursă; o versiune împachetată are nevoie doar de runtime. |
-| **Lanțul de unelte Therion** (`therion`) | Compilarea peșterilor | Nu este inclus. Instalați-l de pe [site-ul Therion](https://therion.speleo.sk/). ThIDE vizează **v6.4.0**. |
+| **Lanțul de unelte Therion** (`therion`) | Compilarea peșterilor | Nu este inclus. Instalați-l de pe [site-ul Therion](https://therion.speleo.sk/). ThIDE vizează **v6.4.1**. |
 | **Un motor web al platformei** | Vizualizatorul 3D încorporat și graficul 3D structural | Windows: WebView2 (deja prezent pe Windows 11 / Edge modern). macOS: WKWebView (integrat). Linux: WebKitGTK — `apt install libwebkit2gtk-4.1-0`. |
 
 Programe însoțitoare opționale pe care ThIDE le poate lansa dacă sunt prezente:
 
 - **Loch** și/sau **Aven** — vizualizatoare externe 3D/2D pentru modelele compilate.
 - **Survex** — furnizează uneltele `dump3d` și `extend` (vezi [Compilare și rezultate](10-compiling-and-output.md)).
-- **Mapiah** — un editor vizual de schițe `.th2` căruia ThIDE îi poate preda fișierele.
+- **Mapiah** — un editor vizual de schițe `.th2` căruia ThIDE îi poate preda fișierele. ThIDE găsește Flatpak-ul
+  oficial, o instalare de sistem, iar pe Linux și un AppImage din versiunile publicate, păstrat în
+  `~/Applications` sau `~/.local/bin` (pe cel mai nou, dacă sunt mai multe).
 
 ## 2. Obținerea ThIDE
 
