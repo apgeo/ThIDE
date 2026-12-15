@@ -2990,7 +2990,7 @@ Resolve them in Merge Conflicts. The work also stays in the Work Put Aside list 
   <data name="Git_Stash_BeforeRevertFmt" xml:space="preserve"><value>Put aside before reverting {0}</value></data>
   <data name="Git_Stash_BringBackNow" xml:space="preserve"><value>Your work was put aside. Bring it back into your files now?</value></data>
   <data name="Git_Stash_KeptAside" xml:space="preserve"><value>Your work is still put aside: bring it back from Git ▸ Work Put Aside.</value></data>
-  <data name="Git_Stash_MessageLabel" xml:space="preserve"><value>Name (to recognise it later)</value></data>
+  <data name="Git_Stash_MessageLabel" xml:space="preserve"><value>Name (to recognize it later)</value></data>
   <data name="Git_Stash_Intro" xml:space="preserve"><value>Every uncommitted change in the repository, new files included, is set aside and the files go back to the last commit. Nothing is sent anywhere: the work stays on this computer until you bring it back.</value></data>
   <data name="Git_Stash_ListIntro" xml:space="preserve"><value>Work put aside in this repository, newest first. Bring one back into your files, or delete it.</value></data>
   <data name="Git_Stage_Stashing" xml:space="preserve"><value>Putting work aside…</value></data>
@@ -3145,6 +3145,6 @@ Stop tracking them? They stay on this computer, but the next commit removes them
 {0}</value></data>
   <data name="Pref_Ssh_TestFailedFmt" xml:space="preserve"><value>The connection did not work:
 {0}</value></data>
-  <data name="Pref_Ssh_TestCancelled" xml:space="preserve"><value>Sign-in cancelled.</value></data>
+  <data name="Pref_Ssh_TestCancelled" xml:space="preserve"><value>Sign-in canceled.</value></data>
   <data name="Pref_Ssh_BadHost" xml:space="preserve"><value>Enter a host such as github.com, git@gitlab.com or git.example.org:2222.</value></data>
 </root>

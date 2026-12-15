@@ -2969,9 +2969,9 @@ Rezolvați-le pe fiecare mai întâi.</value></data>
   <data name="Git_Stash_DropConfirmFmt" xml:space="preserve"><value>Ștergeți munca pusă deoparte ca „{0}”? Nu mai poate fi readusă după aceea.</value></data>
   <data name="Git_Stash_Drop" xml:space="preserve"><value>Șterge</value></data>
   <data name="Git_Stash_DropTip" xml:space="preserve"><value>Șterge definitiv această muncă (git stash drop).</value></data>
-  <data name="Git_Stash_Restore" xml:space="preserve"><value>Readu</value></data>
+  <data name="Git_Stash_Restore" xml:space="preserve"><value>Readuce</value></data>
   <data name="Git_Stash_RestoreTip" xml:space="preserve"><value>Pune modificările înapoi în fișiere și le scoate din această listă (git stash pop).</value></data>
-  <data name="Git_Stash_Apply" xml:space="preserve"><value>Readu o copie</value></data>
+  <data name="Git_Stash_Apply" xml:space="preserve"><value>Readuce o copie</value></data>
   <data name="Git_Stash_ApplyTip" xml:space="preserve"><value>Pune modificările înapoi în fișiere și le păstrează și în această listă (git stash apply).</value></data>
   <data name="Git_Stash_PutAside" xml:space="preserve"><value>Pune deoparte</value></data>
   <data name="Git_Stash_PutAsideMenu" xml:space="preserve"><value>Pune deoparte munca…</value></data>
@@ -3095,7 +3095,7 @@ Rezolvați-le în Conflicte de îmbinare, apoi încheiați revertul sau renunța
 {1}
 
 Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoate din depozit, iar copiile colegilor se șterg la următoarea lor sincronizare (păstrați o copie în altă parte dacă le trebuie).</value></data>
-  <data name="Git_Ignore_Untrack" xml:space="preserve"><value>Nu mai urmări</value></data>
+  <data name="Git_Ignore_Untrack" xml:space="preserve"><value>Oprește urmărirea</value></data>
   <data name="Git_Ignore_KeptTrackedFmt" xml:space="preserve"><value>S-a adăugat „{0}” la .gitignore; fișierele deja urmărite rămân urmărite.</value></data>
   <data name="Git_Done_Untracked_One" xml:space="preserve"><value>S-a adăugat „{1}” la .gitignore și nu se mai urmărește {0} fișier. Faceți commit pentru a înregistra.</value></data>
   <data name="Git_Done_Untracked_Few" xml:space="preserve"><value>S-a adăugat „{1}” la .gitignore și nu se mai urmăresc {0} fișiere. Faceți commit pentru a înregistra.</value></data>

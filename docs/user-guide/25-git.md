@@ -239,7 +239,7 @@ line, instead of letting Therion stop with a message that does not say what is w
 
 **Git → Put Work Aside…** (also in the panel's ⋯ menu) sets every uncommitted change in the
 repository aside, new files included, and puts the files back as they are in the last commit. Give
-it a name you will recognise; a name with the date is suggested. Editors with unsaved changes are
+it a name you will recognize; a name with the date is suggested. Editors with unsaved changes are
 saved first, so they go aside too. Nothing leaves your computer. (Git calls this a *stash*.)
 
 **Git → Work Put Aside…** lists what is aside, newest first:
