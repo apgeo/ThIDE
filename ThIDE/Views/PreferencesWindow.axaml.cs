@@ -25,11 +25,15 @@ public partial class PreferencesWindow : Window
             if (DataContext is PreferencesViewModel { Git: { } git })
                 git.ConfirmNoPassphrase = question => new ConfirmDialog(ThIDE.Resources.Tr.Get("Pref_Ssh"), question,
                     ThIDE.Resources.Tr.Get("Pref_Ssh_NoPassphraseOk")).ShowAsync(this);
+            // Installing an untested Mapiah warns first, over this window.
+            if (DataContext is PreferencesViewModel { ExternalTools.MapiahUpdates: { } mu })
+                mu.Confirm = (title, message, ok) => new ConfirmDialog(title, message, ok).ShowAsync(this);
         };
         Closed += (_, _) =>
         {
             if (DataContext is PreferencesViewModel { Keyboard: { } kb }) kb.Confirm = null;
             if (DataContext is PreferencesViewModel { Git: { } git }) git.ConfirmNoPassphrase = null;
+            if (DataContext is PreferencesViewModel { ExternalTools.MapiahUpdates: { } mu }) mu.Confirm = null;
         };
     }
 

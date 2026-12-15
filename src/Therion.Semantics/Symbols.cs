@@ -125,7 +125,8 @@ public sealed record Th2ObjectRecord(
 }
 
 /// <summary>
-/// Centreline shot flags (Therion <c>flags surface|duplicate|splay|approximate</c>).
+/// Centreline shot flags (Therion <c>flags surface|duplicate|splay|approximate|artificial</c>;
+/// <c>artificial</c> is new in Therion 6.4.1).
 /// Stateful in source: a <c>flags</c> command toggles these for subsequent shots until
 /// changed by another <c>flags [not] ...</c>.
 /// </summary>
@@ -137,6 +138,12 @@ public enum ShotFlags
     Duplicate   = 1 << 1,
     Splay       = 1 << 2,
     Approximate = 1 << 3,
+    /// <summary>
+    /// A man-made passage (dug or blasted connection), Therion 6.4.1+. Drawn, modelled and used in
+    /// loop closure like any shot; only the cave length leaves it out. Combined with surface,
+    /// duplicate or splay it changes nothing (the shot stays in that bucket).
+    /// </summary>
+    Artificial  = 1 << 4,
 }
 
 /// <summary>A "shot" leg between two stations (from one data row).</summary>

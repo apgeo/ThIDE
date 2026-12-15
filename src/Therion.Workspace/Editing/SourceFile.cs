@@ -213,7 +213,33 @@ public static class SourceFileIo
     /// refuses the temporary file gets the in-place write instead. A file that is not there is created.
     /// </summary>
     /// <exception cref="UnauthorizedAccessException">The file is read-only, or its folder refuses a new file.</exception>
-    public static void WriteOver(string path, byte[] bytes)
+    public static void WriteOver(string path, byte[] bytes) =>
+        RetryWhileInUse(() => WriteOverOnce(path, bytes), IsSharingViolation, attempts: 5, TimeSpan.FromMilliseconds(40));
+
+    /// <summary>
+    /// Runs <paramref name="write"/>, again after a short and growing pause while it fails because another
+    /// program has the file open (<paramref name="inUse"/>), at most <paramref name="attempts"/> times in all.
+    /// On Windows a reader that doesn't share write access (an indexer, a virus scanner, a second editor
+    /// reading the file) blocks a write for the moment it holds the file; that should not fail a save.
+    /// </summary>
+    public static void RetryWhileInUse(Action write, Func<IOException, bool> inUse, int attempts, TimeSpan pause)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try { write(); return; }
+            catch (IOException ex) when (attempt < attempts && inUse(ex))
+            {
+                Thread.Sleep(pause * attempt);
+            }
+        }
+    }
+
+    // ERROR_SHARING_VIOLATION (32) and ERROR_LOCK_VIOLATION (33). Windows only: elsewhere a file another
+    // program reads never blocks a write, and the same numbers mean other errors.
+    private static bool IsSharingViolation(IOException ex) =>
+        OperatingSystem.IsWindows() && (ex.HResult & 0xFFFF) is 32 or 33;
+
+    private static void WriteOverOnce(string path, byte[] bytes)
     {
         path = LinkTargetOf(path);
         if (!File.Exists(path)) { ReplaceThroughTemporary(path, bytes, mode: null); return; }

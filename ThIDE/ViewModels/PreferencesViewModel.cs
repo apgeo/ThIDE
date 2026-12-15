@@ -180,6 +180,8 @@ public partial class PreferencesViewModel : ObservableObject
     [ObservableProperty] private bool _open3dInternal;          // open clicked .lox/.3d in the embedded 3D viewer
     [ObservableProperty] private bool _enableModel3DViewer;     // (off by default)
     [ObservableProperty] private bool _enableModel3DAutoPreview;
+    /// <summary>The 3D panel's viewer: 0 = CaveView, 1 = LochViewer (<see cref="Model3DEngines"/>).</summary>
+    [ObservableProperty] private int _model3DEngineIndex;
     [ObservableProperty] private bool _enableStructuralGeology;  // (off by default)
     [ObservableProperty] private bool _enableProjectAnalytics;
     [ObservableProperty] private bool _enableObjectBrowserEntities;
@@ -308,6 +310,7 @@ public partial class PreferencesViewModel : ObservableObject
         _enableModel3DViewer = s.EnableModel3DViewer;
         _enableStructuralGeology = s.EnableStructuralGeology;
         _enableModel3DAutoPreview = s.EnableModel3DAutoPreview;
+        _model3DEngineIndex = Model3DEngines.Normalize(s.Model3DViewerEngine) == Model3DEngines.LochViewer ? 1 : 0;
         _enableProjectAnalytics = s.EnableProjectAnalytics;
         _enableObjectBrowserEntities = s.EnableObjectBrowserEntities;
         _enableTodoScan = s.EnableTodoScan;
@@ -349,7 +352,7 @@ public partial class PreferencesViewModel : ObservableObject
             new("workspace",Resources.Tr.Get("Pref_Workspace"),   "reload external graph disk watch"),
             new("build",    Resources.Tr.Get("Pref_Build"),       "build output open lox 3d pdf survex aven loch compile on save"),
             new("visualization", Resources.Tr.Get("Pref_Visualization"), "preview map viewer pdf svg png live centreline plan elevation render"),
-            new("external", Resources.Tr.Get("Pref_External"),    "therion loch aven survex path detect tool executable"),
+            new("external", Resources.Tr.Get("Pref_External"),    "therion loch aven survex mapiah blender path detect tool executable update link selection git"),
             new("git",      Resources.Tr.Get("Pref_Git"),         "git sync commit push pull fetch remote clone identity name email repository allowed folder public offline"),
             new("associations", Resources.Tr.Get("Pref_Associations"), "file association open with default extension .th .th2 thconfig register associate double click"),
             new("extensions", Resources.Tr.Get("Pref_Extensions"), "extension plugin hook script macro on save build open command run lsp cli enable disable performance mcp model context protocol server llm ai agent local token loopback"),
@@ -500,6 +503,7 @@ public partial class PreferencesViewModel : ObservableObject
             EnableModel3DViewer = EnableModel3DViewer,
             EnableStructuralGeology = EnableStructuralGeology,
             EnableModel3DAutoPreview = EnableModel3DAutoPreview,
+            Model3DViewerEngine = Model3DEngineIndex == 1 ? Model3DEngines.LochViewer : Model3DEngines.CaveView,
             EnableProjectAnalytics = EnableProjectAnalytics,
             EnableObjectBrowserEntities = EnableObjectBrowserEntities,
             EnableTodoScan = EnableTodoScan,
