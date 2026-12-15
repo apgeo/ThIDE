@@ -55,12 +55,19 @@ public interface IGitDialogs
     Task<string?> AskStashMessageAsync(string suggested);
     /// <summary>The work put aside, with Bring back, Bring back and remove, and Remove; null when closed.</summary>
     Task<StashChoice?> ChooseStashAsync(IReadOnlyList<StashEntry> entries);
-    /// <summary>A recent commit to revert; null when cancelled.</summary>
-    Task<CommitInfo?> PickCommitAsync(IReadOnlyList<CommitInfo> commits);
     /// <summary>The tags, with Create, Push, Delete and Open read-only; null when closed.</summary>
     Task<TagChoice?> ChooseTagAsync(IReadOnlyList<TagInfo> tags);
     /// <summary>A new tag's name and message, on the commit described by <paramref name="target"/>; null when cancelled.</summary>
     Task<TagAnswer?> AskCreateTagAsync(IReadOnlyList<string> existingNames, string target);
+
+    // ---- branches ----
+    /// <summary>The branches, with Switch, New branch and Delete; null when closed.</summary>
+    Task<BranchChoice?> ChooseBranchAsync(IReadOnlyList<BranchInfo> branches);
+    /// <summary>A new branch's name, on the commit described by <paramref name="target"/>, and whether to
+    /// switch to it now; null when cancelled.</summary>
+    Task<NewBranchAnswer?> AskNewBranchAsync(IReadOnlyList<string> existingNames, string target);
+    /// <summary>Switching needs a clean state: true to put the unsaved and uncommitted work aside first.</summary>
+    Task<bool> OfferPutAsideBeforeSwitchAsync(string branch, IReadOnlyList<string> changedFiles, IReadOnlyList<string> unsavedFiles);
 }
 
 /// <summary>What to do with uncommitted files a merge would overwrite.</summary>
@@ -70,6 +77,10 @@ public enum StashAction { Apply, Restore, Drop }
 public sealed record StashChoice(StashEntry Entry, StashAction Action);
 
 public enum TagAction { Create, PushAll, Push, Delete, OpenReadOnly }
+
+public enum BranchAction { Switch, Create, Delete }
+public sealed record BranchChoice(BranchAction Action, BranchInfo? Branch = null);
+public sealed record NewBranchAnswer(string Name, bool SwitchNow);
 public sealed record TagChoice(TagAction Action, TagInfo? Tag = null);
 public sealed record TagAnswer(string Name, string Message);
 
@@ -126,11 +137,26 @@ public interface IGitSyncService
     Task UndoLastCommitAsync();
     /// <summary>Changes the last commit's message and adds files to it, while no remote has it.</summary>
     Task AmendLastCommitAsync();
-    /// <summary>Picks a recent commit and undoes it with a new commit.</summary>
-    Task RevertCommitAsync();
+    /// <summary>Undoes <paramref name="commit"/> with a new commit (changed files may be put aside first).</summary>
+    Task RevertCommitAsync(CommitInfo commit);
     /// <summary>The tags: create, push, delete, open the project as it was at one (read-only).</summary>
     Task ShowTagsAsync();
     Task CreateTagAsync();
+    /// <summary>A new tag on <paramref name="commit"/>.</summary>
+    Task CreateTagAtAsync(CommitInfo commit);
+
+    // ---- branches ----
+    /// <summary>The local and remote-tracking branches (empty when git is not ready).</summary>
+    Task<IReadOnlyList<BranchInfo>> ListBranchesAsync();
+    /// <summary>The branches window: switch, create, delete.</summary>
+    Task ShowBranchesAsync();
+    /// <summary>Switches to <paramref name="branch"/>; unsaved editors or uncommitted changes stop it
+    /// unless the user puts the work aside. Afterwards the project is reloaded and reindexed.</summary>
+    Task SwitchBranchAsync(BranchInfo branch);
+    /// <summary>A new branch at <paramref name="start"/> (null: the last commit), switched to if the user asks.</summary>
+    Task CreateBranchAsync(CommitInfo? start = null);
+    /// <summary>Deletes a merged local branch, after asking.</summary>
+    Task DeleteBranchAsync(BranchInfo branch);
     /// <summary>Adds a file, a folder or every file with an extension to the project's .gitignore; files
     /// git already tracks can then leave the repository (they stay on disk).</summary>
     Task AddToGitIgnoreAsync(string fullPath, IgnoreKind kind);

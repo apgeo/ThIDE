@@ -5,6 +5,7 @@ using System.Linq;
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -135,8 +136,14 @@ public partial class MainWindow : Window
                 vm.RenumberStationsRequested += (_, _) => _ = RenumberStationsAsync();
                 vm.ExportSingleThRequested += (_, _) => _ = ExportSingleThAsync(vm);
                 // Compare with last commit (from the Explorer, the Source Control panel or a tab).
-                vm.SourceControl.CompareRequested += (_, c) =>
-                    new DiffDialog(c.Title, c.LeftLabel, c.LeftText, c.RightLabel, c.RightText).ShowDialog(this);
+                vm.SourceControl.CompareRequested += (_, c) => ShowDiff(c);
+                vm.SourceControl.BranchMenuRequested += (_, _) => _ = ShowBranchMenuAsync(vm.SourceControl);
+                vm.History.CompareRequested += (_, c) => ShowDiff(c);
+                vm.History.CompareFailed += (_, message) =>
+                    _ = new MessageDialog(ThIDE.Resources.Tr.Get("Tool_History"), message).ShowAsync(this);
+                if (AppServices.Provider.GetService<IGitLineService>() is { } gitLines)
+                    gitLines.BlameFailed += (_, message) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                        _ = new MessageDialog(ThIDE.Resources.Tr.Get("Git_Blame_Menu"), message).ShowAsync(this));
                 vm.SourceControl.CompareFailed += (_, message) =>
                     _ = new MessageDialog(ThIDE.Resources.Tr.Get("Git_CompareWithLastCommit"), message).ShowAsync(this);
                 // Mine, the common ancestor and theirs of a file in conflict (Merge Conflicts, or an editor's conflict block).
@@ -556,6 +563,50 @@ public partial class MainWindow : Window
     // No hardcoded shell gestures: every one of them is a Window.KeyBinding rebuilt from
     // IKeyboardShortcutService (see RebuildKeyBindings), so all are rebindable in
     // Settings ▸ Keyboard. base.OnKeyDown evaluates those bindings.
+
+    // ----- diff editor ----------------------------------------
+    // A comparison opens in its own window, beside the main one (not modal: several can be open).
+    private void ShowDiff(ThIDE.ViewModels.CompareRequest request)
+    {
+        var documents = AppServices.Provider.GetService<IDocumentService>();
+        new DiffEditorWindow(new DiffEditorViewModel(request, documents)).Show(this);
+    }
+
+    // The status bar's branch menu: switch to a branch, a new branch, all branches, Source Control.
+    private async System.Threading.Tasks.Task ShowBranchMenuAsync(SourceControlViewModel sc)
+    {
+        var branches = await sc.BranchMenuAsync();
+        var target = this.FindControl<Button>("StatusBarGit");
+        if (target is null) return;
+        var menu = new MenuFlyout { Placement = PlacementMode.TopEdgeAlignedLeft };
+        var items = new List<object>();
+        foreach (var b in branches.Take(30))
+        {
+            var item = new MenuItem
+            {
+                Header = (b.IsCurrent ? "✓ " : "    ") + b.Name,
+                IsEnabled = !b.IsCurrent,
+                Command = sc.SwitchBranchCommand,
+                CommandParameter = b,
+            };
+            ToolTip.SetTip(item, b.ShortOid + "  " + b.Subject);
+            Avalonia.Automation.AutomationProperties.SetAutomationId(item, "StatusBar.Branch.Item");
+            items.Add(item);
+        }
+        if (items.Count > 0) items.Add(new Separator());
+        items.Add(MenuEntry("Git_Branch_NewMenu", "StatusBar.Branch.New", sc.CreateBranchCommand));
+        items.Add(MenuEntry("Git_Branch_ShowMenu", "StatusBar.Branch.All", sc.ShowBranchesCommand));
+        items.Add(MenuEntry("Menu_View_SourceControl", "StatusBar.Branch.SourceControl", sc.OpenPanelCommand));
+        menu.ItemsSource = items;
+        menu.ShowAt(target);
+
+        static MenuItem MenuEntry(string key, string id, ICommand command)
+        {
+            var m = new MenuItem { Header = ThIDE.Resources.Tr.Get(key), Command = command };
+            Avalonia.Automation.AutomationProperties.SetAutomationId(m, id);
+            return m;
+        }
+    }
 
     // ----- quick export dialog --------------------------------
     private async System.Threading.Tasks.Task ShowQuickExportAsync(MainWindowViewModel vm)

@@ -1,0 +1,126 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ThIDE.ViewModels.Docking"
+             xmlns:l="using:ThIDE.Resources"
+             x:Class="ThIDE.Views.Docking.HistoryToolView"
+             x:CompileBindings="False"
+             AutomationProperties.AutomationId="History.View"
+             x:DataType="vm:HistoryToolViewModel">
+    <DockPanel>
+        <!-- What is shown (the repository, a file or a folder), and the way back to the whole repository. -->
+        <Border DockPanel.Dock="Top" BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="8,4">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+                    <Button Content="{l:Loc Git_History_WholeRepository}" ToolTip.Tip="{l:Loc Git_History_WholeRepositoryTip}"
+                            Command="{Binding History.ShowRepositoryCommand}" IsVisible="{Binding History.IsFiltered}"
+                            AutomationProperties.AutomationId="History.WholeRepository" />
+                    <Button Content="⟳" ToolTip.Tip="{l:Loc Git_History_Refresh}" Command="{Binding History.RefreshCommand}"
+                            AutomationProperties.Name="{l:Loc Git_History_Refresh}"
+                            AutomationProperties.AutomationId="History.Refresh" />
+                </StackPanel>
+                <TextBlock Text="{Binding History.ScopeText}" FontWeight="SemiBold" VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding History.ScopeFullPath}"
+                           AutomationProperties.AutomationId="History.Scope" />
+            </DockPanel>
+        </Border>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding History.Message}" IsVisible="{Binding History.HasMessage}"
+                   TextWrapping="Wrap" Margin="8,4" Foreground="Gray" AutomationProperties.AutomationId="History.Message" />
+
+        <Grid ColumnDefinitions="3*,4,2*">
+            <!-- The commits, newest first; more are read when the list is scrolled to its end. -->
+            <DockPanel Grid.Column="0">
+                <Button DockPanel.Dock="Bottom" Content="{l:Loc Git_History_LoadMore}" HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center" Margin="4"
+                        Command="{Binding History.LoadMoreCommand}" IsVisible="{Binding History.HasMore}"
+                        AutomationProperties.AutomationId="History.LoadMore" />
+                <ListBox x:Name="Commits" ItemsSource="{Binding History.Commits}" SelectedItem="{Binding History.SelectedCommit}"
+                         AutomationProperties.AutomationId="History.Commits"
+                         DoubleTapped="OnCommitDoubleTapped">
+                    <ListBox.ContextMenu>
+                        <ContextMenu>
+                            <MenuItem Header="{l:Loc Git_History_OpenDiff}" Command="{Binding History.OpenCommitDiffCommand}"
+                                      AutomationProperties.AutomationId="History.Menu.OpenDiff" />
+                            <MenuItem Header="{l:Loc Git_History_CopyHash}" Command="{Binding History.CopyHashCommand}"
+                                      AutomationProperties.AutomationId="History.Menu.CopyHash" />
+                            <Separator />
+                            <MenuItem Header="{l:Loc Git_History_Revert}" Command="{Binding History.RevertCommand}" IsEnabled="{Binding History.CanRevert}"
+                                      AutomationProperties.AutomationId="History.Menu.Revert" />
+                            <MenuItem Header="{l:Loc Git_History_CreateTag}" Command="{Binding History.CreateTagCommand}" IsEnabled="{Binding History.CanChange}"
+                                      AutomationProperties.AutomationId="History.Menu.CreateTag" />
+                            <MenuItem Header="{l:Loc Git_History_CreateBranch}" Command="{Binding History.CreateBranchCommand}" IsEnabled="{Binding History.CanChange}"
+                                      AutomationProperties.AutomationId="History.Menu.CreateBranch" />
+                        </ContextMenu>
+                    </ListBox.ContextMenu>
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Spacing="1" Margin="0,1" ToolTip.Tip="{Binding Oid}">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ShortOid}" FontFamily="Cascadia Mono,Consolas,Menlo,monospace"
+                                               FontSize="11" Foreground="Gray" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                    <Border DockPanel.Dock="Right" IsVisible="{Binding HasRefs}" Background="#331F6FEB" CornerRadius="3" Padding="4,0" Margin="6,0,0,0">
+                                        <TextBlock Text="{Binding Refs}" FontSize="11" />
+                                    </Border>
+                                    <TextBlock Text="{Binding Subject}" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="History.Row.Subject" />
+                                </DockPanel>
+                                <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="Gray" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" ResizeDirection="Columns" Background="Gray" Opacity="0.3" />
+
+            <!-- The selected commit: its message, its actions and the files it changed. -->
+            <Grid Grid.Column="2" RowDefinitions="Auto,Auto,*" IsVisible="{Binding History.HasSelection}">
+                <ScrollViewer Grid.Row="0" MaxHeight="160" HorizontalScrollBarVisibility="Disabled">
+                    <SelectableTextBlock Text="{Binding History.Details}" TextWrapping="Wrap" Margin="8,6"
+                                         AutomationProperties.AutomationId="History.Details" />
+                </ScrollViewer>
+                <WrapPanel Grid.Row="1" Margin="6,0,6,4">
+                    <Button Content="{l:Loc Git_History_Revert}" ToolTip.Tip="{l:Loc Git_History_RevertTip}" ToolTip.ShowOnDisabled="True"
+                            Command="{Binding History.RevertCommand}" IsEnabled="{Binding History.CanRevert}"
+                            AutomationProperties.AutomationId="History.Revert" />
+                    <Button Content="{l:Loc Git_History_CreateTag}" ToolTip.Tip="{l:Loc Git_History_CreateTagTip}"
+                            Command="{Binding History.CreateTagCommand}" IsEnabled="{Binding History.CanChange}"
+                            AutomationProperties.AutomationId="History.CreateTag" />
+                    <Button Content="{l:Loc Git_History_CreateBranch}" ToolTip.Tip="{l:Loc Git_History_CreateBranchTip}"
+                            Command="{Binding History.CreateBranchCommand}" IsEnabled="{Binding History.CanChange}"
+                            AutomationProperties.AutomationId="History.CreateBranch" />
+                    <Button Content="{l:Loc Git_History_CopyHash}" Command="{Binding History.CopyHashCommand}"
+                            AutomationProperties.AutomationId="History.CopyHash" />
+                </WrapPanel>
+                <ListBox Grid.Row="2" ItemsSource="{Binding History.Files}" AutomationProperties.AutomationId="History.Files"
+                         ToolTip.Tip="{l:Loc Git_History_FilesTip}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ColumnDefinitions="Auto,*" Background="Transparent" DoubleTapped="OnFileDoubleTapped">
+                                <TextBlock Grid.Column="0" Text="{Binding Badge}" ToolTip.Tip="{Binding StatusText}" Width="16"
+                                           FontFamily="Cascadia Mono,Consolas,Menlo,monospace" Foreground="Gray" />
+                                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                    <TextBlock Text="{Binding Name}" AutomationProperties.AutomationId="History.File.Name" />
+                                    <TextBlock Text="{Binding Folder}" FontSize="11" Foreground="Gray" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <Grid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="{l:Loc Git_History_OpenDiff}"
+                                                  Command="{Binding $parent[UserControl].DataContext.History.OpenFileDiffCommand}" CommandParameter="{Binding}"
+                                                  AutomationProperties.AutomationId="History.File.OpenDiff" />
+                                    </ContextMenu>
+                                </Grid.ContextMenu>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Grid>
+    </DockPanel>
+
+    <UserControl.Styles>
+        <Style Selector="WrapPanel Button">
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="Margin" Value="0,0,4,3" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </UserControl.Styles>
+</UserControl>

@@ -100,6 +100,13 @@ public sealed class ViewModelLifetimeTheory : IAsyncLifetime
         ["DocumentSwitcherViewModel"] = _ => new(new DocumentSwitcherViewModel(), null),
         ["RecoveryBannerViewModel"] = _ => new(new RecoveryBannerViewModel(), null),
         ["StationSelectorViewModel"] = _ => new(new ViewModels.Pickers.StationSelectorViewModel("Source"), null),
+        // The diff editor over a working file: it follows that file's document until its window closes.
+        ["DiffEditorViewModel"] = t =>
+        {
+            var vm = new DiffEditorViewModel(new CompareRequest("a.th", "HEAD", "survey a\nendsurvey\n", "a.th",
+                File.ReadAllText(t.P("a.th")), WorkingFile: t.P("a.th")), t._documents);
+            return new(vm, vm.Dispose);
+        },
     };
 
     private LinkSurveyViewModel NewLink() =>

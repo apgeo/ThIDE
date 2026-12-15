@@ -1,6 +1,6 @@
 // The dialogs of the everyday git commands (code-built, like the other git dialogs): what to do with
-// changes in the way of a merge, the message for work put aside, the list of work put aside, the
-// commit picker for Revert, the list of tags and a new tag.
+// changes in the way of a merge, the message for work put aside, the list of work put aside, the list
+// of tags and a new tag, the branches, a new branch, and what to do with work in the way of a switch.
 
 using System;
 using System.Collections.Generic;
@@ -145,39 +145,6 @@ public sealed class GitStashListDialog : Window
     }
 }
 
-/// <summary>A recent commit to revert (a new commit undoes it; history is not rewritten).</summary>
-public sealed class GitCommitPickerDialog : Window
-{
-    private CommitInfo? _answer;
-
-    public GitCommitPickerDialog(IReadOnlyList<CommitInfo> commits)
-    {
-        this.Setup(Tr.Get("Git_Revert_Title"), 640, "Git.Revert");
-        var list = GitListParts.List(commits.Select(c => GitListParts.Row(c.ShortOid + "  " + c.Subject,
-                c.Author + "  ·  " + GitListParts.When(c.When) + (c.IsMerge ? "  ·  " + Tr.Get("Git_Revert_MergeTag") : ""), c.Subject, mono: true)),
-            "Git.Revert.Commits", 300);
-        CommitInfo? Selected() => list.SelectedIndex is var i and >= 0 && i < commits.Count ? commits[i] : null;
-        var ok = GitDialogParts.Button(Tr.Get("Git_Revert"), "Git.Revert.Ok", isDefault: true);
-        var cancel = GitDialogParts.Button(Tr.Get("Common_Cancel"), "Git.Revert.Cancel", isCancel: true);
-        void Enable() => ok.IsEnabled = Selected() is { IsMerge: false };
-        list.SelectionChanged += (_, _) => Enable();
-        Enable();
-        ok.Click += (_, _) => { _answer = Selected(); Close(); };
-        cancel.Click += (_, _) => Close();
-        Content = GitDialogParts.Body(
-            GitDialogParts.Text(Tr.Get("Git_Revert_Intro")),
-            list,
-            GitDialogParts.Buttons(ok, cancel));
-        this.CloseOnEscape(Close);
-    }
-
-    public async Task<CommitInfo?> ShowAsync(Window owner)
-    {
-        await ShowDialog(owner);
-        return _answer;
-    }
-}
-
 /// <summary>The tags: a new one, push, delete here, open the project as it was at one (read-only).</summary>
 public sealed class GitTagListDialog : Window
 {
@@ -278,5 +245,142 @@ public sealed class GitCreateTagDialog : Window
     {
         await ShowDialog(owner);
         return _answer;
+    }
+}
+
+/// <summary>The branches: switch to one, a new one, delete a merged local one.</summary>
+public sealed class GitBranchListDialog : Window
+{
+    private BranchChoice? _choice;
+
+    public GitBranchListDialog(IReadOnlyList<BranchInfo> branches)
+    {
+        this.Setup(Tr.Get("Git_Branch_Title"), 640, "Git.Branches");
+        string Main(BranchInfo b) => (b.IsCurrent ? "● " : "   ") + b.Name;
+        string Detail(BranchInfo b)
+        {
+            var parts = new List<string> { b.IsRemote ? Tr.Get("Git_Branch_Remote") : Tr.Get("Git_Branch_Local") };
+            if (b.Upstream is { } up) parts.Add(string.Format(Tr.Get("Git_Branch_TracksFmt"), up));
+            if (b.IsMerged && !b.IsCurrent) parts.Add(Tr.Get("Git_Branch_Merged"));
+            parts.Add(b.ShortOid + "  " + b.Subject);
+            parts.Add(GitListParts.When(b.When));
+            return string.Join("  ·  ", parts);
+        }
+        var list = GitListParts.List(branches.Select(b => GitListParts.Row(Main(b), Detail(b), b.Name)), "Git.Branches.Items", 300);
+        var current = branches.ToList().FindIndex(b => b.IsCurrent);
+        if (current >= 0) list.SelectedIndex = current;
+        BranchInfo? Selected() => list.SelectedIndex is var i and >= 0 && i < branches.Count ? branches[i] : null;
+        Button Act(string key, string id, BranchAction action, bool isDefault = false)
+        {
+            var b = GitDialogParts.Button(Tr.Get(key), id, isDefault);
+            ToolTip.SetTip(b, Tr.Get(key + "Tip"));
+            b.Click += (_, _) => { _choice = new BranchChoice(action, Selected()); Close(); };
+            return b;
+        }
+        var switchTo = Act("Git_Branch_Switch", "Git.Branches.Switch", BranchAction.Switch, isDefault: true);
+        var create = Act("Git_Branch_New", "Git.Branches.New", BranchAction.Create);
+        var delete = Act("Git_Branch_Delete", "Git.Branches.Delete", BranchAction.Delete);
+        var close = GitDialogParts.Button(Tr.Get("Common_Close"), "Git.Branches.Close", isCancel: true);
+        close.Click += (_, _) => Close();
+        void Enable()
+        {
+            var b = Selected();
+            switchTo.IsEnabled = b is not null && !b.IsCurrent;
+            delete.IsEnabled = b is { IsRemote: false, IsCurrent: false, IsMerged: true };
+        }
+        list.SelectionChanged += (_, _) => Enable();
+        list.DoubleTapped += (_, _) => { if (switchTo.IsEnabled) { _choice = new BranchChoice(BranchAction.Switch, Selected()); Close(); } };
+        Enable();
+        Content = GitDialogParts.Body(
+            GitDialogParts.Text(Tr.Get("Git_Branch_ListIntro")),
+            list,
+            GitDialogParts.Buttons(switchTo, create, delete, close));
+        this.CloseOnEscape(Close);
+    }
+
+    public async Task<BranchChoice?> ShowAsync(Window owner)
+    {
+        await ShowDialog(owner);
+        return _choice;
+    }
+}
+
+/// <summary>A new branch on a commit: its name, and whether to switch to it now.</summary>
+public sealed class GitNewBranchDialog : Window
+{
+    private NewBranchAnswer? _answer;
+
+    public GitNewBranchDialog(IReadOnlyList<string> existing, string target)
+    {
+        this.Setup(Tr.Get("Git_Branch_NewTitle"), 520, "Git.NewBranch");
+        var name = GitDialogParts.Box("", "Git.NewBranch.Name", Tr.Get("Git_Branch_NameLabel"), "expedition-2026");
+        var switchNow = new CheckBox { Content = Tr.Get("Git_Branch_SwitchNow"), IsChecked = true };
+        AutomationProperties.SetAutomationId(switchNow, "Git.NewBranch.SwitchNow");
+        var problem = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DarkOrange, FontSize = 12, IsVisible = false };
+        AutomationProperties.SetAutomationId(problem, "Git.NewBranch.Problem");
+        var ok = GitDialogParts.Button(Tr.Get("Git_Branch_Create"), "Git.NewBranch.Ok", isDefault: true);
+        var cancel = GitDialogParts.Button(Tr.Get("Common_Cancel"), "Git.NewBranch.Cancel", isCancel: true);
+        void Validate()
+        {
+            var n = (name.Text ?? "").Trim();
+            string? why = n.Length == 0 ? null
+                : !GitBranches.LooksValid(n) ? Tr.Get("Git_Branch_NameInvalid")
+                : existing.Contains(n) ? Tr.Get("Git_Branch_NameExists") : null;
+            problem.Text = why ?? "";
+            problem.IsVisible = why is not null;
+            ok.IsEnabled = n.Length > 0 && why is null;
+        }
+        name.TextChanged += (_, _) => Validate();
+        Validate();
+        ok.Click += (_, _) => { _answer = new NewBranchAnswer((name.Text ?? "").Trim(), switchNow.IsChecked == true); Close(); };
+        cancel.Click += (_, _) => Close();
+        Content = GitDialogParts.Body(
+            GitDialogParts.Text(Tr.Get("Git_Branch_NewIntro")),
+            GitDialogParts.Text(string.Format(Tr.Get("Git_Branch_TargetFmt"), target), "Git.NewBranch.Target", dim: true),
+            GitDialogParts.Text(Tr.Get("Git_Branch_NameLabel")), name,
+            problem,
+            switchNow,
+            GitDialogParts.Buttons(ok, cancel));
+        this.CloseOnEscape(Close);
+        Opened += (_, _) => name.Focus();
+    }
+
+    public async Task<NewBranchAnswer?> ShowAsync(Window owner)
+    {
+        await ShowDialog(owner);
+        return _answer;
+    }
+}
+
+/// <summary>Unsaved or uncommitted work is in the way of a switch: put it aside first, or stop.</summary>
+public sealed class GitSwitchBlockedDialog : Window
+{
+    private bool _putAside;
+
+    public GitSwitchBlockedDialog(string branch, IReadOnlyList<string> changed, IReadOnlyList<string> unsaved)
+    {
+        this.Setup(Tr.Get("Git_Branch_SwitchTitle"), 560, "Git.SwitchBlocked");
+        var lines = new List<string>();
+        lines.AddRange(unsaved.Select(f => string.Format(Tr.Get("Git_Branch_UnsavedFmt"), f)));
+        lines.AddRange(changed.Take(20));
+        if (changed.Count > 20) lines.Add(Tr.Plural("Git_AndMore", changed.Count - 20));
+        var files = new SelectableTextBlock { Text = string.Join("\n", lines), FontFamily = GitDialogParts.Mono, FontSize = 12 };
+        AutomationProperties.SetAutomationId(files, "Git.SwitchBlocked.Files");
+        var aside = GitDialogParts.Button(Tr.Get("Git_Branch_PutAsideAndSwitch"), "Git.SwitchBlocked.PutAside", isDefault: true);
+        ToolTip.SetTip(aside, Tr.Get("Git_Branch_PutAsideAndSwitchTip"));
+        var cancel = GitDialogParts.Button(Tr.Get("Common_Cancel"), "Git.SwitchBlocked.Cancel", isCancel: true);
+        aside.Click += (_, _) => { _putAside = true; Close(); };
+        cancel.Click += (_, _) => Close();
+        Content = GitDialogParts.Body(
+            GitDialogParts.Text(string.Format(Tr.Get("Git_Branch_BlockedFmt"), branch)),
+            new ScrollViewer { Content = files, MaxHeight = 220 },
+            GitDialogParts.Buttons(aside, cancel));
+        this.CloseOnEscape(Close);
+    }
+
+    public async Task<bool> ShowAsync(Window owner)
+    {
+        await ShowDialog(owner);
+        return _putAside;
     }
 }

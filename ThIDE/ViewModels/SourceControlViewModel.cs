@@ -63,6 +63,9 @@ public sealed class SourceControlItem
     public bool HasExtension => ExtensionLabel is not null;
 }
 
+/// <summary>Show History for the repository (<see cref="FullPath"/> null) or a file or folder, with an optional hint.</summary>
+public sealed record HistoryRequest(string? FullPath, string? Hint = null);
+
 /// <summary>A titled group of changed files.</summary>
 public sealed class SourceControlGroup
 {
@@ -80,27 +83,32 @@ public sealed class SourceControlGroup
     public string Header => $"{Title} ({Items.Count})";
 }
 
-/// <summary>A comparison ready to show: the last commit's text against the current one.</summary>
-public sealed record CompareRequest(string Title, string LeftLabel, string LeftText, string RightLabel, string RightText);
+/// <summary>A comparison ready to show: an older text on the left, a newer one on the right.</summary>
+/// <param name="WorkingFile">The right side is this file as the user works on it (full path): the diff
+/// editor lets the user edit it there, through the file's own editor document. Null: both read-only.</param>
+public sealed record CompareRequest(string Title, string LeftLabel, string LeftText, string RightLabel, string RightText, string? WorkingFile = null);
 
 public sealed partial class SourceControlViewModel : ObservableObject
 {
     private readonly IGitService? _git;
     private readonly IDocumentService? _documents;
     private readonly IGitSyncService? _sync;
+    private readonly IGitLineService? _lines;
     private readonly Func<string, Task<bool>> _confirmAllow;
 
     public SourceControlViewModel() { } // design-time
 
     /// <param name="confirmAllow">Asks the user whether to allow git in a folder (default: the dialog).</param>
-    public SourceControlViewModel(IGitService git, IDocumentService? documents = null, IGitSyncService? sync = null)
-        : this(git, documents, confirmAllow: null, sync) { }
+    public SourceControlViewModel(IGitService git, IDocumentService? documents = null, IGitSyncService? sync = null, IGitLineService? lines = null)
+        : this(git, documents, confirmAllow: null, sync, lines) { }
 
-    internal SourceControlViewModel(IGitService git, IDocumentService? documents, Func<string, Task<bool>>? confirmAllow, IGitSyncService? sync = null)
+    internal SourceControlViewModel(IGitService git, IDocumentService? documents, Func<string, Task<bool>>? confirmAllow, IGitSyncService? sync = null,
+        IGitLineService? lines = null)
     {
         _git = git;
         _documents = documents;
         _sync = sync;
+        _lines = lines;
         _confirmAllow = confirmAllow ?? GitAllowPrompt.AskAsync;
         Conflicts = new ConflictsViewModel(git, sync, documents);
         _git.Changed += (_, _) => OnUi(Apply);
@@ -177,6 +185,8 @@ public sealed partial class SourceControlViewModel : ObservableObject
     public event EventHandler<string>? CompareFailed;
     /// <summary>Raised to show the Source Control panel (from the status bar).</summary>
     public event EventHandler? ShowPanelRequested;
+    /// <summary>Raised to show History: the repository's (null), or a file's or folder's (full path).</summary>
+    public event EventHandler<HistoryRequest>? HistoryRequested;
 
     /// <summary>Shows the Merge Conflicts view (the same request a merge found in progress makes).</summary>
     [RelayCommand]
@@ -351,7 +361,50 @@ public sealed partial class SourceControlViewModel : ObservableObject
     [RelayCommand] private Task ShowWorkAside() => _sync?.ShowWorkAsideAsync() ?? Task.CompletedTask;
     [RelayCommand] private Task UndoLastCommit() => _sync?.UndoLastCommitAsync() ?? Task.CompletedTask;
     [RelayCommand] private Task AmendLastCommit() => _sync?.AmendLastCommitAsync() ?? Task.CompletedTask;
-    [RelayCommand] private Task RevertCommit() => _sync?.RevertCommitAsync() ?? Task.CompletedTask;
+    /// <summary>Revert a commit: History opens, where the commit is chosen.</summary>
+    [RelayCommand] private void RevertCommit() => HistoryRequested?.Invoke(this, new HistoryRequest(null, Tr.Get("Git_History_RevertHint")));
+    /// <summary>The repository's history.</summary>
+    [RelayCommand] private void ShowHistory() => HistoryRequested?.Invoke(this, new HistoryRequest(null));
+    /// <summary>A file's or folder's history (by full path).</summary>
+    [RelayCommand]
+    private void FileHistory(string? fullPath)
+    {
+        if (!string.IsNullOrEmpty(fullPath)) HistoryRequested?.Invoke(this, new HistoryRequest(fullPath));
+    }
+
+    // ---- branches ----
+    [RelayCommand] private Task ShowBranches() => _sync?.ShowBranchesAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task CreateBranch() => _sync?.CreateBranchAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task SwitchBranch(BranchInfo? branch) => branch is null || _sync is null ? Task.CompletedTask : _sync.SwitchBranchAsync(branch);
+
+    /// <summary>The branches for the status bar's switch menu: local ones first, then remote ones not
+    /// already followed by a local branch.</summary>
+    public async Task<System.Collections.Generic.IReadOnlyList<BranchInfo>> BranchMenuAsync()
+    {
+        if (_sync is null || !IsReady) return [];
+        var all = await _sync.ListBranchesAsync().ConfigureAwait(true);
+        var tracked = all.Where(b => !b.IsRemote && b.Upstream is not null).Select(b => b.Upstream!).ToHashSet(StringComparer.Ordinal);
+        var locals = all.Where(b => !b.IsRemote).Select(b => b.Name).ToHashSet(StringComparer.Ordinal);
+        return all.Where(b => !b.IsRemote || (!tracked.Contains(b.Name) && !locals.Contains(b.LocalName))).ToList();
+    }
+
+    // ---- blame ----
+    /// <summary>Shows or hides blame for a file (by full path); the file opens first when it is not open.</summary>
+    [RelayCommand]
+    private async Task ToggleBlame(string? fullPath)
+    {
+        if (string.IsNullOrEmpty(fullPath) || _documents is null || _lines is null || !IsReady) return;
+        var doc = FindDocument(fullPath);
+        if (doc is null)
+        {
+            await _documents.OpenFileAsync(fullPath).ConfigureAwait(true);
+            doc = FindDocument(fullPath);
+        }
+        if (doc is not null) await _lines.ToggleBlameAsync(doc).ConfigureAwait(true);
+    }
+
+    private FileDocumentViewModel? FindDocument(string fullPath) =>
+        _documents?.Documents.FirstOrDefault(d => Therion.Workspace.Editing.FilePaths.Comparer.Equals(d.FilePath ?? "", fullPath));
     [RelayCommand] private Task ShowTags() => _sync?.ShowTagsAsync() ?? Task.CompletedTask;
     [RelayCommand] private Task CreateTag() => _sync?.CreateTagAsync() ?? Task.CompletedTask;
 
@@ -387,13 +440,26 @@ public sealed partial class SourceControlViewModel : ObservableObject
         catch { /* no file manager */ }
     }
 
-    /// <summary>The status-bar widget: "Allow git here" asks; anything else opens the panel.</summary>
+    /// <summary>The status-bar widget: "Allow git here" asks; anything else opens the panel. (When git is
+    /// ready the view shows the branch menu instead, which also offers the panel.)</summary>
     [RelayCommand]
     private async Task StatusBarClick()
     {
         if (CanAllowGit) await AllowGit().ConfigureAwait(true);
+        // In a repository: the branch menu (switch, new branch, all branches, Source Control).
+        if (IsReady && _sync is not null && BranchMenuRequested is not null)
+        {
+            BranchMenuRequested.Invoke(this, EventArgs.Empty);
+            return;
+        }
         ShowPanelRequested?.Invoke(this, EventArgs.Empty);
     }
+
+    /// <summary>Raised by a click on the status bar's branch in a repository: the view shows the branch menu.</summary>
+    public event EventHandler? BranchMenuRequested;
+
+    [RelayCommand]
+    private void OpenPanel() => ShowPanelRequested?.Invoke(this, EventArgs.Empty);
 
     [RelayCommand]
     private async Task Open(SourceControlItem? item)
@@ -454,7 +520,7 @@ public sealed partial class SourceControlViewModel : ObservableObject
         return new CompareRequest(
             string.Format(Tr.Get("Git_Diff_TitleFmt"), Path.GetFileName(fullPath)),
             Tr.Get(head.Found ? "Git_Diff_Head" : "Git_Diff_HeadMissing"), head.Text,
-            rightLabel, rightText);
+            rightLabel, rightText, open is not null || File.Exists(fullPath) ? fullPath : null);
     }
 
     // ---- helpers ---------------------------------------------------------------------

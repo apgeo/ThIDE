@@ -206,8 +206,15 @@ public sealed class CommandPaletteProvider
             list.Add(VmCmd(git, L("Git_AddRemote"), _vm.SourceControl.AddRemoteCommand, "Icon.Branch"));
             list.Add(VmCmd(git, L("Git_Refresh"), _vm.SourceControl.RefreshCommand, "Icon.Refresh"));
             list.Add(VmCmd(git, L("Git_Stash_ShowMenu"), _vm.SourceControl.ShowWorkAsideCommand, "Icon.Import"));
+            list.Add(VmCmd(git, L("Git_History_Menu"), _vm.ToggleHistoryCommand, "Icon.Timer"));
+            list.Add(VmCmd(git, L("Git_Branch_ShowMenu"), _vm.SourceControl.ShowBranchesCommand, "Icon.Branch"));
+            list.Add(VmCmd(git, L("Git_Branch_NewMenu"), _vm.SourceControl.CreateBranchCommand, "Icon.Branch"));
             if (_documents?.CurrentPath is { Length: > 0 } current)
+            {
                 list.Add(ParamCmd(git, L("Git_CompareWithLastCommit"), _vm.SourceControl.CompareFileCommand, current, "Icon.Swap"));
+                list.Add(ParamCmd(git, L("Git_History_FileMenu"), _vm.SourceControl.FileHistoryCommand, current, "Icon.Timer"));
+                list.Add(ParamCmd(git, L("Git_Blame_Menu"), _vm.SourceControl.ToggleBlameCommand, current, "Icon.Timer"));
+            }
         }
         if (_vm.LivePreviewEnabled)
             list.Add(VmCmd(L("Cmd_Cat_View"), L("Cmd_ToggleLivePreview"), _vm.ToggleLivePreviewCommand, "Icon.Map"));

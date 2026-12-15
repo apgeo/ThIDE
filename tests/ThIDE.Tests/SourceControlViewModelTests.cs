@@ -257,7 +257,14 @@ public sealed class SourceControlViewModelTests
         public Task ShowWorkAsideAsync() => Call("stash-list");
         public Task UndoLastCommitAsync() => Call("undo");
         public Task AmendLastCommitAsync() => Call("amend");
-        public Task RevertCommitAsync() => Call("revert");
+        public Task RevertCommitAsync(CommitInfo commit) => Call("revert:" + commit.Oid);
+        public Task CreateTagAtAsync(CommitInfo commit) => Call("tag-at:" + commit.Oid);
+        public IReadOnlyList<BranchInfo> Branches = [];
+        public Task<IReadOnlyList<BranchInfo>> ListBranchesAsync() { Calls.Add("list-branches"); return Task.FromResult(Branches); }
+        public Task ShowBranchesAsync() => Call("branches");
+        public Task SwitchBranchAsync(BranchInfo branch) => Call("switch:" + branch.Name);
+        public Task CreateBranchAsync(CommitInfo? start = null) => Call("new-branch:" + (start?.Oid ?? "HEAD"));
+        public Task DeleteBranchAsync(BranchInfo branch) => Call("delete-branch:" + branch.Name);
         public Task ShowTagsAsync() => Call("tags");
         public Task CreateTagAsync() => Call("new-tag");
         public Task AddToGitIgnoreAsync(string fullPath, IgnoreKind kind) => Call($"ignore-{kind}:{fullPath}");
@@ -374,4 +381,55 @@ public sealed class SourceControlViewModelTests
             Assert.Equal(["sync", "commit", "fetch", "pull", "push", "publish", "abort", "clone", "init", "add-remote"], sync.Calls);
         });
     }
+
+    // ---- history and branches ----------------------------------------------------------------
+
+    [Fact]
+    public void Revert_and_history_open_History_with_or_without_a_file() => UiThread.Run(() =>
+    {
+        var vm = new SourceControlViewModel(new FakeGit { Current = Ready(Main) }, null, _ => Task.FromResult(true), new FakeSync());
+        var asked = new List<HistoryRequest>();
+        vm.HistoryRequested += (_, r) => asked.Add(r);
+
+        vm.RevertCommitCommand.Execute(null);
+        vm.ShowHistoryCommand.Execute(null);
+        vm.FileHistoryCommand.Execute(Path.Combine(Root, "a.th"));
+        vm.FileHistoryCommand.Execute("");
+
+        Assert.Equal([new HistoryRequest(null, ThIDE.Resources.Tr.Get("Git_History_RevertHint")), new HistoryRequest(null),
+            new HistoryRequest(Path.Combine(Root, "a.th"))], asked);
+    });
+
+    private static BranchInfo Br(string name, bool remote = false, bool current = false, string? upstream = null) =>
+        new(name, (remote ? "refs/remotes/" : "refs/heads/") + name, "0123456789abcdef", remote, current, upstream, DateTimeOffset.UnixEpoch, "s");
+
+    [Fact]
+    public Task The_branch_menu_leaves_out_remote_branches_already_followed() => UiThread.RunAsync(async () =>
+    {
+        var sync = new FakeSync
+        {
+            Branches = [Br("main", current: true, upstream: "origin/main"), Br("trip"), Br("origin/main", remote: true),
+                Br("origin/trip", remote: true), Br("origin/survey-2", remote: true)],
+        };
+        var vm = new SourceControlViewModel(new FakeGit { Current = Ready(Main) }, null, _ => Task.FromResult(true), sync);
+
+        var menu = await vm.BranchMenuAsync();
+
+        Assert.Equal(["main", "trip", "origin/survey-2"], menu.Select(b => b.Name));
+        await vm.SwitchBranchCommand.ExecuteAsync(menu[2]);
+        Assert.Contains("switch:origin/survey-2", sync.Calls);
+    });
+
+    [Fact]
+    public Task A_click_on_the_status_bar_branch_opens_the_branch_menu_in_a_repository() => UiThread.RunAsync(async () =>
+    {
+        var vm = new SourceControlViewModel(new FakeGit { Current = Ready(Main) }, null, _ => Task.FromResult(true), new FakeSync());
+        int menus = 0, panels = 0;
+        vm.BranchMenuRequested += (_, _) => menus++;
+        vm.ShowPanelRequested += (_, _) => panels++;
+
+        await vm.StatusBarClickCommand.ExecuteAsync(null);
+
+        Assert.Equal((1, 0), (menus, panels));
+    });
 }

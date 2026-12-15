@@ -73,8 +73,16 @@ public sealed partial class GitSyncServiceTests : IDisposable
         public Task<string?> AskStashMessageAsync(string suggested) { Shown.Add("stash-message"); return Task.FromResult(StashMessage); }
         public Func<IReadOnlyList<StashEntry>, StashChoice?> Stash = _ => null;
         public Task<StashChoice?> ChooseStashAsync(IReadOnlyList<StashEntry> entries) { Shown.Add("stash-list:" + entries.Count); return Task.FromResult(Stash(entries)); }
-        public Func<IReadOnlyList<CommitInfo>, CommitInfo?> Pick = _ => null;
-        public Task<CommitInfo?> PickCommitAsync(IReadOnlyList<CommitInfo> commits) { Shown.Add("pick:" + commits.Count); return Task.FromResult(Pick(commits)); }
+        public Func<IReadOnlyList<BranchInfo>, BranchChoice?> Branch = _ => null;
+        public Task<BranchChoice?> ChooseBranchAsync(IReadOnlyList<BranchInfo> branches) { Shown.Add("branches:" + branches.Count); return Task.FromResult(Branch(branches)); }
+        public NewBranchAnswer? NewBranch;
+        public Task<NewBranchAnswer?> AskNewBranchAsync(IReadOnlyList<string> existingNames, string target) { Shown.Add("new-branch:" + target); return Task.FromResult(NewBranch); }
+        public bool PutAsideBeforeSwitch;
+        public Task<bool> OfferPutAsideBeforeSwitchAsync(string branch, IReadOnlyList<string> changedFiles, IReadOnlyList<string> unsavedFiles)
+        {
+            Shown.Add("switch-blocked:" + branch + ":" + string.Join(",", changedFiles) + "|" + string.Join(",", unsavedFiles));
+            return Task.FromResult(PutAsideBeforeSwitch);
+        }
         public Func<IReadOnlyList<TagInfo>, TagChoice?> Tag = _ => null;
         public Task<TagChoice?> ChooseTagAsync(IReadOnlyList<TagInfo> tags) { Shown.Add("tags:" + tags.Count); return Task.FromResult(Tag(tags)); }
         public TagAnswer? NewTag;

@@ -307,3 +307,12 @@ public sealed class ConflictsToolViewModel : ToolViewModelBase
     public ConflictsToolViewModel(SourceControlViewModel sourceControl, ILanguageService? lang = null)
         : base("Conflicts", "Tool_Conflicts", lang) => Conflicts = sourceControl.Conflicts;
 }
+
+/// <summary>History: the commits of the repository, or of one file or folder, and what each changed.</summary>
+public sealed class HistoryToolViewModel : ToolViewModelBase
+{
+    [JsonIgnore] public HistoryViewModel History { get; }
+    public HistoryToolViewModel() : base("History", "Tool_History") => History = new HistoryViewModel();
+    public HistoryToolViewModel(HistoryViewModel history, ILanguageService? lang = null)
+        : base("History", "Tool_History", lang) => History = history;
+}

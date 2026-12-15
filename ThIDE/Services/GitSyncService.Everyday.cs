@@ -207,17 +207,10 @@ public sealed partial class GitSyncService
 
     // ---- revert ------------------------------------------------------------------------------
 
-    public Task RevertCommitAsync() => RunCoreAsync(quiet: false, async ctx =>
+    public Task RevertCommitAsync(CommitInfo pick) => RunCoreAsync(quiet: false, async ctx =>
     {
         var title = Tr.Get("Git_Revert_Title");
         var history = new GitHistory(ctx.Runner, ctx.Repository);
-        var commits = await history.RecentAsync(50, Token).ConfigureAwait(true);
-        if (commits.Count == 0)
-        {
-            await _dialogs.ShowMessageAsync(title, BlockText(SyncBlock.NoCommit)).ConfigureAwait(true);
-            return;
-        }
-        if (await _dialogs.PickCommitAsync(commits).ConfigureAwait(true) is not { } pick) return;
         if (pick.IsMerge)
         {
             await _dialogs.ShowMessageAsync(title, Tr.Get("Git_Revert_Merge")).ConfigureAwait(true);
@@ -311,10 +304,14 @@ public sealed partial class GitSyncService
 
     public Task CreateTagAsync() => RunCoreAsync(quiet: false, ctx => CreateTagCoreAsync(ctx, new GitTags(ctx.Runner, ctx.Repository)));
 
-    private async Task CreateTagCoreAsync(EngineContext ctx, GitTags tags)
+    public Task CreateTagAtAsync(CommitInfo commit) =>
+        RunCoreAsync(quiet: false, ctx => CreateTagCoreAsync(ctx, new GitTags(ctx.Runner, ctx.Repository), commit));
+
+    /// <summary>A new tag on <paramref name="target"/>, or on the last commit.</summary>
+    private async Task CreateTagCoreAsync(EngineContext ctx, GitTags tags, CommitInfo? target = null)
     {
         var title = Tr.Get("Git_Tag_CreateTitle");
-        var last = await new GitHistory(ctx.Runner, ctx.Repository).LastCommitAsync(Token).ConfigureAwait(true);
+        var last = target ?? await new GitHistory(ctx.Runner, ctx.Repository).LastCommitAsync(Token).ConfigureAwait(true);
         if (last is null)
         {
             await _dialogs.ShowMessageAsync(title, BlockText(SyncBlock.NoCommit)).ConfigureAwait(true);

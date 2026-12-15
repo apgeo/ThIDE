@@ -46,6 +46,13 @@
                                 <MenuItem Header="{l:Loc Git_Stash_ShowMenu}" Command="{Binding SourceControl.ShowWorkAsideCommand}"
                                           AutomationProperties.AutomationId="SourceControl.More.ShowAside" />
                                 <Separator />
+                                <MenuItem Header="{l:Loc Git_History_Menu}" Command="{Binding SourceControl.ShowHistoryCommand}" IsEnabled="{Binding SourceControl.IsReady}"
+                                          AutomationProperties.AutomationId="SourceControl.More.History" />
+                                <MenuItem Header="{l:Loc Git_Branch_ShowMenu}" Command="{Binding SourceControl.ShowBranchesCommand}" IsEnabled="{Binding SourceControl.IsReady}"
+                                          AutomationProperties.AutomationId="SourceControl.More.Branches" />
+                                <MenuItem Header="{l:Loc Git_Branch_NewMenu}" Command="{Binding SourceControl.CreateBranchCommand}" IsEnabled="{Binding SourceControl.IsReady}"
+                                          AutomationProperties.AutomationId="SourceControl.More.NewBranch" />
+                                <Separator />
                                 <MenuItem Header="{l:Loc Git_Undo_Menu}" Command="{Binding SourceControl.UndoLastCommitCommand}" IsEnabled="{Binding SourceControl.CanEditLastCommit}"
                                           ToolTip.Tip="{l:Loc Git_Undo_Tip}"
                                           AutomationProperties.AutomationId="SourceControl.More.UndoCommit" />

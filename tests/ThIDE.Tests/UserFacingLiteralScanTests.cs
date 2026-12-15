@@ -39,7 +39,6 @@ public sealed class UserFacingLiteralScanTests
         ["ThIDE/Views/AboutWindow.cs"] = 2,
         ["ThIDE/Views/CoordinateConverterWindow.cs"] = 2,
         ["ThIDE/Views/DeclinationWindow.cs"] = 1,
-        ["ThIDE/Views/DiffDialog.cs"] = 1,
         ["ThIDE/Views/RenamePreviewWindow.cs"] = 1,
         ["ThIDE/Views/UnitConverterWindow.cs"] = 1,
     };
