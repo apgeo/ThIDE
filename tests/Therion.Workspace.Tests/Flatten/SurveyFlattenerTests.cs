@@ -410,6 +410,29 @@ public class SurveyFlattenerTests
         Assert.Contains("flags splay", result.Text);
     }
 
+    // Therion 6.4.1 `flags artificial` (a man-made passage) survives the flattening.
+    [Fact]
+    public void The_artificial_flag_is_carried_over()
+    {
+        var project = new FlattenTestProject().Add("cave.th", """
+            survey t
+              centreline
+                data normal from to length compass clino
+                0 1 10 0 0
+                flags artificial
+                1 2 4 90 0
+                flags not artificial
+                2 3 10 0 0
+              endcentreline
+            endsurvey
+            """);
+        var text = project.Flatten("cave.th").Text;
+        Assert.Contains("flags artificial", text);
+        Assert.Contains("flags not artificial", text);
+        Assert.True(text.IndexOf("flags artificial", StringComparison.Ordinal)
+            < text.IndexOf("flags not artificial", StringComparison.Ordinal));
+    }
+
     private static FlattenTestProject Standalone() => new FlattenTestProject()
         .Add("thconfig", "cs UTM34N\nsource cave.th\n")
         .Add("cave.th", """

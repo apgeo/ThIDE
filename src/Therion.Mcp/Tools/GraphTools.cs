@@ -139,7 +139,7 @@ public sealed record StationList(
 /// <param name="Bearing">Compass bearing in degrees (0=N, 90=E), as recorded — MAGNETIC, not corrected
 /// to true north. Null when the row omitted it.</param>
 /// <param name="Clino">Inclination in degrees, positive up. Null when omitted.</param>
-/// <param name="Flags">Any shot flags in force (surface, duplicate, approximate); splays are excluded upstream.</param>
+/// <param name="Flags">Any shot flags in force (surface, duplicate, approximate, artificial); splays are excluded upstream.</param>
 /// <param name="DepthFrom">Estimated depth (metres below the entrance) of the from-station, when placeable.</param>
 /// <param name="DepthTo">Estimated depth of the to-station, when placeable.</param>
 public sealed record LegDto(
@@ -763,6 +763,7 @@ public sealed class GraphTools(IWorkspaceHost host)
         if ((flags & ShotFlags.Surface) != 0) names.Add("surface");
         if ((flags & ShotFlags.Duplicate) != 0) names.Add("duplicate");
         if ((flags & ShotFlags.Approximate) != 0) names.Add("approximate");
+        if ((flags & ShotFlags.Artificial) != 0) names.Add("artificial");
         return names;
     }
 

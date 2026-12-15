@@ -643,7 +643,7 @@
   <data name="Pref_Vis_MapViewer" xml:space="preserve"><value>Vizualizator de hărți în aplicație (PNG / SVG / PDF)</value></data>
   <data name="Pref_Vis_MapAuto" xml:space="preserve"><value>Afișează automat harta randată după o compilare</value></data>
   <data name="Pref_Vis_MapShowOnLoad" xml:space="preserve"><value>Afișează automat prima hartă la deschiderea spațiului de lucru</value></data>
-  <data name="Pref_Vis_Model3D" xml:space="preserve"><value>Vizualizator 3D încorporat (CaveView.js într-o vizualizare web nativă)</value></data>
+  <data name="Pref_Vis_Model3D" xml:space="preserve"><value>Vizualizator 3D încorporat (într-o vizualizare web nativă)</value></data>
   <data name="Pref_Vis_Model3DAuto" xml:space="preserve"><value>Afișează automat modelul 3D (.lox / .3d) după o compilare</value></data>
   <data name="Pref_Vis_Structural" xml:space="preserve"><value>Modul Geologie structurală (calculator de direcție/înclinare a planelor)</value></data>
   <data name="Pref_SurveyAnalytics" xml:space="preserve"><value>Analiză topografică</value></data>
@@ -1046,7 +1046,7 @@
   <data name="About_Title" xml:space="preserve"><value>Despre ThIDE</value></data>
   <data name="About_VersionPrefix" xml:space="preserve"><value>Versiunea </value></data>
   <data name="About_Blurb" xml:space="preserve"><value>Un editor și mediu de compilare pentru proiecte de topografie a peșterilor Therion.
-Vizează Therion v6.4.0 (thbook inclus).</value></data>
+Vizează Therion v6.4.1 (thbook inclus).</value></data>
   <data name="About_OpenBook" xml:space="preserve"><value>Deschide Cartea Therion</value></data>
   <data name="About_GitHub" xml:space="preserve"><value>Depozit</value></data>
   <data name="About_ProjectByPrefix" xml:space="preserve"><value>Un proiect de</value></data>
@@ -1066,6 +1066,63 @@ Vizează Therion v6.4.0 (thbook inclus).</value></data>
 Instalați Mapiah de pe pagina sa de versiuni, apoi setați calea către {0} în Setări → Unelte externe (rândul „mapiah”).</value></data>
   <data name="Mapiah_Download" xml:space="preserve"><value>Descarcă Mapiah…</value></data>
   <data name="Mapiah_OpenSettings" xml:space="preserve"><value>Deschide Setări</value></data>
+  <!-- Managed Mapiah updates -->
+  <data name="MapiahUpd_Header" xml:space="preserve"><value>Actualizări Mapiah</value></data>
+  <data name="MapiahUpd_ModeLabel" xml:space="preserve"><value>Când Mapiah publică o versiune nouă:</value></data>
+  <data name="MapiahUpd_ModeOff" xml:space="preserve"><value>Nu face nimic</value></data>
+  <data name="MapiahUpd_ModeNotify" xml:space="preserve"><value>Doar anunță</value></data>
+  <data name="MapiahUpd_ModeAsk" xml:space="preserve"><value>Oferă instalarea</value></data>
+  <data name="MapiahUpd_TestedOnly" xml:space="preserve"><value>Oferă doar versiuni testate cu ThIDE</value></data>
+  <data name="MapiahUpd_Help" xml:space="preserve"><value>ThIDE verifică GitHub cel mult o dată pe zi. Instalează Mapiah doar pentru utilizatorul dumneavoastră, păstrează versiunea anterioară pentru Revenire și nu modifică niciodată o copie instalată de dumneavoastră (pe Windows rulează programul de instalare al Mapiah, care cere drepturi de administrator). Versiunile testate sunt cele din lista de compatibilitate a ThIDE de pe GitHub.</value></data>
+  <data name="MapiahUpd_CheckNow" xml:space="preserve"><value>Verifică acum</value></data>
+  <data name="MapiahUpd_Update" xml:space="preserve"><value>Actualizează</value></data>
+  <data name="MapiahUpd_UpdateTo" xml:space="preserve"><value>Actualizează la {0}</value></data>
+  <data name="MapiahUpd_InstallVersion" xml:space="preserve"><value>Instalează {0}</value></data>
+  <data name="MapiahUpd_RollBack" xml:space="preserve"><value>Revino</value></data>
+  <data name="MapiahUpd_RollBackTo" xml:space="preserve"><value>Revino la {0}</value></data>
+  <data name="MapiahUpd_ReleasePage" xml:space="preserve"><value>Pagina versiunii</value></data>
+  <data name="MapiahUpd_NotCheckedYet" xml:space="preserve"><value>Nu s-a verificat încă în această sesiune.</value></data>
+  <data name="MapiahUpd_VersionUnknown" xml:space="preserve"><value>versiune necunoscută</value></data>
+  <data name="MapiahUpd_KindNotFound" xml:space="preserve"><value>Mapiah nu este instalat.</value></data>
+  <data name="MapiahUpd_KindManaged" xml:space="preserve"><value>Instalat: Mapiah {0}, ținut la zi de ThIDE.</value></data>
+  <data name="MapiahUpd_KindFlatpak" xml:space="preserve"><value>Instalat: Mapiah {0} (Flatpak).</value></data>
+  <data name="MapiahUpd_KindFlathub" xml:space="preserve"><value>Instalat: Mapiah {0} de pe Flathub, care nu mai este actualizat. ThIDE poate instala alături o copie curentă.</value></data>
+  <data name="MapiahUpd_KindOverride" xml:space="preserve"><value>Instalat: Mapiah {0}, la calea setată de dumneavoastră mai jos. ThIDE nu îl actualizează.</value></data>
+  <data name="MapiahUpd_KindExternal" xml:space="preserve"><value>Instalat: Mapiah {0}, instalat în afara ThIDE. ThIDE îl lasă neschimbat și poate instala alături propria copie.</value></data>
+  <data name="MapiahUpd_UpToDate" xml:space="preserve"><value>La zi: cea mai nouă versiune Mapiah este {0}.</value></data>
+  <data name="MapiahUpd_Available" xml:space="preserve"><value>Mapiah {0} este disponibil ({1}).</value></data>
+  <data name="MapiahUpd_AvailableTestedOlder" xml:space="preserve"><value>Mapiah {0} este disponibil, cea mai nouă versiune testată cu ThIDE ({1} nu este încă testată).</value></data>
+  <data name="MapiahUpd_HeldBack" xml:space="preserve"><value>Mapiah {0} a apărut, dar nu este încă testat cu ThIDE. Îl puteți instala totuși cu butonul de mai jos, după un avertisment.</value></data>
+  <data name="MapiahUpd_Blocked" xml:space="preserve"><value>Mapiah {0} a apărut, dar lista de compatibilitate a ThIDE îl marchează ca nefuncțional cu ThIDE.</value></data>
+  <data name="MapiahUpd_Skipped" xml:space="preserve"><value>Mapiah {0} este disponibil; ați ales să săriți peste el.</value></data>
+  <data name="MapiahUpd_NoAsset" xml:space="preserve"><value>Mapiah {0} nu are încă o descărcare pentru acest calculator.</value></data>
+  <data name="MapiahUpd_OverrideSet" xml:space="preserve"><value>Calea către Mapiah este setată manual, așa că ThIDE doar deschide pagina versiunii.</value></data>
+  <data name="MapiahUpd_Tested" xml:space="preserve"><value>testat cu ThIDE</value></data>
+  <data name="MapiahUpd_Untested" xml:space="preserve"><value>netestat încă cu ThIDE</value></data>
+  <data name="MapiahUpd_CheckFailed" xml:space="preserve"><value>Nu s-au putut verifica actualizările Mapiah. Verificați conexiunea la internet și încercați din nou.</value></data>
+  <data name="MapiahUpd_NothingToInstall" xml:space="preserve"><value>Nu există nicio actualizare Mapiah de instalat.</value></data>
+  <data name="MapiahUpd_NoAutomaticInstall" xml:space="preserve"><value>ThIDE nu poate instala Mapiah automat aici; s-a deschis pagina versiunii.</value></data>
+  <data name="MapiahUpd_Busy" xml:space="preserve"><value>O verificare sau o instalare Mapiah rulează deja.</value></data>
+  <data name="MapiahUpd_ConsentTitle" xml:space="preserve"><value>Țineți Mapiah la zi?</value></data>
+  <data name="MapiahUpd_ConsentMessage" xml:space="preserve"><value>ThIDE poate verifica GitHub o dată pe zi pentru versiuni noi de Mapiah și se poate oferi să le instaleze. Nu trimite nimic despre dumneavoastră sau despre proiectele dumneavoastră. Puteți schimba asta în Setări → Unelte externe.</value></data>
+  <data name="MapiahUpd_ConsentYes" xml:space="preserve"><value>Verifică zilnic</value></data>
+  <data name="MapiahUpd_ConsentNo" xml:space="preserve"><value>Nu, mulțumesc</value></data>
+  <data name="MapiahUpd_AvailableTitle" xml:space="preserve"><value>Mapiah {0} este disponibil</value></data>
+  <data name="MapiahUpd_AvailableMessage" xml:space="preserve"><value>Aveți Mapiah {0}. Versiunea nouă este {1}.</value></data>
+  <data name="MapiahUpd_Skip" xml:space="preserve"><value>Săriți peste această versiune</value></data>
+  <data name="MapiahUpd_ReleaseNotes" xml:space="preserve"><value>Note de versiune</value></data>
+  <data name="MapiahUpd_DoneTitle" xml:space="preserve"><value>Mapiah actualizat</value></data>
+  <data name="MapiahUpd_FailedTitle" xml:space="preserve"><value>Mapiah nu a fost actualizat</value></data>
+  <data name="MapiahUpd_InstallForMe" xml:space="preserve"><value>Instalează Mapiah pentru mine</value></data>
+  <data name="MapiahUpd_Installing" xml:space="preserve"><value>Se instalează Mapiah…</value></data>
+  <data name="MapiahUpd_InstalledTryAgain" xml:space="preserve"><value>Mapiah este instalat. Apăsați din nou Editează cu Mapiah.</value></data>
+  <data name="MapiahUpd_StageDownloading" xml:space="preserve"><value>Se descarcă Mapiah {0}…</value></data>
+  <data name="MapiahUpd_StageDownloadingPct" xml:space="preserve"><value>Se descarcă Mapiah {0}… {1} %</value></data>
+  <data name="MapiahUpd_StageInstalling" xml:space="preserve"><value>Se instalează Mapiah {0}…</value></data>
+  <data name="MapiahUpd_StartedTitle" xml:space="preserve"><value>Se actualizează Mapiah la {0}</value></data>
+  <data name="MapiahUpd_StartedMessage" xml:space="preserve"><value>Descărcarea rulează în fundal; puteți lucra în continuare. Bara de stare arată progresul, iar o notificare vă anunță când s-a terminat.</value></data>
+  <data name="MapiahUpd_AlreadyRunningTitle" xml:space="preserve"><value>Actualizarea Mapiah rulează deja</value></data>
+  <data name="MapiahUpd_NewerUntested" xml:space="preserve"><value>A apărut și Mapiah {0}, dar nu este încă testat cu ThIDE, așa că ThIDE oferă cea mai nouă versiune testată.</value></data>
   <!-- Command palette (Ctrl+Shift+P) -->
   <data name="Cmd_Title" xml:space="preserve"><value>Paletă de comenzi</value></data>
   <data name="Cmd_Watermark" xml:space="preserve"><value>Tastați o comandă…   (@ simbol document · # simbol spațiu de lucru · :42 salt la linie)</value></data>
@@ -1887,7 +1944,7 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Diag_Msg_TH0050__identifier" xml:space="preserve"><value>Identificatorul „{0}” conține caracterul nepermis „{1}”.</value></data>
   <data name="Diag_Msg_TH0051" xml:space="preserve"><value>„{0} {1}” nu corespunde cu „{2} {3}”.</value></data>
   <data name="Diag_Msg_TH0052" xml:space="preserve"><value>Indicator de viză necunoscut „{0}”.</value></data>
-  <data name="Diag_Hint_TH0052" xml:space="preserve"><value>Se așteaptă surface, duplicate, splay sau approximate (opțional precedat de „not”).</value></data>
+  <data name="Diag_Hint_TH0052" xml:space="preserve"><value>Se așteaptă surface, duplicate, splay, approximate sau artificial (opțional precedat de „not”).</value></data>
   <data name="Diag_Msg_TH0053" xml:space="preserve"><value>Tip de marcaj necunoscut „{0}”.</value></data>
   <data name="Diag_Hint_TH0053" xml:space="preserve"><value>Se așteaptă: fixed, painted sau temporary.</value></data>
   <data name="Diag_Msg_TH0054" xml:space="preserve"><value>Specificație extend necunoscută „{0}”.</value></data>
@@ -2592,6 +2649,213 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Blender_Branch_WhyExcluded" xml:space="preserve"><value>lăsată deoparte de mână</value></data>
   <data name="Blender_Branch_WhySkipped" xml:space="preserve"><value>trecută cu vederea</value></data>
   <data name="Blender_Tour_Summary" xml:space="preserve"><value>Parcursul: {1:0.#} s, secvențe: {0}; galerii laterale: {2}.</value></data>
+  <data name="Menu_Tools_MeshSurvey" xml:space="preserve"><value>Derivă topografie din model 3D…</value></data>
+  <data name="MeshSurvey_Title" xml:space="preserve"><value>Derivă topografie din model 3D</value></data>
+  <data name="MeshSurvey_Tab_Model" xml:space="preserve"><value>Model</value></data>
+  <data name="MeshSurvey_Tab_Settings" xml:space="preserve"><value>Setări</value></data>
+  <data name="MeshSurvey_Tab_Guide" xml:space="preserve"><value>Ghid</value></data>
+  <data name="MeshSurvey_Intro" xml:space="preserve"><value>Transformă o peșteră scanată sau modelată (o rețea 3D închisă sau aproape închisă, ori un nor de puncte) într-o topografie Therion: stații, vize, LRUD și radieri care se potrivesc modelului. Puteți indica singuri un punct de start și câteva sau toate vizele.</value></data>
+  <data name="MeshSurvey_Model" xml:space="preserve"><value>Model 3D</value></data>
+  <data name="MeshSurvey_Browse" xml:space="preserve"><value>Răsfoiește…</value></data>
+  <data name="MeshSurvey_BrowseTitle" xml:space="preserve"><value>Alegeți un model 3D (STL, PLY, OBJ, GLB, XYZ, PTS, LAS, LAZ)</value></data>
+  <data name="MeshSurvey_Open" xml:space="preserve"><value>Deschide</value></data>
+  <data name="MeshSurvey_FormatsHint" xml:space="preserve"><value>Formate: STL, PLY, OBJ, GLB, XYZ, PTS, LAS, LAZ. La deschidere modelul este citit cu setările de intrare de mai jos.</value></data>
+  <data name="MeshSurvey_Input" xml:space="preserve"><value>Intrare</value></data>
+  <data name="MeshSurvey_Input_Units" xml:space="preserve"><value>Unități</value></data>
+  <data name="MeshSurvey_Input_Up" xml:space="preserve"><value>Axa verticală</value></data>
+  <data name="MeshSurvey_Input_North" xml:space="preserve"><value>Rotația nordului (°)</value></data>
+  <data name="MeshSurvey_Input_Cs" xml:space="preserve"><value>Sistem de coordonate</value></data>
+  <data name="MeshSurvey_Input_PointSpacing" xml:space="preserve"><value>Distanța între puncte (m)</value></data>
+  <data name="MeshSurvey_Input_PointSpacingHint" xml:space="preserve"><value>gol = toate punctele</value></data>
+  <data name="MeshSurvey_Input_PointSpacingTip" xml:space="preserve"><value>Un nor de puncte păstrează câte un punct pe cub de această mărime, ca scanările mari să încapă în memorie. 0,02 m este cu mult sub orice mărime de voxel.</value></data>
+  <data name="MeshSurvey_Input_LasPoints" xml:space="preserve"><value>Puncte LAS/LAZ</value></data>
+  <data name="MeshSurvey_Input_KeepNoise" xml:space="preserve"><value>Păstrează zgomotul</value></data>
+  <data name="MeshSurvey_Input_KeepNoiseTip" xml:space="preserve"><value>Păstrează punctele pe care fișierul le clasifică drept zgomot (clasele 7 și 18). De obicei sunt reflexii întâmplătoare din praf, picături de apă sau oameni; păstrate, pun rocă în aer.</value></data>
+  <data name="MeshSurvey_Input_KeepWithheld" xml:space="preserve"><value>Păstrează punctele reținute</value></data>
+  <data name="MeshSurvey_Input_KeepWithheldTip" xml:space="preserve"><value>Păstrează punctele marcate „withheld”, pe care programul care a scris fișierul le-a marcat ca de lăsat deoparte.</value></data>
+  <data name="MeshSurvey_Input_CsHint" xml:space="preserve"><value>ex. UTM34N (gol = local)</value></data>
+  <data name="MeshSurvey_InputChanged" xml:space="preserve"><value>Setările de intrare s-au schimbat: apăsați Deschide pentru a citi din nou modelul.</value></data>
+  <data name="MeshSurvey_Inspect" xml:space="preserve"><value>Cum arată modelul</value></data>
+  <data name="MeshSurvey_Inspect_Size" xml:space="preserve"><value>Dimensiuni: {0:0.0} × {1:0.0} × {2:0.0} m (est × nord × sus)</value></data>
+  <data name="MeshSurvey_Inspect_Units" xml:space="preserve"><value>Unități: {0}</value></data>
+  <data name="MeshSurvey_Inspect_UnitsGuessed" xml:space="preserve"><value>Unități: {0} (presupuse după dimensiune)</value></data>
+  <data name="MeshSurvey_Inspect_Triangles" xml:space="preserve"><value>Triunghiuri: {0}</value></data>
+  <data name="MeshSurvey_Inspect_Points" xml:space="preserve"><value>Puncte: {0}</value></data>
+  <data name="MeshSurvey_Inspect_Holes" xml:space="preserve"><value>Găuri în suprafață: {0} (cea mai mare {1:0.0} m²)</value></data>
+  <data name="MeshSurvey_Inspect_Loops" xml:space="preserve"><value>Bucle: {0}</value></data>
+  <data name="MeshSurvey_Inspect_LoopsUnknown" xml:space="preserve"><value>Bucle: necunoscute (suprafața are găuri)</value></data>
+  <data name="MeshSurvey_Inspect_Voxels" xml:space="preserve"><value>Dimensiune estimată a voxelului {0:0.00} m: {1:N0} voxeli, circa {2:0} MB</value></data>
+  <data name="MeshSurvey_Issue_NoFile" xml:space="preserve"><value>Fișierul model nu există.</value></data>
+  <data name="MeshSurvey_Issue_NotNumber" xml:space="preserve"><value>{0}: nu este un număr.</value></data>
+  <data name="MeshSurvey_Issue_PointCoords" xml:space="preserve"><value>Punctul de ghid „{0}”: coordonatele nu sunt numere.</value></data>
+  <data name="MeshSurvey_Preset" xml:space="preserve"><value>Presetare</value></data>
+  <data name="MeshSurvey_Unlimited" xml:space="preserve"><value>nelimitat</value></data>
+  <data name="MeshSurvey_NoLimit" xml:space="preserve"><value>fără limită</value></data>
+  <data name="MeshSurvey_NoSplit" xml:space="preserve"><value>fără împărțire</value></data>
+  <data name="MeshSurvey_Legs" xml:space="preserve"><value>Vize</value></data>
+  <data name="MeshSurvey_Legs_Preferred" xml:space="preserve"><value>Lungime preferată (m)</value></data>
+  <data name="MeshSurvey_Legs_Min" xml:space="preserve"><value>Cea mai scurtă (m)</value></data>
+  <data name="MeshSurvey_Legs_Max" xml:space="preserve"><value>Cea mai lungă (m)</value></data>
+  <data name="MeshSurvey_Legs_MaxVertical" xml:space="preserve"><value>Cea mai lungă verticală (m)</value></data>
+  <data name="MeshSurvey_Legs_Strategy" xml:space="preserve"><value>Strategie</value></data>
+  <data name="MeshSurvey_Legs_Clearance" xml:space="preserve"><value>Distanța față de pereți (m)</value></data>
+  <data name="MeshSurvey_Anchor" xml:space="preserve"><value>Stații</value></data>
+  <data name="MeshSurvey_Anchor_Mode" xml:space="preserve"><value>Poziția stației</value></data>
+  <data name="MeshSurvey_Anchor_FloorOffset" xml:space="preserve"><value>Înălțime față de podea (m)</value></data>
+  <data name="MeshSurvey_Laterals" xml:space="preserve"><value>Galerii laterale</value></data>
+  <data name="MeshSurvey_Laterals_Depth" xml:space="preserve"><value>Adâncime</value></data>
+  <data name="MeshSurvey_Laterals_Loops" xml:space="preserve"><value>Bucle</value></data>
+  <data name="MeshSurvey_Laterals_MinLength" xml:space="preserve"><value>Cea mai scurtă galerie (m)</value></data>
+  <data name="MeshSurvey_Laterals_MinWidth" xml:space="preserve"><value>Cea mai îngustă galerie (m)</value></data>
+  <data name="MeshSurvey_Laterals_MaxCount" xml:space="preserve"><value>Număr maxim de galerii</value></data>
+  <data name="MeshSurvey_Laterals_Budget" xml:space="preserve"><value>Buget de lungime (m)</value></data>
+  <data name="MeshSurvey_Laterals_SideStations" xml:space="preserve"><value>Stații laterale în nișe</value></data>
+  <data name="MeshSurvey_Coverage" xml:space="preserve"><value>Acoperire</value></data>
+  <data name="MeshSurvey_Coverage_Target" xml:space="preserve"><value>Țintă (%)</value></data>
+  <data name="MeshSurvey_Coverage_MinFeature" xml:space="preserve"><value>Cel mai mic detaliu (m)</value></data>
+  <data name="MeshSurvey_Coverage_Range" xml:space="preserve"><value>Rază (m)</value></data>
+  <data name="MeshSurvey_Splays" xml:space="preserve"><value>Radieri</value></data>
+  <data name="MeshSurvey_Splays_Mode" xml:space="preserve"><value>Mod</value></data>
+  <data name="MeshSurvey_Splays_Count" xml:space="preserve"><value>Radieri pe stație</value></data>
+  <data name="MeshSurvey_Splays_Scale" xml:space="preserve"><value>Mai multe radieri în galerii mari, mai puține în cele mici</value></data>
+  <data name="MeshSurvey_Void" xml:space="preserve"><value>Gol și săli</value></data>
+  <data name="MeshSurvey_Void_Voxel" xml:space="preserve"><value>Dimensiunea voxelului (m, 0 = automat)</value></data>
+  <data name="MeshSurvey_Void_PassageWidth" xml:space="preserve"><value>Lățimea minimă a unei galerii (m)</value></data>
+  <data name="MeshSurvey_Void_Pillar" xml:space="preserve"><value>Cel mai mic stâlp (m)</value></data>
+  <data name="MeshSurvey_Void_Chamber" xml:space="preserve"><value>Săli mari</value></data>
+  <data name="MeshSurvey_Output" xml:space="preserve"><value>Citiri și rezultat</value></data>
+  <data name="MeshSurvey_Output_Naming" xml:space="preserve"><value>Numele stațiilor</value></data>
+  <data name="MeshSurvey_Output_PerSurvey" xml:space="preserve"><value>Stații pe topografie</value></data>
+  <data name="MeshSurvey_Output_Noise" xml:space="preserve"><value>Adaugă eroare sintetică de instrument</value></data>
+  <data name="MeshSurvey_Output_Cartesian" xml:space="preserve"><value>Scrie citiri carteziene</value></data>
+  <data name="MeshSurvey_Guide_Intro" xml:space="preserve"><value>Puteți indica opțional un punct de start și câteva sau toate vizele. Două puncte unite printr-o viză sunt verificate pe model: o viză care taie prin rocă apare în roșu.</value></data>
+  <data name="MeshSurvey_Guide_Mode" xml:space="preserve"><value>Mod</value></data>
+  <data name="MeshSurvey_Guide_Blocked" xml:space="preserve"><value>La viză blocată</value></data>
+  <data name="MeshSurvey_Guide_Frame" xml:space="preserve"><value>Coordonate</value></data>
+  <data name="MeshSurvey_Guide_Load" xml:space="preserve"><value>Încarcă ghid…</value></data>
+  <data name="MeshSurvey_Guide_Save" xml:space="preserve"><value>Salvează ghid…</value></data>
+  <data name="MeshSurvey_LoadGuideTitle" xml:space="preserve"><value>Încărcați un ghid (.json, .th, .lox, .3d)</value></data>
+  <data name="MeshSurvey_SaveGuideTitle" xml:space="preserve"><value>Salvați ghidul</value></data>
+  <data name="MeshSurvey_Guide_Start" xml:space="preserve"><value>Punct de start</value></data>
+  <data name="MeshSurvey_Guide_StartAuto" xml:space="preserve"><value>Automat (debifat: se folosește punctul de start de mai jos)</value></data>
+  <data name="MeshSurvey_Guide_Name" xml:space="preserve"><value>Nume</value></data>
+  <data name="MeshSurvey_Guide_Snap" xml:space="preserve"><value>Fixare</value></data>
+  <data name="MeshSurvey_Guide_Points" xml:space="preserve"><value>Puncte</value></data>
+  <data name="MeshSurvey_Guide_AddPoint" xml:space="preserve"><value>Adaugă punct</value></data>
+  <data name="MeshSurvey_Guide_Up" xml:space="preserve"><value>Mută în sus</value></data>
+  <data name="MeshSurvey_Guide_Down" xml:space="preserve"><value>Mută în jos</value></data>
+  <data name="MeshSurvey_Guide_Remove" xml:space="preserve"><value>Elimină</value></data>
+  <data name="MeshSurvey_Guide_Legs" xml:space="preserve"><value>Vize</value></data>
+  <data name="MeshSurvey_Guide_AddLeg" xml:space="preserve"><value>Adaugă viză</value></data>
+  <data name="MeshSurvey_Pick_Title" xml:space="preserve"><value>Indică pe model</value></data>
+  <data name="MeshSurvey_Pick_ShowModel" xml:space="preserve"><value>Arată modelul în Vizualizatorul 3D</value></data>
+  <data name="MeshSurvey_Pick_Toggle" xml:space="preserve"><value>Alege puncte în Vizualizatorul 3D</value></data>
+  <data name="MeshSurvey_Pick_Connect" xml:space="preserve"><value>Unește fiecare punct ales cu cel dinainte</value></data>
+  <data name="MeshSurvey_Pick_Hint" xml:space="preserve"><value>Dați clic pe pereți în Vizualizatorul 3D ca să adăugați un punct acolo; rotirea modelului nu adaugă niciunul. Un punct ales este mutat chiar în interiorul galeriei (fixare: Suprafață). Butonul cu țintă de lângă un punct îl mută la următorul clic. Un nor de puncte este arătat prin suprafața golului său, care se construiește întâi.</value></data>
+  <data name="MeshSurvey_Pick_Adding" xml:space="preserve"><value>Dați clic pe pereți în Vizualizatorul 3D ca să adăugați un punct.</value></data>
+  <data name="MeshSurvey_Pick_Into" xml:space="preserve"><value>Dați clic pe pereți în Vizualizatorul 3D ca să mutați {0} acolo.</value></data>
+  <data name="MeshSurvey_Pick_Into_Tip" xml:space="preserve"><value>Alege acest punct în Vizualizatorul 3D</value></data>
+  <data name="MeshSurvey_Pick_OtherModel" xml:space="preserve"><value>Vizualizatorul 3D arată alt model: apăsați „Arată modelul în Vizualizatorul 3D”.</value></data>
+  <data name="MeshSurvey_Guide_Chain" xml:space="preserve"><value>Înlănțuie punctele în vize</value></data>
+  <data name="MeshSurvey_Guide_LegsHint" xml:space="preserve"><value>Vizele sunt verificate pe model de îndată ce ambele puncte sunt valide. „Forțează” păstrează o viză chiar dacă nu trece verificarea.</value></data>
+  <data name="MeshSurvey_Guide_From" xml:space="preserve"><value>De la</value></data>
+  <data name="MeshSurvey_Guide_To" xml:space="preserve"><value>La</value></data>
+  <data name="MeshSurvey_Guide_Force" xml:space="preserve"><value>Forțează</value></data>
+  <data name="MeshSurvey_Leg_Checking" xml:space="preserve"><value>se verifică…</value></data>
+  <data name="MeshSurvey_Leg_NoModel" xml:space="preserve"><value>deschideți un model pentru verificare</value></data>
+  <data name="MeshSurvey_Leg_NeedPoints" xml:space="preserve"><value>necesită două puncte valide diferite</value></data>
+  <data name="MeshSurvey_Leg_Clear" xml:space="preserve"><value>liberă</value></data>
+  <data name="MeshSurvey_Leg_Tight" xml:space="preserve"><value>strâmtă: {0:0.00} m de un perete, la {1:0.00} m de la început</value></data>
+  <data name="MeshSurvey_Leg_TooShort" xml:space="preserve"><value>liberă, dar {0:0.00} m este prea scurtă</value></data>
+  <data name="MeshSurvey_Leg_TooLong" xml:space="preserve"><value>liberă, dar {0:0.00} m este prea lungă</value></data>
+  <data name="MeshSurvey_Leg_Blocked" xml:space="preserve"><value>blocată la {0:0.00} m de început ({1} treceri prin perete, {2:0.00} m de rocă)</value></data>
+  <data name="MeshSurvey_Leg_StartOutside" xml:space="preserve"><value>începutul este în afara modelului</value></data>
+  <data name="MeshSurvey_Leg_EndOutside" xml:space="preserve"><value>sfârșitul este în afara modelului</value></data>
+  <data name="MeshSurvey_Leg_StartInRock" xml:space="preserve"><value>începutul nu este în galerie</value></data>
+  <data name="MeshSurvey_Leg_EndInRock" xml:space="preserve"><value>sfârșitul nu este în galerie</value></data>
+  <data name="MeshSurvey_DebugLayers" xml:space="preserve"><value>Scrie și straturile de depanare (schelet, zone neacoperite, previzualizare)</value></data>
+  <data name="MeshSurvey_Run" xml:space="preserve"><value>Rulează</value></data>
+  <data name="MeshSurvey_Preview" xml:space="preserve"><value>Previzualizare 3D</value></data>
+  <data name="MeshSurvey_Save" xml:space="preserve"><value>Salvează .th…</value></data>
+  <data name="MeshSurvey_SaveTitle" xml:space="preserve"><value>Salvați topografia derivată</value></data>
+  <data name="MeshSurvey_Progress_Start" xml:space="preserve"><value>pornire…</value></data>
+  <data name="MeshSurvey_Progress_Stage" xml:space="preserve"><value>{0}: {1:0} %</value></data>
+  <data name="MeshSurvey_Progress_Done" xml:space="preserve"><value>gata</value></data>
+  <data name="MeshSurvey_Progress_Cancelled" xml:space="preserve"><value>anulat</value></data>
+  <data name="MeshSurvey_Progress_Rejected" xml:space="preserve"><value>ghidul a fost respins</value></data>
+  <data name="MeshSurvey_Stage_void" xml:space="preserve"><value>construirea golului</value></data>
+  <data name="MeshSurvey_Stage_skeleton" xml:space="preserve"><value>schelet</value></data>
+  <data name="MeshSurvey_Stage_chambers" xml:space="preserve"><value>săli</value></data>
+  <data name="MeshSurvey_Stage_plan" xml:space="preserve"><value>planificarea stațiilor și vizelor</value></data>
+  <data name="MeshSurvey_Stage_splays" xml:space="preserve"><value>radieri</value></data>
+  <data name="MeshSurvey_Report_Heading" xml:space="preserve"><value>Rezultat</value></data>
+  <data name="MeshSurvey_Report_Totals" xml:space="preserve"><value>Stații: {0}, vize: {1}, lungime {2:0.0} m (traseu principal {3:0.0} m)</value></data>
+  <data name="MeshSurvey_Report_Laterals" xml:space="preserve"><value>Galerii laterale: {0}, închideri de buclă: {1}, stații laterale: {2}</value></data>
+  <data name="MeshSurvey_Report_LegLengths" xml:space="preserve"><value>Lungimea vizelor cea mai mică / mediană / cea mai mare: {0:0.00} / {1:0.00} / {2:0.00} m</value></data>
+  <data name="MeshSurvey_Report_Coverage" xml:space="preserve"><value>Acoperire: {0:0.0} % atinsă, ținta {1:0.0} %</value></data>
+  <data name="MeshSurvey_Report_Stop" xml:space="preserve"><value>S-a oprit deoarece: {0}</value></data>
+  <data name="MeshSurvey_Report_Splays" xml:space="preserve"><value>Radieri: {0} ({1})</value></data>
+  <data name="MeshSurvey_Report_Problems" xml:space="preserve"><value>Vize blocate: {0}, vize prea aproape de pereți: {1}, locuri unde setările au fost relaxate: {2}</value></data>
+  <data name="MeshSurvey_Report_Guide" xml:space="preserve"><value>Vize din ghid păstrate: {0} din {1}</value></data>
+  <data name="MeshSurvey_Units_Auto" xml:space="preserve"><value>Automat</value></data>
+  <data name="MeshSurvey_Units_Metres" xml:space="preserve"><value>Metri (m)</value></data>
+  <data name="MeshSurvey_Units_Decimetres" xml:space="preserve"><value>Decimetri (dm)</value></data>
+  <data name="MeshSurvey_Units_Centimetres" xml:space="preserve"><value>Centimetri (cm)</value></data>
+  <data name="MeshSurvey_Units_Millimetres" xml:space="preserve"><value>Milimetri (mm)</value></data>
+  <data name="MeshSurvey_Units_Feet" xml:space="preserve"><value>Picioare (ft)</value></data>
+  <data name="MeshSurvey_UpAxis_Auto" xml:space="preserve"><value>Automat</value></data>
+  <data name="MeshSurvey_UpAxis_Z" xml:space="preserve"><value>Z în sus</value></data>
+  <data name="MeshSurvey_UpAxis_Y" xml:space="preserve"><value>Y în sus</value></data>
+  <data name="MeshSurvey_LegStrategy_Preferred" xml:space="preserve"><value>Aproape de lungimea preferată</value></data>
+  <data name="MeshSurvey_LegStrategy_Fewest" xml:space="preserve"><value>Cât mai puține vize</value></data>
+  <data name="MeshSurvey_LegStrategy_Uniform" xml:space="preserve"><value>Distanțe egale</value></data>
+  <data name="MeshSurvey_LegStrategy_Features" xml:space="preserve"><value>La joncțiuni și coturi</value></data>
+  <data name="MeshSurvey_Anchor_Axial" xml:space="preserve"><value>Pe axa galeriei</value></data>
+  <data name="MeshSurvey_Anchor_Floor" xml:space="preserve"><value>Pe podea</value></data>
+  <data name="MeshSurvey_Anchor_Ceiling" xml:space="preserve"><value>Pe tavan</value></data>
+  <data name="MeshSurvey_Anchor_Wall" xml:space="preserve"><value>Pe perete</value></data>
+  <data name="MeshSurvey_Depth_Mainline" xml:space="preserve"><value>Doar traseul principal</value></data>
+  <data name="MeshSurvey_Depth_OneLevel" xml:space="preserve"><value>1 nivel</value></data>
+  <data name="MeshSurvey_Depth_TwoLevels" xml:space="preserve"><value>2 niveluri</value></data>
+  <data name="MeshSurvey_Depth_Unlimited" xml:space="preserve"><value>Nelimitat</value></data>
+  <data name="MeshSurvey_Loops_Close" xml:space="preserve"><value>Închide buclele</value></data>
+  <data name="MeshSurvey_Loops_IfCheap" xml:space="preserve"><value>Închide buclele dacă e ieftin</value></data>
+  <data name="MeshSurvey_Loops_Never" xml:space="preserve"><value>Nu închide niciodată buclele</value></data>
+  <data name="MeshSurvey_Splay_None" xml:space="preserve"><value>Fără</value></data>
+  <data name="MeshSurvey_Splay_Lrud" xml:space="preserve"><value>LRUD (4 radieri)</value></data>
+  <data name="MeshSurvey_Splay_Ring" xml:space="preserve"><value>Inel</value></data>
+  <data name="MeshSurvey_Splay_Sphere" xml:space="preserve"><value>Sferă</value></data>
+  <data name="MeshSurvey_Splay_Adaptive" xml:space="preserve"><value>Adaptiv</value></data>
+  <data name="MeshSurvey_Splay_WallUniform" xml:space="preserve"><value>Uniform pe perete</value></data>
+  <data name="MeshSurvey_Chamber_Hub" xml:space="preserve"><value>Nod (o stație centrală)</value></data>
+  <data name="MeshSurvey_Chamber_Axis" xml:space="preserve"><value>Pe axa lungă</value></data>
+  <data name="MeshSurvey_Chamber_Perimeter" xml:space="preserve"><value>Pe perimetru</value></data>
+  <data name="MeshSurvey_Chamber_Keep" xml:space="preserve"><value>Păstrează scheletul</value></data>
+  <data name="MeshSurvey_Naming_Sequential" xml:space="preserve"><value>Secvențial (1, 2, 3 …)</value></data>
+  <data name="MeshSurvey_Naming_Branch" xml:space="preserve"><value>Pe ramuri</value></data>
+  <data name="MeshSurvey_Snap_None" xml:space="preserve"><value>Fără</value></data>
+  <data name="MeshSurvey_Snap_Axis" xml:space="preserve"><value>Axă</value></data>
+  <data name="MeshSurvey_Snap_Floor" xml:space="preserve"><value>Podea</value></data>
+  <data name="MeshSurvey_Snap_Wall" xml:space="preserve"><value>Perete</value></data>
+  <data name="MeshSurvey_Snap_Surface" xml:space="preserve"><value>Suprafață</value></data>
+  <data name="MeshSurvey_GuideMode_Complete" xml:space="preserve"><value>Completează restul automat</value></data>
+  <data name="MeshSurvey_GuideMode_OnlyGiven" xml:space="preserve"><value>Doar vizele indicate</value></data>
+  <data name="MeshSurvey_Blocked_Error" xml:space="preserve"><value>Oprește cu eroare</value></data>
+  <data name="MeshSurvey_Blocked_Warn" xml:space="preserve"><value>Păstrează și avertizează</value></data>
+  <data name="MeshSurvey_Blocked_Drop" xml:space="preserve"><value>Omite</value></data>
+  <data name="MeshSurvey_Frame_Model" xml:space="preserve"><value>Coordonatele modelului</value></data>
+  <data name="MeshSurvey_Frame_Source" xml:space="preserve"><value>Coordonatele fișierului</value></data>
+  <data name="MeshSurvey_Stop_TargetReached" xml:space="preserve"><value>ținta de acoperire a fost atinsă</value></data>
+  <data name="MeshSurvey_Stop_MaxCount" xml:space="preserve"><value>s-a atins numărul maxim de galerii</value></data>
+  <data name="MeshSurvey_Stop_MaxTotalLength" xml:space="preserve"><value>bugetul de lungime a fost epuizat</value></data>
+  <data name="MeshSurvey_Stop_BelowEfficiency" xml:space="preserve"><value>galeriile rămase adaugă prea puțin</value></data>
+  <data name="MeshSurvey_Stop_NoCandidates" xml:space="preserve"><value>nicio galerie nu se încadrează în limite</value></data>
+  <data name="MeshSurvey_Stop_GuideOnly" xml:space="preserve"><value>s-au dorit doar vizele indicate</value></data>
+  <data name="MeshSurvey_Preset_scan-backbone" xml:space="preserve"><value>Schelet din scanare</value></data>
+  <data name="MeshSurvey_Preset_mainline-only" xml:space="preserve"><value>Doar traseul principal</value></data>
+  <data name="MeshSurvey_Preset_main-and-major-laterals" xml:space="preserve"><value>Traseul principal și galeriile mari</value></data>
+  <data name="MeshSurvey_Preset_thorough" xml:space="preserve"><value>Amănunțit</value></data>
+  <data name="MeshSurvey_Preset_synthetic-survey" xml:space="preserve"><value>Topografie sintetică</value></data>
   <data name="Opt_Blender_Camera_Static" xml:space="preserve"><value>Fixă</value></data>
   <data name="Opt_Blender_Camera_Orbit" xml:space="preserve"><value>Orbită</value></data>
   <data name="Opt_Blender_Camera_Helix" xml:space="preserve"><value>Elice</value></data>
@@ -3599,4 +3863,84 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Passages_SomeInModel_Many" xml:space="preserve"><value>{0} dintre vizele noi sau scoase sunt în acest model 3D, {1} nu: compilați din nou proiectul pentru a le vedea pe toate.</value></data>
   <data name="Pref_Git_HighlightRemoved" xml:space="preserve"><value>Desenează și vizele scoase (întrerupt) la evidențierea galeriilor noi</value></data>
   <data name="Pref_Git_HighlightRemovedHelp" xml:space="preserve"><value>Galeriile noi sunt evidențiate în Vizualizatorul 3D și în Previzualizare drumuire pe baza Ce s-a schimbat. Previzualizarea drumuirii desenează o viză scoasă doar dacă ambele ei stații sunt încă desenate.</value></data>
+  <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>Vizualizator 3D:</value></data>
+  <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
+  <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (nou)</value></data>
+  <data name="Pref_Vis_Model3DEngineTip" xml:space="preserve"><value>Ce vizualizator arată modelele în panoul 3D. Cu LochViewer, bara de instrumente dezactivează ce nu poate face acesta (lumina direcțională), iar „Pagină web…” scrie în continuare o pagină CaveView.</value></data>
+  <data name="M3D_ShownSplayUnsupported" xml:space="preserve"><value>Se arată {0} în 3D. Acest vizualizator nu poate marca capătul radierii; este marcată stația.</value></data>
+  <data name="M3D_FailFormat" xml:space="preserve"><value>acest tip de fișier nu poate fi afișat în vizualizatorul 3D</value></data>
+  <data name="M3D_FailUnreadable" xml:space="preserve"><value>modelul nu a putut fi citit</value></data>
+  <data name="M3D_FailViewer" xml:space="preserve"><value>vizualizatorul 3D a eșuat</value></data>
+  <data name="M3D_FailWebGl" xml:space="preserve"><value>WebGL nu este disponibil în acest motor web, așa că modelul 3D nu poate fi afișat.</value></data>
+  <data name="M3D_FailLibrary" xml:space="preserve"><value>Vizualizatorul 3D (LochViewer) nu a putut fi încărcat.</value></data>
+  <data name="M3D_OpenFullViewer" xml:space="preserve"><value>⧉ Vizualizator complet</value></data>
+  <data name="M3D_OpenFullViewerTip" xml:space="preserve"><value>Deschide modelul în interfața completă a LochViewer, cu panourile ei, într-o fereastră separată, cu aceeași vedere</value></data>
+  <data name="M3D_FullViewerTitle" xml:space="preserve"><value>{0} — LochViewer</value></data>
+  <data name="M3D_FullViewerLoading" xml:space="preserve"><value>Se încarcă modelul…</value></data>
+  <data name="MapiahUpd_UntestedTitle" xml:space="preserve">
+    <value>A apărut Mapiah {0}, încă netestat cu ThIDE</value>
+  </data>
+  <data name="MapiahUpd_UntestedMessage" xml:space="preserve">
+    <value>Aveți Mapiah {0}. Mapiah {1} nu este încă testat cu ThIDE: îl puteți instala acum, după un avertisment, sau puteți aștepta până când ThIDE vi-l oferă.</value>
+  </data>
+  <data name="MapiahUpd_InstallAnyway" xml:space="preserve">
+    <value>Instalează oricum…</value>
+  </data>
+  <data name="MapiahUpd_InstallUntestedVersion" xml:space="preserve">
+    <value>Instalează {0} (netestat)…</value>
+  </data>
+  <data name="MapiahUpd_WarnTitle" xml:space="preserve">
+    <value>Instalați un Mapiah netestat?</value>
+  </data>
+  <data name="MapiahUpd_WarnMessage" xml:space="preserve">
+    <value>Mapiah {0} nu a fost încă testat cu ThIDE. Este posibil să salveze fișierele .th2 într-un mod pe care ThIDE îl citește altfel sau să nu pornească din ThIDE așa cum ar trebui. Faceți un commit sau o copie de siguranță a proiectului înainte de a edita schițe cu el.</value>
+  </data>
+  <data name="MapiahUpd_WarnRollback" xml:space="preserve">
+    <value>Dacă apar probleme, butonul „Revino” din Setări → Unelte externe vă readuce la Mapiah {0}.</value>
+  </data>
+  <data name="MapiahUpd_WarnOk" xml:space="preserve">
+    <value>Instalează oricum</value>
+  </data>
+  <data name="MapiahUpd_Cancelled" xml:space="preserve">
+    <value>Nu s-a instalat nimic.</value>
+  </data>
+  <data name="File_MapiahOpened" xml:space="preserve"><value>Deschis în Mapiah — modificările salvate se reîncarcă automat aici.</value></data>
+  <data name="File_MapiahLaunchFailed" xml:space="preserve"><value>Mapiah nu a putut fi pornit: {0}</value></data>
+  <data name="MapiahLink_OpenedInLinked" xml:space="preserve"><value>Afișat în Mapiah-ul legat.</value></data>
+  <data name="MapiahLink_OpenFailed" xml:space="preserve"><value>Mapiah-ul legat nu a deschis fișierul.</value></data>
+  <data name="MapiahLink_WriteCancelled" xml:space="preserve"><value>Nu s-a scris nimic: o schiță are modificări nesalvate în Mapiah.</value></data>
+  <data name="MapiahLink_GitSinceCommit" xml:space="preserve"><value>ultimul commit</value></data>
+  <data name="MapiahLink_GitSinceBranch" xml:space="preserve"><value>punctul de ramificare</value></data>
+  <data name="MapiahLink_GitAdded" xml:space="preserve"><value>Adăugat față de {0}</value></data>
+  <data name="MapiahLink_GitModified" xml:space="preserve"><value>Modificat față de {0}</value></data>
+  <data name="MapiahLink_GitRemoved" xml:space="preserve"><value>Linii șterse aici față de {1}: {0}</value></data>
+  <data name="MapiahLink_StationUnresolved" xml:space="preserve"><value>Stația „{0}” nu este definită în proiect</value></data>
+  <data name="MapiahLink_StationAmbiguous" xml:space="preserve"><value>„{0}” corespunde la {1} stații; ridicarea care include această schiță nu precizează care</value></data>
+  <data name="MapiahLink_StationFixed" xml:space="preserve"><value>Stație fixă {0}</value></data>
+  <data name="MapiahLink_StationShowsDefinition" xml:space="preserve"><value>Arată definiția stației (.th)</value></data>
+  <data name="MapiahLink_StationShowsLine" xml:space="preserve"><value>Arată linia punctului în .th2</value></data>
+  <data name="MapiahLink_StatusLinked" xml:space="preserve"><value>Mapiah: legat</value></data>
+  <data name="MapiahLink_StatusNotLinked" xml:space="preserve"><value>Mapiah: nelegat</value></data>
+  <data name="MapiahLink_StatusLinkedTip" xml:space="preserve"><value>Legat de {0}. Faceți clic pentru opțiunile legăturii.</value></data>
+  <data name="MapiahLink_StatusNotLinkedTip" xml:space="preserve"><value>Mapiah nu este legat. „Editează cu Mapiah” îl pornește legat.</value></data>
+  <data name="MapiahLink_StatusDidNotLink" xml:space="preserve"><value>Mapiah: nu s-a legat</value></data>
+  <data name="MapiahLink_StatusDidNotLinkTip" xml:space="preserve"><value>Mapiah pornit de ThIDE ({0}) nu s-a legat. Doar Mapiah 1.5.0 sau mai nou se poate lega; unul mai vechi deschide fișierul fără legătură. Alegeți alt Mapiah în Setări → Unelte externe sau actualizați-l acolo.</value></data>
+  <data name="MapiahLink_ShowInMapiah" xml:space="preserve"><value>Arată în Mapiah</value></data>
+  <data name="MapiahLink_Menu" xml:space="preserve"><value>Legătura cu Mapiah</value></data>
+  <data name="MapiahLink_FollowSelection" xml:space="preserve"><value>Urmărește selecția</value></data>
+  <data name="MapiahLink_ShowGitChanges" xml:space="preserve"><value>Arată modificările git</value></data>
+  <data name="MapiahLink_ShowStationChecks" xml:space="preserve"><value>Arată verificările stațiilor</value></data>
+  <data name="MapiahLink_ShowDiagnostics" xml:space="preserve"><value>Arată diagnosticele</value></data>
+  <data name="MapiahLink_GitBase" xml:space="preserve"><value>Compară modificările git cu</value></data>
+  <data name="MapiahLink_GitBaseHead" xml:space="preserve"><value>Ultimul commit (HEAD)</value></data>
+  <data name="MapiahLink_GitBaseMergeBase" xml:space="preserve"><value>Punctul de ramificare (ramura implicită)</value></data>
+  <data name="MapiahLink_FocusMapiah" xml:space="preserve"><value>Adu Mapiah în față</value></data>
+  <data name="MapiahLink_Disconnect" xml:space="preserve"><value>Deconectează</value></data>
+  <data name="MapiahLink_OverwriteTitle" xml:space="preserve"><value>Modificări nesalvate în Mapiah</value></data>
+  <data name="MapiahLink_OverwriteMessage" xml:space="preserve"><value>{0} are modificări nesalvate în Mapiah. Dacă ThIDE scrie acum fișierul, Mapiah vă va întreba dacă încarcă versiunea nouă sau o păstrează pe a sa. Scrieți totuși?</value></data>
+  <data name="MapiahLink_OverwriteConfirm" xml:space="preserve"><value>Scrie totuși</value></data>
+  <data name="MapiahLink_Header" xml:space="preserve"><value>Legătura directă cu Mapiah</value></data>
+  <data name="MapiahLink_Enable" xml:space="preserve"><value>Leagă ThIDE și Mapiah (selecție și evidențieri în timp real)</value></data>
+  <data name="MapiahLink_StationClickLabel" xml:space="preserve"><value>Un punct de stație ales în Mapiah:</value></data>
+  <data name="MapiahLink_Help" xml:space="preserve"><value>Selecția dintr-o aplicație arată același loc în cealaltă, iar Mapiah evidențiază modificările git, verificările stațiilor și problemele găsite de ThIDE. Necesită Mapiah 1.5.0 sau mai nou; versiunile mai vechi se deschid ca înainte. Legătura este o conexiune locală, doar pe acest calculator (127.0.0.1).</value></data>
 </root>

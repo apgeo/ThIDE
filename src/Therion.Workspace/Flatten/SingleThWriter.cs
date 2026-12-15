@@ -195,7 +195,7 @@ internal sealed class SingleThWriter(
                 if (o.SourceComments) { Flush(); _sb.Append('\n'); Line("# " + Describe(leg.Centreline, leg)); }
             }
 
-            var want = leg.Flags & (ShotFlags.Surface | ShotFlags.Duplicate | ShotFlags.Approximate | ShotFlags.Splay);
+            var want = leg.Flags & (ShotFlags.Surface | ShotFlags.Duplicate | ShotFlags.Approximate | ShotFlags.Splay | ShotFlags.Artificial);
             if (want != flags)
             {
                 var on = new List<string>();
@@ -259,6 +259,7 @@ internal sealed class SingleThWriter(
     [
         (ShotFlags.Surface, "surface"), (ShotFlags.Duplicate, "duplicate"),
         (ShotFlags.Approximate, "approximate"), (ShotFlags.Splay, "splay"),
+        (ShotFlags.Artificial, "artificial"),
     ];
 
     private IEnumerable<string> StateChanges(LegState from, LegState to)

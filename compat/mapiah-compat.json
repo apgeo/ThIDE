@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "about": "Mapiah versions checked with ThIDE. ThIDE reads this file from the main branch on GitHub when it checks for Mapiah updates, so a version can be approved or blocked here without a ThIDE release. See compat/README.md.",
+  "updated": "2026-12-14",
+  "minimumVersion": "1.0.2",
+  "versions": [
+    {
+      "version": "1.5.0",
+      "status": "tested",
+      "testedOn": "2026-12-14",
+      "notes": "Automatic check: round trip of 488 .th2 files with the same result as 1.4.0 (Mapiah rewrote 372 and refused 116; ThIDE sees 8 element-count changes and 3 new warnings, all as with 1.4.0) and a launch check from a folder with a space. First version with the live link: checked by hand on Linux with ThIDE ff50a09 (links, also while a Mapiah opened by the user is running).",
+      "sha256": {
+        "Mapiah-1.5.0-linux-x86_64.AppImage": "80de8b9ed8c92fae720c307fa26f7c03718b8572253eeabb4d258f749d13b09c",
+        "Mapiah-v1.5.0-windows-x64.exe": "9afc6112edb704db85bd5907c0e8c0f205d54a025af07cb1c263a2a0edca5d7d",
+        "Mapiah-v1.5.0-macOS-universal.dmg": "5a10e3fcce9c5ad767ecec4352ec0bdcf30f1f6ac09f128bdabac46138e6993a"
+      }
+    },
+    {
+      "version": "1.4.0",
+      "status": "tested",
+      "testedOn": "2026-12-10",
+      "notes": "Round trip of 489 .th2 files (same result as 1.2.0) and a launch check from a folder with a space. From 1.3.0 the macOS app is Mapiah.app with the executable Mapiah (handled since d07bae2).",
+      "sha256": {
+        "Mapiah-1.4.0-linux-x86_64.AppImage": "0332abfac8685dd5d4a588703f2e84e165bc31a28a271fb58f6519035cd15693",
+        "Mapiah-v1.4.0-windows-x64.exe": "8b536b4963a57cb3b5472e018f1b2ad0110d02aafcc2e46e26abcf99286a205f",
+        "Mapiah-v1.4.0-macOS-universal.dmg": "4fa2e88e63d27a42e3e4af4c7960eac5ec4231035c887f2c5d528ff764379350"
+      }
+    },
+    {
+      "version": "1.2.0",
+      "status": "tested",
+      "testedOn": "2026-12-07",
+      "notes": "Round trip of 488 .th2 files and a launch check. Needs the continued-comment parser fix (PR #56).",
+      "sha256": {
+        "Mapiah-1.2.0-linux-x86_64.AppImage": "c568b4649f6349fb7f7281ed17fed1b60894ed02119ff80f8ac0368b34d30f88",
+        "Mapiah-v1.2.0-windows-x64.exe": "33c7caa1aa2596205b1e6a185392c6e30632e020c30c68ec17fa16f78f4e6dd5",
+        "Mapiah-v1.2.0-macOS-universal.dmg": "65d20218e7c6926973d22b44445d75fbf9a3335a1d1cbc7684a3db41590b0d84"
+      }
+    },
+    {
+      "version": "1.0.2",
+      "status": "tested",
+      "testedOn": "2026-11-12",
+      "notes": "Launch, save and auto-reload; .th2 reading.",
+      "sha256": {
+        "Mapiah-1.0.2-linux-x86_64.AppImage": "8d03627ed09501bb9613eeede82413f95c732d586802f48f7510059d86c19df8",
+        "Mapiah-v1.0.2-windows-x64.exe": "de2d0c5eb83ade777498e32efeeaed117f2410a61959cbed7ab86bed0129b742"
+      }
+    }
+  ]
+}

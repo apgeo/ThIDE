@@ -124,6 +124,7 @@ public sealed class TherionCompiler : ITherionCompiler
 
         using var proc = new Process { StartInfo = psi, EnableRaisingEvents = true };
         var diagLock = new object();
+        var notes = new RunNotes();
 
         try
         {
@@ -147,8 +148,8 @@ public sealed class TherionCompiler : ITherionCompiler
             // therion.exe itself has exited. That EOF may never arrive, so the build would appear
             // to run forever (button kept flashing, spinner stuck). Owning the readers lets us
             // bound how long we wait for them once the process is gone (#3).
-            var outTask = PumpAsync(proc.StandardOutput, isStderr: false, progress, diags, diagLock, workDir, cancellationToken);
-            var errTask = PumpAsync(proc.StandardError, isStderr: true, progress, diags, diagLock, workDir, cancellationToken);
+            var outTask = PumpAsync(proc.StandardOutput, isStderr: false, progress, diags, diagLock, notes, workDir, cancellationToken);
+            var errTask = PumpAsync(proc.StandardError, isStderr: true, progress, diags, diagLock, notes, workDir, cancellationToken);
 
             using (cancellationToken.Register(() => { try { proc.Kill(entireProcessTree: true); } catch { } }))
             {
@@ -173,8 +174,19 @@ public sealed class TherionCompiler : ITherionCompiler
                 SourceSpan.None));
         }
 
+        var exitCode = SafeExitCode(proc);
+        if (exitCode != 0 && OlderThanTarget(tool.Version) is { } installed)
+            diags.Add(OlderTherionDiagnostic(installed));
+        if (notes.RemovedInitCommand is { } removed)
+            diags.Add(Diagnostic.Create(
+                RemovedInitCommandCode,
+                DiagnosticSeverity.Warning,
+                $"Therion 6.4.1 no longer knows the initialization command '{removed}': it reads images itself " +
+                "now, without ImageMagick's convert and identify. Delete that line from therion.ini.",
+                SourceSpan.None));
+
         var artifacts = _artifacts.Collect(workDir, since: startedAt);
-        return new CompileResult(SafeExitCode(proc), diags.ToImmutable(), artifacts)
+        return new CompileResult(exitCode, diags.ToImmutable(), artifacts)
         {
             LogPath = LogState.Of(logPath).WrittenOver(logBefore) ? logPath : null,
         };
@@ -184,17 +196,71 @@ public sealed class TherionCompiler : ITherionCompiler
     private async Task PumpAsync(
         StreamReader reader, bool isStderr,
         IProgress<CompilerOutputLine>? progress,
-        ImmutableArray<Diagnostic>.Builder diags, object diagLock,
+        ImmutableArray<Diagnostic>.Builder diags, object diagLock, RunNotes notes,
         string workDir, CancellationToken cancellationToken)
     {
         try
         {
             string? text;
             while ((text = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false)) is not null)
+            {
                 Forward(text, isStderr, progress, diags, diagLock, workDir);
+                if (RemovedInitCommandRx.Match(text) is { Success: true } m)
+                    notes.RemovedInitCommand = m.Groups["cmd"].Value;
+            }
         }
         catch (OperationCanceledException) { /* build cancelled — stop reading */ }
         catch (Exception) { /* pipe closed / process gone — stop reading */ }
+    }
+
+    /// <summary>Code of the note added to a failed build run by a Therion older than the one ThIDE targets.</summary>
+    public const string OlderTherionCode = "TH_BUILD_004";
+
+    /// <summary>
+    /// The installed Therion's version when it is older than <see cref="TherionSyntaxVersion.Default"/>
+    /// (the release whose syntax ThIDE accepts), else null — also when the version is unknown.
+    /// </summary>
+    public static Version? OlderThanTarget(string? installedVersion)
+    {
+        if (installedVersion is null) return null;
+        // "6.4.0", "6.4.0-12-gabc", "6.4.0 (2026-05-07)": the leading dotted number is the release.
+        var m = System.Text.RegularExpressions.Regex.Match(installedVersion, @"^\s*v?(\d+)\.(\d+)(?:\.(\d+))?");
+        if (!m.Success) return null;
+        var installed = new Version(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value),
+            m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0);
+        var t = TherionSyntaxVersion.Default;
+        return installed < new Version(t.Major, t.Minor, t.Patch) ? installed : null;
+    }
+
+    // A failed run by an older Therion may have stopped on syntax that only the targeted release
+    // knows (6.4.1: "flags artificial"). Projects written for the older release still compile with
+    // the newer one, so the advice is to upgrade, never to hold ThIDE back.
+    private static Diagnostic OlderTherionDiagnostic(Version installed)
+    {
+        var t = TherionSyntaxVersion.Default;
+        var target = $"{t.Major}.{t.Minor}.{t.Patch}";
+        return Diagnostic.Create(
+            OlderTherionCode,
+            DiagnosticSeverity.Warning,
+            $"The installed Therion is {installed}, older than {target}, the release ThIDE follows. " +
+            $"If an error names a command, option or flag Therion does not know (for example " +
+            $"'flags artificial', new in 6.4.1), install Therion {target} or newer from https://therion.speleo.sk.",
+            SourceSpan.None);
+    }
+
+    /// <summary>Code of the note added when therion.ini still names an initialization command Therion dropped.</summary>
+    public const string RemovedInitCommandCode = "TH_BUILD_005";
+
+    // Therion 6.4.1 dropped convert-path / identify-path (ImageMagick is now a library), and an
+    // initialization file that still sets one stops every run: "therion.ini [3] -- invalid
+    // initialization command -- convert-path".
+    private static readonly System.Text.RegularExpressions.Regex RemovedInitCommandRx = new(
+        @"invalid initialization command -- (?<cmd>convert-path|identify-path)\b",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private sealed class RunNotes
+    {
+        public volatile string? RemovedInitCommand;
     }
 
     /// <summary>ExitCode is only valid once the process has exited; fall back to -1 if not.</summary>
