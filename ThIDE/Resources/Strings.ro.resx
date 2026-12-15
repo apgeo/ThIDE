@@ -3451,4 +3451,107 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Pref_Git_ServerMaps_BlockedFmt" xml:space="preserve"><value>{0} există deja și nu a fost scris de ThIDE, așa că nu se scrie nimic. Adăugați compilarea de mână în acel fișier sau alegeți altă găzduire.</value></data>
   <data name="Pref_Git_ServerMaps_CommitHint" xml:space="preserve"><value>Fișierul este o modificare obișnuită: faceți-i commit și trimiteți-l. Eticheta runnerului (runs-on) poate trebui schimbată pentru serverul dumneavoastră.</value></data>
   <data name="Pref_Git_ServerMaps_Write" xml:space="preserve"><value>Scrie</value></data>
+  <data name="Git_Cred_Store_GcmWindows" xml:space="preserve"><value>Git Credential Manager: Managerul de acreditări Windows (Panou de control ▸ Manager de acreditări ▸ Acreditări Windows, intrările numite git:https://…)</value></data>
+  <data name="Git_Cred_Store_GcmMac" xml:space="preserve"><value>Git Credential Manager: brelocul macOS (Keychain Access)</value></data>
+  <data name="Git_Cred_Store_GcmLinux" xml:space="preserve"><value>Git Credential Manager: depozitul ales de setarea sa credential.credentialStore (Secret Service, pass/gpg, memoria git sau un fișier text simplu)</value></data>
+  <data name="Git_Cred_Store_Wincred" xml:space="preserve"><value>Managerul de acreditări Windows (Panou de control ▸ Manager de acreditări ▸ Acreditări Windows)</value></data>
+  <data name="Git_Cred_Store_Keychain" xml:space="preserve"><value>brelocul macOS (Keychain Access; căutați numele serverului)</value></data>
+  <data name="Git_Cred_Store_Libsecret" xml:space="preserve"><value>Secret Service al mediului grafic: GNOME Keyring sau KWallet (Parole și chei, KWalletManager)</value></data>
+  <data name="Git_Cred_Store_CacheFmt" xml:space="preserve"><value>doar memoria git, timp de {0} minute de la ultima folosire; nu se scrie nimic pe disc</value></data>
+  <data name="Git_Cred_Store_PlainFmt" xml:space="preserve"><value>un fișier text simplu ({0}): oricine poate citi fișierul poate citi parola sau tokenul</value></data>
+  <data name="Git_Cred_Store_ProgramFmt" xml:space="preserve"><value>un alt program o păstrează în propriul depozit ({0})</value></data>
+  <data name="Git_Cred_Store_UnknownFmt" xml:space="preserve"><value>asistentul „{0}”: vedeți documentația lui pentru locul în care păstrează autentificările</value></data>
+  <data name="Git_Cred_Remove_Wincred" xml:space="preserve"><value>deschideți Panou de control ▸ Manager de acreditări ▸ Acreditări Windows și ștergeți intrarea git:https://… a serverului</value></data>
+  <data name="Git_Cred_Remove_Keychain" xml:space="preserve"><value>deschideți Keychain Access, căutați numele serverului și ștergeți intrarea</value></data>
+  <data name="Git_Cred_Remove_Gcm" xml:space="preserve"><value>rulați git credential-manager erase sau ștergeți-o din depozitul folosit de Git Credential Manager</value></data>
+  <data name="Git_Cred_Remove_Libsecret" xml:space="preserve"><value>deschideți Parole și chei (Seahorse) sau KWalletManager, găsiți numele serverului și ștergeți intrarea</value></data>
+  <data name="Git_Cred_Remove_Cache" xml:space="preserve"><value>se uită singură când expiră timpul; git credential-cache exit uită totul imediat</value></data>
+  <data name="Git_Cred_Remove_Plain" xml:space="preserve"><value>ștergeți linia serverului din acel fișier (sau tot fișierul)</value></data>
+  <data name="Git_Cred_Remove_Other" xml:space="preserve"><value>vedeți documentația asistentului</value></data>
+  <data name="Git_Cred_Remove_Any" xml:space="preserve"><value>pentru orice asistent: Setări ▸ Git ▸ Autentificare ▸ Uită autentificarea (cere fiecărui asistent să o uite)</value></data>
+  <data name="Git_Cred_None" xml:space="preserve"><value>Niciun asistent de credențiale nu este setat: git uită numele de utilizator și parola imediat ce se termină comanda care le-a cerut.</value></data>
+  <data name="Git_Cred_Unknown" xml:space="preserve"><value>(necunoscut: git nu a fost găsit)</value></data>
+  <data name="Git_Cred_HelperLineFmt" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Git_Cred_OnlyForFmt" xml:space="preserve"><value>(doar pentru {0})</value></data>
+  <data name="Git_Cred_SetInFmt" xml:space="preserve"><value>— setat în {0}</value></data>
+  <data name="Git_Cred_Help_Intro" xml:space="preserve"><value>ThIDE nu păstrează nicio parolă, token sau frază de acces. Când git întreabă, ThIDE arată întrebarea și îi dă răspunsul lui git; într-o singură operație (o sincronizare) se cere o singură dată. Păstrarea autentificărilor între operații este treaba asistentului de credențiale al git, același pe care git îl folosește în terminal.</value></data>
+  <data name="Git_Cred_Help_Now" xml:space="preserve"><value>Setat acum:</value></data>
+  <data name="Git_Cred_Help_PlainWarning" xml:space="preserve"><value>Atenție: asistentul store păstrează parolele și tokenurile într-un fișier text simplu. Preferați depozitul sistemului (Setări ▸ Git ▸ Autentificare).</value></data>
+  <data name="Git_Cred_Help_Kinds" xml:space="preserve"><value>Unde păstrează fiecare asistent autentificările:</value></data>
+  <data name="Git_Cred_Help_Remove" xml:space="preserve"><value>Pentru a șterge o autentificare păstrată:</value></data>
+  <data name="Git_Cred_Help_SshFmt" xml:space="preserve"><value>SSH: cheile sunt în {0} (id_ed25519 și id_ed25519.pub, sau cum le numește configurația SSH). Fraza de acces a unei chei se cere când e nevoie; pentru a o scrie o singură dată pe sesiune, adăugați cheia în agentul SSH (ssh-add). O cheie se scoate din agent cu ssh-add -d, iar definitiv ștergând cele două fișiere ale ei.</value></data>
+  <data name="Git_SignIn_NoHelper" xml:space="preserve"><value>Git nu are setat niciun asistent de credențiale: uită această autentificare la sfârșitul operației.</value></data>
+  <data name="Git_SignIn_HelperFmt" xml:space="preserve"><value>Dacă autentificarea reușește, asistentul de credențiale al git o păstrează:
+{0}</value></data>
+  <data name="Git_SignIn_RememberFmt" xml:space="preserve"><value>Păstrați-o cu {0} ({1})</value></data>
+  <data name="Git_Cred_HelpTip" xml:space="preserve"><value>Unde se păstrează autentificările și cum se șterg</value></data>
+  <data name="Git_SignIn_Title" xml:space="preserve"><value>Autentificare pe serverul git</value></data>
+  <data name="Git_SignIn_IntroFmt" xml:space="preserve"><value>Git are nevoie de un nume de utilizator și o parolă (sau un token de acces) pentru:
+{0}</value></data>
+  <data name="Git_SignIn_User" xml:space="preserve"><value>Nume de utilizator</value></data>
+  <data name="Git_SignIn_Password" xml:space="preserve"><value>Parolă sau token</value></data>
+  <data name="Git_SignIn_ScopeGlobal" xml:space="preserve"><value>pentru toate proiectele</value></data>
+  <data name="Git_SignIn_ScopeProject" xml:space="preserve"><value>doar pentru acest proiect</value></data>
+  <data name="Git_SignIn_ScopeName" xml:space="preserve"><value>Unde se setează asistentul de credențiale</value></data>
+  <data name="Git_SignIn_RememberNote" xml:space="preserve"><value>Aceasta schimbă configurația git (credential.helper). ThIDE nu păstrează nimic.</value></data>
+  <data name="Git_SignIn_Ok" xml:space="preserve"><value>Autentificare</value></data>
+  <data name="Git_SignIn_RememberedFmt" xml:space="preserve"><value>Autentificare păstrată de {0}.</value></data>
+  <data name="Git_Compare_External" xml:space="preserve"><value>Deschide în programul de comparare</value></data>
+  <data name="Diff_ExternalTip" xml:space="preserve"><value>Deschide ambele versiuni în programul de comparare ales în Setări ▸ Git</value></data>
+  <data name="Git_Compare_CustomInvalid" xml:space="preserve"><value>Linia de comandă trebuie să numească un program și să conțină {left} și {right}.</value></data>
+  <data name="Git_Compare_ProgramMissingFmt" xml:space="preserve"><value>Programul de comparare nu a fost găsit: {0}. Alegeți altul în Setări ▸ Git.</value></data>
+  <data name="Git_Compare_NoneFound" xml:space="preserve"><value>Nu s-a găsit niciun program de comparare pe acest calculator. Instalați unul (WinMerge, Meld, KDiff3, Beyond Compare, VS Code…) sau setați o linie de comandă în Setări ▸ Git.</value></data>
+  <data name="Git_Compare_ChosenMissing" xml:space="preserve"><value>Programul de comparare ales în Setări ▸ Git nu mai este găsit.</value></data>
+  <data name="Git_Compare_DifftoolNeedsGit" xml:space="preserve"><value>Unealta de comparare a git poate compara doar versiuni pe care git le cunoaște (un commit și copia de lucru). Alegeți alt program de comparare pentru aceasta.</value></data>
+  <data name="Pref_Git_Compare" xml:space="preserve"><value>Program de comparare</value></data>
+  <data name="Pref_Git_Compare_Auto" xml:space="preserve"><value>Primul găsit</value></data>
+  <data name="Pref_Git_Compare_GitFmt" xml:space="preserve"><value>Unealta de comparare a git ({0})</value></data>
+  <data name="Pref_Git_Compare_Custom" xml:space="preserve"><value>Linie de comandă</value></data>
+  <data name="Pref_Git_Compare_CommandWm" xml:space="preserve"><value>de ex. meld {left} {right}</value></data>
+  <data name="Pref_Git_Compare_CustomHelp" xml:space="preserve"><value>{left} și {right} sunt înlocuite cu cele două fișiere; {leftTitle} și {rightTitle} cu numele lor. Programul este pornit direct, fără shell.</value></data>
+  <data name="Pref_Git_Compare_Help" xml:space="preserve"><value>Folosit de Deschide în programul de comparare (fereastra de comparare, Istoric, Control versiuni). Versiunile mai vechi se scriu într-un dosar temporar privat, doar pentru citire, și se șterg apoi; programele nu sunt pornite niciodată din dosarul proiectului.</value></data>
+  <data name="Pref_Git_Compare_MissingFmt" xml:space="preserve"><value>{0} (negăsit acum)</value></data>
+  <data name="Pref_Git_Cred" xml:space="preserve"><value>Autentificare</value></data>
+  <data name="Pref_Git_Cred_NoGit" xml:space="preserve"><value>Necunoscut: git nu a fost găsit.</value></data>
+  <data name="Pref_Git_Cred_SetUp" xml:space="preserve"><value>Configurează</value></data>
+  <data name="Pref_Git_Cred_SetUpTip" xml:space="preserve"><value>Setează credential.helper al git la acest asistent, ca o autentificare reușită să fie păstrată</value></data>
+  <data name="Pref_Git_Cred_SetGlobalFmt" xml:space="preserve"><value>{0} este acum asistentul de credențiale al git pentru toate proiectele.</value></data>
+  <data name="Pref_Git_Cred_SetProjectFmt" xml:space="preserve"><value>{0} este acum asistentul de credențiale al git pentru acest proiect.</value></data>
+  <data name="Pref_Git_Cred_ForgetWm" xml:space="preserve"><value>Adresa serverului, de ex. https://git.example.org/speolog/pestera.git</value></data>
+  <data name="Pref_Git_Cred_Forget" xml:space="preserve"><value>Uită autentificarea</value></data>
+  <data name="Pref_Git_Cred_ForgetTip" xml:space="preserve"><value>Cere fiecărui asistent de credențiale să uite autentificarea pentru acest server (git credential reject)</value></data>
+  <data name="Pref_Git_Cred_ForgottenFmt" xml:space="preserve"><value>Asistenții de credențiale au primit cererea de a uita autentificarea pentru {0}.</value></data>
+  <data name="Pref_Git_Cred_ForgetBadUrl" xml:space="preserve"><value>Scrieți o adresă de server care începe cu https:// sau http://.</value></data>
+  <data name="Tool_GitLog" xml:space="preserve"><value>Jurnal Git</value></data>
+  <data name="GitLog_Menu" xml:space="preserve"><value>Jurnal Git</value></data>
+  <data name="GitLog_Operation" xml:space="preserve"><value>Operație</value></data>
+  <data name="GitLog_AllOperations" xml:space="preserve"><value>Toate</value></data>
+  <data name="GitLog_OnlyFailed" xml:space="preserve"><value>Doar eșuate</value></data>
+  <data name="GitLog_ShowBackground" xml:space="preserve"><value>Rulări în fundal</value></data>
+  <data name="GitLog_ShowBackgroundTip" xml:space="preserve"><value>Arată și reîmprospătările de stare și istoric pe care ThIDE le rulează singur (cele eșuate se arată mereu)</value></data>
+  <data name="GitLog_SummaryFmt" xml:space="preserve"><value>{0} afișate, {1} păstrate (cel mult {2})</value></data>
+  <data name="GitLog_Empty" xml:space="preserve"><value>Nicio comandă git nu a rulat încă. Fiecare comandă git rulată de ThIDE apare aici, cu codul de ieșire, durata și ieșirea; parolele și tokenurile sunt eliminate.</value></data>
+  <data name="GitLog_CopyTip" xml:space="preserve"><value>Copiază comenzile selectate cu ieșirea lor (toate cele afișate dacă nu e selectată niciuna)</value></data>
+  <data name="GitLog_CopyAllTip" xml:space="preserve"><value>Copiază toate comenzile afișate, cu ieșirea lor</value></data>
+  <data name="GitLog_ExpandTip" xml:space="preserve"><value>Arată ce a scris git</value></data>
+  <data name="GitLog_Background" xml:space="preserve"><value>fundal</value></data>
+  <data name="GitLog_TimedOut" xml:space="preserve"><value>timp depășit</value></data>
+  <data name="GitLog_Cancelled" xml:space="preserve"><value>oprită</value></data>
+  <data name="GitLog_NotStarted" xml:space="preserve"><value>nepornită</value></data>
+  <data name="GitLog_FolderFmt" xml:space="preserve"><value>în {0}</value></data>
+  <data name="GitLog_Stderr" xml:space="preserve"><value>Eroare standard:</value></data>
+  <data name="GitLog_Stdout" xml:space="preserve"><value>Ieșire standard:</value></data>
+  <data name="GitLog_Op_Sync" xml:space="preserve"><value>Sincronizare</value></data>
+  <data name="GitLog_Op_Commit" xml:space="preserve"><value>Commit</value></data>
+  <data name="GitLog_Op_Fetch" xml:space="preserve"><value>Preluare (fetch)</value></data>
+  <data name="GitLog_Op_FetchOnOpen" xml:space="preserve"><value>Preluare la deschidere</value></data>
+  <data name="GitLog_Op_Pull" xml:space="preserve"><value>Aducere (pull)</value></data>
+  <data name="GitLog_Op_Push" xml:space="preserve"><value>Trimitere (push)</value></data>
+  <data name="GitLog_Op_Publish" xml:space="preserve"><value>Publicare ramură</value></data>
+  <data name="GitLog_Op_Discard" xml:space="preserve"><value>Renunțare la modificări</value></data>
+  <data name="GitLog_Op_Abort" xml:space="preserve"><value>Renunțare la îmbinare</value></data>
+  <data name="GitLog_Op_AbortRevert" xml:space="preserve"><value>Renunțare la revert</value></data>
+  <data name="GitLog_Op_ImportBundle" xml:space="preserve"><value>Import din fișier</value></data>
+  <data name="GitLog_Op_Clone" xml:space="preserve"><value>Clonare</value></data>
+  <data name="GitLog_Op_ExternalCompare" xml:space="preserve"><value>Comparare externă</value></data>
 </root>
