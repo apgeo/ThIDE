@@ -39,7 +39,10 @@ public enum CombineRefusal
     BlockNotFound,
     /// <summary>A side changed or removed lines the common ancestor has.</summary>
     NotOnlyAdditions,
-    /// <summary>An added line is not an <c>input</c>, an <c>equate</c>, a shot row, a blank line or a comment.</summary>
+    /// <summary>
+    /// An added line is not an <c>input</c>, an <c>equate</c>, a shot row, a blank line or a comment, or
+    /// the sides added only blank lines and comments.
+    /// </summary>
     UnsupportedLines,
     /// <summary>Shot rows were added together with commands.</summary>
     MixedLines,
@@ -290,6 +293,12 @@ public static class SurveyMerge
                     refusal = CombineRefusal.UnsupportedLines;
                     return null;
             }
+        }
+        if (!rows && !commands)
+        {
+            // only comments or blank lines: notes for a reader, which this cannot prove belong together
+            refusal = CombineRefusal.UnsupportedLines;
+            return null;
         }
         if (rows)
         {

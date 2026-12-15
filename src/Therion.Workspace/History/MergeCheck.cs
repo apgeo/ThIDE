@@ -14,6 +14,12 @@ namespace Therion.Workspace.History;
 public static class MergeCheck
 {
     /// <summary>
+    /// The finding for a version that could not be read at all. It only makes the check refuse; it is never
+    /// shown (the caller reports the refusal in its own words), so it has no message template.
+    /// </summary>
+    public const string ReadFailedCode = "TH_MERGE_READ";
+
+    /// <summary>
     /// The kinds of error or warning <paramref name="combined"/> has more of than mine and theirs bring
     /// (each counted against mine + theirs − ancestor); empty when the combined file is acceptable.
     /// Texts are decoded the way the editor reads them.
@@ -64,7 +70,7 @@ public static class MergeCheck
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            return [Diagnostic.Create("TH_MERGE_READ", DiagnosticSeverity.Error, ex.Message, default)];
+            return [Diagnostic.Create(ReadFailedCode, DiagnosticSeverity.Error, ex.Message, default)];
         }
     }
 }

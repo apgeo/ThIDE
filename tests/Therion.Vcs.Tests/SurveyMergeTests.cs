@@ -143,6 +143,18 @@ public sealed class SurveyMergeTests
     }
 
     [Fact]
+    public void Only_comments_added_on_both_sides_are_refused()
+    {
+        string[] head = ["survey cave"], tail = ["endsurvey"];
+        var ancestor = Lf([.. head, .. tail]);
+        var mine = Lf([.. head, "# from one caver", .. tail]);
+        var theirs = Lf([.. head, "# from another", "", .. tail]);
+        var working = Conflict(head, ["# from one caver"], ["# from another", ""], tail);
+
+        Assert.Equal(CombineRefusal.UnsupportedLines, SurveyMerge.CombineFile(working, ancestor, mine, theirs).Refusal);
+    }
+
+    [Fact]
     public void Rows_added_together_with_a_command_are_refused()
     {
         var ancestor = Lf([.. CentreStart, .. CentreEnd]);

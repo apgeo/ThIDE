@@ -3571,7 +3571,7 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Git_Combine_Why_NoAncestor" xml:space="preserve"><value>nu există o versiune comună cu care să se compare (ambele părți au creat fișierul).</value></data>
   <data name="Git_Combine_Why_BlockNotFound" xml:space="preserve"><value>un bloc de conflict nu este cel scris de git (a fost editat?).</value></data>
   <data name="Git_Combine_Why_NotOnlyAdditions" xml:space="preserve"><value>una dintre părți a modificat sau a șters rânduri, nu doar a adăugat.</value></data>
-  <data name="Git_Combine_Why_UnsupportedLines" xml:space="preserve"><value>un rând adăugat nu este un rând input, o viză, o echivalare, un comentariu sau un rând gol.</value></data>
+  <data name="Git_Combine_Why_UnsupportedLines" xml:space="preserve"><value>un rând adăugat nu este un rând input, o viză sau o echivalare (comentariile și rândurile goale se combină doar împreună cu acestea).</value></data>
   <data name="Git_Combine_Why_MixedLines" xml:space="preserve"><value>s-au adăugat vize împreună cu comenzi.</value></data>
   <data name="Git_Combine_Why_DataContextDiffers" xml:space="preserve"><value>cele două părți citesc vizele noi cu rânduri data, units sau calibrate diferite.</value></data>
   <data name="Git_Combine_Why_InterleavedData" xml:space="preserve"><value>vizele sunt date intercalate (o viză pe mai multe rânduri), unde ordinea contează.</value></data>

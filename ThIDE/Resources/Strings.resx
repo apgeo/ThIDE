@@ -3571,7 +3571,7 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Git_Combine_Why_NoAncestor" xml:space="preserve"><value>there is no common version to compare with (both sides created the file).</value></data>
   <data name="Git_Combine_Why_BlockNotFound" xml:space="preserve"><value>a conflict block is not the one git wrote (was it edited?).</value></data>
   <data name="Git_Combine_Why_NotOnlyAdditions" xml:space="preserve"><value>a side changed or removed lines, not only added some.</value></data>
-  <data name="Git_Combine_Why_UnsupportedLines" xml:space="preserve"><value>an added line is not an input line, a shot row, an equate, a comment or a blank line.</value></data>
+  <data name="Git_Combine_Why_UnsupportedLines" xml:space="preserve"><value>an added line is not an input line, a shot row or an equate (comments and blank lines are combined only along with those).</value></data>
   <data name="Git_Combine_Why_MixedLines" xml:space="preserve"><value>shot rows were added together with commands.</value></data>
   <data name="Git_Combine_Why_DataContextDiffers" xml:space="preserve"><value>the two sides read the new shot rows with different data, units or calibrate lines.</value></data>
   <data name="Git_Combine_Why_InterleavedData" xml:space="preserve"><value>the shot rows are interleaved data (one shot over several lines), where the order matters.</value></data>
