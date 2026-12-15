@@ -112,6 +112,24 @@ public sealed class HistoryGitIntegrationTests : IDisposable
     }
 
     [GitFact]
+    public async Task A_range_lists_the_commits_in_it_oldest_first_and_caps_them()
+    {
+        var dir = Project();
+        var (runner, repo) = await RepoAsync(dir);
+        var log = new GitLog(runner, repo);
+        var all = (await log.ReadAsync(HistoryScope.Repository, 0, 50)).Entries;   // newest first
+        var start = all[^1].Oid;
+
+        var (commits, more) = await log.RangeAsync(start, "HEAD", 50);
+        Assert.Equal(["Longer shot", "Unrelated", "Redenumește în nord", "Add a shot"], commits.Select(c => c.Subject));
+        Assert.False(more);
+
+        var (latest, capped) = await log.RangeAsync(start, "HEAD", 2);
+        Assert.Equal(["Redenumește în nord", "Add a shot"], latest.Select(c => c.Subject));
+        Assert.True(capped);
+    }
+
+    [GitFact]
     public async Task History_pages_and_folder_history()
     {
         var dir = Project();

@@ -294,6 +294,68 @@ public class SyncEngineTests
     }
 
     [Fact]
+    public async Task A_merge_reports_the_commit_it_started_from()
+    {
+        _git.Status = FakeGit.Ready(0, 2);
+
+        var result = await Engine().SyncAsync();
+
+        Assert.True(result.Merged);
+        Assert.Equal("abc1234def", result.MergedFrom);
+    }
+
+    [Fact]
+    public async Task Without_a_merge_there_is_no_start_commit()
+    {
+        _git.Status = FakeGit.Ready(1, 0);
+
+        var result = await Engine().SyncAsync();
+
+        Assert.False(result.Merged);
+        Assert.Null(result.MergedFrom);
+    }
+
+    [Fact]
+    public async Task Every_push_is_confirmed_with_what_the_remote_already_has()
+    {
+        _git.Status = FakeGit.Ready(1, 0);
+
+        await Engine().SyncAsync();
+
+        var plan = Assert.Single(_user.Plans);
+        Assert.Equal(new PushPlan("origin", "https://example.invalid/club/cave.git", "@{upstream}"), plan);
+        Assert.Equal(1, _git.Count("push"));
+    }
+
+    [Fact]
+    public async Task A_push_the_app_stops_is_not_made()
+    {
+        _git.Status = FakeGit.Ready(1, 0);
+        _user.Push = _ => false;
+
+        var sync = await Engine().SyncAsync();
+        var push = await Engine().PushAsync();
+
+        Assert.Equal(SyncOutcome.Cancelled, sync.Outcome);
+        Assert.Equal(SyncOutcome.Cancelled, push.Outcome);
+        Assert.Equal(0, _git.Count("push"));
+        Assert.Equal(2, _user.Plans.Count);
+    }
+
+    [Fact]
+    public async Task Publishing_a_branch_compares_with_the_remote_default_branch()
+    {
+        _git.Status = new RepoStatus(new GitBranchInfo("side", "abc1234def", null, 0, 0), []);
+        _user.Push = _ => false;
+
+        var result = await Engine().PublishBranchAsync();
+
+        Assert.Equal(SyncOutcome.Cancelled, result.Outcome);
+        Assert.Equal("refs/remotes/origin/HEAD", Assert.Single(_user.Plans).Before);
+        Assert.DoesNotContain(_git.Calls, c => c.StartsWith("publish", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_merge_that_would_overwrite_uncommitted_work_stops_before_merging_and_names_the_files()
     {
         // Unticked on the sheet, and changed upstream as well; plus a change outside the project.

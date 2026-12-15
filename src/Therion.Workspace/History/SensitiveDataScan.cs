@@ -39,6 +39,18 @@ public sealed record SensitiveScan(ImmutableArray<SensitiveItem> Items)
     public bool HasLocatedEntrances => Items.Any(i => i.Kind == SensitiveKind.Entrance && i.Georeferenced);
 
     public bool IsEmpty => Items.IsEmpty;
+
+    /// <summary>
+    /// What a warning before publishing names: the real-coordinate fixed points and the entrances whose
+    /// position they give. Entrances without a position are left to <see cref="Unlocated"/>.
+    /// </summary>
+    public ImmutableArray<SensitiveItem> Located => [.. Items.Where(i => i.Georeferenced)];
+
+    /// <summary>Entrances whose position the data does not give (no real-coordinate fixed point holds their survey).</summary>
+    public ImmutableArray<SensitiveItem> Unlocated => [.. Items.Where(i => !i.Georeferenced)];
+
+    /// <summary>Publishing this shows where a cave is: a real-coordinate fixed point, or an entrance one locates.</summary>
+    public bool RevealsLocation => Items.Any(i => i.Georeferenced);
 }
 
 public static class SensitiveDataScan
