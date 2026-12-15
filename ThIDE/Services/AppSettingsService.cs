@@ -143,6 +143,11 @@ public sealed record AppSettings
     public double GitMovedStationTolerance { get; init; } = 0.05;
     /// <summary>The check before a commit also runs a Therion compile of the project (off by default: it takes time).</summary>
     public bool GitCompileBeforeCommit { get; init; }
+    /// <summary>When a merge stops on conflicts, combine survey files where both sides only added input
+    /// lines, shot rows or equates, and say which (on by default; the rest stays for the user).</summary>
+    public bool GitCombineAdditions { get; init; } = true;
+    /// <summary>The 3D viewer and the plan preview draw the legs removed by the highlighted range, dashed.</summary>
+    public bool HighlightRemovedLegs { get; init; } = true;
     /// <summary>The language of suggested commit messages: "en" (default: a club's repository is shared),
     /// "ro", or "ui" for the app's language.</summary>
     public string GitCommitMessageLanguage { get; init; } = "en";

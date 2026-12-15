@@ -47,6 +47,8 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
     /// <summary>Suggested commit messages: 0 English, 1 Romanian, 2 the app's language.</summary>
     [ObservableProperty] private int _commitMessageLanguageIndex;
     [ObservableProperty] private bool _compileBeforeCommit;
+    /// <summary>After a merge stops on conflicts, combine survey files where both sides only added lines.</summary>
+    [ObservableProperty] private bool _combineAdditions;
     /// <summary>Metres: the report shows a station as moved beyond this.</summary>
     [ObservableProperty] private decimal _movedStationTolerance;
     /// <summary>A project is open: its rule can be set.</summary>
@@ -85,6 +87,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         _largeFileMb = Math.Max(1, s.GitLargeFileMb);
         _commitMessageLanguageIndex = Math.Max(0, Array.IndexOf(MessageLanguages, s.GitCommitMessageLanguage));
         _compileBeforeCommit = s.GitCompileBeforeCommit;
+        _combineAdditions = s.GitCombineAdditions;
         _movedStationTolerance = (decimal)Math.Clamp(s.GitMovedStationTolerance, 0, 100);
         _projectRoot = string.IsNullOrEmpty(projectRoot) ? null : projectRoot;
         _loadedNeverPush = _neverPushCoordinates = ProjectGitRules.NeverPushCoordinatesPublicly(_projectRoot, s.ProjectConfigLocation);
@@ -144,6 +147,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
             GitLargeFileMb = Math.Max(1, LargeFileMb),
             GitCommitMessageLanguage = MessageLanguages[Math.Clamp(CommitMessageLanguageIndex, 0, MessageLanguages.Length - 1)],
             GitCompileBeforeCommit = CompileBeforeCommit,
+            GitCombineAdditions = CombineAdditions,
             GitMovedStationTolerance = (double)Math.Clamp(MovedStationTolerance, 0m, 100m),
         });
         if (CompareTools.Count > 0)

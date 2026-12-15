@@ -151,6 +151,63 @@ public sealed class ConflictsViewModelTests
         Assert.Equal(Tr.Get("Git_Merge_NotInConflict"), failed);
     });
 
+    // ---- Combine Additions -------------------------------------------------------------------
+
+    [Fact]
+    public void Combine_is_offered_for_survey_files_both_sides_changed_with_blocks_left() => UiThread.Run(() =>
+    {
+        const string block = "<<<<<<< HEAD\n  input b.th\n=======\n  input c.th\n>>>>>>> z\n";
+        OnDisk("cave/a.th", "survey a\n" + block + "endsurvey\n");
+        OnDisk("cave/done.th", "survey a\nendsurvey\n");
+        OnDisk("cave/notes.txt", block);
+        OnDisk("cave/b.th", "survey b\n" + block + "endsurvey\n");
+        var sync = new FakeSync();
+        var vm = Vm(new FakeGit { Current = Snap(GitOperation.Merge, U("cave/a.th"), U("cave/b.th", 'A', 'A'), U("cave/done.th"), U("cave/notes.txt")) }, sync);
+
+        Assert.Equal([true, false, false, false], vm.Items.Select(i => i.CanCombine));   // a.th, b.th (both added), done.th (no blocks), notes.txt
+        vm.CombineAdditionsCommand.Execute(vm.Items[0]);
+        vm.CombineAdditionsCommand.Execute(vm.Items[1]);
+        Assert.Equal(["combine:cave/a.th"], sync.Calls);
+    });
+
+    private const string Ancestor = "survey cave\n  input a.th\nendsurvey\n";
+    private const string Working = "survey cave\n  input a.th\n<<<<<<< HEAD\n  input b.th\n=======\n  input c.th\n>>>>>>> origin/main\nendsurvey\n";
+
+    [Fact]
+    public void One_block_from_the_editor_is_combined_from_the_three_versions() => UiThread.Run(() =>
+    {
+        var sync = new FakeSync
+        {
+            Versions = new ConflictTexts(Ancestor, "survey cave\n  input a.th\n  input b.th\nendsurvey\n", "survey cave\n  input a.th\n  input c.th\nendsurvey\n"),
+        };
+        var vm = Vm(new FakeGit { Current = Snap(GitOperation.Merge, U("cave/a.th")) }, sync);
+        var block = Assert.Single(Therion.Core.ConflictMarkerScanner.Scan(Working).Blocks);
+
+        var text = vm.CombineBlockAsync(Path.Combine(Root, "a.th"), Working, block).GetAwaiter().GetResult();
+
+        Assert.Equal("  input b.th\n  input c.th\n", text);
+    });
+
+    [Fact]
+    public void A_block_that_is_not_only_additions_is_refused_with_the_reason() => UiThread.Run(() =>
+    {
+        var sync = new FakeSync
+        {
+            Versions = new ConflictTexts(Ancestor, "survey cave\n  input b.th\nendsurvey\n", "survey cave\n  input c.th\nendsurvey\n"),
+        };
+        var vm = Vm(new FakeGit { Current = Snap(GitOperation.Merge, U("cave/a.th")) }, sync);
+        const string working = "survey cave\n<<<<<<< HEAD\n  input b.th\n=======\n  input c.th\n>>>>>>> origin/main\nendsurvey\n";
+        var block = Assert.Single(Therion.Core.ConflictMarkerScanner.Scan(working).Blocks);
+        string? failed = null;
+        vm.CombineFailed += (_, m) => failed = m;
+
+        var text = vm.CombineBlockAsync(Path.Combine(Root, "a.th"), working, block).GetAwaiter().GetResult();
+
+        Assert.Null(text);
+        Assert.Equal(GitSyncService.RefusalText(CombineRefusal.NotOnlyAdditions, 2), failed);
+        Assert.StartsWith(Tr.Get("Git_Combine_Why_NotOnlyAdditions"), failed);
+    });
+
     // ---- the view shows itself ---------------------------------------------------------------
 
     [Fact]

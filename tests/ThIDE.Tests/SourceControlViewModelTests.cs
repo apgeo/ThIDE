@@ -252,6 +252,7 @@ public sealed class SourceControlViewModelTests
         public void CancelCurrent() => Calls.Add("cancel");
         public Task TakeSideAsync(GitFileEntry file, ConflictSide side) => Call($"take-{side}:{file.Path}");
         public Task MarkResolvedAsync(GitFileEntry file) => Call("resolved:" + file.Path);
+        public Task CombineAdditionsAsync(GitFileEntry file) => Call("combine:" + file.Path);
         public Task FinishMergeAsync() => Call("finish");
         public Task PutWorkAsideAsync() => Call("stash");
         public Task ShowWorkAsideAsync() => Call("stash-list");

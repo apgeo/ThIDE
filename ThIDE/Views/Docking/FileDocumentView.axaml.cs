@@ -49,6 +49,7 @@ public partial class FileDocumentView : UserControl
             editor.FoldStateChanged += OnFoldStateChanged;   // #2
             editor.SelectionChanged += OnEditorSelectionChanged;   // CAP-03: track selection for snippet Replace
             editor.ConflictCompareRequested += OnConflictCompareRequested;
+            editor.ConflictCombineRequested += OnConflictCombineRequested;
         }
     }
 
@@ -259,6 +260,17 @@ public partial class FileDocumentView : UserControl
     {
         try { AppServices.Provider.GetService<ConflictsViewModel>()?.CompareFileCommand.Execute(path); }
         catch { /* design-time / no container */ }
+    }
+
+    // Combine Additions above a merge conflict block: both sides' lines, when both only added some.
+    private async void OnConflictCombineRequested(object? sender, ConflictCombineRequest request)
+    {
+        ConflictsViewModel? conflicts;
+        try { conflicts = AppServices.Provider.GetService<ConflictsViewModel>(); }
+        catch { return; /* design-time / no container */ }
+        if (conflicts is null || sender is not TherionTextEditor editor) return;
+        if (await conflicts.CombineBlockAsync(request.FilePath, request.Text, request.Block) is { } text)
+            editor.ReplaceConflictBlock(request.Block, text);
     }
 
     private void OnOpenFileRequested(object? sender, string path)

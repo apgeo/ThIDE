@@ -1,7 +1,10 @@
 // Resolving a merge that stopped on conflicts: Keep mine or Take theirs for a whole file, Mark a file
 // resolved after editing it, Finish the merge, and reading the three versions of a file for the
-// side-by-side comparison. The steps are Therion.Vcs's ConflictResolver; here they get git, the user
-// and the workspace. After git wrote a file, open editors reload (through the external-change flow,
+// side-by-side comparison, and Combine both additions in a survey file (by hand from the Merge
+// Conflicts view, and as the automatic pass after a merge stops, a setting on by default). The steps are
+// Therion.Vcs's ConflictResolver; here they get git, the user and the workspace. A combined file is
+// written only when, parsed again, it has no error or warning the two sides did not bring
+// (Therion.Workspace.History.MergeCheck). After git wrote a file, open editors reload (through the external-change flow,
 // and directly for an editor whose unsaved edits the user agreed to replace) and the project is
 // indexed again. Abort is GitSyncService.AbortMergeAsync (merge --abort).
 
@@ -12,6 +15,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Therion.Vcs;
 using Therion.Workspace.Editing;
+using Therion.Workspace.History;
 using ThIDE.Resources;
 using ThIDE.ViewModels.Docking;
 
@@ -71,6 +75,74 @@ public sealed partial class GitSyncService
             }
             await HandleConflictAsync(title, result, string.Format(Tr.Get("Git_Done_MarkedResolvedFmt"), name), false).ConfigureAwait(true);
         }).ConfigureAwait(true);
+    }
+
+    public async Task CombineAdditionsAsync(GitFileEntry file)
+    {
+        var title = Tr.Get("Tool_Conflicts");
+        var full = FullPathOf(file);
+        var name = Path.GetFileName(file.Path.TrimEnd('/'));
+        var replaceUnsaved = full is not null && OpenDocument(full) is { IsDirty: true };
+        if (replaceUnsaved
+            && !await _dialogs.ConfirmAsync(title, string.Format(Tr.Get("Git_Conflict_ReplaceUnsavedFmt"), name), Tr.Get("Git_Conflict_Replace")).ConfigureAwait(true))
+            return;
+
+        await RunCoreAsync(quiet: false, async ctx =>
+        {
+            SetStageText(Tr.Get("Git_Stage_Combining"));
+            var result = await new ConflictResolver(ctx.Conflicts, ctx.Scope).CombineAdditionsAsync(file, CheckCombined, Token).ConfigureAwait(true);
+            if (result.Outcome == ConflictOutcome.NotCombined)
+            {
+                await _dialogs.ShowMessageAsync(title, string.Format(Tr.Get("Git_Combine_RefusedFmt"), name, RefusalText(result.Refusal, result.Line)))
+                    .ConfigureAwait(true);
+                return;
+            }
+            await HandleConflictAsync(title, result, string.Format(Tr.Get("Git_Done_CombinedFmt"), name), replaceUnsaved).ConfigureAwait(true);
+        }).ConfigureAwait(true);
+    }
+
+    /// <summary>The check before a combined survey file is written: no new error or warning.</summary>
+    internal static bool CheckCombined(string fullPath, byte[] combined, ConflictVersions versions) =>
+        MergeCheck.Accept(fullPath, combined, versions.Ancestor, versions.Mine, versions.Theirs);
+
+    /// <summary>Why both sides' additions were not combined, for the user.</summary>
+    internal static string RefusalText(CombineRefusal why, int line)
+    {
+        var text = Tr.Get("Git_Combine_Why_" + why);
+        return line > 0 ? text + " " + string.Format(Tr.Get("Git_Combine_AtLineFmt"), line) : text;
+    }
+
+    /// <summary>
+    /// The pass after a merge stopped on conflicts (Preferences ▸ Git ▸ Combine both additions): every
+    /// survey file where that is provably safe is combined and marked resolved. The paths resolved.
+    /// </summary>
+    internal async Task<IReadOnlyList<string>> CombineAfterMergeAsync(GitSurveyContext ctx, System.Threading.CancellationToken ct)
+    {
+        if (!_settings.Current.GitCombineAdditions) return [];
+        var ops = _ops(ctx.Runner, ctx.Repository) as IGitConflictOperations ?? new GitOperations(ctx.Runner, ctx.Repository);
+        SetStageText(Tr.Get("Git_Stage_Combining"));
+        try
+        {
+            var pass = await new ConflictResolver(ops, new SyncScope(ctx.Repository.TopLevel, ctx.ProjectFolder)).CombineAllAsync(CheckCombined, ct).ConfigureAwait(true);
+            foreach (var (path, why, line) in pass.Refused)
+                _log?.Info("git: " + path + " left in conflict: " + why + (line > 0 ? " (line " + line + ")" : ""));
+            return pass.Resolved;
+        }
+        catch (Exception ex) when (ex is GitCommandException or GitNotAllowedException or IOException)
+        {
+            _log?.Warning("git: combining both sides' additions: " + ex.Message);
+            return [];
+        }
+    }
+
+    /// <summary>Says which files the pass after a merge combined (and that others are left, when so).</summary>
+    private void ReportCombined(IReadOnlyList<string> paths, bool othersLeft)
+    {
+        var list = string.Join(", ", paths.Select(p => Path.GetFileName(p.TrimEnd('/'))));
+        var text = string.Format(Tr.Get(othersLeft ? "Git_Combine_AutoSomeFmt" : "Git_Combine_AutoFmt"), list);
+        _log?.Info("git: combined both sides' additions in " + string.Join(", ", paths));
+        SetLastMessage(text);
+        _notifications?.Info(Tr.Get("Git_Title"), text);
     }
 
     public Task FinishMergeAsync() => RunCoreAsync(quiet: false, async ctx =>

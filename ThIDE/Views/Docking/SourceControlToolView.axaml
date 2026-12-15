@@ -166,6 +166,9 @@
                                         <Button Classes="scConflict" Content="{Binding TakeTheirsLabel}" ToolTip.Tip="{Binding TakeTheirsTip}" IsVisible="{Binding CanTakeTheirs}"
                                                 Command="{Binding $parent[UserControl].DataContext.SourceControl.Conflicts.TakeTheirsCommand}" CommandParameter="{Binding}"
                                                 AutomationProperties.AutomationId="SourceControl.Conflict.TakeTheirs" />
+                                    <Button Classes="scConflict" Content="{l:Loc Git_Conflict_Combine}" ToolTip.Tip="{l:Loc Git_Conflict_CombineTip}" IsVisible="{Binding CanCombine}"
+                                            Command="{Binding $parent[UserControl].DataContext.SourceControl.Conflicts.CombineAdditionsCommand}" CommandParameter="{Binding}"
+                                            AutomationProperties.AutomationId="SourceControl.Conflict.Combine" />
                                         <Button Classes="scConflict" Content="{l:Loc Git_Conflict_Open}" ToolTip.Tip="{l:Loc Git_Conflict_OpenTip}" IsVisible="{Binding CanEdit}"
                                                 Command="{Binding $parent[UserControl].DataContext.SourceControl.Conflicts.OpenCommand}" CommandParameter="{Binding}"
                                                 AutomationProperties.AutomationId="SourceControl.Conflict.Open" />

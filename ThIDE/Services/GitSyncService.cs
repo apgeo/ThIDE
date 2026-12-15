@@ -139,6 +139,9 @@ public interface IGitSyncService
     /// <summary>Marks a file resolved as it is on disk (an open editor is saved first). Asks when
     /// conflict markers are still in it.</summary>
     Task MarkResolvedAsync(GitFileEntry file);
+    /// <summary>Combine both additions: a survey file where both sides only added input lines, shot rows
+    /// or equates gets both sides' lines and is marked resolved; otherwise the user is told why not.</summary>
+    Task CombineAdditionsAsync(GitFileEntry file);
     /// <summary>Commits the merge once no file is in conflict.</summary>
     Task FinishMergeAsync();
     /// <summary>The common ancestor's, my and their version of a file in conflict, decoded the way
@@ -462,6 +465,7 @@ public sealed partial class GitSyncService : IGitSyncService
 
         if (result.Merged && result.MergedFrom is { } mergedFrom)
             await OnIncomingAsync(ctx, mergedFrom, Tr.Get(op == GitOp.ImportBundle ? "Git_Report_FromBundle" : "Git_Report_FromSync")).ConfigureAwait(true);
+        if (result.AutoResolved.Count > 0) ReportCombined(result.AutoResolved, result.Outcome == SyncOutcome.Conflicts);
 
         var title = Tr.Get("Git_Title_" + op);
         switch (result.Outcome)
@@ -805,6 +809,8 @@ public sealed partial class GitSyncService : IGitSyncService
         }
         public Task<bool> ConfirmPushAsync(PushPlan plan, CancellationToken ct) =>
             ctx is null ? Task.FromResult(true) : s.GuardPushAsync(ctx, plan, ct);
+        public Task<IReadOnlyList<string>> ResolveConflictsAsync(IReadOnlyList<string> files, CancellationToken ct) =>
+            ctx is null ? Task.FromResult<IReadOnlyList<string>>([]) : s.CombineAfterMergeAsync(ctx, ct);
         public void ReportStage(SyncStage stage) => s.SetStage(stage);
         public IProgress<GitProgress>? Progress => new SyncProgressAdapter(s.SetProgress);
         public long LargeFileBytes => Math.Max(1, s._settings.Current.GitLargeFileMb) * 1024L * 1024L;
