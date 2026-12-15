@@ -57,7 +57,9 @@ its upstream branch:
 | `2 in conflict` (red) | Files with merge conflicts. |
 | `… · offline` | The remote could not be reached at the last fetch or push. Your work is safe in your local commits; Sync again when you are back online. The tooltip has git's own words. |
 
-Click it to open the Source Control panel. Hover over it for the details.
+Click it to open the branch menu: switch to another branch, make a new one, see all branches, or
+open the Source Control panel (see [Branches](#branches)). Before git is allowed, or outside a
+repository, a click opens the Source Control panel. Hover over it for the details.
 
 ## Colours and letters in the Explorer
 
@@ -266,9 +268,9 @@ already have; make a new commit, or revert, instead.
 
 ## Revert a commit
 
-**Git → Revert a Commit…** lists the last 50 commits; pick one and choose **Revert**. ThIDE makes a
-new commit that undoes that commit's changes. History is kept, so this is the safe way to take back
-something that was already pushed. Merge commits are not offered.
+**Git → Revert a Commit…** opens [History](#history); select the commit and press **Revert**. ThIDE
+makes a new commit that undoes that commit's changes. History is kept, so this is the safe way to
+take back something that was already pushed. Merge commits cannot be reverted this way.
 
 If files have uncommitted changes, ThIDE offers to put them aside first and to bring them back once
 the revert is done. If later commits changed the same lines, the revert stops on conflicts: resolve
@@ -427,14 +429,107 @@ offered only for files the last commit has (modified or deleted); a new file is 
 
 ## Compare with last commit
 
-**Compare with Last Commit** puts the file as it was in the last commit next to the file as it is
-now, side by side, with the changed lines highlighted. If the file is open, the right side is the
-editor's text, unsaved edits included. Older Therion files are often not UTF-8; the last-commit
-version is read with the same encoding detection the editor uses, so accented names come out right.
+**Compare with Last Commit** opens the diff editor: the file as it was in the last commit on the
+left, the file as it is now on the right. If the file is open, the right side is the editor's text,
+unsaved edits included. Older Therion files are often not UTF-8; the last-commit version is read
+with the same encoding detection the editor uses, so accented names come out right.
 
 It is in the Explorer's right-click menu, on each row of the Source Control panel, in the editor
 tab's right-click menu, and in the command palette for the active file. It is offered for files
 that the last commit has: modified, renamed, deleted or in conflict.
+
+### The diff editor
+
+The two sides stay level with each other: where one side has lines the other has not, the other
+side shows a hatched gap, so the lines that match are always side by side. Changed lines are tinted
+(red on the left, green on the right), and inside a changed line the words that differ are marked
+more strongly. The coloured bars beside the line numbers show each change; the current one is blue.
+
+- **▼ / ▲** (or **F7** / **Shift+F7**) move to the next or previous change; the toolbar says which
+  one you are on, for example *Change 2 of 5*.
+- **Inline** shows one column instead of two: the removed lines above the lines that replace them,
+  with the line numbers of both sides.
+- The two sides scroll together.
+- When the right side is the file in your project (Compare with Last Commit), you can edit it right
+  there: the edits go into the file's own editor tab, which opens in the background if it was not
+  open, so they are undone, marked unsaved and saved the normal way. **Save** (or **Ctrl+S**) saves
+  the file. Edits made in the editor tab show up in the diff editor too.
+- If only the line endings differ (Windows and Linux line endings), the diff editor says so instead
+  of marking every line.
+
+The diff editor is a window of its own, so you can keep it open next to the main window. History's
+diffs and the comparison offered when a file changed on disk use it too (those are read-only).
+
+## Change markers in the editor
+
+In a repository, the editor marks the lines that differ from the last commit, in a thin strip just
+left of the text:
+
+| Marker | Meaning |
+|---|---|
+| green bar | lines added |
+| blue bar | lines changed |
+| red wedge | lines deleted at this place |
+
+The markers follow your typing (a moment after you stop) and are computed in the background, so
+large files stay responsive. Click a marker to see the lines as they were in the last commit, with
+**Revert this change** to put them back. The revert is one edit in the editor: **Ctrl+Z** undoes it.
+
+## Blame
+
+**Git → Blame (who changed each line)**, the editor tab's right-click menu, or the command palette
+turns blame on for a file: a column left of the line numbers shows, for each group of lines, the
+commit that last changed them, its date and its author. Hover over it for the commit message; click
+it to see that commit in [History](#history). Lines you changed and have not committed show *Not
+committed yet*; this works with unsaved edits too. The same command turns blame off again.
+
+## History
+
+**Git → History** opens the History view (at the bottom, by default) with the commits of the
+repository, newest first. **File History** shows only the commits that changed one file or folder:
+right-click the file or folder in the Explorer, right-click an editor tab, or use **Git → File
+History** for the active file. A file's history follows it across renames. **Whole repository**
+goes back to all commits. More commits are read as you scroll down.
+
+Select a commit to see its full message, its author and date, and the files it changed. Double-click
+a file (or right-click it → **Show changes**) to open that file's diff for the commit in the diff
+editor. In a file's history, double-clicking a commit shows the file's diff directly.
+
+For the selected commit:
+
+- **Revert**: make a new commit that undoes it (see [Revert a commit](#revert-a-commit)).
+- **Tag…**: name this commit with a tag (see [Tags](#tags)).
+- **New branch…**: start a branch at this commit (see [Branches](#branches)).
+- **Copy hash**: put the commit's full id on the clipboard.
+
+History is a plain list; merges show as single commits (their files are compared with their first
+parent).
+
+## Branches
+
+A branch is a separate line of work, for example one expedition's survey, kept apart from the rest
+until it is merged. **Git → Branches…** lists the branches on this computer and those on the remote
+(the current one is marked with ●), with what each follows, whether it is already merged, and its
+last commit. From there:
+
+- **Switch to** makes the branch current: the project's files change to that branch's version. A
+  branch that is only on the remote gets a local branch of the same name that follows it.
+- **New…** (also **Git → New Branch…**, or **New branch…** in History) starts a branch at the last
+  commit or at the commit chosen in History; it asks for a name and whether to switch to it now.
+- **Delete** removes a branch of this computer that is already merged, after asking. A branch with
+  commits not merged anywhere is kept, and ThIDE says why.
+
+The status bar's branch is the quickest way: click it for a menu of branches to switch to.
+
+ThIDE never carries work over to another branch silently. If any editor has unsaved edits, or files
+have uncommitted changes, it lists them and offers **Put work aside and switch**: the open files are
+saved, all uncommitted changes are put aside (see [Put work aside](#put-work-aside)), and the switch
+goes ahead. Afterwards ThIDE offers to bring the work back on the new branch; if you say no, it stays
+in **Work Put Aside** for later. Without putting it aside, nothing changes.
+
+After a switch, open files reload, the project is reindexed, and, as after a pull, if the project is
+trusted and its `.thide` hooks, tasks or macros differ on the new branch, ThIDE asks for trust again
+(see [When the project's automation changed](#when-the-projects-automation-changed)).
 
 ## When something is not shown
 

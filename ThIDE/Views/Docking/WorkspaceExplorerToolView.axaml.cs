@@ -144,6 +144,7 @@ public partial class WorkspaceExplorerToolView : UserControl
                         case "setactive": mi.IsVisible = IsThconfigNode(Ctx()); break;
                         case "githead": mi.IsVisible = Ctx() is { Kind: not "folder" } n && SourceControlViewModel.HasHeadVersion(n.GitState); break;
                         case "gitignore": ShowIgnoreItems(mi); break;
+                        case "githistory": mi.IsVisible = Ctx()?.FullPath is not null && Service<SourceControlViewModel>() is { IsReady: true }; break;
                     }
     }
 
@@ -189,6 +190,13 @@ public partial class WorkspaceExplorerToolView : UserControl
     {
         if (Ctx()?.FullPath is { } path && Service<SourceControlViewModel>() is { } sc)
             sc.CompareFileCommand.Execute(path);
+    }
+
+    // The history of the file or folder.
+    private void OnCtxFileHistory(object? sender, RoutedEventArgs e)
+    {
+        if (Ctx()?.FullPath is { } path && Service<SourceControlViewModel>() is { } sc)
+            sc.FileHistoryCommand.Execute(path);
     }
 
     /// <summary>True when the node is a .thconfig file (drives the "set active" entry, #7).</summary>

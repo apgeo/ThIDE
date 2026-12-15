@@ -1,5 +1,32 @@
 # Therion.Vcs — changes for consumers
 
+## 2026-12 — history, blame, branches, and a real diff
+
+### Additive API
+- `TextDiff`: Myers' O(ND) line diff in linear space on lines turned into numbers (`Compare`, `Lines`,
+  `Sequences`), giving `DiffBlock`s; lines compare without their endings (`TextDiffResult.LineEndingsDiffer`
+  tells when only those differ); a part that needs more than a cost limit is reported as one replaced
+  block (`GaveUp`), so unrelated large files compare in bounded time. `TextLines.Split`.
+- `DiffModel`: what a side-by-side or inline view draws: changed, removed and added lines, the changed
+  words inside paired lines (`WordDiff`), the blank space each side needs to stay level (`DiffSpacer`),
+  inline rows (`Unified`), next and previous change.
+- `LineChanges`: the editor's change markers against the last commit (`LineChange`: added, modified,
+  deleted, with the old lines) and `RevertEdit`, the edit that puts one change back.
+- `GitLog`: a page of history for the repository, a folder, or a file (following renames, with the
+  file's path at each commit), the files of a commit (`CommitFile`, against the first parent), a file at
+  a commit (`ShowAsync`), one commit (`FindAsync`). `GitLogParser` reads `log -z` and
+  `diff-tree -z --name-status`. `HistoryEntry`, `HistoryScope`, `HistoryPage`.
+- `GitBlame` (`blame --porcelain`, `GitBlameParser`, `BlameLine`, `BlameCommit`) and `BlameMap` (blame
+  for an editor text with unsaved edits, and grouping of lines by commit).
+- `GitBranches`: list local and remote-tracking branches (`BranchInfo`, with merged flags), check a new
+  name, create at HEAD or a commit, switch (a remote branch through a tracking local branch; refused
+  with `SwitchOutcome.LocalChanges` or `Busy`; reports the changed paths and any automation change),
+  delete a merged local branch (`branch -d`).
+
+### Changed behaviour
+- `LineDiff.Changed` uses `TextDiff` (same results for the same inputs where the old matching was
+  minimal; no more line-by-line fallback above four million cells). `LineDiff.MaxCells` is gone.
+
 ## 2026-12 — everyday git: put work aside, undo and amend, revert, tags, .gitignore, SSH keys
 
 ### Additive API

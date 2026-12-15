@@ -3296,9 +3296,7 @@ Rezolvați-le în Conflicte de îmbinare. Munca rămâne și în lista Munca pus
   <data name="Git_Revert" xml:space="preserve"><value>Revert</value></data>
   <data name="Git_Revert_Menu" xml:space="preserve"><value>Revert pentru un commit…</value></data>
   <data name="Git_Revert_Tip" xml:space="preserve"><value>Face un commit nou care anulează modificările unuia mai vechi. Istoricul se păstrează, deci este sigur și pentru commiturile deja trimise (git revert).</value></data>
-  <data name="Git_Revert_Intro" xml:space="preserve"><value>Alegeți commitul ale cărui modificări le anulați. Un commit nou le anulează; commitul ales rămâne în istoric.</value></data>
   <data name="Git_Revert_Merge" xml:space="preserve"><value>Acel commit este o îmbinare. Revertul unei îmbinări cere alegerea unei părți; faceți-l într-un terminal dacă este cu adevărat necesar.</value></data>
-  <data name="Git_Revert_MergeTag" xml:space="preserve"><value>(îmbinare)</value></data>
   <data name="Git_Revert_LocalChanges" xml:space="preserve"><value>Unele fișiere au modificări fără commit, care s-ar amesteca în revert. Le puneți mai întâi deoparte? Le puteți readuce după aceea.</value></data>
   <data name="Git_Revert_ConflictsLeft" xml:space="preserve"><value>Revertul s-a oprit la conflicte.</value></data>
   <data name="Git_Revert_ConflictsFmt" xml:space="preserve"><value>Commituri ulterioare au modificat aceleași rânduri ca cel pentru care faceți revert, în aceste fișiere:
@@ -3411,6 +3409,103 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
 {0}</value></data>
   <data name="Pref_Ssh_TestCancelled" xml:space="preserve"><value>Autentificare anulată.</value></data>
   <data name="Pref_Ssh_BadHost" xml:space="preserve"><value>Introduceți o gazdă precum github.com, git@gitlab.com sau git.example.org:2222.</value></data>
+  <data name="Tool_History" xml:space="preserve"><value>Istoric</value></data>
+  <data name="Diff_ChangeOfFmt" xml:space="preserve"><value>Modificarea {0} din {1}</value></data>
+  <data name="Diff_Changes_One" xml:space="preserve"><value>{0} modificare</value></data>
+  <data name="Diff_Changes_Few" xml:space="preserve"><value>{0} modificări</value></data>
+  <data name="Diff_Changes_Many" xml:space="preserve"><value>{0} de modificări</value></data>
+  <data name="Diff_NoChanges" xml:space="preserve"><value>Nicio diferență</value></data>
+  <data name="Diff_OnlyLineEndings" xml:space="preserve"><value>Diferă doar sfârșiturile de rând</value></data>
+  <data name="Diff_LineEndingsDiffer" xml:space="preserve"><value>diferă și sfârșiturile de rând</value></data>
+  <data name="Diff_Editable" xml:space="preserve"><value>(se poate edita)</value></data>
+  <data name="Diff_Inline" xml:space="preserve"><value>Pe o coloană</value></data>
+  <data name="Diff_InlineTip" xml:space="preserve"><value>O singură coloană: rândurile scoase deasupra celor care le înlocuiesc</value></data>
+  <data name="Diff_NextTip" xml:space="preserve"><value>Modificarea următoare (F7)</value></data>
+  <data name="Diff_PreviousTip" xml:space="preserve"><value>Modificarea anterioară (Shift+F7)</value></data>
+  <data name="Diff_Save" xml:space="preserve"><value>Salvează</value></data>
+  <data name="Diff_SaveTip" xml:space="preserve"><value>Salvează fișierul (Ctrl+S)</value></data>
+  <data name="Diff_ExternalTitleFmt" xml:space="preserve"><value>Comparare — {0}</value></data>
+  <data name="Diff_OnDisk" xml:space="preserve"><value>Pe disc</value></data>
+  <data name="Diff_InEditor" xml:space="preserve"><value>În editor (nesalvat)</value></data>
+  <data name="Git_History_Menu" xml:space="preserve"><value>Istoric</value></data>
+  <data name="Git_History_FileMenu" xml:space="preserve"><value>Istoricul fișierului</value></data>
+  <data name="Git_History_Repository" xml:space="preserve"><value>Istoricul întregului depozit</value></data>
+  <data name="Git_History_FileFmt" xml:space="preserve"><value>Istoricul pentru {0}</value></data>
+  <data name="Git_History_FolderFmt" xml:space="preserve"><value>Istoricul dosarului {0}</value></data>
+  <data name="Git_History_WholeRepository" xml:space="preserve"><value>Tot depozitul</value></data>
+  <data name="Git_History_WholeRepositoryTip" xml:space="preserve"><value>Arată istoricul întregului depozit</value></data>
+  <data name="Git_History_Refresh" xml:space="preserve"><value>Reîmprospătează</value></data>
+  <data name="Git_History_LoadMore" xml:space="preserve"><value>Arată commiturile mai vechi</value></data>
+  <data name="Git_History_NotReady" xml:space="preserve"><value>Istoricul se arată pentru un proiect aflat într-un depozit git.</value></data>
+  <data name="Git_History_Empty" xml:space="preserve"><value>Încă nu există commituri.</value></data>
+  <data name="Git_History_RevertHint" xml:space="preserve"><value>Alegeți commitul și apăsați Revert. Un commit nou îi anulează modificările; commitul ales rămâne în istoric.</value></data>
+  <data name="Git_History_MergeNote" xml:space="preserve"><value>Acesta este un commit de îmbinare: fișierele lui se arată față de primul părinte.</value></data>
+  <data name="Git_History_RenamedFromFmt" xml:space="preserve"><value>redenumit din {0}</value></data>
+  <data name="Git_History_OpenDiff" xml:space="preserve"><value>Arată modificările</value></data>
+  <data name="Git_History_FilesTip" xml:space="preserve"><value>Dublu clic pe un fișier pentru a vedea ce a schimbat acest commit în el</value></data>
+  <data name="Git_History_CopyHash" xml:space="preserve"><value>Copiază hash-ul</value></data>
+  <data name="Git_History_Revert" xml:space="preserve"><value>Revert</value></data>
+  <data name="Git_History_RevertTip" xml:space="preserve"><value>Face un commit nou care anulează modificările acestui commit (commiturile de îmbinare nu se pot anula aici)</value></data>
+  <data name="Git_History_CreateTag" xml:space="preserve"><value>Etichetă…</value></data>
+  <data name="Git_History_CreateTagTip" xml:space="preserve"><value>Numește acest commit cu o etichetă</value></data>
+  <data name="Git_History_CreateBranch" xml:space="preserve"><value>Ramură nouă…</value></data>
+  <data name="Git_History_CreateBranchTip" xml:space="preserve"><value>Pornește o ramură nouă de la acest commit</value></data>
+  <data name="Git_History_Copied" xml:space="preserve"><value>Copiat</value></data>
+  <data name="Git_History_DiffTitleFmt" xml:space="preserve"><value>{0} în commitul {1}</value></data>
+  <data name="Git_History_NoFileBefore" xml:space="preserve"><value>(fișierul nu exista încă)</value></data>
+  <data name="Git_History_FileDeleted" xml:space="preserve"><value>(commitul a șters fișierul)</value></data>
+  <data name="Git_Blame_Menu" xml:space="preserve"><value>Autorii liniilor (blame)</value></data>
+  <data name="Git_Blame_Name" xml:space="preserve"><value>Autorii liniilor</value></data>
+  <data name="Git_Blame_NotCommitted" xml:space="preserve"><value>Încă fără commit</value></data>
+  <data name="Git_Blame_NotCommittedTip" xml:space="preserve"><value>Rândul a fost schimbat după ultimul commit (poate nici nu e salvat încă)</value></data>
+  <data name="Git_Blame_ClickTip" xml:space="preserve"><value>Clic pentru a vedea commitul în Istoric</value></data>
+  <data name="Git_Gutter_Name" xml:space="preserve"><value>Modificări de la ultimul commit</value></data>
+  <data name="Git_Gutter_Added" xml:space="preserve"><value>Rânduri adăugate de la ultimul commit</value></data>
+  <data name="Git_Gutter_Modified" xml:space="preserve"><value>Rânduri schimbate de la ultimul commit. În ultimul commit erau:</value></data>
+  <data name="Git_Gutter_Deleted" xml:space="preserve"><value>Rânduri șterse aici de la ultimul commit:</value></data>
+  <data name="Git_Gutter_Revert" xml:space="preserve"><value>Readu varianta din ultimul commit</value></data>
+  <data name="Git_Gutter_RevertTip" xml:space="preserve"><value>Pune rândurile înapoi cum erau în ultimul commit (Ctrl+Z anulează)</value></data>
+  <data name="Git_Branch_ShowMenu" xml:space="preserve"><value>Ramuri…</value></data>
+  <data name="Git_Branch_NewMenu" xml:space="preserve"><value>Ramură nouă…</value></data>
+  <data name="Git_Branch_Title" xml:space="preserve"><value>Ramuri</value></data>
+  <data name="Git_Branch_ListIntro" xml:space="preserve"><value>O ramură este o linie de lucru separată, de exemplu ridicarea topografică dintr-o expediție, ținută deoparte până la îmbinare. Ramura curentă este marcată cu ●.</value></data>
+  <data name="Git_Branch_Local" xml:space="preserve"><value>pe acest calculator</value></data>
+  <data name="Git_Branch_Remote" xml:space="preserve"><value>în depozitul la distanță</value></data>
+  <data name="Git_Branch_TracksFmt" xml:space="preserve"><value>urmează {0}</value></data>
+  <data name="Git_Branch_Merged" xml:space="preserve"><value>îmbinată</value></data>
+  <data name="Git_Branch_Switch" xml:space="preserve"><value>Treci pe ea</value></data>
+  <data name="Git_Branch_SwitchTip" xml:space="preserve"><value>Face ramura curentă: fișierele proiectului trec la versiunea acelei ramuri</value></data>
+  <data name="Git_Branch_New" xml:space="preserve"><value>Nouă…</value></data>
+  <data name="Git_Branch_NewTip" xml:space="preserve"><value>Pornește o ramură nouă de la commitul curent</value></data>
+  <data name="Git_Branch_Delete" xml:space="preserve"><value>Șterge</value></data>
+  <data name="Git_Branch_DeleteTip" xml:space="preserve"><value>Șterge o ramură de pe acest calculator care este deja îmbinată</value></data>
+  <data name="Git_Branch_NewTitle" xml:space="preserve"><value>Ramură nouă</value></data>
+  <data name="Git_Branch_NewIntro" xml:space="preserve"><value>Ramura nouă pornește de la commitul de mai jos. Ce se face commit pe ea rămâne separat de celelalte ramuri până la îmbinare.</value></data>
+  <data name="Git_Branch_TargetFmt" xml:space="preserve"><value>Pornește de la: {0}</value></data>
+  <data name="Git_Branch_NameLabel" xml:space="preserve"><value>Nume</value></data>
+  <data name="Git_Branch_SwitchNow" xml:space="preserve"><value>Treci pe ea acum</value></data>
+  <data name="Git_Branch_Create" xml:space="preserve"><value>Creează</value></data>
+  <data name="Git_Branch_NameEmpty" xml:space="preserve"><value>Introduceți un nume pentru ramură.</value></data>
+  <data name="Git_Branch_NameInvalid" xml:space="preserve"><value>Git nu acceptă acest nume. Folosiți litere, cifre, puncte, cratime și bare oblice, fără spații.</value></data>
+  <data name="Git_Branch_NameExists" xml:space="preserve"><value>Există deja o ramură cu acest nume.</value></data>
+  <data name="Git_Branch_SwitchTitle" xml:space="preserve"><value>Schimbă ramura</value></data>
+  <data name="Git_Branch_BlockedFmt" xml:space="preserve"><value>Trecerea pe „{0}” ar schimba fișiere cu muncă nesalvată sau fără commit. O puneți întâi deoparte? O puteți readuce apoi, pe oricare ramură.</value></data>
+  <data name="Git_Branch_UnsavedFmt" xml:space="preserve"><value>{0} (nesalvat)</value></data>
+  <data name="Git_Branch_PutAsideAndSwitch" xml:space="preserve"><value>Pune munca deoparte și schimbă</value></data>
+  <data name="Git_Branch_PutAsideAndSwitchTip" xml:space="preserve"><value>Salvează fișierele deschise, pune deoparte toate modificările fără commit, apoi schimbă ramura</value></data>
+  <data name="Git_Branch_AlreadyFmt" xml:space="preserve"><value>Sunteți deja pe „{0}”.</value></data>
+  <data name="Git_Branch_Busy" xml:space="preserve"><value>O îmbinare sau altă operație git este în curs. Încheiați-o sau renunțați la ea mai întâi.</value></data>
+  <data name="Git_Branch_LocalChanges" xml:space="preserve"><value>Git a refuzat schimbarea: unele fișiere au modificări pe care schimbarea le-ar suprascrie. Faceți commit sau puneți-le deoparte mai întâi.</value></data>
+  <data name="Git_Branch_DeleteTitle" xml:space="preserve"><value>Șterge ramura</value></data>
+  <data name="Git_Branch_DeleteConfirmFmt" xml:space="preserve"><value>Ștergeți ramura „{0}” de pe acest calculator? Commiturile ei sunt deja îmbinate, deci nu se pierde nimic.</value></data>
+  <data name="Git_Branch_DeleteRemote" xml:space="preserve"><value>Ramurile din depozitul la distanță nu se șterg de aici.</value></data>
+  <data name="Git_Branch_DeleteCurrent" xml:space="preserve"><value>Ramura curentă nu poate fi ștearsă. Treceți mai întâi pe altă ramură.</value></data>
+  <data name="Git_Branch_NotMergedFmt" xml:space="preserve"><value>„{0}” are commituri încă neîmbinate nicăieri; ștergerea le-ar pierde. Ramura nu a fost ștearsă.</value></data>
+  <data name="Git_Done_SwitchedFmt" xml:space="preserve"><value>S-a trecut pe „{0}”.</value></data>
+  <data name="Git_Done_BranchCreatedFmt" xml:space="preserve"><value>Ramura „{0}” a fost creată.</value></data>
+  <data name="Git_Done_BranchDeletedFmt" xml:space="preserve"><value>Ramura „{0}” a fost ștearsă.</value></data>
+  <data name="Git_Stage_Switching" xml:space="preserve"><value>Se schimbă ramura…</value></data>
+  <data name="Git_Stash_BeforeSwitchFmt" xml:space="preserve"><value>Înainte de trecerea pe {0}</value></data>
   <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>Vizualizator 3D:</value></data>
   <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
   <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (nou)</value></data>

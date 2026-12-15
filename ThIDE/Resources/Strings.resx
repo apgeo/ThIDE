@@ -3296,9 +3296,7 @@ Resolve them in Merge Conflicts. The work also stays in the Work Put Aside list 
   <data name="Git_Revert" xml:space="preserve"><value>Revert</value></data>
   <data name="Git_Revert_Menu" xml:space="preserve"><value>Revert a Commit…</value></data>
   <data name="Git_Revert_Tip" xml:space="preserve"><value>Makes a new commit that undoes the changes of an earlier one. History is kept, so it is safe for commits already pushed (git revert).</value></data>
-  <data name="Git_Revert_Intro" xml:space="preserve"><value>Choose the commit whose changes to undo. A new commit undoes them; the chosen commit stays in the history.</value></data>
   <data name="Git_Revert_Merge" xml:space="preserve"><value>That commit is a merge. Reverting a merge needs a choice of side; do it in a terminal if you really need to.</value></data>
-  <data name="Git_Revert_MergeTag" xml:space="preserve"><value>(merge)</value></data>
   <data name="Git_Revert_LocalChanges" xml:space="preserve"><value>Some files have uncommitted changes, which would get mixed into the revert. Put them aside first? You can bring them back afterwards.</value></data>
   <data name="Git_Revert_ConflictsLeft" xml:space="preserve"><value>The revert stopped on conflicts.</value></data>
   <data name="Git_Revert_ConflictsFmt" xml:space="preserve"><value>Later commits changed the same lines as the one being reverted, in these files:
@@ -3411,6 +3409,103 @@ Stop tracking them? They stay on this computer, but the next commit removes them
 {0}</value></data>
   <data name="Pref_Ssh_TestCancelled" xml:space="preserve"><value>Sign-in canceled.</value></data>
   <data name="Pref_Ssh_BadHost" xml:space="preserve"><value>Enter a host such as github.com, git@gitlab.com or git.example.org:2222.</value></data>
+  <data name="Tool_History" xml:space="preserve"><value>History</value></data>
+  <data name="Diff_ChangeOfFmt" xml:space="preserve"><value>Change {0} of {1}</value></data>
+  <data name="Diff_Changes_One" xml:space="preserve"><value>{0} change</value></data>
+  <data name="Diff_Changes_Few" xml:space="preserve"><value>{0} changes</value></data>
+  <data name="Diff_Changes_Many" xml:space="preserve"><value>{0} changes</value></data>
+  <data name="Diff_NoChanges" xml:space="preserve"><value>No differences</value></data>
+  <data name="Diff_OnlyLineEndings" xml:space="preserve"><value>Only the line endings differ</value></data>
+  <data name="Diff_LineEndingsDiffer" xml:space="preserve"><value>the line endings differ too</value></data>
+  <data name="Diff_Editable" xml:space="preserve"><value>(editable)</value></data>
+  <data name="Diff_Inline" xml:space="preserve"><value>Inline</value></data>
+  <data name="Diff_InlineTip" xml:space="preserve"><value>One column: removed lines above the lines that replace them</value></data>
+  <data name="Diff_NextTip" xml:space="preserve"><value>Next change (F7)</value></data>
+  <data name="Diff_PreviousTip" xml:space="preserve"><value>Previous change (Shift+F7)</value></data>
+  <data name="Diff_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Diff_SaveTip" xml:space="preserve"><value>Save the file (Ctrl+S)</value></data>
+  <data name="Diff_ExternalTitleFmt" xml:space="preserve"><value>Compare — {0}</value></data>
+  <data name="Diff_OnDisk" xml:space="preserve"><value>On disk</value></data>
+  <data name="Diff_InEditor" xml:space="preserve"><value>In the editor (unsaved)</value></data>
+  <data name="Git_History_Menu" xml:space="preserve"><value>History</value></data>
+  <data name="Git_History_FileMenu" xml:space="preserve"><value>File History</value></data>
+  <data name="Git_History_Repository" xml:space="preserve"><value>History of the whole repository</value></data>
+  <data name="Git_History_FileFmt" xml:space="preserve"><value>History of {0}</value></data>
+  <data name="Git_History_FolderFmt" xml:space="preserve"><value>History of the folder {0}</value></data>
+  <data name="Git_History_WholeRepository" xml:space="preserve"><value>Whole repository</value></data>
+  <data name="Git_History_WholeRepositoryTip" xml:space="preserve"><value>Show the history of the whole repository</value></data>
+  <data name="Git_History_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Git_History_LoadMore" xml:space="preserve"><value>Show older commits</value></data>
+  <data name="Git_History_NotReady" xml:space="preserve"><value>History is shown for a project in a git repository.</value></data>
+  <data name="Git_History_Empty" xml:space="preserve"><value>No commits yet.</value></data>
+  <data name="Git_History_RevertHint" xml:space="preserve"><value>Choose the commit to revert, then press Revert. A new commit undoes its changes; the commit itself stays in the history.</value></data>
+  <data name="Git_History_MergeNote" xml:space="preserve"><value>This is a merge commit: its files are shown against its first parent.</value></data>
+  <data name="Git_History_RenamedFromFmt" xml:space="preserve"><value>renamed from {0}</value></data>
+  <data name="Git_History_OpenDiff" xml:space="preserve"><value>Show changes</value></data>
+  <data name="Git_History_FilesTip" xml:space="preserve"><value>Double-click a file to see what this commit changed in it</value></data>
+  <data name="Git_History_CopyHash" xml:space="preserve"><value>Copy hash</value></data>
+  <data name="Git_History_Revert" xml:space="preserve"><value>Revert</value></data>
+  <data name="Git_History_RevertTip" xml:space="preserve"><value>Make a new commit that undoes this commit's changes (merge commits cannot be reverted here)</value></data>
+  <data name="Git_History_CreateTag" xml:space="preserve"><value>Tag…</value></data>
+  <data name="Git_History_CreateTagTip" xml:space="preserve"><value>Name this commit with a tag</value></data>
+  <data name="Git_History_CreateBranch" xml:space="preserve"><value>New branch…</value></data>
+  <data name="Git_History_CreateBranchTip" xml:space="preserve"><value>Start a new branch at this commit</value></data>
+  <data name="Git_History_Copied" xml:space="preserve"><value>Copied</value></data>
+  <data name="Git_History_DiffTitleFmt" xml:space="preserve"><value>{0} in commit {1}</value></data>
+  <data name="Git_History_NoFileBefore" xml:space="preserve"><value>(the file did not exist yet)</value></data>
+  <data name="Git_History_FileDeleted" xml:space="preserve"><value>(the commit deleted the file)</value></data>
+  <data name="Git_Blame_Menu" xml:space="preserve"><value>Blame (who changed each line)</value></data>
+  <data name="Git_Blame_Name" xml:space="preserve"><value>Blame</value></data>
+  <data name="Git_Blame_NotCommitted" xml:space="preserve"><value>Not committed yet</value></data>
+  <data name="Git_Blame_NotCommittedTip" xml:space="preserve"><value>This line was changed after the last commit (it may not be saved yet)</value></data>
+  <data name="Git_Blame_ClickTip" xml:space="preserve"><value>Click to see this commit in History</value></data>
+  <data name="Git_Gutter_Name" xml:space="preserve"><value>Changes since the last commit</value></data>
+  <data name="Git_Gutter_Added" xml:space="preserve"><value>Lines added since the last commit</value></data>
+  <data name="Git_Gutter_Modified" xml:space="preserve"><value>Lines changed since the last commit. In the last commit they were:</value></data>
+  <data name="Git_Gutter_Deleted" xml:space="preserve"><value>Lines deleted here since the last commit:</value></data>
+  <data name="Git_Gutter_Revert" xml:space="preserve"><value>Revert this change</value></data>
+  <data name="Git_Gutter_RevertTip" xml:space="preserve"><value>Put these lines back as they were in the last commit (Ctrl+Z undoes it)</value></data>
+  <data name="Git_Branch_ShowMenu" xml:space="preserve"><value>Branches…</value></data>
+  <data name="Git_Branch_NewMenu" xml:space="preserve"><value>New Branch…</value></data>
+  <data name="Git_Branch_Title" xml:space="preserve"><value>Branches</value></data>
+  <data name="Git_Branch_ListIntro" xml:space="preserve"><value>A branch is a separate line of work, for example one expedition's survey, kept apart until it is merged. The current branch is marked with ●.</value></data>
+  <data name="Git_Branch_Local" xml:space="preserve"><value>on this computer</value></data>
+  <data name="Git_Branch_Remote" xml:space="preserve"><value>on the remote</value></data>
+  <data name="Git_Branch_TracksFmt" xml:space="preserve"><value>follows {0}</value></data>
+  <data name="Git_Branch_Merged" xml:space="preserve"><value>merged</value></data>
+  <data name="Git_Branch_Switch" xml:space="preserve"><value>Switch to</value></data>
+  <data name="Git_Branch_SwitchTip" xml:space="preserve"><value>Make this branch the current one: the project's files change to that branch's version</value></data>
+  <data name="Git_Branch_New" xml:space="preserve"><value>New…</value></data>
+  <data name="Git_Branch_NewTip" xml:space="preserve"><value>Start a new branch at the current commit</value></data>
+  <data name="Git_Branch_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Git_Branch_DeleteTip" xml:space="preserve"><value>Delete a branch of this computer that is already merged</value></data>
+  <data name="Git_Branch_NewTitle" xml:space="preserve"><value>New branch</value></data>
+  <data name="Git_Branch_NewIntro" xml:space="preserve"><value>The new branch starts at the commit below. Work committed on it stays apart from the other branches until it is merged.</value></data>
+  <data name="Git_Branch_TargetFmt" xml:space="preserve"><value>Starts at: {0}</value></data>
+  <data name="Git_Branch_NameLabel" xml:space="preserve"><value>Name</value></data>
+  <data name="Git_Branch_SwitchNow" xml:space="preserve"><value>Switch to it now</value></data>
+  <data name="Git_Branch_Create" xml:space="preserve"><value>Create</value></data>
+  <data name="Git_Branch_NameEmpty" xml:space="preserve"><value>Enter a name for the branch.</value></data>
+  <data name="Git_Branch_NameInvalid" xml:space="preserve"><value>Git does not accept this name. Use letters, digits, dots, dashes and slashes, without spaces.</value></data>
+  <data name="Git_Branch_NameExists" xml:space="preserve"><value>A branch with this name already exists.</value></data>
+  <data name="Git_Branch_SwitchTitle" xml:space="preserve"><value>Switch branch</value></data>
+  <data name="Git_Branch_BlockedFmt" xml:space="preserve"><value>Switching to “{0}” would change files that have unsaved or uncommitted work. Put that work aside first? You can bring it back afterwards, on either branch.</value></data>
+  <data name="Git_Branch_UnsavedFmt" xml:space="preserve"><value>{0} (unsaved)</value></data>
+  <data name="Git_Branch_PutAsideAndSwitch" xml:space="preserve"><value>Put work aside and switch</value></data>
+  <data name="Git_Branch_PutAsideAndSwitchTip" xml:space="preserve"><value>Saves the open files, puts every uncommitted change aside, then switches</value></data>
+  <data name="Git_Branch_AlreadyFmt" xml:space="preserve"><value>Already on “{0}”.</value></data>
+  <data name="Git_Branch_Busy" xml:space="preserve"><value>A merge or another git operation is in progress. Finish or abort it first.</value></data>
+  <data name="Git_Branch_LocalChanges" xml:space="preserve"><value>Git refused to switch: some files have changes that the switch would overwrite. Commit them or put them aside first.</value></data>
+  <data name="Git_Branch_DeleteTitle" xml:space="preserve"><value>Delete branch</value></data>
+  <data name="Git_Branch_DeleteConfirmFmt" xml:space="preserve"><value>Delete the branch “{0}” from this computer? Its commits are already merged, so nothing is lost.</value></data>
+  <data name="Git_Branch_DeleteRemote" xml:space="preserve"><value>Branches on the remote are not deleted from here.</value></data>
+  <data name="Git_Branch_DeleteCurrent" xml:space="preserve"><value>The current branch cannot be deleted. Switch to another branch first.</value></data>
+  <data name="Git_Branch_NotMergedFmt" xml:space="preserve"><value>“{0}” has commits that are not merged anywhere yet; deleting it would lose them. It was not deleted.</value></data>
+  <data name="Git_Done_SwitchedFmt" xml:space="preserve"><value>Switched to “{0}”.</value></data>
+  <data name="Git_Done_BranchCreatedFmt" xml:space="preserve"><value>Branch “{0}” created.</value></data>
+  <data name="Git_Done_BranchDeletedFmt" xml:space="preserve"><value>Branch “{0}” deleted.</value></data>
+  <data name="Git_Stage_Switching" xml:space="preserve"><value>Switching branch…</value></data>
+  <data name="Git_Stash_BeforeSwitchFmt" xml:space="preserve"><value>Before switching to {0}</value></data>
   <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>3D viewer:</value></data>
   <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
   <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (new)</value></data>

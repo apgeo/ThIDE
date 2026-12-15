@@ -104,6 +104,7 @@ public partial class MainWindowViewModel : ViewModelBase
 
     /// <summary>Git awareness: the status-bar widget and the Source Control panel's content.</summary>
     public SourceControlViewModel SourceControl { get; }
+    public HistoryViewModel History { get; }
 
     // Convenience accessors so menu/toolbar/keyboard bindings stay stable.
     public BuildViewModel Build => CompilerOutputTool.Build;
@@ -522,10 +523,17 @@ public partial class MainWindowViewModel : ViewModelBase
         IMcpHostService? mcpHost = null,
         ITaskRunnerService? tasks = null,
         IWorkspaceUndoService? workspaceUndo = null,
-        SourceControlViewModel? sourceControl = null)
+        SourceControlViewModel? sourceControl = null,
+        HistoryViewModel? history = null)
     {
         SourceControl = sourceControl ?? new SourceControlViewModel();
         SourceControl.ShowPanelRequested += (_, _) => ToggleSourceControl();
+        // History (repository, file or folder) from Source Control, the Explorer, a tab or blame.
+        History = history ?? new HistoryViewModel();
+        History.ShowRequested += (_, _) => OnUiThread(() => _factory.ShowToolById("History"));
+        SourceControl.HistoryRequested += (_, r) => OnUiThread(() =>
+            _ = r.FullPath is null ? History.ShowRepositoryAsync(r.Hint) : History.ShowPathAsync(r.FullPath));
+        ThIDE.Editor.TherionTextEditor.BlameCommitRequested += (_, b) => OnUiThread(() => _ = History.ShowCommitAsync(b.FullPath, b.Oid));
         // A merge found in progress (a Sync that stopped on conflicts, or a project opened mid-merge):
         // the Merge Conflicts view shows itself.
         SourceControl.Conflicts.ShowRequested += (_, _) => OnUiThread(ToggleConflicts);
@@ -1896,6 +1904,12 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
     [RelayCommand] private void ToggleConflicts()         => _factory.ShowToolById("Conflicts");
+    /// <summary>History of the whole repository (the view shows itself).</summary>
+    [RelayCommand] private void ToggleHistory()           => _ = History.ShowRepositoryAsync();
+    /// <summary>History of the file being edited.</summary>
+    [RelayCommand] private void FileHistoryActive()       { if (ActiveDocumentPath is { } p) SourceControl.FileHistoryCommand.Execute(p); }
+    /// <summary>Blame on or off for the file being edited.</summary>
+    [RelayCommand] private void ToggleBlameActive()       { if (ActiveDocumentPath is { } p) SourceControl.ToggleBlameCommand.Execute(p); }
     [RelayCommand] private void ToggleLivePreview()       => Activate(LivePreviewTool);
     [RelayCommand] private void ToggleMapViewer()         => Activate(MapViewerTool);
     [RelayCommand] private void ToggleAssistant()         => _factory.ShowTool(AssistantTool);   // AI-07 (absent from layouts saved before it existed → add on demand)

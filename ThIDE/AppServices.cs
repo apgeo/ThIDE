@@ -347,6 +347,9 @@ internal static class AppServices
         services.AddSingleton<ConflictsViewModel>(sp => sp.GetRequiredService<SourceControlViewModel>().Conflicts);
         services.AddSingleton<ViewModels.Docking.SourceControlToolViewModel>();
         services.AddSingleton<ViewModels.Docking.ConflictsToolViewModel>();
+        services.AddSingleton<HistoryViewModel>(sp => new HistoryViewModel(sp.GetRequiredService<IGitService>(), sp.GetService<IGitSyncService>()));
+        services.AddSingleton<ViewModels.Docking.HistoryToolViewModel>();
+        services.AddSingleton<IGitLineService>(sp => new GitLineService(sp.GetRequiredService<IGitService>(), sp.GetRequiredService<IDocumentService>()));
         services.AddSingleton<ViewModels.Docking.LivePreviewToolViewModel>();
         services.AddSingleton<ViewModels.Docking.MapViewerToolViewModel>();
         services.AddSingleton<ViewModels.Docking.Model3DViewerToolViewModel>();

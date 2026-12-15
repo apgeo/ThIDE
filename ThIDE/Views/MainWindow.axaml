@@ -60,6 +60,14 @@
                               IsVisible="{Binding CanCompareWithLastCommit}"
                               Command="{Binding $parent[Window].DataContext.SourceControl.CompareFileCommand}"
                               CommandParameter="{Binding FilePath}" />
+                    <MenuItem AutomationProperties.AutomationId="TabMenu.FileHistory" Header="{l:Loc Git_History_FileMenu}"
+                              IsVisible="{Binding $parent[Window].DataContext.SourceControl.IsReady}"
+                              Command="{Binding $parent[Window].DataContext.SourceControl.FileHistoryCommand}"
+                              CommandParameter="{Binding FilePath}" />
+                    <MenuItem AutomationProperties.AutomationId="TabMenu.Blame" Header="{l:Loc Git_Blame_Menu}"
+                              IsVisible="{Binding $parent[Window].DataContext.SourceControl.IsReady}"
+                              Command="{Binding $parent[Window].DataContext.SourceControl.ToggleBlameCommand}"
+                              CommandParameter="{Binding FilePath}" />
                     <MenuItem AutomationProperties.AutomationId="TabMenu.Reveal" Header="{l:Loc Gen_Reveal}" Command="{Binding RevealInFileManagerCommand}" />
                     <MenuItem AutomationProperties.AutomationId="TabMenu.CopyFullPath" Header="{l:Loc Ctx_CopyFull}" Command="{Binding CopyFullPathCommand}" />
                     <MenuItem AutomationProperties.AutomationId="TabMenu.CopyRelativePath" Header="{l:Loc Ctx_CopyRel}" Command="{Binding CopyRelativePathCommand}" />
@@ -458,6 +466,13 @@
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.ShowAside" Header="{l:Loc Git_Stash_ShowMenu}" Command="{Binding SourceControl.ShowWorkAsideCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.UndoCommit" Header="{l:Loc Git_Undo_Menu}" Command="{Binding SourceControl.UndoLastCommitCommand}" IsEnabled="{Binding SourceControl.CanEditLastCommit}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.AmendCommit" Header="{l:Loc Git_Amend_Menu}" Command="{Binding SourceControl.AmendLastCommitCommand}" IsEnabled="{Binding SourceControl.CanEditLastCommit}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.History" Header="{l:Loc Git_History_Menu}" Command="{Binding ToggleHistoryCommand}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.FileHistory" Header="{l:Loc Git_History_FileMenu}" Command="{Binding FileHistoryActiveCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.Blame" Header="{l:Loc Git_Blame_Menu}" Command="{Binding ToggleBlameActiveCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
+                <Separator />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.Branches" Header="{l:Loc Git_Branch_ShowMenu}" Command="{Binding SourceControl.ShowBranchesCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.NewBranch" Header="{l:Loc Git_Branch_NewMenu}" Command="{Binding SourceControl.CreateBranchCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
+                <Separator />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Revert" Header="{l:Loc Git_Revert_Menu}" Command="{Binding SourceControl.RevertCommitCommand}" IsEnabled="{Binding SourceControl.CanRevert}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.CreateTag" Header="{l:Loc Git_Tag_CreateMenu}" Command="{Binding SourceControl.CreateTagCommand}" IsEnabled="{Binding SourceControl.CanTag}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Tags" Header="{l:Loc Git_Tag_ShowMenu}" Command="{Binding SourceControl.ShowTagsCommand}" IsEnabled="{Binding SourceControl.CanTag}" />
@@ -832,8 +847,8 @@
             </Border.Styles>
             <DockPanel LastChildFill="False">
                 <!-- Git: branch, ↑ahead ↓behind and conflicts; "Allow git here" before git may run.
-                     A click opens Source Control (after asking, for "Allow git here"). -->
-                <Button DockPanel.Dock="Left" Background="Transparent" BorderThickness="0" Padding="4,0" Margin="0,0,8,0"
+                     A click opens the branch menu in a repository, else Source Control (after asking, for "Allow git here"). -->
+                <Button x:Name="StatusBarGit" DockPanel.Dock="Left" Background="Transparent" BorderThickness="0" Padding="4,0" Margin="0,0,8,0"
                         Cursor="Hand" VerticalAlignment="Center"
                         IsVisible="{Binding SourceControl.IsActive}"
                         Command="{Binding SourceControl.StatusBarClickCommand}"

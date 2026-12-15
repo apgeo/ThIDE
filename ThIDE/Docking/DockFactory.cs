@@ -55,6 +55,7 @@ public sealed class DockFactory : Factory
     private readonly AutomationToolViewModel _automation;
     private readonly SourceControlToolViewModel _sourceControl;
     private readonly ConflictsToolViewModel _conflicts;
+    private readonly HistoryToolViewModel _history;
     private readonly LivePreviewToolViewModel _livePreview;
     private readonly MapViewerToolViewModel _mapViewer;
     private readonly Model3DViewerToolViewModel _model3dViewer;
@@ -97,7 +98,8 @@ public sealed class DockFactory : Factory
         AutomationToolViewModel? automation = null,
         string? layoutPath = null,
         SourceControlToolViewModel? sourceControl = null,
-        ConflictsToolViewModel? conflicts = null)
+        ConflictsToolViewModel? conflicts = null,
+        HistoryToolViewModel? history = null)
     {
         // layoutPath (and the crash sentinel beside it) defaults to the user profile; tests and the
         // designer pass a throw-away path.
@@ -107,6 +109,7 @@ public sealed class DockFactory : Factory
         _automation = automation ?? new AutomationToolViewModel();
         _sourceControl = sourceControl ?? new SourceControlToolViewModel();
         _conflicts = conflicts ?? new ConflictsToolViewModel();
+        _history = history ?? new HistoryToolViewModel();
         _welcome = welcome;
         _workspace = workspace;
         _objectBrowser = objectBrowser;
@@ -673,7 +676,7 @@ public sealed class DockFactory : Factory
     private static string HomeRegion(string id) => id switch
     {
         "Workspace" or "Project" or "SourceControl" => "left",
-        "Diagnostics" or "CompilerOutput" or "GeneratedFiles" or "Log" or "Automation" or "Conflicts" => "bottom",
+        "Diagnostics" or "CompilerOutput" or "GeneratedFiles" or "Log" or "Automation" or "Conflicts" or "History" => "bottom",
         "ObjectBrowser" => "center",
         _ => "right",
     };
@@ -1217,6 +1220,7 @@ public sealed class DockFactory : Factory
         ["Automation"]     = _automation,
         ["SourceControl"]  = _sourceControl,
         ["Conflicts"]      = _conflicts,
+        ["History"]        = _history,
         ["LivePreview"]    = _livePreview,
         ["MapViewer"]      = _mapViewer,
         ["Model3DViewer"]  = _model3dViewer,
@@ -1547,6 +1551,7 @@ public sealed class DockFactory : Factory
             ["Automation"]     = () => _automation,
             ["SourceControl"]  = () => _sourceControl,
             ["Conflicts"]      = () => _conflicts,
+            ["History"]        = () => _history,
             ["LivePreview"]    = () => _livePreview,
             ["MapViewer"]      = () => _mapViewer,
             ["Model3DViewer"]  = () => _model3dViewer,

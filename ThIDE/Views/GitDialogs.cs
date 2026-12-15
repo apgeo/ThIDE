@@ -79,14 +79,20 @@ public sealed class GitDialogs : IGitDialogs
     public Task<StashChoice?> ChooseStashAsync(IReadOnlyList<StashEntry> entries) =>
         Show(o => new GitStashListDialog(entries).ShowAsync(o), (StashChoice?)null);
 
-    public Task<CommitInfo?> PickCommitAsync(IReadOnlyList<CommitInfo> commits) =>
-        Show(o => new GitCommitPickerDialog(commits).ShowAsync(o), (CommitInfo?)null);
-
     public Task<TagChoice?> ChooseTagAsync(IReadOnlyList<TagInfo> tags) =>
         Show(o => new GitTagListDialog(tags).ShowAsync(o), (TagChoice?)null);
 
     public Task<TagAnswer?> AskCreateTagAsync(IReadOnlyList<string> existingNames, string target) =>
         Show(o => new GitCreateTagDialog(existingNames, target).ShowAsync(o), (TagAnswer?)null);
+
+    public Task<BranchChoice?> ChooseBranchAsync(IReadOnlyList<BranchInfo> branches) =>
+        Show(o => new GitBranchListDialog(branches).ShowAsync(o), (BranchChoice?)null);
+
+    public Task<NewBranchAnswer?> AskNewBranchAsync(IReadOnlyList<string> existingNames, string target) =>
+        Show(o => new GitNewBranchDialog(existingNames, target).ShowAsync(o), (NewBranchAnswer?)null);
+
+    public Task<bool> OfferPutAsideBeforeSwitchAsync(string branch, IReadOnlyList<string> changedFiles, IReadOnlyList<string> unsavedFiles) =>
+        Show(o => new GitSwitchBlockedDialog(branch, changedFiles, unsavedFiles).ShowAsync(o), false);
 }
 
 /// <summary>Layout helpers shared by the git dialogs.</summary>

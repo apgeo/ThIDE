@@ -60,7 +60,10 @@ ramura din amonte:
 | `2 în conflict` (roșu) | Fișiere cu conflicte de îmbinare. |
 | `… · offline` | Depozitul la distanță nu a putut fi contactat la ultimul fetch sau push. Munca dumneavoastră este în siguranță în commiturile locale; sincronizați din nou când reveniți online. Indicația arată mesajul lui git. |
 
-Un clic deschide panoul Control versiuni. Țineți mouse-ul deasupra pentru detalii.
+Un clic deschide meniul ramurilor: treceți pe altă ramură, faceți una nouă, vedeți toate ramurile
+sau deschideți panoul Control versiuni (vezi [Ramurile](#ramurile)). Înainte de a permite git, sau în
+afara unui depozit, un clic deschide panoul Control versiuni. Țineți mouse-ul deasupra pentru
+detalii.
 
 ## Culori și litere în Explorator
 
@@ -287,10 +290,10 @@ un revert.
 
 ## Revert pentru un commit
 
-**Git → Revert pentru un commit…** arată ultimele 50 de commituri; alegeți unul și apăsați
+**Git → Revert pentru un commit…** deschide [Istoricul](#istoricul); selectați commitul și apăsați
 **Revert**. ThIDE face un commit nou care anulează modificările acelui commit. Istoricul se
-păstrează, deci acesta este modul sigur de a retrage ceva deja trimis. Commiturile de îmbinare nu
-sunt oferite.
+păstrează, deci acesta este modul sigur de a retrage ceva deja trimis. Commiturile de îmbinare nu se
+pot anula astfel.
 
 Dacă unele fișiere au modificări fără commit, ThIDE propune să le pună mai întâi deoparte și să le
 readucă după revert. Dacă commituri ulterioare au modificat aceleași rânduri, revertul se oprește la
@@ -469,6 +472,109 @@ Comanda se găsește în meniul de clic dreapta al Exploratorului, pe fiecare r�
 versiuni, în meniul de clic dreapta al filei din editor și în paleta de comenzi, pentru fișierul
 activ. Este oferită pentru fișierele pe care ultimul commit le are: modificate, redenumite, șterse
 sau în conflict.
+
+### Editorul de diferențe
+
+Comparația se deschide în editorul de diferențe: fișierul din ultimul commit în stânga, fișierul de
+acum în dreapta. Cele două părți rămân la același nivel: unde o parte are rânduri pe care cealaltă nu
+le are, cealaltă arată un spațiu hașurat, astfel încât rândurile care se potrivesc sunt mereu unul
+lângă altul. Rândurile schimbate sunt colorate (roșu în stânga, verde în dreapta), iar în interiorul
+unui rând schimbat cuvintele diferite sunt marcate mai puternic. Barele colorate de lângă numerele de
+rând arată fiecare modificare; cea curentă este albastră.
+
+- **▼ / ▲** (sau **F7** / **Shift+F7**) trec la modificarea următoare sau anterioară; bara de
+  instrumente arată la care sunteți, de exemplu *Modificarea 2 din 5*.
+- **Pe o coloană** arată o singură coloană în loc de două: rândurile scoase deasupra celor care le
+  înlocuiesc, cu numerele de rând ale ambelor părți.
+- Cele două părți derulează împreună.
+- Când partea dreaptă este fișierul din proiect (Compară cu ultimul commit), îl puteți edita chiar
+  acolo: modificările ajung în fila de editor a fișierului, deschisă în fundal dacă nu era deschisă,
+  deci se anulează, se marchează ca nesalvate și se salvează în mod obișnuit. **Salvează** (sau
+  **Ctrl+S**) salvează fișierul. Modificările făcute în fila de editor apar și în editorul de
+  diferențe.
+- Dacă diferă doar sfârșiturile de rând (Windows și Linux), editorul de diferențe spune asta în loc
+  să marcheze fiecare rând.
+
+Editorul de diferențe este o fereastră separată, pe care o puteți ține deschisă lângă fereastra
+principală. Îl folosesc și diferențele din Istoric și comparația oferită când un fișier s-a schimbat
+pe disc (acestea doar pentru citire).
+
+## Marcajele de modificare din editor
+
+Într-un depozit, editorul marchează rândurile care diferă de ultimul commit, într-o fâșie îngustă
+chiar la stânga textului:
+
+| Marcaj | Înțeles |
+|---|---|
+| bară verde | rânduri adăugate |
+| bară albastră | rânduri schimbate |
+| triunghi roșu | rânduri șterse în acest loc |
+
+Marcajele urmează ce scrieți (la scurt timp după ce vă opriți) și sunt calculate în fundal, astfel
+încât fișierele mari rămân rapide. Un clic pe un marcaj arată rândurile cum erau în ultimul commit,
+cu **Readu varianta din ultimul commit** pentru a le pune înapoi. Este o singură editare în editor:
+**Ctrl+Z** o anulează.
+
+## Autorii liniilor (blame)
+
+**Git → Autorii liniilor (blame)**, meniul de clic dreapta al filei din editor sau paleta de
+comenzi arată, pentru un fișier, o coloană la stânga numerelor de rând cu commitul care a schimbat
+ultima dată fiecare grup de rânduri, data și autorul lui. Țineți mouse-ul deasupra pentru mesajul
+commitului; un clic arată commitul în [Istoric](#istoricul). Rândurile schimbate și fără commit arată
+*Încă fără commit*; merge și cu modificări nesalvate. Aceeași comandă ascunde din nou coloana.
+
+## Istoricul
+
+**Git → Istoric** deschide vizualizarea Istoric (implicit jos), cu commiturile depozitului, cele mai
+noi primele. **Istoricul fișierului** arată doar commiturile care au schimbat un fișier sau un dosar:
+clic dreapta pe fișier sau dosar în Explorator, clic dreapta pe o filă din editor sau **Git →
+Istoricul fișierului** pentru fișierul activ. Istoricul unui fișier îl urmărește și după redenumiri.
+**Tot depozitul** revine la toate commiturile. Commiturile mai vechi se citesc pe măsură ce derulați.
+
+Selectați un commit pentru a vedea mesajul lui complet, autorul, data și fișierele schimbate. Dublu
+clic pe un fișier (sau clic dreapta → **Arată modificările**) deschide diferențele acelui fișier din
+commit în editorul de diferențe. În istoricul unui fișier, dublu clic pe un commit arată direct
+diferențele fișierului.
+
+Pentru commitul selectat:
+
+- **Revert**: face un commit nou care îl anulează (vezi [Revert pentru un commit](#revert-pentru-un-commit)).
+- **Etichetă…**: numește commitul cu o etichetă (vezi [Etichetele](#etichetele)).
+- **Ramură nouă…**: pornește o ramură de la acest commit (vezi [Ramurile](#ramurile)).
+- **Copiază hash-ul**: pune identificatorul complet al commitului în clipboard.
+
+Istoricul este o listă simplă; îmbinările apar ca un singur commit (fișierele lor se compară cu
+primul părinte).
+
+## Ramurile
+
+O ramură este o linie de lucru separată, de exemplu ridicarea topografică dintr-o expediție, ținută
+deoparte până la îmbinare. **Git → Ramuri…** arată ramurile de pe acest calculator și pe cele din
+depozitul la distanță (cea curentă este marcată cu ●), ce urmează fiecare, dacă este deja îmbinată și
+ultimul ei commit. De acolo:
+
+- **Treci pe ea** face ramura curentă: fișierele proiectului trec la versiunea acelei ramuri. O
+  ramură care există doar în depozitul la distanță primește o ramură locală cu același nume care o
+  urmează.
+- **Nouă…** (și **Git → Ramură nouă…**, sau **Ramură nouă…** în Istoric) pornește o ramură de la
+  ultimul commit sau de la commitul ales în Istoric; cere un nume și dacă să treceți pe ea acum.
+- **Șterge** elimină, după ce întreabă, o ramură de pe acest calculator care este deja îmbinată. O
+  ramură cu commituri neîmbinate nicăieri este păstrată, iar ThIDE spune de ce.
+
+Cel mai rapid este clicul pe ramura din bara de stare: apare un meniu cu ramurile pe care puteți
+trece.
+
+ThIDE nu mută niciodată munca pe altă ramură fără să întrebe. Dacă un editor are modificări
+nesalvate sau unele fișiere au modificări fără commit, le arată și propune **Pune munca deoparte și
+schimbă**: fișierele deschise se salvează, toate modificările fără commit se pun deoparte (vezi
+[Punerea deoparte a muncii](#punerea-deoparte-a-muncii)), apoi se schimbă ramura. După aceea ThIDE
+propune să readucă munca pe ramura nouă; dacă refuzați, rămâne în **Munca pusă deoparte** pentru mai
+târziu. Fără punerea deoparte, nu se schimbă nimic.
+
+După schimbare, fișierele deschise se reîncarcă, proiectul se reindexează și, ca după o aducere,
+dacă proiectul este de încredere și hook-urile, sarcinile sau macrourile din `.thide` diferă pe ramura
+nouă, ThIDE cere din nou încrederea (vezi [Când s-a schimbat automatizarea
+proiectului](#când-s-a-schimbat-automatizarea-proiectului)).
 
 ## Când nu se arată ceva
 

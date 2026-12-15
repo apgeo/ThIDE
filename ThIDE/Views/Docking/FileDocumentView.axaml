@@ -122,6 +122,8 @@
                                   Diagnostics="{Binding Diagnostics}"
                                   CompletionTerms="{Binding CompletionTerms}"
                                   HighlightingEnabled="{Binding !HighlightingSuppressed}"
+                                  GitLineChanges="{Binding GitLineChanges}"
+                                  BlameLines="{Binding BlameLines}"
                                   CurrentFilePath="{Binding FilePath}" />
         </TabItem>
         <!-- Log tab: shown only when the file's content is Therion compiler output. -->

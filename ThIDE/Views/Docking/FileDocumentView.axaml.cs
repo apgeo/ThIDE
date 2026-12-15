@@ -10,6 +10,7 @@ using Therion.Build;
 using Therion.Core;
 using Therion.Processing.Abstractions;
 using ThIDE.Editor;
+using ThIDE.Resources;
 using ThIDE.Services;
 using ThIDE.ViewModels;
 using ThIDE.ViewModels.Docking;
@@ -314,8 +315,10 @@ public partial class FileDocumentView : UserControl
     private void OnCompareExternalRequested(object? sender, string diskText)
     {
         if (_vm is null || TopLevel.GetTopLevel(this) is not Window owner) return;
-        new DiffDialog($"Compare — {System.IO.Path.GetFileName(_vm.FilePath)}",
-            "On disk", diskText, "In editor (unsaved)", _vm.DocumentText).ShowDialog(owner);
+        var name = System.IO.Path.GetFileName(_vm.FilePath ?? "");
+        var request = new CompareRequest(string.Format(Tr.Get("Diff_ExternalTitleFmt"), name),
+            Tr.Get("Diff_OnDisk"), diskText, Tr.Get("Diff_InEditor"), _vm.DocumentText);
+        new DiffEditorWindow(new DiffEditorViewModel(request)).Show(owner);
     }
 
     // Large-file banner "Settings…" button (#10): open Preferences at the Performance section.

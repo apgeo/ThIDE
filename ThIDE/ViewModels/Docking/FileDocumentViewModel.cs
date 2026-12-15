@@ -230,6 +230,35 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     }
     private Therion.Vcs.GitFileState _gitState;
 
+    /// <summary>The lines added, changed or deleted since the last commit (the editor's change
+    /// markers); null outside a repository or for a file the last commit does not have.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public System.Collections.Generic.IReadOnlyList<Therion.Vcs.LineChange>? GitLineChanges
+    {
+        get => _gitLineChanges;
+        set => SetProperty(ref _gitLineChanges, value);
+    }
+    private System.Collections.Generic.IReadOnlyList<Therion.Vcs.LineChange>? _gitLineChanges;
+
+    /// <summary>Blame is shown beside the text.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool IsBlameShown
+    {
+        get => _isBlameShown;
+        set => SetProperty(ref _isBlameShown, value);
+    }
+    private bool _isBlameShown;
+
+    /// <summary>The commit of each line of the text (null: an unsaved edit); null while blame is off
+    /// or not read yet.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public System.Collections.Generic.IReadOnlyList<Therion.Vcs.BlameCommit?>? BlameLines
+    {
+        get => _blameLines;
+        set => SetProperty(ref _blameLines, value);
+    }
+    private System.Collections.Generic.IReadOnlyList<Therion.Vcs.BlameCommit?>? _blameLines;
+
     /// <summary>The last commit has a version of this file to compare with.</summary>
     public bool CanCompareWithLastCommit => ThIDE.ViewModels.SourceControlViewModel.HasHeadVersion(_gitState);
 

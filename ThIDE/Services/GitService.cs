@@ -79,6 +79,13 @@ public interface IGitService
     /// bridge; null when git is missing or too old. It still runs only where git is allowed.
     /// </summary>
     Task<GitRunner?> GetRunnerAsync() => Task.FromResult<GitRunner?>(null);
+
+    /// <summary>
+    /// The file at repository path <paramref name="repoPath"/> as of commit <paramref name="rev"/>,
+    /// decoded the way the editor decodes <paramref name="decodeAs"/> (its name and the bytes decide).
+    /// </summary>
+    Task<HeadVersion> ReadRevisionAsync(string rev, string repoPath, string decodeAs, CancellationToken ct = default) =>
+        Task.FromResult(new HeadVersion(false, ""));
 }
 
 public sealed class GitService : IGitService, IDisposable
@@ -285,6 +292,20 @@ public sealed class GitService : IGitService, IDisposable
         if (!result.Succeeded) return new HeadVersion(false, "", result.Message);
         // The same encoding detection the editor uses: Therion files are often not UTF-8.
         return new HeadVersion(true, SourceFileIo.Read(fullPath, result.Output).Text);
+    }
+
+    public async Task<HeadVersion> ReadRevisionAsync(string rev, string repoPath, string decodeAs, CancellationToken ct = default)
+    {
+        GitSnapshot snap;
+        lock (_gate) snap = _current;
+        if (snap.Repository is not { } repo || snap.State != GitRepoState.Ready || await GetRunnerAsync().ConfigureAwait(false) is not { } runner)
+            return new HeadVersion(false, "", snap.Message);
+        GitResult result;
+        try { result = await new GitLog(runner, repo).ShowAsync(rev, repoPath, ct).ConfigureAwait(false); }
+        catch (GitNotAllowedException ex) { return new HeadVersion(false, "", ex.Message); }
+        if (result.Refused) return new HeadVersion(false, "");
+        if (!result.Succeeded) return new HeadVersion(false, "", result.Message);
+        return new HeadVersion(true, SourceFileIo.Read(decodeAs, result.Output).Text);
     }
 
     // ---- watching git's own files -------------------------------------------------

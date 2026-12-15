@@ -58,6 +58,29 @@ public partial class TherionTextEditor : UserControl
     public static readonly StyledProperty<bool> HighlightingEnabledProperty =
         AvaloniaProperty.Register<TherionTextEditor, bool>(nameof(HighlightingEnabled), defaultValue: true);
 
+    /// <summary>The lines changed since the last commit, drawn in the gutter.</summary>
+    public static readonly StyledProperty<IReadOnlyList<Therion.Vcs.LineChange>?> GitLineChangesProperty =
+        AvaloniaProperty.Register<TherionTextEditor, IReadOnlyList<Therion.Vcs.LineChange>?>(nameof(GitLineChanges));
+
+    /// <summary>The commit of each line (blame); null hides blame.</summary>
+    public static readonly StyledProperty<IReadOnlyList<Therion.Vcs.BlameCommit?>?> BlameLinesProperty =
+        AvaloniaProperty.Register<TherionTextEditor, IReadOnlyList<Therion.Vcs.BlameCommit?>?>(nameof(BlameLines));
+
+    public IReadOnlyList<Therion.Vcs.LineChange>? GitLineChanges
+    {
+        get => GetValue(GitLineChangesProperty);
+        set => SetValue(GitLineChangesProperty, value);
+    }
+
+    public IReadOnlyList<Therion.Vcs.BlameCommit?>? BlameLines
+    {
+        get => GetValue(BlameLinesProperty);
+        set => SetValue(BlameLinesProperty, value);
+    }
+
+    /// <summary>Raised when a commit is clicked in blame: the file and the commit, to show in History.</summary>
+    public static event EventHandler<BlameCommitRequest>? BlameCommitRequested;
+
     /// <summary>Raised when the user activates a file-path hyperlink (input/load/source); carries the resolved file path.</summary>
     public event EventHandler<string>? OpenFileRequested;
 
@@ -163,6 +186,8 @@ public partial class TherionTextEditor : UserControl
     private EventHandler? _bookmarksChangedHandler;
     private BookmarkHighlightRenderer? _bookmarkHighlighter;
     private BookmarkMargin? _bookmarkMargin;
+    private GitChangeMargin? _gitChangeMargin;
+    private BlameMargin? _blameMargin;
     private Point _infoPointer;
     private bool _pointerOverPopup;   // pointer is currently inside the hover popup (#5)
     private FoldingManager? _foldingManager;
@@ -413,6 +438,20 @@ public partial class TherionTextEditor : UserControl
         // A box marker in the left gutter beside the line number (B3 / #4).
         _bookmarkMargin = new BookmarkMargin();
         editor.TextArea.LeftMargins.Insert(0, _bookmarkMargin);
+        // Blame left of everything; the change bars between the line numbers and the text.
+        _blameMargin = new BlameMargin(c =>
+        {
+            if (CurrentFilePath is { Length: > 0 } path) BlameCommitRequested?.Invoke(this, new BlameCommitRequest(path, c.Oid));
+        });
+        editor.TextArea.LeftMargins.Insert(0, _blameMargin);
+        _gitChangeMargin = new GitChangeMargin(() => editor.Text, e =>
+        {
+            if (e.Offset < 0 || e.Offset + e.Length > editor.Document.TextLength) return;
+            editor.Document.Replace(e.Offset, e.Length, e.Text);   // one undo step
+        });
+        editor.TextArea.LeftMargins.Add(_gitChangeMargin);
+        _gitChangeMargin.Changes = GitLineChanges ?? [];
+        _blameMargin.Lines = BlameLines;
         try
         {
             _bookmarks = AppServices.Provider.GetService<IBookmarksService>();
@@ -908,6 +947,14 @@ public partial class TherionTextEditor : UserControl
         else if (change.Property == HighlightingEnabledProperty)
         {
             ApplyHighlightingEnabled(change.GetNewValue<bool>());
+        }
+        else if (change.Property == GitLineChangesProperty && _gitChangeMargin is not null)
+        {
+            _gitChangeMargin.Changes = change.GetNewValue<IReadOnlyList<Therion.Vcs.LineChange>?>() ?? [];
+        }
+        else if (change.Property == BlameLinesProperty && _blameMargin is not null)
+        {
+            _blameMargin.Lines = change.GetNewValue<IReadOnlyList<Therion.Vcs.BlameCommit?>?>();
         }
     }
 
@@ -4244,3 +4291,6 @@ public partial class TherionTextEditor : UserControl
         }
     }
 }
+
+/// <summary>A commit clicked in blame, and the file it was clicked in.</summary>
+public sealed record BlameCommitRequest(string FullPath, string Oid);
