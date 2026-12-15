@@ -211,7 +211,7 @@ Each file in conflict is listed with what each side did (*Both changed*, *Delete
 - **Keep Mine**: your version of the whole file, as in your last commit.
 - **Take Theirs**: the incoming version of the whole file.
 - **Open and Edit**: open the file and combine the two versions by hand (below).
-- **Combine Additions** (survey files): keep what both sides added, when that is all they did
+- **Combine Additions** (survey and configuration files): keep what both sides added, when that is all they did
   (below).
 - **Compare**: your version, the common ancestor and theirs side by side, with the lines each side
   changed highlighted. Read-only.
@@ -231,9 +231,11 @@ Mine and Take Theirs.
 
 Most conflicts in survey files are two cavers adding to the same place: each added an `input` line
 to the index file, or shots to the end of the same centreline. Nothing is really in conflict, both
-additions should stay. **Combine Additions** does that for a `.th` file:
+additions should stay. **Combine Additions** does that for a `.th` file and for a `.thconfig` (or a
+file named `thconfig`):
 
-- `input` lines: yours, then theirs, none twice;
+- `input` lines, and `source` lines in a thconfig: yours, then theirs, none twice (a bare `source`
+  that opens an inline block is not combined);
 - shot rows appended to the same centreline: yours, then theirs; a row both sides added is kept
   once;
 - `equate` lines: yours, then theirs, none twice.
@@ -273,7 +275,7 @@ grey), and the `<<<<<<<` line carries four actions:
 
 - **Keep Mine** and **Take Theirs**: this block only;
 - **Keep Both**: your lines, then theirs (for two `input` lines that should both stay, say);
-- **Combine Additions** (survey files): this block only, as described above, so a row both sides
+- **Combine Additions** (survey and configuration files): this block only, as described above, so a row both sides
   added is not written twice;
 - **Compare**: the three versions of the whole file, side by side.
 

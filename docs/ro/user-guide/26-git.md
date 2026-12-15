@@ -227,7 +227,7 @@ fișier:
 - **Păstrează-l pe al meu**: versiunea dumneavoastră a întregului fișier, ca în ultimul commit.
 - **Ia-l pe al lor**: versiunea primită a întregului fișier.
 - **Deschide și editează**: deschideți fișierul și combinați de mână cele două versiuni (mai jos).
-- **Combină adăugările** (fișiere topografice): păstrează ce au adăugat ambele părți, când asta este
+- **Combină adăugările** (fișiere topografice și de configurare): păstrează ce au adăugat ambele părți, când asta este
   tot ce au făcut (mai jos).
 - **Compară**: versiunea dumneavoastră, strămoșul comun și versiunea lor, una lângă alta, cu
   rândurile schimbate de fiecare parte evidențiate. Doar pentru citire.
@@ -250,9 +250,10 @@ Păstrează-l pe al meu și Ia-l pe al lor.
 Cele mai multe conflicte din fișierele topografice vin de la doi speologi care adaugă în același loc:
 fiecare a adăugat un rând `input` în fișierul index sau vize la sfârșitul aceluiași centreline. Nimic
 nu este de fapt în conflict, ambele adăugări trebuie să rămână. **Combină adăugările** face asta
-pentru un fișier `.th`:
+pentru un fișier `.th` și pentru un `.thconfig` (sau un fișier numit `thconfig`):
 
-- rândurile `input`: ale dumneavoastră, apoi ale lor, niciunul de două ori;
+- rândurile `input` și, într-un thconfig, rândurile `source`: ale dumneavoastră, apoi ale lor,
+  niciunul de două ori (un `source` singur, care deschide un bloc în linie, nu se combină);
 - rândurile de vize adăugate la același centreline: ale dumneavoastră, apoi ale lor; un rând adăugat
   de ambele părți este păstrat o singură dată;
 - rândurile `equate`: ale dumneavoastră, apoi ale lor, niciunul de două ori.
@@ -295,7 +296,7 @@ rândurile de marcaj gri), iar rândul `<<<<<<<` poartă patru acțiuni:
 - **Păstrează-l pe al meu** și **Ia-l pe al lor**: doar acest bloc;
 - **Păstrează-le pe amândouă**: rândurile dumneavoastră, apoi ale lor (de exemplu pentru două rânduri
   `input` care trebuie să rămână amândouă);
-- **Combină adăugările** (fișiere topografice): doar acest bloc, cum este descris mai sus, astfel
+- **Combină adăugările** (fișiere topografice și de configurare): doar acest bloc, cum este descris mai sus, astfel
   încât un rând adăugat de ambele părți să nu fie scris de două ori;
 - **Compară**: cele trei versiuni ale întregului fișier, una lângă alta.
 

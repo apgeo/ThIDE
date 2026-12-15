@@ -248,9 +248,9 @@ public sealed class ConflictResolver
         return ConflictResult.From(await _git.StageAsync([file.Path], ct).ConfigureAwait(false));
     }
 
-    /// <summary>Whether Combine both additions applies to a file: a survey file both sides changed, with conflict blocks in it.</summary>
+    /// <summary>Whether Combine both additions applies to a file: a survey or configuration file both sides changed, with conflict blocks in it.</summary>
     public static bool CanCombine(ConflictFile file) =>
-        file.Kind == ConflictKind.BothModified && file.CanEdit && file.MarkerBlocks > 0 && SurveyMerge.IsSurveyFile(file.Path);
+        file.Kind == ConflictKind.BothModified && file.CanEdit && file.MarkerBlocks > 0 && SurveyMerge.CanCombine(file.Path);
 
     /// <summary>
     /// Combine both additions: when both sides only added input lines, shot rows or equates, every

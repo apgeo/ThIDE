@@ -534,7 +534,7 @@ public partial class TherionTextEditor : UserControl
             // Keep Mine / Take Theirs / Keep Both / Combine Additions / Compare on each merge conflict block, over the text.
             var conflictActions = new ConflictActionsLayer(editor.TextArea.TextView, _conflictBlocks, ResolveConflictBlock,
                 () => { if (CurrentFilePath is { Length: > 0 } path) ConflictCompareRequested?.Invoke(this, path); },
-                RequestCombineConflictBlock, () => CurrentFilePath is { Length: > 0 } path && Therion.Vcs.SurveyMerge.IsSurveyFile(path));
+                RequestCombineConflictBlock, () => CurrentFilePath is { Length: > 0 } path && Therion.Vcs.SurveyMerge.CanCombine(path));
             Grid.SetColumn(conflictActions, 0);
             Grid.SetRow(conflictActions, 1);
             root.Children.Add(conflictActions);

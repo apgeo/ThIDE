@@ -1,6 +1,8 @@
-// Combining both sides of a merge conflict in a Therion survey file where each side only ADDED lines:
+// Combining both sides of a merge conflict in a Therion survey file (.th) or configuration file
+// (.thconfig, or a file named thconfig) where each side only ADDED lines:
 //
 //   input lists      both added `input` lines     → mine, then theirs, without repeating one
+//   source lists     both added `source` lines    → the same (a thconfig's survey files)
 //   centreline data  both appended shot rows       → mine, then theirs, without repeating a row
 //   equates          both added `equate` lines     → mine, then theirs, without repeating one
 //
@@ -11,7 +13,8 @@
 // provably safe:
 //   - every line of the ancestor in that place is still there on both sides, in order (nothing was
 //     edited or removed: both sides only added);
-//   - every added line is an `input`, an `equate`, a shot row, a blank line or a comment;
+//   - every added line is an `input` or `source` (with a file), an `equate`, a shot row, a blank line
+//     or a comment (a bare `source` opening an inline block is not);
 //   - shot rows are added inside a centreline after a `data` line that is not interleaved (one row per
 //     shot), never together with commands, and both sides read them under the same centreline
 //     settings (the same data, units, calibrate … lines up to that point).
@@ -70,8 +73,18 @@ public readonly record struct MergeConflictRegion(int BaseStart, int BaseEnd, in
 
 public static class SurveyMerge
 {
-    /// <summary>Survey files the helper works on (<c>.th</c>).</summary>
+    /// <summary>Survey files (<c>.th</c>).</summary>
     public static bool IsSurveyFile(string path) => path.EndsWith(".th", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Therion configuration files: <c>.thconfig</c>, or a file named <c>thconfig</c> (Therion's default).</summary>
+    public static bool IsConfigFile(string path)
+    {
+        var name = path[(path.LastIndexOfAny(['/', '\\']) + 1)..];
+        return name.EndsWith(".thconfig", StringComparison.OrdinalIgnoreCase) || name.Equals("thconfig", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Files Combine both additions works on: survey files and configuration files.</summary>
+    public static bool CanCombine(string path) => IsSurveyFile(path) || IsConfigFile(path);
 
     /// <summary>As <see cref="CombineFile(string, string?, string, string, int)"/> for the bytes of the four versions.</summary>
     public static (CombineResult Result, byte[]? Bytes) CombineFile(byte[] working, byte[]? ancestor, byte[] mine, byte[] theirs,
@@ -139,7 +152,7 @@ public static class SurveyMerge
             return copy;
         }
         private HashSet<string>? _mineCommands;
-        /// <summary>The <c>input</c> and <c>equate</c> lines my version has anywhere (normalized).</summary>
+        /// <summary>The <c>input</c>, <c>source</c> and <c>equate</c> lines my version has anywhere (normalized).</summary>
         public HashSet<string> MineCommands => _mineCommands ??= Mine
             .Select(l => (Kind: Classify(l, inData: false), Key: Key(l)))
             .Where(x => x.Kind is LineKind.Input or LineKind.Equate).Select(x => x.Key).ToHashSet(StringComparer.Ordinal);
@@ -419,7 +432,9 @@ public static class SurveyMerge
         if (tokens.Length == 0) return LineKind.Neutral;
         if (line.TrimEnd().EndsWith('\\')) return LineKind.Other;   // continued on the next line
         var first = tokens[0];
-        if (first.Equals("input", StringComparison.OrdinalIgnoreCase)) return tokens.Length >= 2 ? LineKind.Input : LineKind.Other;
+        // A thconfig's `source` names survey files as `input` does (a bare `source` opens an inline block).
+        if (first.Equals("input", StringComparison.OrdinalIgnoreCase) || first.Equals("source", StringComparison.OrdinalIgnoreCase))
+            return tokens.Length >= 2 ? LineKind.Input : LineKind.Other;
         if (first.Equals("equate", StringComparison.OrdinalIgnoreCase)) return tokens.Length >= 3 ? LineKind.Equate : LineKind.Other;
         if (inData && !Commands.Contains(first)) return LineKind.Row;
         return LineKind.Other;
