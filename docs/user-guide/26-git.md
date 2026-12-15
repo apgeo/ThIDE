@@ -680,13 +680,20 @@ The markers follow your typing (a moment after you stop) and are computed in the
 large files stay responsive. Click a marker to see the lines as they were in the last commit, with
 **Revert this change** to put them back. The revert is one edit in the editor: **Ctrl+Z** undoes it.
 
+From the keyboard, **F7** and **Shift+F7** move to the next or previous change and show it there, with
+**Revert this change** focused: **Enter** reverts, **Escape** closes. The editor's context menu (the
+Menu key, or **Shift+F10**) has **Show Change on This Line** and **Revert this change** for the line
+with the cursor.
+
 ## Blame
 
 **Git → Blame (who changed each line)**, the editor tab's right-click menu, or the command palette
 turns blame on for a file: a column left of the line numbers shows, for each group of lines, the
 commit that last changed them, its date and its author. Hover over it for the commit message; click
 it to see that commit in [History](#history). Lines you changed and have not committed show *Not
-committed yet*; this works with unsaved edits too. The same command turns blame off again.
+committed yet*; this works with unsaved edits too. The same command turns blame off again. From the
+keyboard, **Show Commit of This Line** in the editor's context menu, or in the command palette, shows
+the commit of the line with the cursor; the menu item names the commit, its date and its author.
 
 ## History
 

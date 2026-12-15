@@ -736,13 +736,20 @@ Marcajele urmează ce scrieți (la scurt timp după ce vă opriți) și sunt cal
 cu **Readu varianta din ultimul commit** pentru a le pune înapoi. Este o singură editare în editor:
 **Ctrl+Z** o anulează.
 
+De la tastatură, **F7** și **Shift+F7** duc la modificarea următoare sau anterioară și o arată acolo,
+cu **Readu varianta din ultimul commit** selectat: **Enter** o readuce, **Escape** închide. Meniul
+contextual al editorului (tasta Meniu sau **Shift+F10**) are **Arată modificarea de pe acest rând** și
+**Readu varianta din ultimul commit** pentru rândul cu cursorul.
+
 ## Autorii liniilor (blame)
 
 **Git → Autorii liniilor (blame)**, meniul de clic dreapta al filei din editor sau paleta de
 comenzi arată, pentru un fișier, o coloană la stânga numerelor de rând cu commitul care a schimbat
 ultima dată fiecare grup de rânduri, data și autorul lui. Țineți mouse-ul deasupra pentru mesajul
 commitului; un clic arată commitul în [Istoric](#istoricul). Rândurile schimbate și fără commit arată
-*Încă fără commit*; merge și cu modificări nesalvate. Aceeași comandă ascunde din nou coloana.
+*Încă fără commit*; merge și cu modificări nesalvate. Aceeași comandă ascunde din nou coloana. De la
+tastatură, **Arată commitul acestui rând** din meniul contextual al editorului sau din paleta de
+comenzi arată commitul rândului cu cursorul; elementul de meniu numește commitul, data și autorul.
 
 ## Istoricul
 

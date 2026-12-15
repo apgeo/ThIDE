@@ -2150,6 +2150,8 @@ This cannot be undone.</value></data>
   <data name="Kb_Cmd_MoveLinesUp" xml:space="preserve"><value>Move Lines Up</value></data>
   <data name="Kb_Cmd_MoveLinesDown" xml:space="preserve"><value>Move Lines Down</value></data>
   <data name="Kb_Cmd_SortLines" xml:space="preserve"><value>Sort Lines</value></data>
+  <data name="Kb_Cmd_NextGitChange" xml:space="preserve"><value>Next Change since Last Commit</value></data>
+  <data name="Kb_Cmd_PreviousGitChange" xml:space="preserve"><value>Previous Change since Last Commit</value></data>
   <data name="Kb_Cmd_NextOccurrenceInFile" xml:space="preserve"><value>Next Occurrence in This File</value></data>
   <data name="Kb_ConflictFmt" xml:space="preserve"><value>Already used by {0} — replace?</value></data>
   <data name="Kb_ResetAllConfirm" xml:space="preserve"><value>Reset every keyboard shortcut to its default? Shortcuts you changed that will be replaced when you press OK: {0}.</value></data>
@@ -3465,6 +3467,11 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Git_Gutter_Deleted" xml:space="preserve"><value>Lines deleted here since the last commit:</value></data>
   <data name="Git_Gutter_Revert" xml:space="preserve"><value>Revert this change</value></data>
   <data name="Git_Gutter_RevertTip" xml:space="preserve"><value>Put these lines back as they were in the last commit (Ctrl+Z undoes it)</value></data>
+  <data name="Git_Gutter_ShowChange" xml:space="preserve"><value>Show Change on This Line</value></data>
+  <data name="Git_Gutter_OldText" xml:space="preserve"><value>Text in the last commit</value></data>
+  <data name="Git_Blame_ShowCommit" xml:space="preserve"><value>Show Commit of This Line</value></data>
+  <data name="Git_Blame_ShowCommitFmt" xml:space="preserve"><value>Show Commit of This Line ({0})</value></data>
+  <data name="Git_Blame_DescribeFmt" xml:space="preserve"><value>Commit {0}: {1}, by {2}, {3}</value></data>
   <data name="Git_Branch_ShowMenu" xml:space="preserve"><value>Branches…</value></data>
   <data name="Git_Branch_NewMenu" xml:space="preserve"><value>New Branch…</value></data>
   <data name="Git_Branch_Title" xml:space="preserve"><value>Branches</value></data>

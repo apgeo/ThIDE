@@ -68,4 +68,49 @@ public class LineChangesTests
         Assert.True(block.Covers(1, 5) && block.Covers(2, 5));
         Assert.False(block.Covers(3, 5));
     }
+
+    // Keyboard access to the change markers: the change on a line, and the next or previous one.
+
+    private static readonly IReadOnlyList<LineChange> Three =
+    [
+        new(LineChangeKind.Added, 2, 3, 2, 0, []),          // lines 2-4
+        new(LineChangeKind.Deleted, 8, 0, 6, 2, ["a", "b"]), // before line 8
+        new(LineChangeKind.Modified, 12, 1, 10, 1, ["c"]),  // line 12
+    ];
+
+    [Theory]
+    [InlineData(0, -1)]
+    [InlineData(2, 0)]
+    [InlineData(4, 0)]
+    [InlineData(5, -1)]
+    [InlineData(8, 1)]
+    [InlineData(12, 2)]
+    public void The_change_on_a_line_is_found(int line, int index) =>
+        Assert.Same(index < 0 ? null : Three[index], LineChanges.At(Three, line, 20));
+
+    [Theory]
+    [InlineData(0, true, 0)]
+    [InlineData(3, true, 1)]    // inside the first change: the next one
+    [InlineData(8, true, 2)]
+    [InlineData(13, true, 0)]   // past the last: back to the first
+    [InlineData(13, false, 2)]
+    [InlineData(12, false, 1)]
+    [InlineData(4, false, 2)]   // inside the first change: before it is nothing, so the last
+    [InlineData(9, false, 1)]
+    public void Next_and_previous_go_round(int line, bool forward, int index) =>
+        Assert.Same(Three[index], LineChanges.Next(Three, line, 20, forward));
+
+    [Fact]
+    public void Without_changes_there_is_nowhere_to_go() =>
+        Assert.Null(LineChanges.Next([], 3, 10, forward: true));
+
+    [Fact]
+    public void A_deletion_at_the_end_is_marked_on_the_last_line()
+    {
+        var end = new LineChange(LineChangeKind.Deleted, 10, 0, 10, 1, ["x"]);
+        Assert.Equal(9, LineChanges.MarkerLine(end, 10));
+        Assert.Same(end, LineChanges.At([end], 9, 10));
+        Assert.Same(end, LineChanges.Next([end], 0, 10, forward: true));
+    }
 }
+

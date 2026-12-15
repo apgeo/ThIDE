@@ -1,7 +1,10 @@
 // The editor's git gutter: a coloured bar beside each line added or changed since the last commit and
 // a mark where lines were deleted (click one to see the old text and put it back), and blame (who
 // last changed each group of lines, in which commit and when; click to see that commit in History).
-// The changes and the blame are computed by GitLineService; these margins only draw them.
+// The changes and the blame are computed by GitLineService; these margins only draw them. From the
+// keyboard the same is reached through the editor (F7 / Shift+F7 go to the next or previous change and
+// show it with Revert this change focused; the context menu has Show change, Revert this change and
+// Show commit of this line for the caret line).
 
 using System;
 using System.Collections.Generic;
@@ -117,8 +120,9 @@ internal sealed class GitChangeMargin : AbstractMargin
         Peek(change);
     }
 
-    /// <summary>Shows the change's old text, with "Revert this change".</summary>
-    internal void Peek(LineChange change)
+    /// <summary>Shows the change's old text, with "Revert this change". From the keyboard it opens beside
+    /// the change's line (not at the pointer) and Revert this change takes the focus (Escape closes it).</summary>
+    internal void Peek(LineChange change, bool fromKeyboard = false)
     {
         var flyout = new Flyout { Placement = PlacementMode.RightEdgeAlignedTop, ShowMode = FlyoutShowMode.Standard };
         var title = new TextBlock
@@ -133,6 +137,8 @@ internal sealed class GitChangeMargin : AbstractMargin
             Margin = new Thickness(0, 0, 0, 4),
         };
         var panel = new StackPanel { Spacing = 4, MaxWidth = 720 };
+        AutomationProperties.SetAutomationId(panel, "Editor.GitPeek");
+        AutomationProperties.SetName(panel, title.Text);
         panel.Children.Add(title);
         if (change.OldLines.Count > 0)
         {
@@ -143,6 +149,7 @@ internal sealed class GitChangeMargin : AbstractMargin
                 FontSize = 12,
             };
             AutomationProperties.SetAutomationId(old, "Editor.GitPeek.OldText");
+            AutomationProperties.SetName(old, Tr.Get("Git_Gutter_OldText"));
             panel.Children.Add(new Border
             {
                 Background = new ImmutableSolidColorBrush(Color.FromArgb(0x2E, 0xE5, 0x39, 0x35)),
@@ -153,6 +160,8 @@ internal sealed class GitChangeMargin : AbstractMargin
         var revert = new Button { Content = Tr.Get("Git_Gutter_Revert"), Padding = new Thickness(8, 2) };
         ToolTip.SetTip(revert, Tr.Get("Git_Gutter_RevertTip"));
         AutomationProperties.SetAutomationId(revert, "Editor.GitPeek.Revert");
+        AutomationProperties.SetName(revert, Tr.Get("Git_Gutter_Revert"));
+        AutomationProperties.SetHelpText(revert, Tr.Get("Git_Gutter_RevertTip"));
         revert.Click += (_, _) =>
         {
             flyout.Hide();
@@ -160,10 +169,21 @@ internal sealed class GitChangeMargin : AbstractMargin
         };
         var close = new Button { Content = Tr.Get("Common_Close"), Padding = new Thickness(8, 2) };
         AutomationProperties.SetAutomationId(close, "Editor.GitPeek.Close");
+        AutomationProperties.SetName(close, Tr.Get("Common_Close"));
         close.Click += (_, _) => flyout.Hide();
         panel.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { revert, close } });
         flyout.Content = panel;
-        flyout.ShowAt(this, showAtPointer: true);
+        if (!fromKeyboard)
+        {
+            flyout.ShowAt(this, showAtPointer: true);
+            return;
+        }
+        // Beside the change's line, and Revert this change focused, so Enter reverts and Escape closes.
+        if (TextView is { VisualLinesValid: true, Document: { } doc } tv
+            && tv.GetVisualLine(LineChanges.MarkerLine(change, doc.LineCount) + 1) is { } vl)
+            flyout.VerticalOffset = Math.Max(0, vl.VisualTop - tv.VerticalOffset);
+        flyout.Opened += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(() => revert.Focus(NavigationMethod.Tab));
+        flyout.ShowAt(this);
     }
 }
 
@@ -215,6 +235,12 @@ internal sealed class BlameMargin : AbstractMargin
     internal static string Label(BlameCommit? c) => c is null || c.IsUncommitted
         ? Tr.Get("Git_Blame_NotCommitted")
         : c.ShortOid + "  " + c.When.LocalDateTime.ToString("d", CultureInfo.CurrentCulture) + "  " + c.Author;
+
+    /// <summary>A commit in words, for a screen reader: its message, author and date.</summary>
+    internal static string Describe(BlameCommit c) => c.IsUncommitted
+        ? Tr.Get("Git_Blame_NotCommittedTip")
+        : string.Format(CultureInfo.CurrentCulture, Tr.Get("Git_Blame_DescribeFmt"), c.ShortOid, c.Summary, c.Author,
+            c.When.LocalDateTime.ToString("g", CultureInfo.CurrentCulture));
 
     public override void Render(DrawingContext context)
     {

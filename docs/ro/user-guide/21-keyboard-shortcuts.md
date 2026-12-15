@@ -54,6 +54,7 @@ atribuiți-o acolo.
 | `Alt+F12` | Vezi definiția |
 | `Ctrl+]` | Salt la blocul pereche |
 | `Alt+↓` / `Alt+↑` | Intră în fișierul inclus / Revino în fișierul care include |
+| `F7` / `Shift+F7` | Modificarea următoare / anterioară față de ultimul commit (o arată, cu Readu varianta din ultimul commit) |
 
 ## Căutare și diagnostice
 

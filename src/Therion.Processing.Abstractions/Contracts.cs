@@ -294,5 +294,7 @@ public static class ShellCommandIds
     public const string MoveLinesUp        = "MoveLinesUp";
     public const string MoveLinesDown      = "MoveLinesDown";
     public const string SortLines          = "SortLines";
+    public const string NextGitChange      = "NextGitChange";
+    public const string PreviousGitChange  = "PreviousGitChange";
 }
 

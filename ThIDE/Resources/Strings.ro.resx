@@ -2150,6 +2150,8 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Kb_Cmd_MoveLinesUp" xml:space="preserve"><value>Mută liniile în sus</value></data>
   <data name="Kb_Cmd_MoveLinesDown" xml:space="preserve"><value>Mută liniile în jos</value></data>
   <data name="Kb_Cmd_SortLines" xml:space="preserve"><value>Sortează liniile</value></data>
+  <data name="Kb_Cmd_NextGitChange" xml:space="preserve"><value>Modificarea următoare față de ultimul commit</value></data>
+  <data name="Kb_Cmd_PreviousGitChange" xml:space="preserve"><value>Modificarea anterioară față de ultimul commit</value></data>
   <data name="Kb_Cmd_NextOccurrenceInFile" xml:space="preserve"><value>Următoarea apariție în acest fișier</value></data>
   <data name="Kb_ConflictFmt" xml:space="preserve"><value>Deja folosită de „{0}” — o înlocuiți?</value></data>
   <data name="Kb_ResetAllConfirm" xml:space="preserve"><value>Resetați toate scurtăturile de tastatură la valorile implicite? Scurtături modificate de dumneavoastră care vor fi înlocuite când apăsați OK: {0}.</value></data>
@@ -3465,6 +3467,11 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_Gutter_Deleted" xml:space="preserve"><value>Rânduri șterse aici de la ultimul commit:</value></data>
   <data name="Git_Gutter_Revert" xml:space="preserve"><value>Readu varianta din ultimul commit</value></data>
   <data name="Git_Gutter_RevertTip" xml:space="preserve"><value>Pune rândurile înapoi cum erau în ultimul commit (Ctrl+Z anulează)</value></data>
+  <data name="Git_Gutter_ShowChange" xml:space="preserve"><value>Arată modificarea de pe acest rând</value></data>
+  <data name="Git_Gutter_OldText" xml:space="preserve"><value>Textul din ultimul commit</value></data>
+  <data name="Git_Blame_ShowCommit" xml:space="preserve"><value>Arată commitul acestui rând</value></data>
+  <data name="Git_Blame_ShowCommitFmt" xml:space="preserve"><value>Arată commitul acestui rând ({0})</value></data>
+  <data name="Git_Blame_DescribeFmt" xml:space="preserve"><value>Commitul {0}: {1}, de {2}, {3}</value></data>
   <data name="Git_Branch_ShowMenu" xml:space="preserve"><value>Ramuri…</value></data>
   <data name="Git_Branch_NewMenu" xml:space="preserve"><value>Ramură nouă…</value></data>
   <data name="Git_Branch_Title" xml:space="preserve"><value>Ramuri</value></data>
