@@ -13,6 +13,8 @@
   <ItemGroup>
     <!-- Tests exercise a few internal helpers (cross-section framing, model translation). -->
     <InternalsVisibleTo Include="Therion.Blender.Tests" />
+    <!-- The LAZ decoder is checked record by record against the LAS twins of the test files. -->
+    <InternalsVisibleTo Include="Therion.MeshSurvey.Tests" />
   </ItemGroup>
 
   <ItemGroup>

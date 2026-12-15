@@ -310,6 +310,7 @@ public sealed class SemanticBinder
                 "duplicate"                 => ShotFlags.Duplicate,
                 "splay"                     => ShotFlags.Splay,
                 "approximate" or "approx"   => ShotFlags.Approximate,
+                "artificial"                => ShotFlags.Artificial,
                 _                           => ShotFlags.None,
             };
             if (flag != ShotFlags.None)

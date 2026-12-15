@@ -169,6 +169,7 @@ public partial class Model3DViewerToolView : UserControl
         _vm.NavigateRequested += OnNavigateRequested;
         _vm.DevToolsRequested += OnDevToolsRequested;
         _vm.ExportWebPageRequested += OnExportWebPageRequested;
+        _vm.FullViewerRequested += OnFullViewerRequested;
         _vmWired = true;
     }
 
@@ -180,6 +181,7 @@ public partial class Model3DViewerToolView : UserControl
         _vm.NavigateRequested -= OnNavigateRequested;
         _vm.DevToolsRequested -= OnDevToolsRequested;
         _vm.ExportWebPageRequested -= OnExportWebPageRequested;
+        _vm.FullViewerRequested -= OnFullViewerRequested;
         _vmWired = false;
     }
 
@@ -217,6 +219,55 @@ public partial class Model3DViewerToolView : UserControl
             },
         });
         if (files.FirstOrDefault()?.TryGetLocalPath() is { } path) _vm.LoadModel(path);
+    }
+
+    // ---- the full viewer: LochViewer's whole interface in a window of its own ----
+
+    private void OnFullViewerRequested(object? sender, FullViewerRequest request)
+        => Dispatcher.UIThread.Post(() => OpenFullViewerWindow(request));
+
+    private void OpenFullViewerWindow(FullViewerRequest request)
+    {
+        if (_vm is null || !Uri.TryCreate(request.Url, UriKind.Absolute, out var uri)) return;
+        var vm = _vm;
+        var status = new TextBlock
+        {
+            Text = ThIDE.Resources.Tr.Get("M3D_FullViewerLoading"), Foreground = Avalonia.Media.Brushes.Gray, FontSize = 11,
+            Margin = new Thickness(6, 2), TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis,
+        };
+        Avalonia.Automation.AutomationProperties.SetAutomationId(status, "Viewer3D.FullViewerStatus");
+        DockPanel.SetDock(status, Avalonia.Controls.Dock.Bottom);
+        var host = new Panel();
+        var root = new DockPanel { Children = { status, host } };
+        var window = new Window
+        {
+            Title = request.Title, Width = 1280, Height = 860, Content = root,
+            Background = Avalonia.Media.Brushes.Black,
+        };
+        Avalonia.Automation.AutomationProperties.SetAutomationId(window, "Viewer3D.FullViewerWindow");
+        try
+        {
+            var web = new NativeWebView();
+            WebViewSupport.ConfigureWebView(web);
+            host.Children.Add(web);
+            // Pin the native control to the window's size, as the panel does (it does not always follow).
+            host.SizeChanged += (_, e) => { web.Width = e.NewSize.Width; web.Height = e.NewSize.Height; };
+            web.WebMessageReceived += (_, e) =>
+            {
+                var body = e.Body;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (vm.OnFullViewerMessage(body) is { } text)
+                        status.Text = text.Length > 0 ? text : request.ModelName;
+                });
+            };
+            web.Source = uri;
+        }
+        catch (Exception ex)
+        {
+            status.Text = ThIDE.Resources.Tr.Get("M3D_FailViewer") + ": " + ex.Message;
+        }
+        window.Show();
     }
 
     // ---- export as a web page: options dialog, then a folder ----

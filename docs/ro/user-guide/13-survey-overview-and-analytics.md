@@ -34,7 +34,9 @@ coordonator.
 ## Interpretarea cifrelor
 
 - **Defalcarea lungimii** separă galeriile reale ale peșterii de vizele de **suprafață**, **duplicate** și
-  **radieri**, astfel încât „lungimea peșterii” să însemne ceea ce vă așteptați.
+  **radieri**, astfel încât „lungimea peșterii” să însemne ceea ce vă așteptați. Vizele de sub
+  `flags artificial` (Therion 6.4.1: o legătură săpată sau deschisă de om) sunt lăsate în afara
+  lungimii peșterii și nu sunt numărate nicăieri altundeva, la fel ca în Therion.
 - **Denivelarea** numește **cea mai înaltă și cea mai joasă stație**, nu doar valoarea — util când
   descrieți adâncimea unei peșteri.
 - **Lungimea pe dată** și **Ieșiri** transformă liniile `date`/`team` într-o cronologie a topografierii.
