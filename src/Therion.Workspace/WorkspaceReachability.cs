@@ -7,11 +7,19 @@
 // ProjectAuditViewModel). This helper does the heavy walk without watchers, disk cache or semantic
 // binding, so it is cheap enough to run off the UI thread. It intentionally mirrors
 // ProjectEntryDiscovery's BFS (same SourceGraph edges) so the two never disagree about what
-// "reachable" means.
+// "reachable" means. ReferencesFrom walks the same graph and also says where each file is pulled in
+// (the check before a git commit names files the project uses that would not be committed).
 
+using Therion.Core;
 using Therion.Syntax;
 
 namespace Therion.Workspace;
+
+/// <summary>A file the project pulls in, and the first command found that does it.</summary>
+/// <param name="Target">The file pulled in (full path; it exists).</param>
+/// <param name="From">The file with the <c>source</c>/<c>input</c>/<c>load</c> command (full path).</param>
+/// <param name="Span">The command.</param>
+public sealed record FileReference(string Target, string From, SourceSpan Span);
 
 public static class WorkspaceReachability
 {
@@ -49,5 +57,48 @@ public static class WorkspaceReachability
                 if (!visited.Contains(dep)) queue.Enqueue(dep);
         }
         return visited;
+    }
+
+    /// <summary>
+    /// Every existing file reachable from <paramref name="entryPoints"/> through <c>source</c>/<c>input</c>/
+    /// <c>load</c>, with the first command that pulls it in (breadth first, so the one nearest an entry
+    /// point). The entry points themselves are not listed. Missing or unparseable files are skipped.
+    /// </summary>
+    public static IReadOnlyList<FileReference> ReferencesFrom(IEnumerable<string> entryPoints, CancellationToken ct = default)
+    {
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var queue = new Queue<string>();
+        var found = new List<FileReference>();
+        foreach (var e in entryPoints)
+        {
+            if (string.IsNullOrEmpty(e)) continue;
+            try
+            {
+                var full = Path.GetFullPath(e);
+                if (visited.Add(full)) queue.Enqueue(full);
+            }
+            catch { /* malformed path — skip */ }
+        }
+
+        int budget = MaxFilesScanned;
+        while (queue.Count > 0 && budget-- > 0)
+        {
+            ct.ThrowIfCancellationRequested();
+            var path = queue.Dequeue();
+            if (!File.Exists(path)) continue;
+
+            TherionFile? file;
+            try { file = TherionWorkspace.ParseText(path, EncodingResolver.ReadAllText(path)).Value; }
+            catch { continue; }
+            if (file is null) continue;
+
+            foreach (var (dep, span) in SourceGraph.DependencySites(file, path, File.Exists))
+            {
+                if (!visited.Add(dep) || !File.Exists(dep)) continue;
+                found.Add(new FileReference(dep, path, span));
+                queue.Enqueue(dep);
+            }
+        }
+        return found;
     }
 }

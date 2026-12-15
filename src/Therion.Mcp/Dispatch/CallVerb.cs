@@ -12,7 +12,7 @@ public static class CallVerb
 {
     /// <summary>
     /// <c>call --list [--json]</c>, or <c>call &lt;tool&gt; --workspace p [--args '{json}' | --args-file f]
-    /// [--arg k=v]… [--allow-system-commands]</c>. Returns 0 when the tool succeeded, 1 when it reported a
+    /// [--arg k=v]… [--allow-system-commands] [--allow-git]</c>. Returns 0 when the tool succeeded, 1 when it reported a
     /// failure, 2 usage error. Without <c>--allow-system-commands</c> run_build refuses a thconfig with
     /// <c>system</c> lines, as the server does.
     /// </summary>
@@ -20,7 +20,7 @@ public static class CallVerb
         Func<IServiceCollection, IServiceProvider> buildProvider, CancellationToken ct = default)
     {
         string? workspace = null, tool = null, json = null;
-        bool list = false, asJson = false, allowSystemCommands = false;
+        bool list = false, asJson = false, allowSystemCommands = false, allowGit = false;
         var pairs = new List<(string Key, string Value)>();
         for (int i = 1; i < args.Count; i++)
         {
@@ -29,6 +29,7 @@ public static class CallVerb
                 case "--workspace" when i + 1 < args.Count: workspace = args[++i]; break;
                 case "--list": list = true; break;
                 case AllowAllBuildApproval.CommandLineFlag: allowSystemCommands = true; break;
+                case AllowGitAccess.CommandLineFlag: allowGit = true; break;
                 case "--json": asJson = true; break;
                 case "--args" when i + 1 < args.Count: json = args[++i]; break;
                 case "--args-file" when i + 1 < args.Count:
@@ -52,6 +53,7 @@ public static class CallVerb
         var services = new ServiceCollection();
         services.AddSingleton<IWorkspaceHost>(new WorkspaceHost(workspace));
         if (allowSystemCommands) services.AddSingleton<IBuildApproval>(AllowAllBuildApproval.Instance);
+        if (allowGit) services.AddSingleton<IGitAccess>(AllowGitAccess.Instance);
         services.AddToolServices();
         var dispatcher = new ToolDispatcher(buildProvider(services));
 

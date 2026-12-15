@@ -2,8 +2,8 @@
 // the user's global git configuration, fetch on open, periodic fetch, the large-file warning, the
 // public-remote check, the survey features (the language of suggested commit messages, the check
 // before a commit and its optional Therion compile, the moved-station tolerance of the "what changed"
-// report), the open project's rules "never push coordinates publicly" and "commit received files as
-// they arrived" (in its project.json), and the folders where git may run, each with Remove (immediate,
+// report), the open project's rules "never push coordinates publicly", "commit received files as
+// they arrived" and "copy a file imported from outside the project first" (in its project.json), and the folders where git may run, each with Remove (immediate,
 // like the trusted-folder list). The SSH key helper is in GitPreferencesViewModel.Ssh.cs, the map
 // compile on the server in GitPreferencesViewModel.ServerMaps.cs, sign-in and the compare program in
 // GitPreferencesViewModel.Credentials.cs.
@@ -44,7 +44,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
     [ObservableProperty] private int _periodicFetchMinutes;
     /// <summary>The commit sheet warns about files over this many megabytes.</summary>
     [ObservableProperty] private int _largeFileMb;
-    /// <summary>Suggested commit messages: 0 English, 1 Romanian, 2 the app's language.</summary>
+    /// <summary>Suggested commit messages: 0 the same language as the interface (default), 1 English, 2 Romanian.</summary>
     [ObservableProperty] private int _commitMessageLanguageIndex;
     [ObservableProperty] private bool _compileBeforeCommit;
     /// <summary>After a merge stops on conflicts, combine survey files where both sides only added lines.</summary>
@@ -61,9 +61,31 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
     /// <summary>The open project commits a received survey file as it arrived before importing it (its project.json; on by default).</summary>
     [ObservableProperty] private bool _commitRawImports;
     private readonly bool _loadedCommitRawImports;
+    /// <summary>The open project copies a file imported from outside it into its incoming folder first, so it can be committed (off by default).</summary>
+    [ObservableProperty] private bool _copyOutsideImports;
+    private readonly bool _loadedCopyOutsideImports;
+    /// <summary>The copy matters only while raw imports are committed.</summary>
+    public bool CanCopyOutsideImports => HasProject && CommitRawImports;
+    partial void OnCommitRawImportsChanged(bool value) => OnPropertyChanged(nameof(CanCopyOutsideImports));
+
+    /// <summary>Append every git command to <see cref="LogFilePath"/> (off by default).</summary>
+    [ObservableProperty] private bool _logFileEnabled;
+    /// <summary>The Git log file; empty for <see cref="LogFileDefault"/>.</summary>
+    [ObservableProperty] private string _logFilePath = "";
+    public string LogFileDefault => GitLogFileWriter.DefaultPath;
+    /// <summary>Asks for a file to log to (set by the window; null in tests): the chosen path, or null.</summary>
+    public Func<string, Task<string?>>? PickLogFile { get; set; }
+
+    [RelayCommand]
+    private async Task BrowseLogFile()
+    {
+        if (PickLogFile is null) return;
+        var current = string.IsNullOrWhiteSpace(LogFilePath) ? LogFileDefault : LogFilePath.Trim();
+        if (await PickLogFile(current).ConfigureAwait(true) is { Length: > 0 } chosen) LogFilePath = chosen;
+    }
 
     /// <summary>The setting values of <see cref="CommitMessageLanguageIndex"/>.</summary>
-    internal static readonly string[] MessageLanguages = ["en", "ro", "ui"];
+    internal static readonly string[] MessageLanguages = ["ui", "en", "ro"];
 
     public ObservableCollection<string> AllowedFolders { get; } = new();
 
@@ -86,14 +108,17 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         _periodicFetch = s.GitPeriodicFetch;
         _periodicFetchMinutes = Math.Clamp(s.GitPeriodicFetchMinutes, 1, 24 * 60);
         _largeFileMb = Math.Max(1, s.GitLargeFileMb);
-        _commitMessageLanguageIndex = Math.Max(0, Array.IndexOf(MessageLanguages, s.GitCommitMessageLanguage));
+        _commitMessageLanguageIndex = Math.Max(0, Array.IndexOf(MessageLanguages, s.GitMessageLanguage));
         _compileBeforeCommit = s.GitCompileBeforeCommit;
+        _logFileEnabled = s.GitLogFileEnabled;
+        _logFilePath = s.GitLogFilePath;
         _combineAdditions = s.GitCombineAdditions;
         _highlightRemovedLegs = s.HighlightRemovedLegs;
         _movedStationTolerance = (decimal)Math.Clamp(s.GitMovedStationTolerance, 0, 100);
         _projectRoot = string.IsNullOrEmpty(projectRoot) ? null : projectRoot;
         _loadedNeverPush = _neverPushCoordinates = ProjectGitRules.NeverPushCoordinatesPublicly(_projectRoot, s.ProjectConfigLocation);
         _loadedCommitRawImports = _commitRawImports = ProjectGitRules.CommitRawImports(_projectRoot, s.ProjectConfigLocation);
+        _loadedCopyOutsideImports = _copyOutsideImports = ProjectGitRules.CopyOutsideImports(_projectRoot, s.ProjectConfigLocation);
         _sshKeyPath = SshKeys.DefaultKeyPath;
         _gitPath = overrides?.Overrides.TryGetValue(ExternalToolLocator.Git, out var p) == true ? p : "";
         if (permission is not null) foreach (var f in permission.GitAllowedFolders) AllowedFolders.Add(f);
@@ -148,8 +173,10 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
             GitPeriodicFetch = PeriodicFetch,
             GitPeriodicFetchMinutes = Math.Clamp(PeriodicFetchMinutes, 1, 24 * 60),
             GitLargeFileMb = Math.Max(1, LargeFileMb),
-            GitCommitMessageLanguage = MessageLanguages[Math.Clamp(CommitMessageLanguageIndex, 0, MessageLanguages.Length - 1)],
+            GitMessageLanguage = MessageLanguages[Math.Clamp(CommitMessageLanguageIndex, 0, MessageLanguages.Length - 1)],
             GitCompileBeforeCommit = CompileBeforeCommit,
+            GitLogFileEnabled = LogFileEnabled,
+            GitLogFilePath = (LogFilePath ?? "").Trim(),
             GitCombineAdditions = CombineAdditions,
             HighlightRemovedLegs = HighlightRemovedLegs,
             GitMovedStationTolerance = (double)Math.Clamp(MovedStationTolerance, 0m, 100m),
@@ -163,6 +190,8 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
             ProjectGitRules.SetNeverPushCoordinatesPublicly(_projectRoot, _settings.Current.ProjectConfigLocation, NeverPushCoordinates);
         if (_projectRoot is not null && CommitRawImports != _loadedCommitRawImports)
             ProjectGitRules.SetCommitRawImports(_projectRoot, _settings.Current.ProjectConfigLocation, CommitRawImports);
+        if (_projectRoot is not null && CopyOutsideImports != _loadedCopyOutsideImports)
+            ProjectGitRules.SetCopyOutsideImports(_projectRoot, _settings.Current.ProjectConfigLocation, CopyOutsideImports);
         if (_overrides is not null)
         {
             var current = _overrides.Overrides.TryGetValue(ExternalToolLocator.Git, out var p) ? p : "";

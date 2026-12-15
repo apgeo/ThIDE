@@ -154,8 +154,8 @@ topografie dedesubt (vize adăugate, șterse sau corectate, radieri, stații mut
 echivalări). Când fișierele bifate nu schimbă date topografice (doar desene, note sau setări),
 mesajul numește fișierele („Actualizează intrare.th; adaugă nord.th”). Rândul de sub mesaj spune
 care dintre ele este. Propunerea urmează bifele până scrieți ceva în mesaj; de atunci rămâne al
-dumneavoastră. Mesajele sunt scrise implicit în engleză, pentru că depozitul unui club îl citesc
-toți membrii; alegeți româna sau limba aplicației în **Setări → Git**.
+dumneavoastră. Mesajele sunt scrise implicit în limba interfeței; dacă toți membrii clubului citesc
+depozitul într-o anumită limbă, alegeți engleza sau româna în **Setări → Git**.
 
 Fișierele de peste 50 MB sunt marcate (dimensiunea se
 schimbă în **Setări → Git**): serviciile de găzduire avertizează la 50 MB și refuză fișierele de peste
@@ -172,10 +172,13 @@ altă parte rămân cum sunt.
 Foaia verifică fișierele pe care urmează să le puneți în commit, ca panoul Diagnostice (sintaxă,
 referințe între fișiere, bucle, erori grosolane, stații folosite dar nemăsurate …), și listează
 erorile și avertismentele găsite în fișierele bifate, cu fișierul și rândul. Debifarea unui fișier
-îi scoate constatările din listă. **Mergi la**, lângă o constatare, arată fișierul ei la acel rând în
-editor, în spatele foii, care rămâne deschisă; pentru a modifica întâi fișierul, alegeți **Renunță** și
-faceți apoi din nou commit. Erorile din fișiere care nu fac parte din acest commit sunt doar
-numărate. Când sunt erori, butonul devine **Commit oricum**: o topografie stricată poate fi pusă
+îi scoate constatările din listă. **Mergi la**, lângă o constatare, închide foaia și deschide
+fișierul ei la acel rând în editor, ca să-l puteți corecta; un mesaj pe care l-ați scris se păstrează,
+iar următoarea foaie de commit începe cu el. Erorile din fișiere care nu fac parte din acest commit sunt doar
+numărate. Verificarea avertizează și despre fișierele pe care le folosește proiectul (prin `source`,
+`input` sau `load`, de la thconfig-ul activ) și pe care git tot nu le-ar avea după acest commit: un
+fișier nou pe care nu l-ați bifat sau unul lăsat deoparte de `.gitignore`. Colegilor care aduc
+modificările le-ar lipsi. **Mergi la** deschide rândul care îl include. Când sunt erori, butonul devine **Commit oricum**: o topografie stricată poate fi pusă
 totuși în commit, dar o vedeți înainte. Când **Rulează și o compilare Therion** este activ în
 **Setări → Git**, Therion compilează și proiectul, într-un dosar separat (nu se scrie nimic în
 proiect), iar erorile lui se adaugă; durează mai mult, de aceea este dezactivat implicit.
@@ -202,6 +205,17 @@ rulează comenzi pe calculatorul dumneavoastră), un dosar de încredere încete
 încredere. ThIDE arată modificările și întreabă dacă îi acordați din nou încrederea; până atunci nu
 rulează nimic definit de proiect.
 
+### Hook-uri după o sincronizare
+
+Un hook pentru evenimentul *SyncFinished* (vedeți [Hook-uri de script](20-extensibility.md#hook-uri-de-script))
+rulează când o **Sincronizare**, o **Aducere** (pull) sau o **Trimitere** (push) s-a încheiat — după ce
+i s-a răspuns la întrebări, fie că a reușit, fie că nu. Află ce operație a fost, dacă a reușit, cum s-a
+încheiat și commitul de dinainte și cel de după (`THIDE_GIT_FROM`, `THIDE_GIT_TO`; `${gitFrom}`,
+`${gitTo}`), ca să poată, de exemplu, recompila numai când au venit commituri noi. Preluarea (fetch),
+Commit-ul și ceilalți pași nu rulează niciunul. Hook-urile *SyncFinished* ale proiectului rulează numai
+într-un dosar de încredere, ca orice alt hook al proiectului; iar când chiar aducerea le-a schimbat și
+nu ați acordat din nou încrederea dosarului, ele sunt lăsate deoparte fără o a doua întrebare.
+
 ## Conflictele
 
 Un conflict înseamnă că dumneavoastră și altcineva ați modificat aceleași rânduri dintr-un fișier,
@@ -227,7 +241,7 @@ fișier:
 - **Păstrează-l pe al meu**: versiunea dumneavoastră a întregului fișier, ca în ultimul commit.
 - **Ia-l pe al lor**: versiunea primită a întregului fișier.
 - **Deschide și editează**: deschideți fișierul și combinați de mână cele două versiuni (mai jos).
-- **Combină adăugările** (fișiere topografice): păstrează ce au adăugat ambele părți, când asta este
+- **Combină adăugările** (fișiere topografice și de configurare): păstrează ce au adăugat ambele părți, când asta este
   tot ce au făcut (mai jos).
 - **Compară**: versiunea dumneavoastră, strămoșul comun și versiunea lor, una lângă alta, cu
   rândurile schimbate de fiecare parte evidențiate. Doar pentru citire.
@@ -250,9 +264,10 @@ Păstrează-l pe al meu și Ia-l pe al lor.
 Cele mai multe conflicte din fișierele topografice vin de la doi speologi care adaugă în același loc:
 fiecare a adăugat un rând `input` în fișierul index sau vize la sfârșitul aceluiași centreline. Nimic
 nu este de fapt în conflict, ambele adăugări trebuie să rămână. **Combină adăugările** face asta
-pentru un fișier `.th`:
+pentru un fișier `.th` și pentru un `.thconfig` (sau un fișier numit `thconfig`):
 
-- rândurile `input`: ale dumneavoastră, apoi ale lor, niciunul de două ori;
+- rândurile `input` și, într-un thconfig, rândurile `source`: ale dumneavoastră, apoi ale lor,
+  niciunul de două ori (un `source` singur, care deschide un bloc în linie, nu se combină);
 - rândurile de vize adăugate la același centreline: ale dumneavoastră, apoi ale lor; un rând adăugat
   de ambele părți este păstrat o singură dată;
 - rândurile `equate`: ale dumneavoastră, apoi ale lor, niciunul de două ori.
@@ -295,7 +310,7 @@ rândurile de marcaj gri), iar rândul `<<<<<<<` poartă patru acțiuni:
 - **Păstrează-l pe al meu** și **Ia-l pe al lor**: doar acest bloc;
 - **Păstrează-le pe amândouă**: rândurile dumneavoastră, apoi ale lor (de exemplu pentru două rânduri
   `input` care trebuie să rămână amândouă);
-- **Combină adăugările** (fișiere topografice): doar acest bloc, cum este descris mai sus, astfel
+- **Combină adăugările** (fișiere topografice și de configurare): doar acest bloc, cum este descris mai sus, astfel
   încât un rând adăugat de ambele părți să nu fie scris de două ori;
 - **Compară**: cele trei versiuni ale întregului fișier, una lângă alta.
 
@@ -364,7 +379,8 @@ descriere (etichetă adnotată). **Git → Etichete…** arată etichetele, cele
 - **Deschide doar pentru citire**: deschide proiectul cum era la acea etichetă, într-o copie doar
   pentru citire (mai jos);
 - **Trimite** trimite eticheta aleasă în depozitul la distanță, iar **Trimite toate** le trimite pe
-  toate; amândouă merg la depozitul la distanță al ramurii din amonte;
+  toate; amândouă merg la depozitul la distanță al ramurii din amonte, după aceleași verificări ca o
+  trimitere (vedeți [Coordonatele dintr-o trimitere](#coordonatele-dintr-o-trimitere));
 - **Șterge** șterge eticheta de pe acest calculator, după ce întreabă. O copie deja trimisă rămâne în
   depozitul la distanță; ThIDE nu șterge etichete acolo.
 
@@ -385,7 +401,7 @@ nu le are. Întreabă ce are deja acel laptop:
 
 - **Tot până la ultimul fișier schimbat**: alegerea obișnuită după ce laptopurile au schimbat un
   fișier; ThIDE ține minte, pentru fiecare ramură, până unde au ajuns ultimul fișier trimis și ultimul
-  fișier primit;
+  fișier primit (și uită asta când ramura este ștearsă);
 - **Ce are deja depozitul la distanță**: când ambele laptopuri s-au sincronizat ultima dată cu același
   server înainte de plecare;
 - **Tot până la o etichetă sau un commit**, de exemplu eticheta pusă înaintea expediției;
@@ -413,9 +429,15 @@ mesaj ca „Import brut: ziua3.th (TopoDroid)”, apoi face modificările import
 commitul dumneavoastră. Astfel datele originale rămân în istoric chiar după ce fișierele topografice
 sunt editate. Nu se face, cu o notificare, când alte modificări sunt deja adăugate în index
 (`git add`), când `.gitignore` lasă fișierul deoparte sau cât timp o îmbinare nu este terminată;
-importul continuă în toate cazurile. Un fișier importat din afara proiectului nu este copiat în
-proiect, deci nu primește commit. Opțiunea este activă implicit și aparține proiectului
+importul continuă în toate cazurile. Opțiunea este activă implicit și aparține proiectului
 (**Setări → Git**).
+
+git poate păstra doar fișiere aflate în depozitul proiectului. Implicit, un fișier importat din altă
+parte a discului rămâne unde este și nu primește commit. Dacă activați **Acest proiect: copiază întâi
+în dosarul de intrare un fișier importat din afara proiectului** (**Setări → Git**, salvat în
+`.thide/project.json` al proiectului), ThIDE pune o copie în dosarul de intrare și face commit pentru
+acea copie așa cum a sosit. Un fișier cu același nume și același conținut este refolosit; unul diferit
+este păstrat, iar copia primește un nume ca `ziua3-2.th`.
 
 ## Hărți compilate pe server
 
@@ -489,10 +511,12 @@ Dacă autentificarea este refuzată, următoarea operație întreabă din nou.
 - Când git are unul, fereastra de autentificare îl numește și spune unde păstrează autentificările.
 - Când git nu are niciunul, fereastra oferă **Păstrați-o cu** asistentul sigur pe care îl are acest
   calculator (Git Credential Manager, Managerul de acreditări Windows, keychain-ul macOS, libsecret
-  sau, altfel, memoria git timp de o oră), pentru toate proiectele sau doar pentru acest proiect. Nu
-  se schimbă nimic dacă nu bifați: atunci ThIDE setează `credential.helper` în configurația git și îi
+  sau, altfel, memoria git timp de 48 de ore de la ultima folosire, care nu scrie nimic pe disc),
+  pentru toate proiectele sau doar pentru acest proiect. Nu se schimbă nimic dacă nu bifați: atunci ThIDE setează `credential.helper` în configurația git și îi
   dă autentificarea acelui asistent după ce a reușit. Asistentul `store`, care scrie în text simplu,
-  nu este oferit niciodată.
+  nu este oferit niciodată. Pe un calculator folosit de mai multe persoane cu același cont (laptopul
+  clubului sau al taberei), nu bifați cu memoria git: timp de 48 de ore oricine de la acel calculator
+  ar putea trimite în numele dumneavoastră.
 
 Butonul **?** din fereastra de autentificare și din **Setări → Git → Autentificare** spune ce
 asistenți folosește git, unde păstrează fiecare autentificările (de exemplu Panou de control →
@@ -572,6 +596,17 @@ notă care spune de ce. Regula se pornește sau se oprește în **Setări → Gi
 trimite niciodată coordonate într-un depozit la distanță public*). Regula este verificată chiar și
 când verificarea depozitelor publice este oprită.
 
+Trimiterea etichetelor este verificată la fel: o etichetă pe un commit pe care depozitul la distanță
+nu îl are încă poate publica și ea coordonate. O etichetă pe un commit pe care depozitul îl are deja
+nu adaugă nimic și nu este listată.
+
+Când proiectul are regula pornită și ThIDE **nu a putut afla dacă depozitul la distanță este public
+sau privat** (serverul poate cere autentificare înainte să răspundă sau nu a putut fi contactat),
+listează totuși ce ar publica trimiterea și spune clar că nu a putut afla. Trimiteți doar dacă știți
+că depozitul este privat (**Trimite, este privat**); bifați *Acest depozit la distanță este privat:
+nu mai întreba pentru el* ca să nu mai fiți întrebat (**Verifică-le pe toate din nou** din **Setări →
+Git** uită acest lucru). Fără regulă, un asemenea depozit primește trimiterea ca înainte.
+
 ## Setări → Git
 
 - **Programul git**: calea completă a git, dacă ThIDE nu îl găsește (aceeași setare ca în Unelte
@@ -588,7 +623,7 @@ când verificarea depozitelor publice este oprită.
 - **Verifică dacă oricine poate citi un depozit la distanță** înainte de prima trimitere (activ
   implicit).
 - **Avertizează pentru fișiere de peste** N MB în foaia de commit (implicit 50 MB).
-- **Limba mesajelor de commit propuse**: engleză (implicit), română sau limba aplicației.
+- **Limba mesajelor de commit propuse**: La fel ca interfața (implicit), engleză sau română.
 - **Rulează și o compilare Therion la verificarea dinainte de commit** (dezactivat implicit).
 - **O stație se consideră mutată peste** N m (implicit 0,05 m), pentru raportul *Ce s-a schimbat*.
   Pozițiile se calculează fără închiderea buclelor, deci o valoare foarte mică poate lista stații din
@@ -701,7 +736,10 @@ pe disc (acestea doar pentru citire).
 propriu. Se găsește în bara de instrumente a editorului de diferențe, pe fiecare rând din panoul
 Control versiuni și pe fiecare fișier al unui commit din Istoric.
 
-Programul se alege în **Setări → Git → Program de comparare**:
+Programul se alege în **Setări → Git → Program de comparare** sau cu **Program de comparare…** din bara
+de instrumente a editorului de diferențe, care deschide acea setare. Prima dată când editorul de
+diferențe se deschide pe un calculator care are și alte programe de comparare, o bară în partea de sus
+le numește o singură dată, cu același buton.
 
 - **Primul găsit** (implicit): TortoiseGitMerge, TortoiseMerge, WinMerge, Beyond Compare, Meld,
   KDiff3 sau Visual Studio Code, căutate în dosarele obișnuite de instalare și în PATH.
@@ -797,6 +835,13 @@ schimbat**; butonul **Ultima sincronizare** din vizualizare arată din nou acel 
 alegeți **Ce s-a schimbat de la acest commit** sau selectați două commituri și alegeți **Ce s-a
 schimbat între aceste commituri**.
 
+Ce a adus ultima sincronizare se păstrează pentru fiecare proiect, deci **Ultima sincronizare** și
+**Galerii noi** îl au și după ce ThIDE repornește. Este evidența acestui calculator, în
+`.thide/git-last-sync.json`, ținută în afara git prin `.git/info/exclude` al depozitului, deci nu
+intră niciodată într-un commit. Când commiturile ei nu mai sunt în istoria depozitului (istoria a fost
+rescrisă pe server sau proiectul a fost clonat din nou), ThIDE o uită până la următoarea
+sincronizare.
+
 Lungimile se numără ca în Therion: radierile, vizele duplicate și cele de suprafață nu intră. O viză
 scrisă invers este aceeași viză. O stație *mutată* este una a cărei poziție, calculată viză cu viză
 de la o stație comună celor două versiuni, s-a schimbat cu mai mult decât toleranța din **Setări →
@@ -869,6 +914,27 @@ fie păstrat ceva, inclusiv o parolă scrisă în adresa unui depozit la distan�
 
 Jurnalul păstrează ultimele 500 de comenzi, doar în memorie. Când cereți ajutor pentru o problemă
 git, o copie a comenzii eșuate de aici spune exact ce a făcut git.
+
+Pentru o evidență mai lungă, bifați **Scrie într-un fișier fiecare comandă git pe care o rulează ThIDE**
+la **Fișier jurnal git** în **Setări → Git** (dezactivat implicit). Fiecare comandă este adăugată la
+sfârșitul fișierului în aceeași formă ca la **Copiază**, cu același `***` în locul parolelor și
+tokenurilor; o rulare în fundal reușită este scrisă fără ieșirea ei. ThIDE nu scurtează și nu șterge
+niciodată fișierul, deci ștergeți-l dumneavoastră când devine mare. Lăsați calea goală pentru
+`logs/git.log` din dosarul de setări ThIDE sau alegeți alt fișier cu **Răsfoiește…**. Dacă fișierul nu
+poate fi scris (o unitate lipsă, fără permisiune), ThIDE spune asta o dată și git continuă ca de obicei.
+
+## Asistentul și git
+
+Asistentul AI (vedeți [Extensibilitate](20-extensibility.md#asistenți-ai-mcp)) poate citi starea git a
+proiectului cu două unelte care nu schimbă nimic: `vcs_status` arată ramura, ramura din amonte, cât
+este înainte sau în urmă (la ultima preluare: unealta nu preia nimic) și fișierele schimbate din
+dosarul proiectului; `vcs_diff` arată modificările față de ultimul commit (fișierele așa cum sunt
+salvate pe disc), dintre două commituri, ramuri sau etichete, ori pentru un singur fișier, cu un rezumat
+al celor schimbate în datele topografice înaintea textului diferențelor. Ele rulează git numai într-un dosar
+în care ați ales **Permite git aici**, nu scriu nimic (nici măcar indexul git) și văd doar dosarul
+proiectului, chiar și când depozitul este mai mare. Ce poate trimite asistentul modelului se aplică și
+răspunsurilor lor, ca oricărui alt răspuns: vedeți alegerile despre date din
+[Extensibilitate](20-extensibility.md#asistenți-ai-mcp).
 
 ## Când nu se arată ceva
 

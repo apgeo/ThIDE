@@ -75,6 +75,7 @@ public sealed class McpHostService : IMcpHostService
     private readonly IWorkspaceSession? _session;
     private readonly IUnsavedBufferProvider? _buffers;
     private readonly IWorkspaceTrustService? _trust;
+    private readonly IGitPermission? _gitPermission;
     private readonly ICompileGate? _compileGate;
     private readonly IBlenderRenderHost? _blender;
 
@@ -100,8 +101,9 @@ public sealed class McpHostService : IMcpHostService
         IUnsavedBufferProvider? buffers = null,
         IWorkspaceTrustService? trust = null,
         ICompileGate? compileGate = null,
-        IBlenderRenderHost? blender = null)
-        : this(settings, log, uiBridge, toolLocator, compiler, session, buffers, DiscoveryFilePath(), trust, compileGate, blender) { }
+        IBlenderRenderHost? blender = null,
+        IGitPermission? gitPermission = null)
+        : this(settings, log, uiBridge, toolLocator, compiler, session, buffers, DiscoveryFilePath(), trust, compileGate, blender, gitPermission) { }
 
     // Test seam (InternalsVisibleTo ThIDE.Tests): a discovery path under a temp dir keeps a test run
     // from writing or deleting the developer's real %AppData%/ThIDE/mcp-endpoint.json. Not seen by DI,
@@ -117,7 +119,8 @@ public sealed class McpHostService : IMcpHostService
         string discoveryPath,
         IWorkspaceTrustService? trust = null,
         ICompileGate? compileGate = null,
-        IBlenderRenderHost? blender = null)
+        IBlenderRenderHost? blender = null,
+        IGitPermission? gitPermission = null)
     {
         _settings = settings;
         _log = log;
@@ -130,6 +133,7 @@ public sealed class McpHostService : IMcpHostService
         _discoveryPath = discoveryPath;
         _trust = trust;
         _blender = blender;
+        _gitPermission = gitPermission;
         _settings.Changed += OnSettingsChanged;
     }
 
@@ -222,6 +226,8 @@ public sealed class McpHostService : IMcpHostService
             builder.Services.AddSingleton(_compiler);
             // A build whose thconfig runs `system` commands asks the folder's trust first, like hooks do.
             if (_trust is not null) builder.Services.AddSingleton<IBuildApproval>(new TrustBuildApproval(_trust));
+            // The read-only git tools run git only where the user allowed it ("Allow git here").
+            if (_gitPermission is not null) builder.Services.AddSingleton<IGitAccess>(new PermissionGitAccess(_gitPermission));
             // The Build pane's gate, so an agent's run_build and the user's F5 / compile-on-save never
             // run Therion on the same project at once.
             if (_compileGate is not null) builder.Services.AddSingleton(_compileGate);
@@ -495,4 +501,13 @@ internal sealed class TrustBuildApproval(IWorkspaceTrustService trust) : IBuildA
 {
     public Task<bool> ApproveSystemCommandsAsync(string root, string entryPoint, IReadOnlyList<string> systemCommands,
         CancellationToken ct = default) => trust.EnsureTrustedAsync(root, Tr.Get("Trust_ReasonSystemCommands"));
+}
+
+/// <summary>The in-app answer to "may an agent's git tool run git here?": the folder's "Allow git here".</summary>
+internal sealed class PermissionGitAccess(IGitPermission permission) : IGitAccess
+{
+    public bool IsGitAllowed(string folder) => permission.IsGitAllowed(folder);
+
+    public string DeclinedReason =>
+        $"The user has not allowed git in this project folder. Ask them to choose '{Tr.Get("Git_Status_AllowHere")}' in ThIDE's Source Control panel.";
 }

@@ -99,6 +99,7 @@ public sealed class MacroService : IMacroService
         services.AddSingleton<IWorkspaceHost>(_ => new LiveWorkspaceHost(_session, _app.GetRequiredService<IUnsavedBufferProvider>(), bridge));
         // A run_build step of a thconfig with `system` lines asks the folder's trust, as the agent's does.
         services.AddSingleton<IBuildApproval>(new TrustBuildApproval(_trust));
+        if (_app.GetService<IGitPermission>() is { } git) services.AddSingleton<IGitAccess>(new PermissionGitAccess(git));
         services.AddToolServices();
         return new ToolDispatcher(services.BuildServiceProvider(), McpProfile.Full, includeUi: true);
     }

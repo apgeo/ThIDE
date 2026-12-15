@@ -162,7 +162,7 @@ public sealed partial class GitSyncServiceTests
     {
         var (a, _) = Laptops();
         Write(a, "incoming/day1.svx", "*begin day1\n*end day1\n");
-        _settings.Save(_settings.Current with { GitCommitMessageLanguage = "ro" });
+        _settings.Save(_settings.Current with { GitMessageLanguage = "ro" });
         var (git, _) = await GitFor(a);
 
         await Service(git).CommitRawImportAsync([Path.Combine(a, "incoming", "day1.svx")]);
@@ -223,5 +223,43 @@ public sealed partial class GitSyncServiceTests
         Assert.Equal(head, Git(a, "rev-parse", "HEAD"));
         Assert.Empty(notices.Warnings);
         Assert.Empty(notices.Infos);
+    }
+    [GitFactHere]
+    public async Task A_project_can_copy_a_file_from_outside_into_its_incoming_folder_and_commit_it()
+    {
+        var (a, _) = Laptops();
+        Assert.Null(ProjectGitRules.SetCopyOutsideImports(a, ProjectConfigLocation.ProjectFolder, true));
+        Git(a, "add", ".thide/project.json");
+        Git(a, "commit", "-q", "-m", "Copy outside imports");
+        var outside = Path.Combine(_dir, "elsewhere.svx");
+        File.WriteAllText(outside, "*begin elsewhere\n*end elsewhere\n");
+        var (git, _) = await GitFor(a);
+        var notices = new Notices();
+
+        await Service(git, notices).CommitRawImportAsync([outside]);
+
+        Assert.Equal("incoming/elsewhere.svx", Git(a, "show", "--name-only", "--format=", "HEAD").Trim());
+        Assert.True(File.Exists(outside));
+        var info = Assert.Single(notices.Infos);
+        Assert.Contains("incoming/elsewhere.svx", info.Message);
+        Assert.Empty(notices.Warnings);
+    }
+
+    [Fact]
+    public void A_copy_reuses_the_same_file_and_never_overwrites_another()
+    {
+        var folder = Path.Combine(_dir, "in");
+        var src = Path.Combine(_dir, "day.gpx");
+        File.WriteAllText(src, "<gpx>1</gpx>");
+
+        var first = GitSyncService.CopyInto(folder, src);
+        Assert.Equal(Path.Combine(folder, "day.gpx"), first);
+        Assert.Equal(first, GitSyncService.CopyInto(folder, src));
+
+        File.WriteAllText(src, "<gpx>2</gpx>");
+        var second = GitSyncService.CopyInto(folder, src);
+        Assert.Equal(Path.Combine(folder, "day-2.gpx"), second);
+        Assert.Equal("<gpx>1</gpx>", File.ReadAllText(first));
+        Assert.Equal("<gpx>2</gpx>", File.ReadAllText(second));
     }
 }

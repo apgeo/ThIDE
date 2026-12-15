@@ -1,6 +1,7 @@
 // The project's git rules, kept in its project.json (in .thide/ by default, so everyone who has the
-// project shares them): "never push coordinates publicly" (off unless set) and "commit received files
-// as they arrived before an import" (on unless turned off).
+// project shares them): "never push coordinates publicly" (off unless set), "commit received files
+// as they arrived before an import" (on unless turned off) and "copy a file imported from outside the
+// project into the incoming folder first" (off unless set).
 
 using System;
 using System.IO;
@@ -29,6 +30,18 @@ public static class ProjectGitRules
     /// <summary>Turns raw import commits on or off (other settings in the file stay). Null on success, else why not.</summary>
     public static string? SetCommitRawImports(string? root, ProjectConfigLocation location, bool on) =>
         SetGitBool(root, location, "commitRawImports", on);
+
+    /// <summary>A file imported from outside the project is copied into its incoming folder first, so it can be committed as it arrived.</summary>
+    public static bool CopyOutsideImports(string? root, ProjectConfigLocation location) =>
+        PathFor(root, location) is { } path && ProjectLocalConfig.TryReadJson<ProjectSettingsFile>(path).Value?.Git?.CopyOutsideImports == true;
+
+    /// <summary>Turns the copy on or off (other settings in the file stay). Null on success, else why not.</summary>
+    public static string? SetCopyOutsideImports(string? root, ProjectConfigLocation location, bool on) =>
+        SetGitBool(root, location, "copyOutsideImports", on);
+
+    /// <summary>The project's incoming folder (full path), whether it is watched or not; null without a project.</summary>
+    public static string? IncomingFolder(string? root, ProjectConfigLocation location) =>
+        IncomingFiles.FolderPath(root, PathFor(root, location) is { } path ? ProjectLocalConfig.TryReadJson<ProjectSettingsFile>(path).Value : null);
 
     private static string? SetGitBool(string? root, ProjectConfigLocation location, string key, bool on)
     {

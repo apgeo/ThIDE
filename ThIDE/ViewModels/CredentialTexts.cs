@@ -28,13 +28,17 @@ public static class CredentialTexts
             CredentialStorage.WindowsCredentialManager => Tr.Get("Git_Cred_Store_Wincred"),
             CredentialStorage.MacKeychain => Tr.Get("Git_Cred_Store_Keychain"),
             CredentialStorage.SecretService => Tr.Get("Git_Cred_Store_Libsecret"),
-            CredentialStorage.Memory => string.Format(Tr.Get("Git_Cred_Store_CacheFmt"),
-                Math.Max(1, (int)Math.Round(GitCredentialHelpers.CacheTimeout(helper).TotalMinutes))),
+            CredentialStorage.Memory => CacheText(GitCredentialHelpers.CacheTimeout(helper)),
             CredentialStorage.PlainTextFile => string.Format(Tr.Get("Git_Cred_Store_PlainFmt"), GitCredentialHelpers.StoreFile(helper, home)),
             CredentialStorage.OtherProgram => string.Format(Tr.Get("Git_Cred_Store_ProgramFmt"), helper.TrimStart('!').Trim()),
             _ => string.Format(Tr.Get("Git_Cred_Store_UnknownFmt"), GitCredentialHelpers.NameOf(helper)),
         };
     }
+
+    /// <summary>git's memory, for how long: in minutes up to two hours, in hours beyond.</summary>
+    internal static string CacheText(TimeSpan timeout) => timeout.TotalMinutes < 120
+        ? string.Format(Tr.Get("Git_Cred_Store_CacheFmt"), Math.Max(1, (int)Math.Round(timeout.TotalMinutes)))
+        : string.Format(Tr.Get("Git_Cred_Store_CacheHoursFmt"), (int)Math.Round(timeout.TotalHours));
 
     /// <summary>How to remove a sign-in kept by one helper.</summary>
     public static string Removal(string helper) => GitCredentialHelpers.StorageOf(helper) switch

@@ -555,9 +555,9 @@
                         <ComboBox SelectedIndex="{Binding Git.CommitMessageLanguageIndex, Mode=TwoWay}" MinWidth="200"
                                   AutomationProperties.AutomationId="Preferences.Git.MessageLanguage"
                                   AutomationProperties.Name="{l:Loc Pref_Git_MessageLanguage}">
+                            <ComboBoxItem Content="{l:Loc Pref_Git_MessageLanguage_Ui}" />
                             <ComboBoxItem Content="{l:Loc Pref_Git_MessageLanguage_En}" />
                             <ComboBoxItem Content="{l:Loc Pref_Git_MessageLanguage_Ro}" />
-                            <ComboBoxItem Content="{l:Loc Pref_Git_MessageLanguage_Ui}" />
                         </ComboBox>
                     </StackPanel>
                     <TextBlock Text="{l:Loc Pref_Git_MessageLanguageHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
@@ -587,6 +587,10 @@
                               IsEnabled="{Binding Git.HasProject}"
                               AutomationProperties.AutomationId="Preferences.Git.CommitRawImports" />
                     <TextBlock Text="{l:Loc Pref_Git_CommitRawImportsHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
+                    <CheckBox Content="{l:Loc Pref_Git_CopyOutsideImports}" IsChecked="{Binding Git.CopyOutsideImports}"
+                              IsEnabled="{Binding Git.CanCopyOutsideImports}" Margin="24,0,0,0"
+                              AutomationProperties.AutomationId="Preferences.Git.CopyOutsideImports" />
+                    <TextBlock Text="{l:Loc Pref_Git_CopyOutsideImportsHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="48,0,0,0" />
 
                     <!-- Compile the maps on the server: a CI workflow for the project's git hosting (off unless turned on). -->
                     <TextBlock Text="{l:Loc Pref_Git_ServerMaps_Title}" FontWeight="SemiBold" Margin="0,6,0,0" />
@@ -742,6 +746,18 @@
                     <TextBlock Text="{Binding Git.CompareNote}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
                                AutomationProperties.AutomationId="Preferences.Git.CompareNote" />
                     <TextBlock Text="{l:Loc Pref_Git_Compare_Help}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
+
+                    <!-- Optional file every git command is appended to -->
+                    <TextBlock Text="{l:Loc Pref_Git_LogFile}" FontWeight="SemiBold" Margin="0,6,0,0" />
+                    <CheckBox Content="{l:Loc Pref_Git_LogFileEnable}" IsChecked="{Binding Git.LogFileEnabled}"
+                              AutomationProperties.AutomationId="Preferences.Git.LogFileEnabled" />
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsEnabled="{Binding Git.LogFileEnabled}">
+                        <TextBox Text="{Binding Git.LogFilePath}" PlaceholderText="{Binding Git.LogFileDefault}" MinWidth="360" MaxWidth="560"
+                                 AutomationProperties.AutomationId="Preferences.Git.LogFilePath" AutomationProperties.Name="{l:Loc Pref_Git_LogFile}" />
+                        <Button Content="{l:Loc Pref_Git_LogFileBrowse}" Command="{Binding Git.BrowseLogFileCommand}"
+                                AutomationProperties.AutomationId="Preferences.Git.LogFileBrowse" />
+                    </StackPanel>
+                    <TextBlock Text="{l:Loc Pref_Git_LogFileHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
 
                     <TextBlock Text="{l:Loc Pref_Git_AllowedFolders}" FontWeight="SemiBold" Margin="0,6,0,0" />
                     <TextBlock Text="{l:Loc Pref_Git_AllowedFoldersHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />

@@ -109,7 +109,7 @@ public sealed partial class GitSyncServiceTests
     // ---- the commit message --------------------------------------------------------------------
 
     [GitFactHere]
-    public async Task The_commit_message_comes_from_the_survey_content_in_english_by_default()
+    public async Task The_commit_message_comes_from_the_survey_content()
     {
         var (_, _, b) = SurveyTeam();
         Write(b, "lower.th", LowerTh);
@@ -128,7 +128,7 @@ public sealed partial class GitSyncServiceTests
         var (_, _, b) = SurveyTeam();
         Write(b, "lower.th", LowerTh);
         Write(b, "cave.th", CaveWithLower);
-        _settings.Save(_settings.Current with { GitCommitMessageLanguage = "ro" });
+        _settings.Save(_settings.Current with { GitMessageLanguage = "ro" });
         var git = await GitAt(b);
 
         await SurveySync(git, b).CommitAsync();
@@ -165,6 +165,23 @@ public sealed partial class GitSyncServiceTests
 
         Assert.Equal("Trip of 14 February", LastSubject(b));
         Assert.True(_dialogs.LastSheet!.MessageEdited);
+    }
+
+    [GitFactHere]
+    public async Task The_service_keeps_the_draft_for_the_next_commit_only()
+    {
+        var (_, _, b) = SurveyTeam();
+        Write(b, "notes.txt", "a note\n");
+        var git = await GitAt(b);
+        var sync = SurveySync(git, b);
+        var ctx = new GitSurveyContext(RealRunner(), git.Current.Repository!, b);
+
+        var first = sync.CommitAssist(ctx);
+        Assert.Null(first.Draft);
+        first.KeepDraft!("Trip of 14 February");
+
+        Assert.Equal("Trip of 14 February", sync.CommitAssist(ctx).Draft);
+        Assert.Null(sync.CommitAssist(ctx).Draft);   // restored once
     }
 
     // ---- the check before a commit ---------------------------------------------------------------
@@ -213,6 +230,46 @@ public sealed partial class GitSyncServiceTests
         Assert.False(sheet.HasCheckErrors);
         Assert.Equal(Tr.Get("Git_Commit_Confirm"), sheet.CommitLabel);
         Assert.StartsWith(Tr.Get("Git_Check_Clean"), sheet.CheckSummary);
+    }
+
+    [GitFactHere]
+    public async Task A_file_the_project_uses_that_is_left_out_of_the_commit_is_a_warning()
+    {
+        var (_, _, b) = SurveyTeam();
+        Write(b, "lower.th", LowerTh);
+        Write(b, "cave.th", CaveWithLower);
+        var git = await GitAt(b);
+        _dialogs.Sheet = vm =>
+        {
+            vm.Files.Single(f => f.Path == "lower.th").IsTicked = false;   // only cave.th goes in
+            return null;
+        };
+
+        await SurveySync(git, b, model: ModelOf(b)).CommitAsync();
+
+        var sheet = _dialogs.LastSheet!;
+        var item = Assert.Single(sheet.CheckItems, i => i.Message == string.Format(Tr.Culture, Tr.Get("Git_Check_NewFileFmt"), "lower.th"));
+        Assert.False(item.IsError);
+        Assert.Equal(("cave.th:3", Path.Combine(b, "cave.th"), 3), (item.Location, item.FullPath, item.Line));   // Go to: the input line
+
+        sheet.Files.Single(f => f.Path == "lower.th").IsTicked = true;
+        Assert.DoesNotContain(sheet.CheckItems, i => i.Message.Contains("lower.th", StringComparison.Ordinal));
+    }
+
+    [GitFactHere]
+    public async Task A_file_the_project_uses_that_gitignore_leaves_out_is_a_warning()
+    {
+        var (_, _, b) = SurveyTeam();
+        Write(b, ".gitignore", "lower.th\n");
+        Write(b, "lower.th", LowerTh);
+        Write(b, "cave.th", CaveWithLower);
+        var git = await GitAt(b);
+        _dialogs.Sheet = _ => null;
+
+        await SurveySync(git, b, model: ModelOf(b)).CommitAsync();
+
+        Assert.Contains(_dialogs.LastSheet!.CheckItems,
+            i => !i.IsError && i.Message == string.Format(Tr.Culture, Tr.Get("Git_Check_IgnoredFileFmt"), "lower.th"));
     }
 
     // ---- the coordinates guard before a push -----------------------------------------------------
@@ -317,6 +374,108 @@ public sealed partial class GitSyncServiceTests
         Assert.Contains("neverPushCoordinatesPublicly", File.ReadAllText(Path.Combine(b, ".thide", "project.json")));
     }
 
+    private const string RuleOn = "{ \"git\": { \"neverPushCoordinatesPublicly\": true } }\n";
+
+    [GitFactHere]
+    public async Task With_the_rule_on_a_remote_that_cannot_be_told_gets_a_warning_that_says_so()
+    {
+        var (bare, _, b) = SurveyTeam();
+        Write(b, ".thide/project.json", RuleOn);
+        CommitCoordinates(b);
+        _dialogs.Guard = new PushGuardAnswer(true, false, RemoteIsPrivate: true);
+        var git = await GitAt(b);
+
+        await SurveySync(git, b, isPublic: null).PushAsync();
+
+        var guard = Assert.Single(_dialogs.Guards);
+        Assert.True(guard.RemoteUnknown);
+        Assert.False(guard.RuleForbids);   // the user decides: only they know
+        Assert.Equal("Coordinates", RemoteSubject(bare));
+        Assert.False(_remotes.IsPublic(bare));   // "it is private" is remembered
+    }
+
+    [GitFactHere]
+    public async Task Cancel_on_the_unknown_remote_warning_pushes_nothing()
+    {
+        var (bare, _, b) = SurveyTeam();
+        Write(b, ".thide/project.json", RuleOn);
+        CommitCoordinates(b);
+        _dialogs.Guard = new PushGuardAnswer(false, false);
+        var git = await GitAt(b);
+
+        await SurveySync(git, b, isPublic: null).PushAsync();
+
+        Assert.True(Assert.Single(_dialogs.Guards).RemoteUnknown);
+        Assert.Equal("Start", RemoteSubject(bare));
+        Assert.Null(_remotes.IsPublic(bare));
+    }
+
+    [GitFactHere]
+    public async Task Without_the_rule_a_remote_that_cannot_be_told_gets_no_warning()
+    {
+        var (bare, _, b) = SurveyTeam();
+        CommitCoordinates(b);
+        _settings.Save(_settings.Current with { GitCheckPublicRemotes = true });
+        var git = await GitAt(b);
+
+        await SurveySync(git, b, isPublic: null).PushAsync();
+
+        Assert.Empty(_dialogs.Guards);
+        Assert.Equal("Coordinates", RemoteSubject(bare));
+    }
+
+    private string RemoteTags(string bare) => Git(bare, "tag", "--list").Trim();
+
+    [GitFactHere]
+    public async Task Pushing_a_tag_that_carries_coordinates_shows_the_guard()
+    {
+        var (bare, _, b) = SurveyTeam();
+        CommitCoordinates(b);   // not pushed: only the tag would carry it
+        Git(b, "tag", "-a", "-m", "Edition", "edition-2026");
+        _settings.Save(_settings.Current with { GitCheckPublicRemotes = true });
+        _dialogs.Guard = new PushGuardAnswer(false, false);
+        _dialogs.Tag = tags => new TagChoice(TagAction.Push, tags.Single(t => t.Name == "edition-2026"));
+        var git = await GitAt(b);
+
+        await SurveySync(git, b, isPublic: true).ShowTagsAsync();
+
+        var guard = Assert.Single(_dialogs.Guards);
+        Assert.True(guard.Tags);
+        Assert.Contains(guard.Scan.Located, i => i is { Kind: SensitiveKind.FixedPoint, Cs: "UTM34N" });
+        Assert.Equal("", RemoteTags(bare));   // cancelled
+    }
+
+    [GitFactHere]
+    public async Task The_projects_rule_stops_a_push_of_every_tag()
+    {
+        var (bare, _, b) = SurveyTeam();
+        Write(b, ".thide/project.json", RuleOn);
+        CommitCoordinates(b);
+        Git(b, "tag", "edition-2026");
+        _dialogs.Tag = _ => new TagChoice(TagAction.PushAll);
+        var git = await GitAt(b);
+
+        await SurveySync(git, b, isPublic: true).ShowTagsAsync();
+
+        Assert.True(Assert.Single(_dialogs.Guards).RuleForbids);
+        Assert.Equal("", RemoteTags(bare));
+    }
+
+    [GitFactHere]
+    public async Task A_tag_on_a_commit_the_remote_has_gets_no_guard()
+    {
+        var (bare, _, b) = SurveyTeam(EntranceTh(Coordinates));
+        Git(b, "tag", "-a", "-m", "Start", "start");
+        _settings.Save(_settings.Current with { GitCheckPublicRemotes = true });
+        _dialogs.Tag = _ => new TagChoice(TagAction.PushAll);
+        var git = await GitAt(b);
+
+        await SurveySync(git, b, isPublic: true).ShowTagsAsync();
+
+        Assert.Empty(_dialogs.Guards);
+        Assert.Equal("start", RemoteTags(bare));
+    }
+
     // ---- what changed --------------------------------------------------------------------------
 
     [GitFactHere]
@@ -370,6 +529,64 @@ public sealed partial class GitSyncServiceTests
         Assert.True(await highlight.TurnOnAsync());
         Assert.Equal(2, highlight.Legs.Count);
         Assert.Equal(range.Title, highlight.Label);
+    }
+
+    /// <summary>b pulls a's new survey: the range the pull brought in.</summary>
+    private async Task<(string B, FakeGitService Git, ChangeRange Range)> PulledLowerPassageAsync()
+    {
+        var (_, a, b) = SurveyTeam();
+        Write(a, "lower.th", LowerTh);
+        Write(a, "cave.th", CaveWithLower);
+        Git(a, "add", "-A");
+        Git(a, "commit", "-q", "-m", "Lower passage");
+        Git(a, "push", "-q");
+        var git = await GitAt(b);
+        var sync = SurveySync(git, b);
+        await sync.PullAsync();
+        return (b, git, Assert.IsType<ChangeRange>(sync.LastIncoming));
+    }
+
+    [GitFactHere]
+    public async Task The_last_sync_range_is_kept_for_the_project_and_read_after_a_restart()
+    {
+        var (b, git, range) = await PulledLowerPassageAsync();
+        var file = Path.Combine(b, ".thide", "git-last-sync.json");
+        Assert.True(File.Exists(file));
+        Assert.Equal("", Git(b, "status", "--porcelain").Trim());   // this computer's state: never committed
+        Assert.Contains("/.thide/git-last-sync.json", File.ReadAllText(Path.Combine(b, ".git", "info", "exclude")));
+
+        var restarted = SurveySync(git, b);
+        Assert.Null(restarted.LastIncoming);
+        await restarted.LoadLastIncomingAsync();
+
+        Assert.Equal(range, restarted.LastIncoming);
+    }
+
+    [GitFactHere]
+    public async Task A_last_sync_range_whose_commits_are_gone_is_forgotten()
+    {
+        var (b, git, range) = await PulledLowerPassageAsync();
+        var file = Path.Combine(b, ".thide", "git-last-sync.json");
+        File.WriteAllText(file, File.ReadAllText(file).Replace(range.From, new string('0', 40)));   // as after cloning again
+
+        var restarted = SurveySync(git, b);
+        await restarted.LoadLastIncomingAsync();
+
+        Assert.Null(restarted.LastIncoming);
+        Assert.False(File.Exists(file));
+    }
+
+    [GitFactHere]
+    public async Task A_last_sync_range_no_longer_in_the_branch_is_forgotten()
+    {
+        var (b, git, range) = await PulledLowerPassageAsync();
+        Git(b, "reset", "-q", "--hard", range.From);   // history rewritten: the range's end is not in the branch any more
+
+        var restarted = SurveySync(git, b);
+        await restarted.LoadLastIncomingAsync();
+
+        Assert.Null(restarted.LastIncoming);
+        Assert.False(File.Exists(Path.Combine(b, ".thide", "git-last-sync.json")));
     }
 
     [GitFactHere]
@@ -434,22 +651,50 @@ public sealed partial class GitSyncServiceTests
     {
         var root = Path.Combine(_dir, "prefs-project");
         Directory.CreateDirectory(root);
-        var vm = new GitPreferencesViewModel(_settings, projectRoot: root);
-        Assert.Equal(0, vm.CommitMessageLanguageIndex);   // English by default
+        var vm = new GitPreferencesViewModel(new Settings(AppSettings.Default), projectRoot: root);
+        Assert.Equal(0, vm.CommitMessageLanguageIndex);   // the interface's language by default
+        vm = new GitPreferencesViewModel(_settings, projectRoot: root);
+        Assert.Equal(1, vm.CommitMessageLanguageIndex);   // English, as these tests set it
         Assert.False(vm.CompileBeforeCommit);
         Assert.Equal(0.05m, vm.MovedStationTolerance);
         Assert.True(vm.HasProject);
         Assert.False(vm.NeverPushCoordinates);
 
-        vm.CommitMessageLanguageIndex = 1;
+        vm.CommitMessageLanguageIndex = 2;
         vm.CompileBeforeCommit = true;
         vm.MovedStationTolerance = 0.2m;
         vm.NeverPushCoordinates = true;
         vm.Apply();
 
-        Assert.Equal(("ro", true, 0.2), (_settings.Current.GitCommitMessageLanguage, _settings.Current.GitCompileBeforeCommit, _settings.Current.GitMovedStationTolerance));
+        Assert.Equal(("ro", true, 0.2), (_settings.Current.GitMessageLanguage, _settings.Current.GitCompileBeforeCommit, _settings.Current.GitMovedStationTolerance));
         Assert.True(ProjectGitRules.NeverPushCoordinatesPublicly(root, Therion.Workspace.ProjectConfigLocation.ProjectFolder));
         Assert.False(new GitPreferencesViewModel(_settings).HasProject);
+    }
+
+    [Fact]
+    public void The_message_language_follows_the_interface_unless_set()
+    {
+        Assert.Equal("ui", AppSettings.Default.GitMessageLanguage);
+        Assert.Same(Tr.Culture, GitSurveyService.CultureFor("ui"));
+        Assert.Equal("ro", GitSurveyService.CultureFor("ro").Name);
+        Assert.Equal("en", GitSurveyService.CultureFor("en").Name);
+    }
+
+    [Theory]
+    [InlineData("en", "ui")]   // the old default, which cannot be told from a choice: follows the interface now
+    [InlineData("ro", "ro")]
+    [InlineData("ui", "ui")]
+    public void An_older_settings_file_keeps_a_sensible_message_language(string stored, string now)
+    {
+        var path = Path.Combine(_dir, "old-settings.json");
+        File.WriteAllText(path, "{ \"GitCommitMessageLanguage\": \"" + stored + "\" }");
+
+        var service = new AppSettingsService(path);
+        Assert.Equal(now, service.Current.GitMessageLanguage);
+        Assert.Null(service.Current.GitCommitMessageLanguage);
+
+        service.Save(service.Current);
+        Assert.DoesNotContain("GitCommitMessageLanguage", File.ReadAllText(path));
     }
 
     [Fact]
@@ -528,28 +773,66 @@ public sealed class CommitSheetViewModelTests
     }
 
     [Fact]
-    public async Task A_finding_goes_to_its_file_and_line_and_the_sheet_stays()
+    public async Task Go_to_closes_the_sheet_keeps_the_message_and_goes_to_the_line()
     {
         var sheet = new CommitSheet([File("a.th")], "Update");
         var result = new PreCommitResult([Error("a.th", 7)], [], 0, 0);
         var shown = new List<(string, int)>();
+        var kept = new List<string>();
         var vm = new CommitSheetViewModel(sheet, new CommitSheetAssist(
             Check: (_, _) => Task.FromResult(new CommitCheck(result, false,
                 [Diagnostic.Create("TH9", DiagnosticSeverity.Error, "Therion stopped", SourceSpan.None)], null)),
-            GoTo: (path, line) => { shown.Add((path, line)); return Task.CompletedTask; }));
+            GoTo: (path, line) => { shown.Add((path, line)); return Task.CompletedTask; },
+            KeepDraft: kept.Add));
+        int closed = 0;
+        vm.CloseRequested += (_, _) => closed++;
 
         await vm.StartAsync();
         Assert.True(vm.CanGoTo);
+        vm.Message = "Trip of 14 February";
         var inFile = vm.CheckItems.Single(i => i.HasPlace);
         await vm.GoToAsync(inFile);
         Assert.Equal([(Path.Combine(Root, "a.th"), 7)], shown);
+        Assert.Equal(1, closed);
+        Assert.Equal(["Trip of 14 February"], kept);
         Assert.Equal(string.Format(Tr.Culture, Tr.Get("Git_Check_GoToFmt"), "a.th:7"), inFile.GoToName);
 
-        // A finding without a place (Therion's own failure) goes nowhere.
+        // A finding without a place (Therion's own failure) goes nowhere and closes nothing.
         var nowhere = vm.CheckItems.Single(i => !i.HasPlace);
         await vm.GoToAsync(nowhere);
         Assert.Single(shown);
-        Assert.Equal("Update", vm.Message);   // nothing on the sheet changed
+        Assert.Equal(1, closed);
+    }
+
+    [Fact]
+    public async Task A_suggested_message_is_not_kept_as_a_draft()
+    {
+        var sheet = new CommitSheet([File("a.th")], "Update");
+        var kept = new List<string>();
+        var vm = new CommitSheetViewModel(sheet, new CommitSheetAssist(
+            Check: (_, _) => Task.FromResult(new CommitCheck(new PreCommitResult([Error("a.th", 7)], [], 0, 0), false, [], null)),
+            GoTo: (_, _) => Task.CompletedTask,
+            KeepDraft: kept.Add));
+        await vm.StartAsync();
+
+        await vm.GoToAsync(vm.CheckItems.Single());
+
+        Assert.Empty(kept);   // the next sheet suggests again, from the files as they are then
+    }
+
+    [Fact]
+    public async Task The_kept_draft_starts_the_next_sheet_and_stays_the_users()
+    {
+        var sheet = new CommitSheet([File("a.th")], "Update a.th");
+        var vm = new CommitSheetViewModel(sheet, new CommitSheetAssist(
+            SurveyMessage: (_, _) => Task.FromResult<string?>("Add survey a"),
+            Draft: "Trip of 14 February"));
+
+        await vm.StartAsync();
+
+        Assert.Equal("Trip of 14 February", vm.Message);
+        Assert.True(vm.MessageEdited);
+        Assert.Equal(Tr.Get("Git_Commit_FromDraft"), vm.MessageSource);
     }
 
     [Fact]

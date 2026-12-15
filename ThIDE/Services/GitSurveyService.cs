@@ -18,6 +18,7 @@ using Therion.Core;
 using Therion.Processing.Abstractions;
 using Therion.Semantics;
 using Therion.Vcs;
+using Therion.Workspace;
 using Therion.Workspace.Editing;
 using Therion.Workspace.History;
 using ThIDE.Resources;
@@ -40,9 +41,21 @@ public sealed record CommitCheck(
 {
     public static CommitCheck Nothing { get; } = new(null, false, [], null);
 
+    /// <summary>Files the project uses that git does not have and would not get from this commit unless ticked:
+    /// new files, and files .gitignore leaves out. Warnings: teammates would not have them.</summary>
+    public ImmutableArray<UncommittedFile> Uncommitted { get; init; } = [];
+
     public bool HasErrors => (Diagnostics?.HasErrors ?? false) || !CompileErrors.IsEmpty;
     public bool IsClean => (Diagnostics?.IsClean ?? true) && CompileErrors.IsEmpty && CompileFailure is null;
 }
+
+/// <summary>A file the project pulls in (source, input, load) that is not committed.</summary>
+/// <param name="FullPath">The file.</param>
+/// <param name="RepoPath">Its repository path, as the commit sheet names files.</param>
+/// <param name="Ignored">.gitignore leaves it out (else it is new and not in git yet).</param>
+/// <param name="From">The file with the command that pulls it in (full path).</param>
+/// <param name="Line">That command's line (1-based).</param>
+public sealed record UncommittedFile(string FullPath, string RepoPath, bool Ignored, string From, int Line);
 
 public interface IGitSurveyService
 {
@@ -59,10 +72,11 @@ public interface IGitSurveyService
     Task<CommitCheck> CheckBeforeCommitAsync(IReadOnlyList<string> fullPaths, CancellationToken ct);
 
     /// <summary>
-    /// What pushing the last commit publishes that <paramref name="before"/> (what the remote has; null or
-    /// unknown: nothing) did not: fixed points in real coordinates and entrances.
+    /// What pushing <paramref name="after"/> (the last commit, or a tag's) publishes that
+    /// <paramref name="before"/> (what the remote has; null or unknown: nothing) did not: fixed points in
+    /// real coordinates and entrances.
     /// </summary>
-    Task<SensitiveScan> ScanPushAsync(GitSurveyContext ctx, string? before, CancellationToken ct);
+    Task<SensitiveScan> ScanPushAsync(GitSurveyContext ctx, string? before, string after, CancellationToken ct);
 
     /// <summary>What changed from <paramref name="from"/> to <paramref name="to"/>, per survey, team member and commit.</summary>
     Task<ChangeReport> BuildReportAsync(GitSurveyContext ctx, string from, string to, CancellationToken ct);
@@ -99,19 +113,19 @@ public sealed class GitSurveyService : IGitSurveyService
         _compiler = compiler;
     }
 
-    public CultureInfo MessageCulture => CultureFor(_settings.Current.GitCommitMessageLanguage);
+    public CultureInfo MessageCulture => CultureFor(_settings.Current.GitMessageLanguage);
 
-    /// <summary>"en", "ro", or "ui" (the app's language); anything else is English.</summary>
+    /// <summary>"en", "ro", or (anything else, "ui" by default) the app's language.</summary>
     public static CultureInfo CultureFor(string? setting) => setting switch
     {
         "ro" => CultureInfo.GetCultureInfo("ro"),
-        "ui" => Tr.Culture,
-        _ => CultureInfo.GetCultureInfo("en"),
+        "en" => CultureInfo.GetCultureInfo("en"),
+        _ => Tr.Culture,
     };
 
-    /// <summary>A template of the app's string resources for <paramref name="culture"/>, when it has one
-    /// (overrides the library's text); null otherwise.</summary>
-    internal static string? Override(string key, CultureInfo culture)
+    /// <summary>The text of <paramref name="key"/> in the app's string resources for <paramref name="culture"/>
+    /// (English when that language has none): the commit-message templates live there with the other texts.</summary>
+    internal static string? MessageText(string key, CultureInfo culture)
     {
         try { return Tr.Manager.GetString(key, culture); }
         catch { return null; }
@@ -191,7 +205,7 @@ public sealed class GitSurveyService : IGitSurveyService
             var top = ctx.Repository.TopLevel;
             var changes = SurveyDiff.Compare(ProjectFiles.FromMemory(top, head), ProjectFiles.FromMemory(top, after), entry, Options(renames));
             return SurveyCommitMessage.Build(changes) is { } data
-                ? CommitMessageRenderer.Render(data, key => Override(key, culture), culture)
+                ? CommitMessageRenderer.Render(data, key => MessageText(key, culture), culture)
                 : null;
         }, ct).ConfigureAwait(false);
     }
@@ -214,19 +228,41 @@ public sealed class GitSurveyService : IGitSurveyService
             var options = new ProjectDiagnosticOptions { LocalFixGrounds = settings.LocalFixGroundsDisconnected };
             diagnostics = await Task.Run(() => PreCommitCheck.Run(model, fullPaths, options), ct).ConfigureAwait(false);
         }
+        var uncommitted = await UncommittedAsync(ct).ConfigureAwait(false);
         if (!settings.GitCompileBeforeCommit || _activeThconfig() is not { } config || !File.Exists(config))
-            return new CommitCheck(diagnostics, false, [], null);
-        if (_compiler is null) return new CommitCheck(diagnostics, false, [], Tr.Get("Git_Check_CompileUnavailable"));
+            return new CommitCheck(diagnostics, false, [], null) { Uncommitted = uncommitted };
+        if (_compiler is null) return new CommitCheck(diagnostics, false, [], Tr.Get("Git_Check_CompileUnavailable")) { Uncommitted = uncommitted };
         try
         {
             var errors = await CompileAsync(config, ct).ConfigureAwait(false);
-            return new CommitCheck(diagnostics, true, errors, null);
+            return new CommitCheck(diagnostics, true, errors, null) { Uncommitted = uncommitted };
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            return new CommitCheck(diagnostics, false, [], ex.Message);
+            return new CommitCheck(diagnostics, false, [], ex.Message) { Uncommitted = uncommitted };
         }
+    }
+
+    /// <summary>
+    /// The files the project pulls in (from its thconfig, through source, input and load, as the workspace
+    /// resolves them) that git does not have: new ones, and ones .gitignore leaves out. Files outside the
+    /// repository are not git's to keep and are left out.
+    /// </summary>
+    internal async Task<ImmutableArray<UncommittedFile>> UncommittedAsync(CancellationToken ct)
+    {
+        var snap = _git.Current;
+        if (snap.State != GitRepoState.Ready || _activeThconfig() is not { } config || !File.Exists(config)) return [];
+        var index = snap.Index;
+        try
+        {
+            return await Task.Run(() => WorkspaceReachability.ReferencesFrom([config], ct)
+                .Select(r => (Ref: r, State: index.StateOf(r.Target), RepoPath: index.Relative(r.Target)))
+                .Where(x => x.State is GitFileState.Untracked or GitFileState.Ignored && x.RepoPath is { Length: > 0 })
+                .Select(x => new UncommittedFile(x.Ref.Target, x.RepoPath!, x.State == GitFileState.Ignored, x.Ref.From, x.Ref.Span.Start.Line))
+                .ToImmutableArray(), ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return []; }
     }
 
     /// <summary>
@@ -262,15 +298,15 @@ public sealed class GitSurveyService : IGitSurveyService
 
     // ---- what a push publishes -----------------------------------------------------------------
 
-    public async Task<SensitiveScan> ScanPushAsync(GitSurveyContext ctx, string? before, CancellationToken ct)
+    public async Task<SensitiveScan> ScanPushAsync(GitSurveyContext ctx, string? before, string after, CancellationToken ct)
     {
-        var after = await ReadAsync(ctx, "HEAD", ct).ConfigureAwait(false);
+        var pushed = await ReadAsync(ctx, after, ct).ConfigureAwait(false);
         var old = await ReadAsync(ctx, before, ct).ConfigureAwait(false);
         var entry = Entry(ctx);
         var top = ctx.Repository.TopLevel;
         return await Task.Run(() => SensitiveDataScan.ScanNew(
             SurveySnapshotReader.Read(ProjectFiles.FromMemory(top, old), entry),
-            SurveySnapshotReader.Read(ProjectFiles.FromMemory(top, after), entry)), ct).ConfigureAwait(false);
+            SurveySnapshotReader.Read(ProjectFiles.FromMemory(top, pushed), entry)), ct).ConfigureAwait(false);
     }
 
     // ---- the report ----------------------------------------------------------------------------

@@ -349,8 +349,14 @@ public sealed partial class GitSyncService
             await _dialogs.ShowMessageAsync(title, BlockText(SyncBlock.NoRemote)).ConfigureAwait(true);
             return;
         }
-        // Tags can carry commits the remote does not have yet: the same check as before any first push.
-        if (await ctx.Engine.CheckRemoteBeforePushAsync(await ctx.Ops.RemoteUrlAsync(remote, Token).ConfigureAwait(true), Token).ConfigureAwait(true) is not null)
+        // Tags can carry commits the remote does not have yet: the same check as before any first push,
+        // and the coordinates guard over what those commits would publish.
+        var url = await ctx.Ops.RemoteUrlAsync(remote, Token).ConfigureAwait(true);
+        if (await ctx.Engine.CheckRemoteBeforePushAsync(url, Token).ConfigureAwait(true) is not null)
+            return;
+        var pushed = names is null ? await tags.ListAsync(Token).ConfigureAwait(true)
+            : (await tags.ListAsync(Token).ConfigureAwait(true)).Where(t => names.Contains(t.Name, StringComparer.Ordinal)).ToList();
+        if (!await GuardTagPushAsync(ctx, remote, url, pushed, Token).ConfigureAwait(true))
             return;
         SetStage(SyncStage.Pushing);
         var push = await tags.PushAsync(remote, names, new SyncProgressAdapter(SetProgress), Token).ConfigureAwait(true);

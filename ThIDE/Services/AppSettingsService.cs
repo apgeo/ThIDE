@@ -148,15 +148,24 @@ public sealed record AppSettings
     public bool GitCombineAdditions { get; init; } = true;
     /// <summary>The 3D viewer and the plan preview draw the legs removed by the highlighted range, dashed.</summary>
     public bool HighlightRemovedLegs { get; init; } = true;
-    /// <summary>The language of suggested commit messages: "en" (default: a club's repository is shared),
-    /// "ro", or "ui" for the app's language.</summary>
-    public string GitCommitMessageLanguage { get; init; } = "en";
+    /// <summary>The language of suggested commit messages: "ui" (default: the app's language), "en" or "ro".</summary>
+    public string GitMessageLanguage { get; init; } = "ui";
+    /// <summary>The earlier form of <see cref="GitMessageLanguage"/>, whose default was English: read once
+    /// from an older settings file (see <see cref="AppSettingsService"/>), never written.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? GitCommitMessageLanguage { get; init; }
     /// <summary>The program "Open in external compare" uses: a known tool's id ("meld", "winmerge"…),
     /// "git-difftool" for git's configured diff tool, "custom" for <see cref="GitCompareCommand"/>, or ""
     /// for the first known tool found on this computer.</summary>
     public string GitCompareTool { get; init; } = "";
     /// <summary>A command line with {left}, {right} (and optionally {leftTitle}, {rightTitle}) for "custom".</summary>
     public string GitCompareCommand { get; init; } = "";
+    /// <summary>Shown once: the built-in compare named the other compare programs this computer has.</summary>
+    public bool GitCompareHintShown { get; init; }
+    /// <summary>Append every git command ThIDE runs to <see cref="GitLogFilePath"/> (off by default; never trimmed).</summary>
+    public bool GitLogFileEnabled { get; init; }
+    /// <summary>The Git log file; empty for logs/git.log in the user data folder.</summary>
+    public string GitLogFilePath { get; init; } = "";
 
     // ---- plugins ----
     /// <summary>Load external plugin assemblies (custom semantic rules) from the plugins folder.
@@ -561,7 +570,7 @@ public sealed class AppSettingsService : IAppSettingsService
         try
         {
             if (!File.Exists(_path)) return null;
-            return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path));
+            return Migrate(JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path)));
         }
         catch (Exception ex)
         {
@@ -572,6 +581,17 @@ public sealed class AppSettingsService : IAppSettingsService
                 _path, kept ?? "(copy failed)");
             return null;
         }
+    }
+
+    /// <summary>
+    /// Settings written by an earlier version, brought up to date. The commit-message language used to
+    /// default to English and was always written, so a stored "en" cannot be told from the old default:
+    /// it now follows the app's language like a new install; "ro" and "ui" are kept.
+    /// </summary>
+    internal static AppSettings? Migrate(AppSettings? s)
+    {
+        if (s?.GitCommitMessageLanguage is not { } old) return s;
+        return s with { GitMessageLanguage = old is "ro" or "ui" ? old : "ui", GitCommitMessageLanguage = null };
     }
 
     private void TryWrite()

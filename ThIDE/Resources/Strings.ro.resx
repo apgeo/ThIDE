@@ -3075,6 +3075,32 @@ Aceasta nu acordă încredere hook-urilor, sarcinilor sau macro-urilor proiectul
   <data name="Git_Msg_Delete" xml:space="preserve"><value>Șterge</value></data>
   <data name="Git_Msg_Rename" xml:space="preserve"><value>Redenumește</value></data>
   <data name="Git_Msg_AndMoreFmt" xml:space="preserve"><value>și încă {0}</value></data>
+  <data name="Git_Msg_AddSurvey" xml:space="preserve"><value>Adaugă topografia {survey} ({shots} {shots|viză|vize|de vize}, {length} m)[, echipa {team}][, {date}]</value></data>
+  <data name="Git_Msg_ExtendSurvey" xml:space="preserve"><value>Extinde topografia {survey} (+{shots} {shots|viză|vize|de vize}, +{length} m)[, echipa {team}][, {date}]</value></data>
+  <data name="Git_Msg_EditSurvey" xml:space="preserve"><value>Modifică topografia {survey}</value></data>
+  <data name="Git_Msg_RemoveSurvey" xml:space="preserve"><value>Șterge topografia {survey} ({shots} {shots|viză|vize|de vize}, {length} m)</value></data>
+  <data name="Git_Msg_AddSurveys" xml:space="preserve"><value>Adaugă {count} {count|topografie|topografii|de topografii} ({shots} {shots|viză|vize|de vize}, {length} m)</value></data>
+  <data name="Git_Msg_UpdateSurveys" xml:space="preserve"><value>Actualizează {count} {count|topografie|topografii|de topografii}[ (+{shots} {shots|viză|vize|de vize}, +{length} m)]</value></data>
+  <data name="Git_Msg_UpdateFixedPoints" xml:space="preserve"><value>Actualizează {count} {count|punct fix|puncte fixe|de puncte fixe}</value></data>
+  <data name="Git_Msg_UpdateEquates" xml:space="preserve"><value>Actualizează {count} {count|echivalare|echivalări|de echivalări}</value></data>
+  <data name="Git_Msg_Line_SurveyAdded" xml:space="preserve"><value>{survey}: nouă, {shots} {shots|viză|vize|de vize}, {length} m[, {splays} {splays|radiere|radieri|de radieri}][, echipa {team}][, {date}]</value></data>
+  <data name="Git_Msg_Line_SurveyRemoved" xml:space="preserve"><value>{survey}: ștearsă, {shots} {shots|viză|vize|de vize}, {length} m</value></data>
+  <data name="Git_Msg_Line_ShotsAdded" xml:space="preserve"><value>{survey}: +{shots} {shots|viză|vize|de vize}, +{length} m[, {splays} {splays|radiere|radieri|de radieri}][, echipa {team}][, {date}]</value></data>
+  <data name="Git_Msg_Line_ShotsRemoved" xml:space="preserve"><value>{survey}: −{shots} {shots|viză|vize|de vize}, −{length} m</value></data>
+  <data name="Git_Msg_Line_ShotsChanged" xml:space="preserve"><value>{survey}: {shots} {shots|viză corectată|vize corectate|de vize corectate}</value></data>
+  <data name="Git_Msg_Line_Splays" xml:space="preserve"><value>{survey}: radieri +{added} / −{removed}</value></data>
+  <data name="Git_Msg_Line_StationsMoved" xml:space="preserve"><value>{survey}: {count} {count|stație mutată|stații mutate|de stații mutate}</value></data>
+  <data name="Git_Msg_Line_TitleChanged" xml:space="preserve"><value>{survey}: titlul {title}</value></data>
+  <data name="Git_Msg_Line_DateChanged" xml:space="preserve"><value>{survey}: data {date}</value></data>
+  <data name="Git_Msg_Line_TeamChanged" xml:space="preserve"><value>{survey}: echipa {team}</value></data>
+  <data name="Git_Msg_Line_InstrumentsChanged" xml:space="preserve"><value>{survey}: instrumente modificate</value></data>
+  <data name="Git_Msg_Line_FixAdded" xml:space="preserve"><value>Punctul fix {station} adăugat[ ({cs})]</value></data>
+  <data name="Git_Msg_Line_FixChanged" xml:space="preserve"><value>Punctul fix {station} modificat[ ({cs})]</value></data>
+  <data name="Git_Msg_Line_FixRemoved" xml:space="preserve"><value>Punctul fix {station} șters</value></data>
+  <data name="Git_Msg_Line_Equates" xml:space="preserve"><value>Echivalări +{added} / −{removed}</value></data>
+  <data name="Git_Msg_Line_Unreadable" xml:space="preserve"><value>Nu s-a putut citi {file}</value></data>
+  <data name="Git_Msg_Line_More" xml:space="preserve"><value>… și încă {count}</value></data>
+  <data name="Git_Msg_RawImport" xml:space="preserve"><value>Import brut: {file}[ ({tool})]</value></data>
   <data name="Git_Save_Title" xml:space="preserve"><value>Salvare înainte de sincronizare</value></data>
   <data name="Git_Save_Message" xml:space="preserve"><value>Aceste fișiere au modificări nesalvate. Ele se salvează întâi, ca să intre în commit ceea ce vedeți.</value></data>
   <data name="Git_Save_Confirm" xml:space="preserve"><value>Salvează</value></data>
@@ -3514,10 +3540,11 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_Stage_Switching" xml:space="preserve"><value>Se schimbă ramura…</value></data>
   <data name="Git_Stash_BeforeSwitchFmt" xml:space="preserve"><value>Înainte de trecerea pe {0}</value></data>
   <data name="Git_Commit_FromFiles" xml:space="preserve"><value>Propus după fișierele modificate.</value></data>
+  <data name="Git_Commit_FromDraft" xml:space="preserve"><value>Mesajul dumneavoastră de dinainte de Mergi la.</value></data>
   <data name="Git_Commit_FromSurvey" xml:space="preserve"><value>Propus după datele topografice; îl puteți modifica.</value></data>
   <data name="Git_Check_Title" xml:space="preserve"><value>Verificare înainte de commit</value></data>
   <data name="Git_Check_GoTo" xml:space="preserve"><value>Mergi la</value></data>
-  <data name="Git_Check_GoToTip" xml:space="preserve"><value>Arată acest loc în editor, în spatele acestei ferestre (commitul așteaptă; alegeți Renunță ca să modificați întâi fișierul)</value></data>
+  <data name="Git_Check_GoToTip" xml:space="preserve"><value>Închide această fereastră și deschide acest loc în editor. Mesajul dumneavoastră se păstrează pentru următorul commit.</value></data>
   <data name="Git_Check_GoToFmt" xml:space="preserve"><value>Mergi la {0}</value></data>
   <data name="Git_Check_Error" xml:space="preserve"><value>Eroare</value></data>
   <data name="Git_Check_Warning" xml:space="preserve"><value>Avertisment</value></data>
@@ -3529,6 +3556,8 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_Check_CompileFailedFmt" xml:space="preserve"><value>Compilarea Therion nu a putut rula: {0}</value></data>
   <data name="Git_Check_CompileUnavailable" xml:space="preserve"><value>Therion nu este disponibil.</value></data>
   <data name="Git_Check_ElsewhereFmt" xml:space="preserve"><value>Fișiere din afara acestui commit au erori: {0}.</value></data>
+  <data name="Git_Check_NewFileFmt" xml:space="preserve"><value>{0} este folosit de proiect, dar nu este încă în git și nu face parte din acest commit: colegii nu l-ar primi.</value></data>
+  <data name="Git_Check_IgnoredFileFmt" xml:space="preserve"><value>{0} este folosit de proiect, dar .gitignore îl lasă în afara git: colegii nu l-ar primi.</value></data>
   <data name="Git_Check_CommitAnyway" xml:space="preserve"><value>Commit oricum</value></data>
   <data name="Git_Stage_CheckingCoordinates" xml:space="preserve"><value>Se caută coordonate în ce s-ar trimite…</value></data>
   <data name="Git_Guard_Title" xml:space="preserve"><value>Locații de peșteri în această trimitere</value></data>
@@ -3541,6 +3570,12 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_Guard_NeverAgain" xml:space="preserve"><value>Nu trimite niciodată coordonatele acestui proiect într-un depozit la distanță public (se salvează în setările proiectului, deci toți cei care au proiectul respectă regula)</value></data>
   <data name="Git_Guard_PushAnyway" xml:space="preserve"><value>Trimite oricum</value></data>
   <data name="Git_Guard_RuleForbids" xml:space="preserve"><value>Regula acestui proiect este să nu trimită niciodată coordonate într-un depozit la distanță public, deci nu s-a trimis nimic. Scoateți punctele fixe din commituri sau trimiteți într-un depozit la distanță privat. Regula este în Setări ▸ Git.</value></data>
+  <data name="Git_Guard_TagsMessageFmt" xml:space="preserve"><value>Oricine poate citi {0} fără autentificare. Aceste etichete ar publica acolo, pentru prima dată, unde se află aceste peșteri:</value></data>
+  <data name="Git_Guard_UnknownFmt" xml:space="preserve"><value>ThIDE nu a putut afla dacă {0} este public sau privat (poate cere autentificare ca să răspundă sau nu a putut fi contactat). Regula acestui proiect este să nu trimită niciodată coordonate într-un depozit la distanță public, iar această trimitere ar duce acolo, pentru prima dată, locul acestor peșteri:</value></data>
+  <data name="Git_Guard_UnknownTagsFmt" xml:space="preserve"><value>ThIDE nu a putut afla dacă {0} este public sau privat (poate cere autentificare ca să răspundă sau nu a putut fi contactat). Regula acestui proiect este să nu trimită niciodată coordonate într-un depozit la distanță public, iar aceste etichete ar duce acolo, pentru prima dată, locul acestor peșteri:</value></data>
+  <data name="Git_Guard_UnknownAdvice" xml:space="preserve"><value>Trimiteți doar dacă știți că numai clubul dumneavoastră poate citi acest depozit la distanță. Altfel renunțați și scoateți întâi punctele fixe din commituri.</value></data>
+  <data name="Git_Guard_RememberPrivate" xml:space="preserve"><value>Acest depozit la distanță este privat: nu mai întreba pentru el (Setări ▸ Git ▸ Verifică-le pe toate din nou întreabă iar)</value></data>
+  <data name="Git_Guard_PushPrivate" xml:space="preserve"><value>Trimite, este privat</value></data>
   <data name="Tool_ChangeReport" xml:space="preserve"><value>Ce s-a schimbat</value></data>
   <data name="Git_Report_Menu" xml:space="preserve"><value>Ce s-a schimbat</value></data>
   <data name="Git_Report_FromSync" xml:space="preserve"><value>Adus de ultima sincronizare</value></data>
@@ -3584,8 +3619,8 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Pref_Git_MessageLanguage" xml:space="preserve"><value>Limba mesajelor de commit propuse:</value></data>
   <data name="Pref_Git_MessageLanguage_En" xml:space="preserve"><value>Engleză</value></data>
   <data name="Pref_Git_MessageLanguage_Ro" xml:space="preserve"><value>Română</value></data>
-  <data name="Pref_Git_MessageLanguage_Ui" xml:space="preserve"><value>Limba aplicației</value></data>
-  <data name="Pref_Git_MessageLanguageHelp" xml:space="preserve"><value>Mesajele de commit sunt propuse după datele topografice („Adaugă topografia Galeria de jos (2 vize, 9.4 m), echipa …”). Depozitul unui club îl citesc toți membrii, de aceea engleza este implicită.</value></data>
+  <data name="Pref_Git_MessageLanguage_Ui" xml:space="preserve"><value>La fel ca interfața</value></data>
+  <data name="Pref_Git_MessageLanguageHelp" xml:space="preserve"><value>Mesajele de commit sunt propuse după datele topografice („Adaugă topografia Galeria de jos (2 vize, 9.4 m), echipa …”), implicit în limba interfeței. Dacă toți membrii clubului citesc depozitul într-o anumită limbă, alegeți-o aici.</value></data>
   <data name="Pref_Git_CompileBeforeCommit" xml:space="preserve"><value>Rulează și o compilare Therion la verificarea dinainte de commit</value></data>
   <data name="Pref_Git_CompileBeforeCommitHelp" xml:space="preserve"><value>Verificarea listează mereu erorile și avertismentele ThIDE din fișierele pentru commit, cu Commit oricum. Compilarea găsește și ce găsește doar Therion; durează mai mult și nu scrie nimic în proiect.</value></data>
   <data name="Pref_Git_MovedTolerance" xml:space="preserve"><value>O stație se consideră mutată peste</value></data>
@@ -3688,6 +3723,8 @@ Nu s-a schimbat nimic. Importați întâi fișierul anterior sau cereți un fiș
   <data name="Git_Raw_Title" xml:space="preserve"><value>Fișier primit</value></data>
   <data name="Git_Stage_RawImport" xml:space="preserve"><value>Se face commit pentru fișierul primit…</value></data>
   <data name="Git_Raw_CommittedFmt" xml:space="preserve"><value>S-a făcut commit pentru {0} așa cum a sosit. Modificările importului rămân pentru commitul dumneavoastră.</value></data>
+  <data name="Git_Raw_CopiedFmt" xml:space="preserve"><value>Fișierul a venit din afara proiectului: o copie, {0}, a fost pusă în proiect și s-a făcut commit pentru ea așa cum a sosit. Modificările importului rămân pentru commitul dumneavoastră.</value></data>
+  <data name="Git_Raw_CopyFailedFmt" xml:space="preserve"><value>{0} a venit din afara proiectului și nu a putut fi copiat în dosarul de intrare, deci nu s-a făcut commit pentru el: {1}</value></data>
   <data name="Git_Raw_StagedFmt" xml:space="preserve"><value>Nu s-a făcut commit pentru {0} așa cum a sosit: alte modificări sunt deja adăugate în index (git add): {1}. Faceți-le întâi commit sau scoateți-le din index. Importul continuă.</value></data>
   <data name="Git_Raw_IgnoredFmt" xml:space="preserve"><value>.gitignore lasă afară {0}, așa că nu s-a făcut commit pentru el așa cum a sosit. Importul continuă.</value></data>
   <data name="Git_Raw_BlockedFmt" xml:space="preserve"><value>Nu s-a făcut commit pentru {0} așa cum a sosit: o îmbinare sau un revert nu este încheiat. Importul continuă.</value></data>
@@ -3695,6 +3732,8 @@ Nu s-a schimbat nimic. Importați întâi fișierul anterior sau cereți un fiș
   <data name="Git_Raw_NoIdentityFmt" xml:space="preserve"><value>Nu s-a făcut commit pentru {0} așa cum a sosit: commiturile au nevoie de nume și adresă de e-mail (Setări ▸ Git). Importul continuă.</value></data>
   <data name="Pref_Git_CommitRawImports" xml:space="preserve"><value>Acest proiect: face commit pentru fișierele topografice primite așa cum au sosit, înainte de import</value></data>
   <data name="Pref_Git_CommitRawImportsHelp" xml:space="preserve"><value>Un fișier TopoDroid, Survex, Compass sau GPX importat din dosarul de intrare (sau cu o comandă de import, când fișierul este în proiect) este pus întâi singur într-un commit, neschimbat, astfel încât datele originale rămân în istoric; modificările importului rămân pentru commitul dumneavoastră. Nu se face când alte modificări sunt deja adăugate în index. Se salvează în .thide/project.json al proiectului.</value></data>
+  <data name="Pref_Git_CopyOutsideImports" xml:space="preserve"><value>Acest proiect: copiază întâi în dosarul de intrare un fișier importat din afara proiectului</value></data>
+  <data name="Pref_Git_CopyOutsideImportsHelp" xml:space="preserve"><value>git poate păstra doar fișiere din depozitul proiectului. Dezactivat (implicit), un fișier importat din altă parte a discului rămâne unde este și nu se face commit pentru el. Activat, o copie ajunge în dosarul de intrare și pentru acea copie se face commit așa cum a sosit. Se salvează în .thide/project.json al proiectului.</value></data>
   <data name="Pref_Git_ServerMaps_Title" xml:space="preserve"><value>Hărți compilate pe server</value></data>
   <data name="Pref_Git_ServerMaps" xml:space="preserve"><value>Compilează hărțile pe server la fiecare trimitere</value></data>
   <data name="Pref_Git_ServerMapsHelp" xml:space="preserve"><value>Scrie un fișier de flux de lucru pentru serviciul git (CI) care instalează Therion, compilează fiecare thconfig al proiectului și păstrează hărțile și modelele exportate ca rezultate descărcabile. Este oprit până când îl porniți. Vedeți fișierul înainte de a fi scris; faceți-i commit și trimiteți-l pentru a începe.</value></data>
@@ -3732,6 +3771,7 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Git_Cred_Store_Keychain" xml:space="preserve"><value>brelocul macOS (Keychain Access; căutați numele serverului)</value></data>
   <data name="Git_Cred_Store_Libsecret" xml:space="preserve"><value>Secret Service al mediului grafic: GNOME Keyring sau KWallet (Parole și chei, KWalletManager)</value></data>
   <data name="Git_Cred_Store_CacheFmt" xml:space="preserve"><value>doar memoria git, timp de {0} minute de la ultima folosire; nu se scrie nimic pe disc</value></data>
+  <data name="Git_Cred_Store_CacheHoursFmt" xml:space="preserve"><value>doar memoria git, timp de {0} de ore de la ultima folosire; nu se scrie nimic pe disc</value></data>
   <data name="Git_Cred_Store_PlainFmt" xml:space="preserve"><value>un fișier text simplu ({0}): oricine poate citi fișierul poate citi parola sau tokenul</value></data>
   <data name="Git_Cred_Store_ProgramFmt" xml:space="preserve"><value>un alt program o păstrează în propriul depozit ({0})</value></data>
   <data name="Git_Cred_Store_UnknownFmt" xml:space="preserve"><value>asistentul „{0}”: vedeți documentația lui pentru locul în care păstrează autentificările</value></data>
@@ -3772,6 +3812,10 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Git_SignIn_RememberedFmt" xml:space="preserve"><value>Autentificare păstrată de {0}.</value></data>
   <data name="Git_Compare_External" xml:space="preserve"><value>Deschide în programul de comparare</value></data>
   <data name="Diff_ExternalTip" xml:space="preserve"><value>Deschide ambele versiuni în programul de comparare ales în Setări ▸ Git</value></data>
+  <data name="Diff_OtherProgramsFmt" xml:space="preserve"><value>Pe acest calculator există și {0}. Deschide în programul de comparare arată aceeași comparație acolo; alegeți programul folosit în Setări ▸ Git.</value></data>
+  <data name="Diff_CompareProgram" xml:space="preserve"><value>Program de comparare…</value></data>
+  <data name="Diff_CompareProgramTip" xml:space="preserve"><value>Alegeți programul folosit de Deschide în programul de comparare (Setări ▸ Git)</value></data>
+  <data name="Diff_HintDismissTip" xml:space="preserve"><value>Ascunde acest sfat (nu mai apare)</value></data>
   <data name="Git_Compare_CustomInvalid" xml:space="preserve"><value>Linia de comandă trebuie să numească un program și să conțină {left} și {right}.</value></data>
   <data name="Git_Compare_ProgramMissingFmt" xml:space="preserve"><value>Programul de comparare nu a fost găsit: {0}. Alegeți altul în Setări ▸ Git.</value></data>
   <data name="Git_Compare_NoneFound" xml:space="preserve"><value>Nu s-a găsit niciun program de comparare pe acest calculator. Instalați unul (WinMerge, Meld, KDiff3, Beyond Compare, VS Code…) sau setați o linie de comandă în Setări ▸ Git.</value></data>
@@ -3784,6 +3828,11 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Pref_Git_Compare_CommandWm" xml:space="preserve"><value>de ex. meld {left} {right}</value></data>
   <data name="Pref_Git_Compare_CustomHelp" xml:space="preserve"><value>{left} și {right} sunt înlocuite cu cele două fișiere; {leftTitle} și {rightTitle} cu numele lor. Programul este pornit direct, fără shell.</value></data>
   <data name="Pref_Git_Compare_Help" xml:space="preserve"><value>Folosit de Deschide în programul de comparare (fereastra de comparare, Istoric, Control versiuni). Versiunile mai vechi se scriu într-un dosar temporar privat, doar pentru citire, și se șterg apoi; programele nu sunt pornite niciodată din dosarul proiectului.</value></data>
+  <data name="Pref_Git_LogFile" xml:space="preserve"><value>Fișier jurnal git</value></data>
+  <data name="Pref_Git_LogFileEnable" xml:space="preserve"><value>Scrie într-un fișier fiecare comandă git pe care o rulează ThIDE</value></data>
+  <data name="Pref_Git_LogFileBrowse" xml:space="preserve"><value>Răsfoiește…</value></data>
+  <data name="Pref_Git_LogFileHelp" xml:space="preserve"><value>Dezactivat implicit. Același text ca la Copiază din panoul Jurnal Git, adăugat la sfârșitul fișierului; ThIDE nu îl scurtează și nu îl șterge niciodată, deci ștergeți-l dumneavoastră când devine mare. Parolele, tokenurile și ce tastați într-o fereastră de autentificare sunt înlocuite cu ***. Lăsați calea goală pentru git.log în dosarul logs din dosarul de setări ThIDE.</value></data>
+  <data name="Git_LogFile_FailedFmt" xml:space="preserve"><value>ThIDE nu a putut scrie fișierul jurnal git {0}: {1}. Git continuă ca de obicei; verificați calea în Setări ▸ Git.</value></data>
   <data name="Pref_Git_Compare_MissingFmt" xml:space="preserve"><value>{0} (negăsit acum)</value></data>
   <data name="Pref_Git_Cred" xml:space="preserve"><value>Autentificare</value></data>
   <data name="Pref_Git_Cred_NoGit" xml:space="preserve"><value>Necunoscut: git nu a fost găsit.</value></data>
@@ -3856,12 +3905,12 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="GitLog_Op_HighlightChanges" xml:space="preserve"><value>Galerii noi</value></data>
   <data name="GitLog_OtherFmt" xml:space="preserve"><value>Altele (git {0})</value></data>
   <data name="Pref_Git_CombineAdditions" xml:space="preserve"><value>După ce o îmbinare se oprește pe conflicte, combină fișierele topografice în care ambele părți doar au adăugat rânduri</value></data>
-  <data name="Pref_Git_CombineAdditionsHelp" xml:space="preserve"><value>Unde și dumneavoastră, și ceilalți doar ați adăugat rânduri input, vize în același centreline sau echivalări, se păstrează rândurile ambelor părți (întâi ale dumneavoastră, niciunul de două ori) și fișierul este marcat ca rezolvat; apoi Sincronizarea încheie îmbinarea. Orice altceva, sau un fișier combinat cu erori ori avertismente noi, rămâne un conflict de rezolvat de dumneavoastră.</value></data>
+  <data name="Pref_Git_CombineAdditionsHelp" xml:space="preserve"><value>Unde și dumneavoastră, și ceilalți doar ați adăugat rânduri input (rânduri source într-un thconfig), vize în același centreline sau echivalări, se păstrează rândurile ambelor părți (întâi ale dumneavoastră, niciunul de două ori) și fișierul este marcat ca rezolvat; apoi Sincronizarea încheie îmbinarea. Orice altceva, sau un fișier combinat cu erori ori avertismente noi, rămâne un conflict de rezolvat de dumneavoastră.</value></data>
   <data name="Git_Stage_Combining" xml:space="preserve"><value>Se combină adăugările ambelor părți…</value></data>
   <data name="Git_Conflict_Combine" xml:space="preserve"><value>Combină adăugările</value></data>
-  <data name="Git_Conflict_CombineTip" xml:space="preserve"><value>Ambele părți doar au adăugat rânduri input, vize sau echivalări? Păstrați rândurile ambelor părți (întâi ale dumneavoastră, niciunul de două ori) și marcați fișierul ca rezolvat. Refuzat, cu motivul, când acest lucru nu este sigur.</value></data>
+  <data name="Git_Conflict_CombineTip" xml:space="preserve"><value>Ambele părți doar au adăugat rânduri input sau source, vize sau echivalări? Păstrați rândurile ambelor părți (întâi ale dumneavoastră, niciunul de două ori) și marcați fișierul ca rezolvat. Refuzat, cu motivul, când acest lucru nu este sigur.</value></data>
   <data name="Git_Conflict_CombineBlock" xml:space="preserve"><value>Combină adăugările</value></data>
-  <data name="Git_Conflict_CombineBlockTip" xml:space="preserve"><value>Ambele părți doar au adăugat aici rânduri input, vize sau echivalări: păstrați rândurile ambelor părți, întâi ale dumneavoastră, niciunul de două ori.</value></data>
+  <data name="Git_Conflict_CombineBlockTip" xml:space="preserve"><value>Ambele părți doar au adăugat aici rânduri input sau source, vize sau echivalări: păstrați rândurile ambelor părți, întâi ale dumneavoastră, niciunul de două ori.</value></data>
   <data name="Git_Done_CombinedFmt" xml:space="preserve"><value>S-au combinat adăugările ambelor părți în {0}, iar fișierul a fost marcat ca rezolvat.</value></data>
   <data name="Git_Combine_RefusedFmt" xml:space="preserve"><value>Adăugările ambelor părți din {0} nu au fost combinate: {1} Fișierul rămâne în conflict.</value></data>
   <data name="Git_Combine_AtLineFmt" xml:space="preserve"><value>(blocul de conflict de la linia {0})</value></data>
@@ -3872,7 +3921,7 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Git_Combine_Why_NoAncestor" xml:space="preserve"><value>nu există o versiune comună cu care să se compare (ambele părți au creat fișierul).</value></data>
   <data name="Git_Combine_Why_BlockNotFound" xml:space="preserve"><value>un bloc de conflict nu este cel scris de git (a fost editat?).</value></data>
   <data name="Git_Combine_Why_NotOnlyAdditions" xml:space="preserve"><value>una dintre părți a modificat sau a șters rânduri, nu doar a adăugat.</value></data>
-  <data name="Git_Combine_Why_UnsupportedLines" xml:space="preserve"><value>un rând adăugat nu este un rând input, o viză sau o echivalare (comentariile și rândurile goale se combină doar împreună cu acestea).</value></data>
+  <data name="Git_Combine_Why_UnsupportedLines" xml:space="preserve"><value>un rând adăugat nu este un rând input sau source (cu un fișier), o viză sau o echivalare (comentariile și rândurile goale se combină doar împreună cu acestea).</value></data>
   <data name="Git_Combine_Why_MixedLines" xml:space="preserve"><value>s-au adăugat vize împreună cu comenzi.</value></data>
   <data name="Git_Combine_Why_DataContextDiffers" xml:space="preserve"><value>cele două părți citesc vizele noi cu rânduri data, units sau calibrate diferite.</value></data>
   <data name="Git_Combine_Why_InterleavedData" xml:space="preserve"><value>vizele sunt date intercalate (o viză pe mai multe rânduri), unde ordinea contează.</value></data>

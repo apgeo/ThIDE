@@ -92,6 +92,20 @@ public static class ToolErrorCodes
 
     /// <summary>A gated command was called without <c>confirm:true</c>. Re-call with the confirmation.</summary>
     public const string ConfirmationRequired = "confirmation_required";
+
+    // ---- git (read-only) -----------------------------------------------------------------------
+
+    /// <summary>The project folder is not inside a git repository.</summary>
+    public const string NotARepository = "not_a_repository";
+
+    /// <summary>Git has not been allowed in the project folder (or the server was not started with --allow-git).</summary>
+    public const string GitNotAllowed = "git_not_allowed";
+
+    /// <summary>A revision (commit, branch, tag) names no commit.</summary>
+    public const string RevisionNotFound = "revision_not_found";
+
+    /// <summary>Git ran and failed; the message is git's.</summary>
+    public const string GitFailed = "git_failed";
 }
 
 /// <summary>

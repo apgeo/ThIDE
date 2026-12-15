@@ -3075,6 +3075,32 @@ This does not trust the project's hooks, tasks or macros: they still ask separat
   <data name="Git_Msg_Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Git_Msg_Rename" xml:space="preserve"><value>Rename</value></data>
   <data name="Git_Msg_AndMoreFmt" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="Git_Msg_AddSurvey" xml:space="preserve"><value>Add survey {survey} ({shots} {shots|shot|shots}, {length} m)[, team {team}][, {date}]</value></data>
+  <data name="Git_Msg_ExtendSurvey" xml:space="preserve"><value>Extend survey {survey} (+{shots} {shots|shot|shots}, +{length} m)[, team {team}][, {date}]</value></data>
+  <data name="Git_Msg_EditSurvey" xml:space="preserve"><value>Edit survey {survey}</value></data>
+  <data name="Git_Msg_RemoveSurvey" xml:space="preserve"><value>Remove survey {survey} ({shots} {shots|shot|shots}, {length} m)</value></data>
+  <data name="Git_Msg_AddSurveys" xml:space="preserve"><value>Add {count} {count|survey|surveys} ({shots} {shots|shot|shots}, {length} m)</value></data>
+  <data name="Git_Msg_UpdateSurveys" xml:space="preserve"><value>Update {count} {count|survey|surveys}[ (+{shots} {shots|shot|shots}, +{length} m)]</value></data>
+  <data name="Git_Msg_UpdateFixedPoints" xml:space="preserve"><value>Update {count} fixed {count|point|points}</value></data>
+  <data name="Git_Msg_UpdateEquates" xml:space="preserve"><value>Update {count} {count|equate|equates}</value></data>
+  <data name="Git_Msg_Line_SurveyAdded" xml:space="preserve"><value>{survey}: new, {shots} {shots|shot|shots}, {length} m[, {splays} {splays|splay|splays}][, team {team}][, {date}]</value></data>
+  <data name="Git_Msg_Line_SurveyRemoved" xml:space="preserve"><value>{survey}: removed, {shots} {shots|shot|shots}, {length} m</value></data>
+  <data name="Git_Msg_Line_ShotsAdded" xml:space="preserve"><value>{survey}: +{shots} {shots|shot|shots}, +{length} m[, {splays} {splays|splay|splays}][, team {team}][, {date}]</value></data>
+  <data name="Git_Msg_Line_ShotsRemoved" xml:space="preserve"><value>{survey}: −{shots} {shots|shot|shots}, −{length} m</value></data>
+  <data name="Git_Msg_Line_ShotsChanged" xml:space="preserve"><value>{survey}: {shots} {shots|shot|shots} corrected</value></data>
+  <data name="Git_Msg_Line_Splays" xml:space="preserve"><value>{survey}: splays +{added} / −{removed}</value></data>
+  <data name="Git_Msg_Line_StationsMoved" xml:space="preserve"><value>{survey}: {count} {count|station|stations} moved</value></data>
+  <data name="Git_Msg_Line_TitleChanged" xml:space="preserve"><value>{survey}: title {title}</value></data>
+  <data name="Git_Msg_Line_DateChanged" xml:space="preserve"><value>{survey}: date {date}</value></data>
+  <data name="Git_Msg_Line_TeamChanged" xml:space="preserve"><value>{survey}: team {team}</value></data>
+  <data name="Git_Msg_Line_InstrumentsChanged" xml:space="preserve"><value>{survey}: instruments changed</value></data>
+  <data name="Git_Msg_Line_FixAdded" xml:space="preserve"><value>Fixed point {station} added[ ({cs})]</value></data>
+  <data name="Git_Msg_Line_FixChanged" xml:space="preserve"><value>Fixed point {station} changed[ ({cs})]</value></data>
+  <data name="Git_Msg_Line_FixRemoved" xml:space="preserve"><value>Fixed point {station} removed</value></data>
+  <data name="Git_Msg_Line_Equates" xml:space="preserve"><value>Equates +{added} / −{removed}</value></data>
+  <data name="Git_Msg_Line_Unreadable" xml:space="preserve"><value>Could not read {file}</value></data>
+  <data name="Git_Msg_Line_More" xml:space="preserve"><value>… and {count} more</value></data>
+  <data name="Git_Msg_RawImport" xml:space="preserve"><value>Raw import: {file}[ ({tool})]</value></data>
   <data name="Git_Save_Title" xml:space="preserve"><value>Save before syncing</value></data>
   <data name="Git_Save_Message" xml:space="preserve"><value>These files have unsaved changes. They are saved first, so that the commit holds what you see.</value></data>
   <data name="Git_Save_Confirm" xml:space="preserve"><value>Save</value></data>
@@ -3514,10 +3540,11 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Git_Stage_Switching" xml:space="preserve"><value>Switching branch…</value></data>
   <data name="Git_Stash_BeforeSwitchFmt" xml:space="preserve"><value>Before switching to {0}</value></data>
   <data name="Git_Commit_FromFiles" xml:space="preserve"><value>Suggested from the changed files.</value></data>
+  <data name="Git_Commit_FromDraft" xml:space="preserve"><value>Your message from before you used Go to.</value></data>
   <data name="Git_Commit_FromSurvey" xml:space="preserve"><value>Suggested from the survey data; change it as you like.</value></data>
   <data name="Git_Check_Title" xml:space="preserve"><value>Check before commit</value></data>
   <data name="Git_Check_GoTo" xml:space="preserve"><value>Go to</value></data>
-  <data name="Git_Check_GoToTip" xml:space="preserve"><value>Show this place in the editor, behind this window (the commit waits; choose Cancel to change the file first)</value></data>
+  <data name="Git_Check_GoToTip" xml:space="preserve"><value>Close this window and open this place in the editor. Your message is kept for the next commit.</value></data>
   <data name="Git_Check_GoToFmt" xml:space="preserve"><value>Go to {0}</value></data>
   <data name="Git_Check_Error" xml:space="preserve"><value>Error</value></data>
   <data name="Git_Check_Warning" xml:space="preserve"><value>Warning</value></data>
@@ -3529,6 +3556,8 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Git_Check_CompileFailedFmt" xml:space="preserve"><value>The Therion compile could not run: {0}</value></data>
   <data name="Git_Check_CompileUnavailable" xml:space="preserve"><value>Therion is not available.</value></data>
   <data name="Git_Check_ElsewhereFmt" xml:space="preserve"><value>Files outside this commit have errors: {0}.</value></data>
+  <data name="Git_Check_NewFileFmt" xml:space="preserve"><value>{0} is used by the project but is not in git yet, and not part of this commit: teammates would not get it.</value></data>
+  <data name="Git_Check_IgnoredFileFmt" xml:space="preserve"><value>{0} is used by the project but .gitignore leaves it out of git: teammates would not get it.</value></data>
   <data name="Git_Check_CommitAnyway" xml:space="preserve"><value>Commit anyway</value></data>
   <data name="Git_Stage_CheckingCoordinates" xml:space="preserve"><value>Looking for coordinates in what would be pushed…</value></data>
   <data name="Git_Guard_Title" xml:space="preserve"><value>Cave locations in this push</value></data>
@@ -3541,6 +3570,12 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Git_Guard_NeverAgain" xml:space="preserve"><value>Never push this project's coordinates to a public remote (saved in the project's settings, so everyone who has the project follows the rule)</value></data>
   <data name="Git_Guard_PushAnyway" xml:space="preserve"><value>Push anyway</value></data>
   <data name="Git_Guard_RuleForbids" xml:space="preserve"><value>This project's rule is never to push coordinates to a public remote, so nothing was pushed. Take the fixed points out of the commits, or push to a private remote. The rule is in Settings ▸ Git.</value></data>
+  <data name="Git_Guard_TagsMessageFmt" xml:space="preserve"><value>Anyone can read {0} without signing in. These tags would publish there, for the first time, where these caves are:</value></data>
+  <data name="Git_Guard_UnknownFmt" xml:space="preserve"><value>ThIDE could not tell whether {0} is public or private (it may need a sign-in to answer, or it could not be reached). This project's rule is never to push coordinates to a public remote, and this push would send there, for the first time, where these caves are:</value></data>
+  <data name="Git_Guard_UnknownTagsFmt" xml:space="preserve"><value>ThIDE could not tell whether {0} is public or private (it may need a sign-in to answer, or it could not be reached). This project's rule is never to push coordinates to a public remote, and these tags would send there, for the first time, where these caves are:</value></data>
+  <data name="Git_Guard_UnknownAdvice" xml:space="preserve"><value>Push only if you know that only your club can read this remote. Otherwise cancel, and take the fixed points out of the commits first.</value></data>
+  <data name="Git_Guard_RememberPrivate" xml:space="preserve"><value>This remote is private: do not ask again for it (Settings ▸ Git ▸ Check them all again asks again)</value></data>
+  <data name="Git_Guard_PushPrivate" xml:space="preserve"><value>Push, it is private</value></data>
   <data name="Tool_ChangeReport" xml:space="preserve"><value>What Changed</value></data>
   <data name="Git_Report_Menu" xml:space="preserve"><value>What Changed</value></data>
   <data name="Git_Report_FromSync" xml:space="preserve"><value>Brought in by the last sync</value></data>
@@ -3584,8 +3619,8 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Pref_Git_MessageLanguage" xml:space="preserve"><value>Language of suggested commit messages:</value></data>
   <data name="Pref_Git_MessageLanguage_En" xml:space="preserve"><value>English</value></data>
   <data name="Pref_Git_MessageLanguage_Ro" xml:space="preserve"><value>Romanian</value></data>
-  <data name="Pref_Git_MessageLanguage_Ui" xml:space="preserve"><value>The app's language</value></data>
-  <data name="Pref_Git_MessageLanguageHelp" xml:space="preserve"><value>Commit messages are suggested from the survey data ("Add survey Lower passage (2 shots, 9.4 m), team …"). Everyone in a club reads its repository, so English is the default.</value></data>
+  <data name="Pref_Git_MessageLanguage_Ui" xml:space="preserve"><value>Same as the interface</value></data>
+  <data name="Pref_Git_MessageLanguageHelp" xml:space="preserve"><value>Commit messages are suggested from the survey data ("Add survey Lower passage (2 shots, 9.4 m), team …"), by default in the language of the interface. If everyone in the club reads the repository in one language, choose it here.</value></data>
   <data name="Pref_Git_CompileBeforeCommit" xml:space="preserve"><value>Also run a Therion compile in the check before a commit</value></data>
   <data name="Pref_Git_CompileBeforeCommitHelp" xml:space="preserve"><value>The check always lists ThIDE's errors and warnings in the files to commit, with Commit anyway. The compile also finds what only Therion finds; it takes longer and writes nothing into the project.</value></data>
   <data name="Pref_Git_MovedTolerance" xml:space="preserve"><value>A station counts as moved beyond</value></data>
@@ -3688,6 +3723,8 @@ Nothing was changed. Import the earlier file first, or ask for a file exported f
   <data name="Git_Raw_Title" xml:space="preserve"><value>Received file</value></data>
   <data name="Git_Stage_RawImport" xml:space="preserve"><value>Committing the received file…</value></data>
   <data name="Git_Raw_CommittedFmt" xml:space="preserve"><value>Committed {0} as it arrived. The import's changes are left for your own commit.</value></data>
+  <data name="Git_Raw_CopiedFmt" xml:space="preserve"><value>The file came from outside the project: a copy, {0}, was put in the project and committed as it arrived. The import's changes are left for your own commit.</value></data>
+  <data name="Git_Raw_CopyFailedFmt" xml:space="preserve"><value>{0} came from outside the project and could not be copied into its incoming folder, so it was not committed: {1}</value></data>
   <data name="Git_Raw_StagedFmt" xml:space="preserve"><value>{0} was not committed as it arrived: other changes are staged (git add): {1}. Commit them or take them out of the index first. The import goes on.</value></data>
   <data name="Git_Raw_IgnoredFmt" xml:space="preserve"><value>.gitignore leaves out {0}, so it was not committed as it arrived. The import goes on.</value></data>
   <data name="Git_Raw_BlockedFmt" xml:space="preserve"><value>{0} was not committed as it arrived: a merge or revert is not finished. The import goes on.</value></data>
@@ -3695,6 +3732,8 @@ Nothing was changed. Import the earlier file first, or ask for a file exported f
   <data name="Git_Raw_NoIdentityFmt" xml:space="preserve"><value>{0} was not committed as it arrived: commits need your name and email (Settings ▸ Git). The import goes on.</value></data>
   <data name="Pref_Git_CommitRawImports" xml:space="preserve"><value>This project: commit received survey files as they arrived, before importing them</value></data>
   <data name="Pref_Git_CommitRawImportsHelp" xml:space="preserve"><value>A TopoDroid, Survex, Compass or GPX file imported from the incoming folder (or with an Import command, when the file is inside the project) is first committed alone and unchanged, so the original data stays in the history; the import's own edits are left for your commit. Skipped when other changes are staged. Saved in the project's .thide/project.json.</value></data>
+  <data name="Pref_Git_CopyOutsideImports" xml:space="preserve"><value>This project: copy a file imported from outside the project into its incoming folder first</value></data>
+  <data name="Pref_Git_CopyOutsideImportsHelp" xml:space="preserve"><value>git can only keep files inside the project's repository. Off (the default), a file imported from elsewhere on the disk is left where it is and not committed. On, a copy goes into the incoming folder and that copy is committed as it arrived. Saved in the project's .thide/project.json.</value></data>
   <data name="Pref_Git_ServerMaps_Title" xml:space="preserve"><value>Maps compiled on the server</value></data>
   <data name="Pref_Git_ServerMaps" xml:space="preserve"><value>Compile the maps on the server on every push</value></data>
   <data name="Pref_Git_ServerMapsHelp" xml:space="preserve"><value>Writes a workflow file for your git hosting (CI) that installs Therion, compiles each thconfig of the project and keeps the maps and models it exports as downloadable results. Off unless you turn it on. You see the file before it is written; commit and push it to start.</value></data>
@@ -3732,6 +3771,7 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Git_Cred_Store_Keychain" xml:space="preserve"><value>the macOS keychain (Keychain Access; look for the server's name)</value></data>
   <data name="Git_Cred_Store_Libsecret" xml:space="preserve"><value>the desktop's Secret Service: GNOME Keyring or KWallet (Passwords and Keys, KWalletManager)</value></data>
   <data name="Git_Cred_Store_CacheFmt" xml:space="preserve"><value>git's memory only, for {0} minutes after the last use; nothing is written to disk</value></data>
+  <data name="Git_Cred_Store_CacheHoursFmt" xml:space="preserve"><value>git's memory only, for {0} hours after the last use; nothing is written to disk</value></data>
   <data name="Git_Cred_Store_PlainFmt" xml:space="preserve"><value>a plain-text file ({0}): anyone who can read that file can read the password or token</value></data>
   <data name="Git_Cred_Store_ProgramFmt" xml:space="preserve"><value>another program keeps it in its own store ({0})</value></data>
   <data name="Git_Cred_Store_UnknownFmt" xml:space="preserve"><value>the helper „{0}”: see its documentation for where it keeps sign-ins</value></data>
@@ -3772,6 +3812,10 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Git_SignIn_RememberedFmt" xml:space="preserve"><value>Sign-in remembered by {0}.</value></data>
   <data name="Git_Compare_External" xml:space="preserve"><value>Open in external compare</value></data>
   <data name="Diff_ExternalTip" xml:space="preserve"><value>Open both versions in the compare program chosen in Settings ▸ Git</value></data>
+  <data name="Diff_OtherProgramsFmt" xml:space="preserve"><value>This computer also has {0}. Open in external compare shows the same comparison there; choose the program it uses in Settings ▸ Git.</value></data>
+  <data name="Diff_CompareProgram" xml:space="preserve"><value>Compare program…</value></data>
+  <data name="Diff_CompareProgramTip" xml:space="preserve"><value>Choose the program Open in external compare uses (Settings ▸ Git)</value></data>
+  <data name="Diff_HintDismissTip" xml:space="preserve"><value>Hide this hint (it is not shown again)</value></data>
   <data name="Git_Compare_CustomInvalid" xml:space="preserve"><value>The command line must name a program and contain {left} and {right}.</value></data>
   <data name="Git_Compare_ProgramMissingFmt" xml:space="preserve"><value>The compare program was not found: {0}. Choose another one in Settings ▸ Git.</value></data>
   <data name="Git_Compare_NoneFound" xml:space="preserve"><value>No compare program was found on this computer. Install one (WinMerge, Meld, KDiff3, Beyond Compare, VS Code…) or set a command line in Settings ▸ Git.</value></data>
@@ -3784,6 +3828,11 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Pref_Git_Compare_CommandWm" xml:space="preserve"><value>e.g. meld {left} {right}</value></data>
   <data name="Pref_Git_Compare_CustomHelp" xml:space="preserve"><value>{left} and {right} are replaced by the two files; {leftTitle} and {rightTitle} by their names. The program is run directly, without a shell.</value></data>
   <data name="Pref_Git_Compare_Help" xml:space="preserve"><value>Used by Open in external compare (compare window, History, Source Control). Older versions are written to a private temporary folder, read-only, and deleted afterward; programs are never run from the project folder.</value></data>
+  <data name="Pref_Git_LogFile" xml:space="preserve"><value>Git log file</value></data>
+  <data name="Pref_Git_LogFileEnable" xml:space="preserve"><value>Write every git command ThIDE runs to a file</value></data>
+  <data name="Pref_Git_LogFileBrowse" xml:space="preserve"><value>Browse…</value></data>
+  <data name="Pref_Git_LogFileHelp" xml:space="preserve"><value>Off by default. The same text as Copy in the Git Log panel, added at the end of the file; ThIDE never shortens or deletes it, so remove it yourself when it gets large. Passwords, tokens and what you type in a sign-in window are replaced by ***. Leave the path empty for git.log in the logs folder of ThIDE's settings folder.</value></data>
+  <data name="Git_LogFile_FailedFmt" xml:space="preserve"><value>ThIDE could not write the Git log file {0}: {1}. Git goes on as usual; check the path in Settings ▸ Git.</value></data>
   <data name="Pref_Git_Compare_MissingFmt" xml:space="preserve"><value>{0} (not found now)</value></data>
   <data name="Pref_Git_Cred" xml:space="preserve"><value>Sign-in</value></data>
   <data name="Pref_Git_Cred_NoGit" xml:space="preserve"><value>Not known: git was not found.</value></data>
@@ -3856,12 +3905,12 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="GitLog_Op_HighlightChanges" xml:space="preserve"><value>New passages</value></data>
   <data name="GitLog_OtherFmt" xml:space="preserve"><value>Other (git {0})</value></data>
   <data name="Pref_Git_CombineAdditions" xml:space="preserve"><value>After a merge stops on conflicts, combine survey files where both sides only added lines</value></data>
-  <data name="Pref_Git_CombineAdditionsHelp" xml:space="preserve"><value>Where both you and the others only added input lines, shot rows to the same centreline or equates, both sides' lines are kept (yours first, none twice) and the file is marked resolved; Sync then finishes the merge. Anything else, or a combined file with new errors or warnings, stays a conflict for you to resolve.</value></data>
+  <data name="Pref_Git_CombineAdditionsHelp" xml:space="preserve"><value>Where both you and the others only added input lines (source lines in a thconfig), shot rows to the same centreline or equates, both sides' lines are kept (yours first, none twice) and the file is marked resolved; Sync then finishes the merge. Anything else, or a combined file with new errors or warnings, stays a conflict for you to resolve.</value></data>
   <data name="Git_Stage_Combining" xml:space="preserve"><value>Combining both sides' additions…</value></data>
   <data name="Git_Conflict_Combine" xml:space="preserve"><value>Combine Additions</value></data>
-  <data name="Git_Conflict_CombineTip" xml:space="preserve"><value>Both sides only added input lines, shot rows or equates? Keep both sides' lines (yours first, none twice) and mark the file resolved. Refused, with the reason, when that is not certain.</value></data>
+  <data name="Git_Conflict_CombineTip" xml:space="preserve"><value>Both sides only added input or source lines, shot rows or equates? Keep both sides' lines (yours first, none twice) and mark the file resolved. Refused, with the reason, when that is not certain.</value></data>
   <data name="Git_Conflict_CombineBlock" xml:space="preserve"><value>Combine Additions</value></data>
-  <data name="Git_Conflict_CombineBlockTip" xml:space="preserve"><value>Both sides only added input lines, shot rows or equates here: keep both sides' lines, yours first, none twice.</value></data>
+  <data name="Git_Conflict_CombineBlockTip" xml:space="preserve"><value>Both sides only added input or source lines, shot rows or equates here: keep both sides' lines, yours first, none twice.</value></data>
   <data name="Git_Done_CombinedFmt" xml:space="preserve"><value>Combined both sides' additions in {0} and marked it resolved.</value></data>
   <data name="Git_Combine_RefusedFmt" xml:space="preserve"><value>Both sides' additions in {0} were not combined: {1} The file stays in conflict.</value></data>
   <data name="Git_Combine_AtLineFmt" xml:space="preserve"><value>(conflict block at line {0})</value></data>
@@ -3872,7 +3921,7 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Git_Combine_Why_NoAncestor" xml:space="preserve"><value>there is no common version to compare with (both sides created the file).</value></data>
   <data name="Git_Combine_Why_BlockNotFound" xml:space="preserve"><value>a conflict block is not the one git wrote (was it edited?).</value></data>
   <data name="Git_Combine_Why_NotOnlyAdditions" xml:space="preserve"><value>a side changed or removed lines, not only added some.</value></data>
-  <data name="Git_Combine_Why_UnsupportedLines" xml:space="preserve"><value>an added line is not an input line, a shot row or an equate (comments and blank lines are combined only along with those).</value></data>
+  <data name="Git_Combine_Why_UnsupportedLines" xml:space="preserve"><value>an added line is not an input or source line (with a file), a shot row or an equate (comments and blank lines are combined only along with those).</value></data>
   <data name="Git_Combine_Why_MixedLines" xml:space="preserve"><value>shot rows were added together with commands.</value></data>
   <data name="Git_Combine_Why_DataContextDiffers" xml:space="preserve"><value>the two sides read the new shot rows with different data, units or calibrate lines.</value></data>
   <data name="Git_Combine_Why_InterleavedData" xml:space="preserve"><value>the shot rows are interleaved data (one shot over several lines), where the order matters.</value></data>

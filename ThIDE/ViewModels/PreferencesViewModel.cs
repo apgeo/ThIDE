@@ -401,9 +401,17 @@ public partial class PreferencesViewModel : ObservableObject
         OnPropertyChanged(nameof(IsKeyboard));
     }
 
-    /// <summary>Selects a section by id (e.g. to deep-link from a large-file banner, #10).</summary>
+    /// <summary>The control to bring into view once the window shows (its automation id), from
+    /// <see cref="SelectSectionById"/>'s "section#control" form.</summary>
+    public string? FocusTarget { get; private set; }
+
+    /// <summary>Selects a section by id (e.g. to deep-link from a large-file banner, #10); "git#Some.Control"
+    /// also brings that control into view.</summary>
     public void SelectSectionById(string id)
     {
+        var hash = id.IndexOf('#');
+        FocusTarget = hash < 0 ? null : id[(hash + 1)..];
+        if (hash >= 0) id = id[..hash];
         var sec = _allSections.FirstOrDefault(s => s.Id == id);
         if (sec is not null) { SearchQuery = string.Empty; SelectedSection = sec; }
     }

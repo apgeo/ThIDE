@@ -142,9 +142,9 @@ passage (12 shots, 64.3 m), team Ana Pop, Dan Vasile, 2026-02-14", "Extend surve
 corrected, splays, stations moved, fixed points, equates). When the ticked files change no survey
 data (only drawings, notes or settings), the message names the files instead ("Update
 entrance.th; add north.th"). The line under the message says which it is. The suggestion follows
-your ticks until you type in the message; after that it stays yours. Messages are written in
-English by default, because everyone in a club reads the repository; choose Romanian or the app's
-language in **Settings → Git**.
+your ticks until you type in the message; after that it stays yours. Messages are written in the
+language of the interface by default; if everyone in your club reads the repository in one language,
+choose English or Romanian in **Settings → Git**.
 
 Files over 50 MB are marked (change the size in **Settings → Git**): hosting services
 warn at 50 MB and refuse files over 100 MB, so think twice before committing a big scan. When the
@@ -159,10 +159,13 @@ elsewhere stay as they are.
 The sheet checks the files you are about to commit, the way the Diagnostics panel does (syntax,
 references between files, loops, blunders, stations used but never surveyed …), and lists the
 errors and warnings it finds in the ticked files, with file and line. Unticking a file takes its
-findings off the list. **Go to** beside a finding shows its file at that line in the editor, behind
-the sheet, which stays open; to change the file first, choose **Cancel** and commit again afterwards.
-Errors in files that are not part of this commit are only counted. With
-errors the button reads **Commit anyway**: a broken survey can still be committed, but you see it
+findings off the list. **Go to** beside a finding closes the sheet and opens its file at that line
+in the editor, so you can put it right; a message you wrote is kept, and the next commit sheet starts
+with it. Errors in files that are not part of this commit are only counted.
+The check also warns about files the project uses (through `source`, `input` or `load`, from the
+active thconfig) that git would still not have after this commit: a new file you did not tick, or
+one `.gitignore` leaves out. Teammates who pull would be missing it. **Go to** opens the line that
+pulls it in. With errors the button reads **Commit anyway**: a broken survey can still be committed, but you see it
 first. When **Also run a Therion compile** is on in **Settings → Git**, Therion compiles the
 project too, in a folder of its own (nothing is written into the project), and its errors are added;
 this takes longer, so it is off by default.
@@ -186,6 +189,16 @@ again.
 If a pull brings changes to the project's `.thide` hooks, tasks or macros (they run commands on
 your computer), a trusted folder stops being trusted. ThIDE shows the changes and asks whether to
 trust it again; until you do, nothing the project defines runs.
+
+### Hooks after a sync
+
+A hook for the *SyncFinished* event (see [Script hooks](20-extensibility.md#script-hooks)) runs when a
+**Sync**, **Pull** or **Push** has ended — after its questions are answered, whether it worked or not.
+It is told which operation it was, whether it succeeded, how it ended, and the commit before and after
+(`THIDE_GIT_FROM`, `THIDE_GIT_TO`; `${gitFrom}`, `${gitTo}`), so it can, say, rebuild only when
+commits came in. Fetch, Commit and the other steps run none. The project's own *SyncFinished* hooks
+run only in a trusted folder, like every other project hook; and when the pull itself changed them and
+you did not trust the folder again, they are left out without a second question.
 
 ## Conflicts
 
@@ -211,7 +224,7 @@ Each file in conflict is listed with what each side did (*Both changed*, *Delete
 - **Keep Mine**: your version of the whole file, as in your last commit.
 - **Take Theirs**: the incoming version of the whole file.
 - **Open and Edit**: open the file and combine the two versions by hand (below).
-- **Combine Additions** (survey files): keep what both sides added, when that is all they did
+- **Combine Additions** (survey and configuration files): keep what both sides added, when that is all they did
   (below).
 - **Compare**: your version, the common ancestor and theirs side by side, with the lines each side
   changed highlighted. Read-only.
@@ -231,9 +244,11 @@ Mine and Take Theirs.
 
 Most conflicts in survey files are two cavers adding to the same place: each added an `input` line
 to the index file, or shots to the end of the same centreline. Nothing is really in conflict, both
-additions should stay. **Combine Additions** does that for a `.th` file:
+additions should stay. **Combine Additions** does that for a `.th` file and for a `.thconfig` (or a
+file named `thconfig`):
 
-- `input` lines: yours, then theirs, none twice;
+- `input` lines, and `source` lines in a thconfig: yours, then theirs, none twice (a bare `source`
+  that opens an inline block is not combined);
 - shot rows appended to the same centreline: yours, then theirs; a row both sides added is kept
   once;
 - `equate` lines: yours, then theirs, none twice.
@@ -273,7 +288,7 @@ grey), and the `<<<<<<<` line carries four actions:
 
 - **Keep Mine** and **Take Theirs**: this block only;
 - **Keep Both**: your lines, then theirs (for two `input` lines that should both stay, say);
-- **Combine Additions** (survey files): this block only, as described above, so a row both sides
+- **Combine Additions** (survey and configuration files): this block only, as described above, so a row both sides
   added is not written twice;
 - **Compare**: the three versions of the whole file, side by side.
 
@@ -337,7 +352,8 @@ tag). **Git → Tags…** lists the tags, newest first, with:
 - **New…**;
 - **Open read-only**: opens the project as it was at that tag, in a read-only copy (below);
 - **Push** sends the selected tag to the remote, and **Push all** sends every tag; both go to the
-  remote of your upstream branch;
+  remote of your upstream branch, after the same checks as a push (see
+  [Coordinates in a push](#coordinates-in-a-push));
 - **Delete** deletes the tag on this computer, after asking. A copy already pushed stays on the
   remote; ThIDE does not delete tags there.
 
@@ -357,7 +373,7 @@ lacks. It asks what that laptop already has:
 
 - **Everything up to the last file exchanged**: the usual choice once the laptops have swapped a
   file; ThIDE remembers, for each branch, how far the last file sent and the last file received
-  went;
+  went (and forgets it when the branch is deleted);
 - **What the remote already has**: when both laptops last synced with the same server before
   leaving;
 - **Everything up to a tag or commit**, for example the tag set before the expedition;
@@ -385,8 +401,14 @@ unchanged, with a message such as "Raw import: day3.th (TopoDroid)", and then ma
 edits, which are left for your commit. The original data thus stays in the history even after the
 survey files are edited. It is skipped, with a notice, when other changes are already staged
 (`git add`), when `.gitignore` leaves the file out, or while a merge is not finished; the import goes
-on in every case. A file imported from outside the project is not copied in, so it is not committed.
-The option is on by default and belongs to the project (**Settings → Git**).
+on in every case. The option is on by default and belongs to the project (**Settings → Git**).
+
+git can only keep files that are inside the project's repository. By default a file imported from
+elsewhere on the disk stays where it is and is not committed. If you turn on **This project: first
+copy a file imported from outside the project into the incoming folder** (**Settings → Git**, saved
+in the project's `.thide/project.json`), ThIDE puts a copy in the incoming folder and commits that
+copy as it arrived. A file of the same name with the same contents is reused; a different one is
+kept, and the copy gets a name such as `day3-2.th`.
 
 ## Maps compiled on the server
 
@@ -456,9 +478,11 @@ Between operations a sign-in is remembered only by a credential helper:
 - When git has one, the Sign in window names it and says where it keeps sign-ins.
 - When git has none, the window offers **Remember it with** the safe helper this computer has (Git
   Credential Manager, the Windows Credential Manager, the macOS keychain, libsecret, or else git's
-  memory for an hour), for every project or for this project only. Nothing changes unless you tick
-  it: then ThIDE sets `credential.helper` in git's configuration and hands the sign-in to that
-  helper after it worked. The plain-text `store` helper is never offered.
+  memory for 48 hours after the last use, which writes nothing to disk), for every project or for
+  this project only. Nothing changes unless you tick it: then ThIDE sets `credential.helper` in git's configuration and hands the sign-in to that
+  helper after it worked. The plain-text `store` helper is never offered. On a computer that several
+people use under one account (a club or camp laptop), do not tick it with git's memory: for 48 hours
+anyone at that computer could push as you.
 
 The **?** button in the Sign in window and in **Settings → Git → Sign-in** says which helpers git
 uses, where each keeps sign-ins (for example Control Panel → Credential Manager → Windows Credentials,
@@ -531,6 +555,16 @@ whole club follows it: from then on such a push stops, with a note saying why. T
 off in **Settings → Git** (*This project: never push coordinates to a public remote*). The rule is
 checked even when the public-remote check is off.
 
+Pushing tags is checked the same way: a tag on a commit the remote does not have yet can publish
+coordinates too. A tag on a commit the remote already has adds nothing and is not listed.
+
+When the project has the rule on and ThIDE **could not tell whether the remote is public or
+private** (the server may want a sign-in before it answers, or it could not be reached), it still
+lists what the push would publish, and says plainly that it could not tell. Push only if you know
+the remote is private (**Push, it is private**); tick *This remote is private: do not ask again for
+it* so it is not asked again (**Check them all again** in **Settings → Git** forgets that). Without
+the rule, such a remote is pushed to as before.
+
 ## Settings → Git
 
 - **Git program**: the full path of git, if ThIDE does not find it (the same setting as in
@@ -545,7 +579,7 @@ checked even when the public-remote check is off.
   a **Sync** button. Each batch is announced once.
 - **Check whether anyone can read a remote** before the first push (on by default).
 - **Warn about files over** N MB in the commit sheet (50 MB by default).
-- **Language of suggested commit messages**: English (default), Romanian, or the app's language.
+- **Language of suggested commit messages**: Same as the interface (default), English, or Romanian.
 - **Also run a Therion compile in the check before a commit** (off by default).
 - **A station counts as moved beyond** N m (0.05 m by default), for the *What changed* report.
   Positions are worked out without loop closure, so a very small value can list stations in loops
@@ -648,7 +682,9 @@ diffs and the comparison offered when a file changed on disk use it too (those a
 in the diff editor's toolbar, on each row of the Source Control panel, and on each file of a commit
 in History.
 
-Choose the program in **Settings → Git → Compare program**:
+Choose the program in **Settings → Git → Compare program**, or with **Compare program…** in the diff
+editor's toolbar, which opens that setting. The first time the diff editor opens on a computer that has
+other compare programs, a bar at its top names them once, with the same button.
 
 - **The first one found** (default): TortoiseGitMerge, TortoiseMerge, WinMerge, Beyond Compare,
   Meld, KDiff3 or Visual Studio Code, looked for in their usual install folders and on the PATH.
@@ -737,6 +773,12 @@ After a Sync or Pull that brought in teammates' work, a notice offers **See what
 **Last sync** button in the view shows that report again. From History, choose **What changed
 since this commit**, or select two commits and choose **What changed between these commits**.
 
+What the last sync brought in is kept per project, so **Last sync** and **New passages** still have
+it after ThIDE restarts. It is this computer's own record, in `.thide/git-last-sync.json`, kept out
+of git through the repository's `.git/info/exclude`, so it is never committed. When its commits are
+no longer in the repository's history (the history was rewritten on the server, or the project was
+cloned again), ThIDE forgets it until the next sync.
+
 Lengths count as Therion counts them: splays, duplicate and surface shots are left out. A shot
 written the other way round is the same shot. A *moved* station is one whose position, worked out
 shot by shot from a station both versions share, changed by more than the tolerance in **Settings →
@@ -802,6 +844,26 @@ including a password written into a remote's address.
 
 The log keeps the last 500 commands, in memory only. When asking for help with a git problem, a copy
 of the failed command from here says exactly what git did.
+
+To keep a longer record, tick **Write every git command ThIDE runs to a file** under **Git log file**
+in **Settings → Git** (off by default). Each command is added at the end of the file in the same form
+as **Copy**, with the same `***` in place of passwords and tokens; a successful background run is
+written without its output. ThIDE never shortens or deletes the file, so delete it yourself when it
+gets large. Leave the path empty for `logs/git.log` in ThIDE's settings folder, or choose another file
+with **Browse…**. If the file cannot be written (a missing drive, no permission), ThIDE says so once
+and git goes on as usual.
+
+## The assistant and git
+
+The AI assistant (see [Extensibility](20-extensibility.md#ai-assistants-mcp)) can read the project's git
+state with two tools that change nothing: `vcs_status` gives the branch, its upstream, how far ahead or
+behind it is (as of the last fetch: the tool fetches nothing) and the changed files of the project
+folder; `vcs_diff` gives the changes against the last commit (files as saved on disk), between two
+commits, branches or tags, or for one file, with a summary of what changed in the survey data before
+the diff text. They run git only in a folder where you chose **Allow git here**, never write (not even
+git's index) and see only the project folder, even when the repository is larger. What the assistant
+may send to the model applies to their answers as to any other: see the data choices in
+[Extensibility](20-extensibility.md#ai-assistants-mcp).
 
 ## When something is not shown
 

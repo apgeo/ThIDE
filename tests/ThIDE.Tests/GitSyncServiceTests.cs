@@ -16,7 +16,8 @@ public sealed partial class GitSyncServiceTests : IDisposable
     private readonly string _globalConfig;
     private readonly WorkspaceTrustService _trust;
     private readonly FakeDialogs _dialogs = new();
-    private readonly Settings _settings = new(AppSettings.Default with { GitFetchOnOpen = false, GitCheckPublicRemotes = false });
+    // English messages whatever the language of the machine running the tests (the default follows the interface).
+    private readonly Settings _settings = new(AppSettings.Default with { GitFetchOnOpen = false, GitCheckPublicRemotes = false, GitMessageLanguage = "en" });
     private readonly GitRemoteMemory _remotes;
 
     public GitSyncServiceTests()
@@ -156,9 +157,9 @@ public sealed partial class GitSyncServiceTests : IDisposable
         ExtraEnvironment = new Dictionary<string, string> { ["GIT_CONFIG_GLOBAL"] = _globalConfig, ["GIT_CONFIG_NOSYSTEM"] = "1" },
     };
 
-    private GitSyncService Service(IGitService git, IGitOperations? ops = null) =>
+    private GitSyncService Service(IGitService git, IGitOperations? ops = null, IScriptHookService? hooks = null) =>
         new(git, _trust, _trust, _settings, _dialogs, _remotes, session: null, documents: null, log: null,
-            probe: new NoProbe(), ops: ops is null ? null : (_, _) => ops, onUi: work => work());
+            probe: new NoProbe(), ops: ops is null ? null : (_, _) => ops, onUi: work => work(), hooks: hooks);
 
     private sealed class NoProbe : IPublicRemoteProbe
     {

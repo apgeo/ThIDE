@@ -73,6 +73,15 @@ parolă aleatorie, și este **dezactivat implicit**. Un asistent nu poate ieși 
 proiectului, iar o editare a unui fișier pe care îl editați chiar acum (cu modificări nesalvate) este
 refuzată, în loc să vă suprascrie munca. Pentru mai multă prudență, porniți-l în modul doar citire.
 
+**Git.** Într-un proiect ținut în git, asistentul poate citi și ce s-a schimbat: `vcs_status` (ramura,
+cât este înainte și în urmă, fișierele schimbate) și `vcs_diff` (modificările față de ultimul commit sau
+dintre două versiuni, cu un rezumat al topografiei — vize, lungime, stații, puncte fixe — înaintea
+textului). Amândouă doar citesc; rulează git numai într-un dosar în care ați ales **Permite git aici**
+(vedeți [Git](26-git.md#asistentul-și-git)). Diferențele conțin date topografice și coordonate, așa
+că alegerea a ce poate trimite asistentul modelului li se aplică la fel ca oricărui alt răspuns despre
+proiect: când datele proiectului sunt ținute departe de model, cele două unelte nu sunt oferite; când
+valorile sunt înlocuite, coordonatele, numele și textul diferențelor sunt eliminate.
+
 Configurarea unei anumite gazde AI (LM Studio, Claude Code) înseamnă câteva rânduri de configurație —
 vedeți pașii detaliați în **[docs/mcp-host-setup.md](../../mcp-host-setup.md)**.
 
@@ -99,17 +108,23 @@ Rulați o comandă externă în momentele-cheie:
    compilează), acum pusă între ghilimele, astfel încât o cale cu spații rămâne un singur argument;
    *la salvare* urmează acum și **Salvează toate** și salvarea automată.
 3. **Alte hook-uri** vă permite să adăugați oricâte doriți, fiecare pentru un eveniment — *WorkspaceOpened*,
-   *FileOpened*, *FileSaved*, *BuildStarted*, *BuildFinished*, *BuildFailed* — cu un timp limită.
-   Ieșirea lor ajunge în panoul **Automatizare** (**Vizualizare → Automatizare**), dacă nu sunt marcate
-   *Detașat*.
+   *FileOpened*, *FileSaved*, *BuildStarted*, *BuildFinished*, *BuildFailed*, *SyncFinished* — cu un
+   timp limită. Ieșirea lor ajunge în panoul **Automatizare** (**Vizualizare → Automatizare**), dacă nu
+   sunt marcate *Detașat*. *SyncFinished* rulează când o **Sincronizare**, o **Aducere** (pull) sau o
+   **Trimitere** (push, inclusiv publicarea unei ramuri) git s-a încheiat, fie că a reușit, fie că nu —
+   vedeți [Git](26-git.md#hook-uri-după-o-sincronizare).
 
 Comenzile pot folosi `{file}`, `${file}`, `${fileDirname}`, `${fileBasename}`, `${workspaceRoot}`,
-`${activeThconfig}`, `${entry}` și `${env:NAME}`. Fiecare hook primește și variabile de mediu:
-`THIDE_EVENT`, `THIDE_FILE`, `THIDE_WORKSPACE`, `THIDE_THCONFIG`, `THIDE_ENTRY`, iar după o compilare
-`THIDE_BUILD_EXIT`, `THIDE_BUILD_ERRORS`, `THIDE_BUILD_WARNINGS`, `THIDE_BUILD_LOG`, `THIDE_OUTPUTS`
-(separate ca în `PATH`) și `THIDE_ELAPSED_MS` — astfel *BuildFinished* poate publica PDF-ul, iar
-*BuildFailed* vă poate anunța. Folosiți-le pentru copii de rezervă, post-procesare, notificări sau un
-commit în sistemul de versionare.
+`${activeThconfig}`, `${entry}`, `${gitOperation}`, `${gitFrom}`, `${gitTo}` și `${env:NAME}`. Fiecare
+hook primește și variabile de mediu: `THIDE_EVENT`, `THIDE_FILE`, `THIDE_WORKSPACE`, `THIDE_THCONFIG`,
+`THIDE_ENTRY`, iar după o compilare `THIDE_BUILD_EXIT`, `THIDE_BUILD_ERRORS`, `THIDE_BUILD_WARNINGS`,
+`THIDE_BUILD_LOG`, `THIDE_OUTPUTS` (separate ca în `PATH`) și `THIDE_ELAPSED_MS` — astfel
+*BuildFinished* poate publica PDF-ul, iar *BuildFailed* vă poate anunța. După o operație git
+(*SyncFinished*): `THIDE_GIT_OPERATION` (`sync`, `pull` sau `push`), `THIDE_GIT_SUCCEEDED` (`1` sau
+`0`), `THIDE_GIT_OUTCOME` (`done`, `failed`, `cancelled`, `conflicts`, `blocked`, `pushRejected`,
+`wouldOverwrite`, `signInCancelled`), `THIDE_GIT_FROM` și `THIDE_GIT_TO` (commitul de dinainte și cel
+de după; goale când nu a existat) și `THIDE_GIT_CHANGED` (`1` când diferă). Folosiți-le pentru copii de
+rezervă, post-procesare, notificări sau un commit în sistemul de versionare.
 
 ### Hook-uri și sarcini ale proiectului (`.thide/`)
 

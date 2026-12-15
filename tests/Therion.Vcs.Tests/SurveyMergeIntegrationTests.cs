@@ -174,4 +174,31 @@ public sealed class SurveyMergeIntegrationTests : IDisposable
         Assert.Contains("<<<<<<<", Read(c[1], "index.th"));
         Assert.Contains("UU index.th", Git(c[1], "status", "--porcelain"));
     }
+
+    [GitFact]
+    public async Task Both_cavers_adding_a_source_to_the_thconfig_are_combined()
+    {
+        var c = await TeamAsync();
+        static string Config(params string[] sources) => "encoding utf-8\n" + string.Concat(sources.Select(f => $"source {f}\n")) + "\nexport model -o cave.lox\n";
+        Write(c[0], "thconfig", Config("index.th"));
+        Git(c[0], "add", "thconfig");
+        Git(c[0], "commit", "-q", "-m", "Config");
+        Git(c[0], "push", "-q");
+        Git(c[1], "pull", "-q");
+
+        Write(c[0], "east.th", Small("east"));
+        Write(c[0], "thconfig", Config("index.th", "east.th"));
+        Assert.Equal(SyncOutcome.Done, (await (await OpenAsync(c[0])).Engine.SyncAsync()).Outcome);
+
+        Write(c[1], "west.th", Small("west"));
+        Write(c[1], "thconfig", Config("index.th", "west.th"));
+        var (engine, ops) = await OpenAsync(c[1]);
+        CombineOnConflict(ops, c[1]);
+
+        var result = await engine.SyncAsync();
+
+        Assert.Equal(SyncOutcome.Done, result.Outcome);
+        Assert.Equal(["thconfig"], result.AutoResolved);
+        Assert.Equal(Config("index.th", "west.th", "east.th"), Read(c[1], "thconfig"));
+    }
 }

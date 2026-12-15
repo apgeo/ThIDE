@@ -1,6 +1,8 @@
-// The coordinates guard before a push to a public remote: the fixed points in real coordinates the
-// push would publish and the entrances they locate; entrances without a position only in the details.
-// Push anyway, Cancel, or turn on the project's rule. When the rule is already on, only Close.
+// The coordinates guard before a push to a public remote (a branch or tags): the fixed points in real
+// coordinates the push would publish and the entrances they locate; entrances without a position only
+// in the details. Push anyway, Cancel, or turn on the project's rule. When the rule is already on, only
+// Close. When ThIDE could not tell whether the remote is public (and the project has the rule on), it
+// says exactly that: Push (the remote is private, optionally remembered) or Cancel.
 
 using System.Linq;
 using System.Threading.Tasks;
@@ -21,7 +23,10 @@ public sealed class PushGuardDialog : Window
     public PushGuardDialog(PushGuardInfo info)
     {
         this.Setup(Tr.Get("Git_Guard_Title"), 620, "Git.Guard");
-        var body = GitDialogParts.Body(GitDialogParts.Text(string.Format(Tr.Culture, Tr.Get("Git_Guard_MessageFmt"), info.Url)));
+        var intro = info.RemoteUnknown
+            ? Tr.Get(info.Tags ? "Git_Guard_UnknownTagsFmt" : "Git_Guard_UnknownFmt")
+            : Tr.Get(info.Tags ? "Git_Guard_TagsMessageFmt" : "Git_Guard_MessageFmt");
+        var body = GitDialogParts.Body(GitDialogParts.Text(string.Format(Tr.Culture, intro, info.Url), "Git.Guard.Message"));
 
         var located = new SelectableTextBlock
         {
@@ -47,7 +52,19 @@ public sealed class PushGuardDialog : Window
             body.Children.Add(details);
         }
 
-        if (info.RuleForbids)
+        if (info.RemoteUnknown)
+        {
+            body.Children.Add(GitDialogParts.Text(Tr.Get("Git_Guard_UnknownAdvice"), dim: true));
+            var remember = new CheckBox { Content = new TextBlock { Text = Tr.Get("Git_Guard_RememberPrivate"), TextWrapping = TextWrapping.Wrap } };
+            AutomationProperties.SetAutomationId(remember, "Git.Guard.RememberPrivate");
+            var push = GitDialogParts.Button(Tr.Get("Git_Guard_PushPrivate"), "Git.Guard.Push");
+            var cancel = GitDialogParts.Button(Tr.Get("Common_Cancel"), "Git.Guard.Cancel", isDefault: true, isCancel: true);
+            push.Click += (_, _) => { _answer = new PushGuardAnswer(true, false, remember.IsChecked == true); Close(); };
+            cancel.Click += (_, _) => Close();
+            body.Children.Add(remember);
+            body.Children.Add(GitDialogParts.Buttons(push, cancel));
+        }
+        else if (info.RuleForbids)
         {
             body.Children.Add(GitDialogParts.Text(Tr.Get("Git_Guard_RuleForbids"), "Git.Guard.Rule"));
             var close = GitDialogParts.Button(Tr.Get("Common_Close"), "Git.Guard.Close", isDefault: true, isCancel: true);

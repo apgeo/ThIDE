@@ -380,4 +380,48 @@ public sealed class SurveyMergeTests
         Assert.False(SurveyMerge.IsSurveyFile("cave.thconfig"));
         Assert.False(SurveyMerge.IsSurveyFile("scrap.th2"));
     }
+
+    [Theory]
+    [InlineData("caves/north.th", true)]
+    [InlineData("cave.thconfig", true)]
+    [InlineData("caves/thconfig", true)]
+    [InlineData("caves\\Thconfig", true)]
+    [InlineData("scrap.th2", false)]
+    [InlineData("thconfig.txt", false)]
+    [InlineData("mythconfig", false)]
+    public void Survey_and_configuration_files_can_be_combined(string path, bool can) =>
+        Assert.Equal(can, SurveyMerge.CanCombine(path));
+
+    // ---- a thconfig's source lines ----------------------------------------------------------
+
+    private static readonly string[] ConfigStart = ["encoding utf-8", "source north.th"];
+    private static readonly string[] ConfigEnd = ["", "export model -o cave.lox"];
+
+    [Fact]
+    public void Source_lines_both_sides_added_to_a_thconfig_are_combined_mine_first()
+    {
+        var ancestor = Lf([.. ConfigStart, .. ConfigEnd]);
+        var mine = Lf([.. ConfigStart, "source east.th", .. ConfigEnd]);
+        var theirs = Lf([.. ConfigStart, "source south.th", "source  east.th  # also mine", .. ConfigEnd]);
+        var working = Conflict(ConfigStart, ["source east.th"], ["source south.th", "source  east.th  # also mine"], ConfigEnd);
+
+        var r = SurveyMerge.CombineFile(working, ancestor, mine, theirs);
+
+        Assert.True(r.Succeeded, r.Refusal.ToString());
+        Assert.Equal(Lf([.. ConfigStart, "source east.th", "source south.th", .. ConfigEnd]), r.Text);
+    }
+
+    [Fact]
+    public void A_thconfig_source_block_or_an_export_is_not_combined()
+    {
+        var ancestor = Lf([.. ConfigStart, .. ConfigEnd]);
+        var mine = Lf([.. ConfigStart, "source east.th", .. ConfigEnd]);
+        var theirsBlock = Lf([.. ConfigStart, "source", "  survey extra", "  endsurvey", "endsource", .. ConfigEnd]);
+        var blockWorking = Conflict(ConfigStart, ["source east.th"], ["source", "  survey extra", "  endsurvey", "endsource"], ConfigEnd);
+        var theirsExport = Lf([.. ConfigStart, "export map -o plan.pdf", .. ConfigEnd]);
+        var exportWorking = Conflict(ConfigStart, ["source east.th"], ["export map -o plan.pdf"], ConfigEnd);
+
+        Assert.Equal(CombineRefusal.UnsupportedLines, SurveyMerge.CombineFile(blockWorking, ancestor, mine, theirsBlock).Refusal);
+        Assert.Equal(CombineRefusal.UnsupportedLines, SurveyMerge.CombineFile(exportWorking, ancestor, mine, theirsExport).Refusal);
+    }
 }

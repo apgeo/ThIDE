@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml.Linq;
 using Therion.Workspace.History;
 using static Therion.Workspace.Tests.History.HistoryFixtures;
 
@@ -8,6 +9,26 @@ public sealed class SurveyCommitMessageTests
 {
     private static readonly CultureInfo En = CultureInfo.GetCultureInfo("en-GB");
     private static readonly CultureInfo Ro = CultureInfo.GetCultureInfo("ro-RO");
+
+    // The templates are the app's (its string resources); these tests render with them as they are.
+    private static readonly Lazy<(Dictionary<string, string> En, Dictionary<string, string> Ro)> AppTemplates = new(() =>
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "ThIDE.sln"))) dir = dir.Parent;
+        Assert.NotNull(dir);
+        Dictionary<string, string> Read(string file) =>
+            XDocument.Load(Path.Combine(dir!.FullName, "ThIDE", "Resources", file)).Root!.Elements("data")
+                .Where(d => ((string)d.Attribute("name")!).StartsWith("Git_Msg_", StringComparison.Ordinal))
+                .ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("value") ?? "");
+        return (Read("Strings.resx"), Read("Strings.ro.resx"));
+    });
+
+    private static string Render(CommitMessageData msg, CultureInfo culture)
+    {
+        var (en, ro) = AppTemplates.Value;
+        var texts = culture.TwoLetterISOLanguageName == "ro" ? ro : en;
+        return CommitMessageRenderer.Render(msg, key => texts.GetValueOrDefault(key) ?? en.GetValueOrDefault(key), culture);
+    }
 
     private static Dictionary<string, string> WithSidePassage(int shots)
     {
@@ -40,9 +61,9 @@ public sealed class SurveyCommitMessageTests
         var msg = SurveyCommitMessage.Build(Diff(Project(), WithSidePassage(2)))!;
 
         Assert.Equal("Add survey Lower passage (2 shots, 9.4 m), team Ana Pop, Ion Ionescu, 2026-02-14",
-            CommitMessageRenderer.Render(msg, null, En));
+            Render(msg, En));
         Assert.Equal("Adaugă topografia Lower passage (2 vize, 9,4 m), echipa Ana Pop, Ion Ionescu, 2026-02-14",
-            CommitMessageRenderer.Render(msg, null, Ro));
+            Render(msg, Ro));
     }
 
     [Theory]
@@ -53,8 +74,8 @@ public sealed class SurveyCommitMessageTests
     {
         var msg = SurveyCommitMessage.Build(Diff(Project(), WithSidePassage(shots)))!;
 
-        Assert.Contains(en, CommitMessageRenderer.Render(msg, null, En));
-        Assert.Contains(ro, CommitMessageRenderer.Render(msg, null, Ro));
+        Assert.Contains(en, Render(msg, En));
+        Assert.Contains(ro, Render(msg, Ro));
     }
 
     [Theory]
@@ -81,7 +102,7 @@ public sealed class SurveyCommitMessageTests
         var msg = SurveyCommitMessage.Build(Diff(Project(), p))!;
 
         Assert.Null(msg.Subject["team"]);
-        Assert.Equal("Add survey Lower passage (1 shot, 4.7 m)", CommitMessageRenderer.Render(msg, null, En));
+        Assert.Equal("Add survey Lower passage (1 shot, 4.7 m)", Render(msg, En));
     }
 
     [Fact]
@@ -97,7 +118,7 @@ public sealed class SurveyCommitMessageTests
         Assert.Equal(["2", "1", "6.0"], new[] { msg.Subject["count"], msg.Subject["shots"], msg.Subject["length"] });
         Assert.Equal(
             "Update 2 surveys (+1 shot, +6.0 m)\n\n- lower: +1 shot, +6.0 m, team Dan Vasile, 2026-02-15\n- entrance: 1 shot corrected",
-            CommitMessageRenderer.Render(msg, null, En));
+            Render(msg, En));
     }
 
     [Fact]
@@ -108,8 +129,8 @@ public sealed class SurveyCommitMessageTests
 
         var msg = SurveyCommitMessage.Build(Diff(Project(), after, new SurveyDiffOptions(ComputeMovedStations: false)))!;
 
-        Assert.Equal("Edit survey entrance\n\n- entrance: 1 shot corrected", CommitMessageRenderer.Render(msg, null, En));
-        Assert.Equal("Modifică topografia entrance\n\n- entrance: 1 viză corectată", CommitMessageRenderer.Render(msg, null, Ro));
+        Assert.Equal("Edit survey entrance\n\n- entrance: 1 shot corrected", Render(msg, En));
+        Assert.Equal("Modifică topografia entrance\n\n- entrance: 1 viză corectată", Render(msg, Ro));
     }
 
     [Fact]
@@ -120,7 +141,7 @@ public sealed class SurveyCommitMessageTests
 
         var msg = SurveyCommitMessage.Build(Diff(Project(), after))!;
 
-        Assert.Equal("Update 1 fixed point\n\n- Fixed point 1@entrance.cave changed (UTM35N)", CommitMessageRenderer.Render(msg, null, En));
+        Assert.Equal("Update 1 fixed point\n\n- Fixed point 1@entrance.cave changed (UTM35N)", Render(msg, En));
     }
 
     [Fact]
@@ -148,7 +169,7 @@ public sealed class SurveyCommitMessageTests
     }
 
     [Fact]
-    public void The_app_can_override_a_template()
+    public void The_templates_come_from_the_caller()
     {
         var msg = SurveyCommitMessage.Build(Diff(Project(), WithSidePassage(2)))!;
 
@@ -158,24 +179,18 @@ public sealed class SurveyCommitMessageTests
     }
 
     [Fact]
-    public void Every_key_has_valid_english_and_romanian_templates()
+    public void A_key_without_a_text_is_written_as_the_key()
     {
-        foreach (var key in CommitMessageKeys.Arguments.Keys)
-        {
-            Assert.True(CommitMessageTemplates.English.ContainsKey(key), key);
-            Assert.True(CommitMessageTemplates.Romanian.ContainsKey(key), key);
-            Assert.Empty(CommitMessageTemplates.Validate(key, CommitMessageTemplates.English[key]));
-            Assert.Empty(CommitMessageTemplates.Validate(key, CommitMessageTemplates.Romanian[key]));
-            // English plurals have two forms, Romanian three.
-            Assert.DoesNotContain(Placeholders(CommitMessageTemplates.English[key]), p => p.Count(c => c == '|') == 3);
-            Assert.DoesNotContain(Placeholders(CommitMessageTemplates.Romanian[key]), p => p.Count(c => c == '|') == 2);
-        }
-        Assert.Equal(CommitMessageKeys.Arguments.Count, CommitMessageTemplates.English.Count);
-        Assert.Equal(CommitMessageKeys.Arguments.Count, CommitMessageTemplates.Romanian.Count);
+        var msg = SurveyCommitMessage.Build(Diff(Project(), WithSidePassage(2)))!;
+
+        Assert.Equal(CommitMessageKeys.AddSurvey, CommitMessageRenderer.Render(msg, _ => null, En));
     }
 
-    private static IEnumerable<string> Placeholders(string template) =>
-        template.Split('{').Skip(1).Select(p => p.Split('}')[0]);
+    [Fact]
+    public void Placeholders_are_listed_as_written()
+    {
+        Assert.Equal(["survey", "shots", "shots|shot|shots"], CommitMessageTemplates.Placeholders("Add {survey} ({shots} {shots|shot|shots})"));
+    }
 
     [Theory]
     [InlineData("Add {nope}", "unknown argument 'nope'")]

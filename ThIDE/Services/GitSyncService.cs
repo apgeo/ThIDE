@@ -9,7 +9,8 @@
 //  - a pull that changed the project's .thide hooks, tasks or macros: a trusted folder loses its
 //    trust and the user is asked again, with the diff;
 //  - a remote that could not be reached: "offline" in the status bar until a fetch or push works;
-//  - a Sync or Pull that brought in teammates' commits: "See what changed" (the report).
+//  - a Sync or Pull that brought in teammates' commits: "See what changed" (the report);
+//  - a Sync, Pull or Push that ended: the SyncFinished hooks run (how it ended, HEAD before and after).
 // The survey side (the commit message from the survey content, the check before a commit, the
 // coordinates guard before a push) is in GitSyncService.Survey.cs.
 // One operation at a time; a network step can be cancelled.
@@ -20,6 +21,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Therion.Build.Automation;
 using Therion.Vcs;
 using Therion.Workspace;
 using Therion.Workspace.Editing;
@@ -221,6 +223,8 @@ public sealed partial class GitSyncService : IGitSyncService
     private readonly Func<GitRunner, GitRepository, IGitOperations> _ops;
     private readonly Func<Func<Task>, Task> _onUi;
     private readonly IGitSurveyService? _survey;
+    private readonly IIncomingFolderService? _incoming;
+    private readonly IScriptHookService? _hooks;
     private readonly HashSet<string> _fetchedOnOpen = new(FilePaths.Comparer);
     private readonly object _gate = new();
     private CancellationTokenSource? _cts;
@@ -229,8 +233,9 @@ public sealed partial class GitSyncService : IGitSyncService
 
     public GitSyncService(IGitService git, IGitPermission permission, IWorkspaceTrustService trust, IAppSettingsService settings,
         IGitDialogs dialogs, IGitRemoteMemory remotes, IWorkspaceSession? session = null, IDocumentService? documents = null,
-        ILogService? log = null, INotificationService? notifications = null, IGitSurveyService? survey = null)
-        : this(git, permission, trust, settings, dialogs, remotes, session, documents, log, probe: null, ops: null, onUi: null, notifications, survey)
+        ILogService? log = null, INotificationService? notifications = null, IGitSurveyService? survey = null,
+        IIncomingFolderService? incoming = null, IScriptHookService? hooks = null)
+        : this(git, permission, trust, settings, dialogs, remotes, session, documents, log, probe: null, ops: null, onUi: null, notifications, survey, incoming, hooks)
     {
         StartPeriodicFetch();
         // Read-only copies of a project at a tag left by a run that ended without removing them.
@@ -243,8 +248,11 @@ public sealed partial class GitSyncService : IGitSyncService
     internal GitSyncService(IGitService git, IGitPermission permission, IWorkspaceTrustService trust, IAppSettingsService settings,
         IGitDialogs dialogs, IGitRemoteMemory remotes, IWorkspaceSession? session, IDocumentService? documents,
         ILogService? log, IPublicRemoteProbe? probe, Func<GitRunner, GitRepository, IGitOperations>? ops, Func<Func<Task>, Task>? onUi,
-        INotificationService? notifications = null, IGitSurveyService? survey = null)
+        INotificationService? notifications = null, IGitSurveyService? survey = null, IIncomingFolderService? incoming = null,
+        IScriptHookService? hooks = null)
     {
+        _incoming = incoming;
+        _hooks = hooks;
         _notifications = notifications;
         _survey = survey;
         _git = git;
@@ -356,9 +364,80 @@ public sealed partial class GitSyncService : IGitSyncService
         var quiet = op == GitOp.FetchOnOpen;
         return RunCoreAsync(OperationName(op), quiet, async engine =>
         {
-            var result = await step(engine.Engine, Token).ConfigureAwait(true);
-            await HandleAsync(op, engine, result, quiet).ConfigureAwait(true);
+            var run = HookName(op) is not null && HooksWanted ? new HookRun(op) : null;
+            var before = run is null ? null : await HeadOrNullAsync(engine).ConfigureAwait(true);
+            _run = run;
+            try
+            {
+                var result = await step(engine.Engine, Token).ConfigureAwait(true);
+                await HandleAsync(op, engine, result, quiet).ConfigureAwait(true);
+            }
+            catch (OperationCanceledException) when (run is not null)
+            {
+                run.Outcome ??= SyncOutcome.Cancelled;
+                throw;
+            }
+            catch (Exception) when (run is not null)
+            {
+                run.Outcome = SyncOutcome.Failed;
+                throw;
+            }
+            finally
+            {
+                _run = null;
+                if (run is not null) await FireSyncFinishedAsync(engine, run, before).ConfigureAwait(true);
+            }
         });
+    }
+
+    // ---- the SyncFinished hooks ------------------------------------------------------------------
+
+    /// <summary>The Sync, Pull or Push running now (one operation runs at a time): how it ended, for its hooks.</summary>
+    private HookRun? _run;
+
+    private sealed class HookRun(GitOp op)
+    {
+        public GitOp Op { get; } = op;
+        /// <summary>The outcome of the operation's last step (a merge repeated after a commit replaces the first).</summary>
+        public SyncOutcome? Outcome { get; set; }
+        /// <summary>The user declined to trust the folder again after this pull changed its automation.</summary>
+        public bool TrustDeclined { get; set; }
+    }
+
+    private bool HooksWanted => _hooks is not null && _settings.Current.EnableScriptHooks;
+
+    /// <summary>The operation's name in a SyncFinished hook, or null for operations that have none.</summary>
+    private static string? HookName(GitOp op) => op switch
+    {
+        GitOp.Sync => "sync",
+        GitOp.Pull => "pull",
+        GitOp.Push or GitOp.Publish => "push",
+        _ => null,
+    };
+
+    /// <summary>"done", "pushRejected" …: an outcome as a hook sees it.</summary>
+    internal static string HookOutcome(SyncOutcome outcome)
+    {
+        var name = outcome.ToString();
+        return char.ToLowerInvariant(name[0]) + name[1..];
+    }
+
+    private static async Task<string?> HeadOrNullAsync(EngineContext ctx)
+    {
+        try { return await ctx.Ops.HeadAsync(CancellationToken.None).ConfigureAwait(true); }
+        catch (Exception ex) when (ex is GitCommandException or GitNotAllowedException or InvalidOperationException) { return null; }
+    }
+
+    /// <summary>Runs the SyncFinished hooks of the folder: the user's always, the project's only in a
+    /// trusted folder, and not at all when this very pull changed them and the user declined to trust them again.</summary>
+    private async Task FireSyncFinishedAsync(EngineContext ctx, HookRun run, string? before)
+    {
+        if (_hooks is null) return;
+        var after = await HeadOrNullAsync(ctx).ConfigureAwait(true);
+        var outcome = run.Outcome ?? SyncOutcome.Failed;
+        var sync = new GitSyncOutcome(HookName(run.Op)!, outcome == SyncOutcome.Done, HookOutcome(outcome), before, after);
+        _hooks.Fire(new HookContext(HookEvent.SyncFinished, WorkspaceRoot: ctx.Root, ActiveThconfig: _session?.ActiveThconfig?.FullPath, Sync: sync),
+            projectHooks: !run.TrustDeclined);
     }
 
     /// <summary>One operation at a time: <paramref name="body"/> runs with the repository's engine,
@@ -458,17 +537,19 @@ public sealed partial class GitSyncService : IGitSyncService
     /// <summary>The words of the file-based commit message, in <paramref name="culture"/> (the commit-message language).</summary>
     internal static CommitMessageWords Words(System.Globalization.CultureInfo? culture = null)
     {
-        string W(string key) => culture is null ? Tr.Get(key) : GitSurveyService.Override(key, culture) ?? Tr.Get(key);
+        string W(string key) => culture is null ? Tr.Get(key) : GitSurveyService.MessageText(key, culture) ?? Tr.Get(key);
         return new(W("Git_Msg_Add"), W("Git_Msg_Update"), W("Git_Msg_Delete"), W("Git_Msg_Rename"), W("Git_Msg_AndMoreFmt"));
     }
 
     /// <summary>The language suggested commit messages are written in (Preferences ▸ Git).</summary>
-    private System.Globalization.CultureInfo MessageCulture => GitSurveyService.CultureFor(_settings.Current.GitCommitMessageLanguage);
+    private System.Globalization.CultureInfo MessageCulture => GitSurveyService.CultureFor(_settings.Current.GitMessageLanguage);
 
     private async Task HandleAsync(GitOp op, EngineContext ctx, SyncResult result, bool quiet, bool retried = false)
     {
+        if (_run is { } run && run.Op == op) run.Outcome = result.Outcome;
         if (result.ChangedPaths.Count > 0) await ReindexAsync().ConfigureAwait(true);
-        if (result.Automation is { } automation) await RetrustAsync(ctx.Root, automation).ConfigureAwait(true);
+        if (result.Automation is { } automation && !await RetrustAsync(ctx.Root, automation).ConfigureAwait(true) && _run is { } declined)
+            declined.TrustDeclined = true;
 
         if (result.RemoteUnreachable) SetOffline(true, result.Message);
         else if (result.Fetched || result.Pushed) SetOffline(false, "");
@@ -476,7 +557,7 @@ public sealed partial class GitSyncService : IGitSyncService
         Changed();
 
         if (result.Merged && result.MergedFrom is { } mergedFrom)
-            await OnIncomingAsync(ctx, mergedFrom, Tr.Get(op == GitOp.ImportBundle ? "Git_Report_FromBundle" : "Git_Report_FromSync")).ConfigureAwait(true);
+            await OnIncomingAsync(ctx, mergedFrom, bundle: op == GitOp.ImportBundle).ConfigureAwait(true);
         if (result.AutoResolved.Count > 0) ReportCombined(result.AutoResolved, result.Outcome == SyncOutcome.Conflicts);
 
         var title = Tr.Get("Git_Title_" + op);
@@ -584,11 +665,14 @@ public sealed partial class GitSyncService : IGitSyncService
     }
 
     /// <summary>A pull changed the project's hooks, tasks or macros: a trusted folder must be trusted again.</summary>
-    internal async Task RetrustAsync(string root, AutomationChange change)
+    /// <returns>False when the user was asked and declined (the folder is no longer trusted).</returns>
+    internal async Task<bool> RetrustAsync(string root, AutomationChange change)
     {
-        if (_trust.Get(root) != TrustState.Trusted) return;   // nothing runs untrusted; it asks before anything does
+        if (_trust.Get(root) != TrustState.Trusted) return true;   // nothing runs untrusted; it asks before anything does
         _trust.Revoke(root);
-        if (await _dialogs.ConfirmRetrustAsync(root, change).ConfigureAwait(true)) _trust.Trust(root);
+        if (!await _dialogs.ConfirmRetrustAsync(root, change).ConfigureAwait(true)) return false;
+        _trust.Trust(root);
+        return true;
     }
 
     // ---- fetch on open ---------------------------------------------------------------------
@@ -600,6 +684,13 @@ public sealed partial class GitSyncService : IGitSyncService
         {
             if (_lastRoot is { } left) LeaveSnapshot(left);
             _lastRoot = snap.Root;
+            // The last sync's range belongs to the project left; the new one's is read below.
+            if (_lastIncoming is not null)
+            {
+                _lastIncoming = null;
+                Changed();
+            }
+            lock (_gate) _lastIncomingRoot = null;
             if (IsOffline || SignInNeeded)
             {
                 SetOffline(false, "");
@@ -607,6 +698,7 @@ public sealed partial class GitSyncService : IGitSyncService
                 Changed();
             }
         }
+        if (snap.State == GitRepoState.Ready) _ = LoadLastIncomingAsync();
         if (snap.State != GitRepoState.Ready || snap.Root is not { } root || snap.Status.Branch.Upstream is null) return;
         if (!_settings.Current.GitFetchOnOpen || IsBusy) return;
         lock (_gate) if (!_fetchedOnOpen.Add(root)) return;

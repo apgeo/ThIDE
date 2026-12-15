@@ -145,4 +145,12 @@ public sealed class GitPreferencesCredentialsTests : IDisposable
         vm.Apply();
         Assert.Equal("winmerge", settings.Current.GitCompareTool);
     }
+
+    [Fact]
+    public void The_memory_helper_says_how_long_in_minutes_or_hours()
+    {
+        Assert.Equal(string.Format(Tr.Get("Git_Cred_Store_CacheFmt"), 15), CredentialTexts.CacheText(TimeSpan.FromMinutes(15)));
+        Assert.Equal(string.Format(Tr.Get("Git_Cred_Store_CacheHoursFmt"), 48),
+            CredentialTexts.Storage(GitCredentialHelpers.CacheTwoDays));
+    }
 }

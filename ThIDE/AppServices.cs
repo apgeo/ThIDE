@@ -236,6 +236,8 @@ internal static class AppServices
         services.AddSingleton<IAskpassBridge, AskpassBridge>();
         // Every git command ThIDE runs, for the Git log panel (memory only, a fixed-size ring).
         services.AddSingleton(_ => new Therion.Vcs.GitCommandLog());
+        services.AddSingleton<GitLogFileWriter>(sp => new GitLogFileWriter(sp.GetRequiredService<Therion.Vcs.GitCommandLog>(),
+            sp.GetRequiredService<IAppSettingsService>(), sp.GetService<INotificationService>(), sp.GetService<ILogService>()));
         services.AddSingleton<IExternalCompareService>(sp => new ExternalCompareService(
             sp.GetRequiredService<IAppSettingsService>(), sp.GetRequiredService<IGitService>(), sp.GetService<ILogService>()));
         // Git awareness of the workspace's repository (status, last-commit versions).
