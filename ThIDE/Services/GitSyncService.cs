@@ -458,7 +458,7 @@ public sealed partial class GitSyncService : IGitSyncService
     /// <summary>The words of the file-based commit message, in <paramref name="culture"/> (the commit-message language).</summary>
     internal static CommitMessageWords Words(System.Globalization.CultureInfo? culture = null)
     {
-        string W(string key) => culture is null ? Tr.Get(key) : GitSurveyService.Override(key, culture) ?? Tr.Get(key);
+        string W(string key) => culture is null ? Tr.Get(key) : GitSurveyService.MessageText(key, culture) ?? Tr.Get(key);
         return new(W("Git_Msg_Add"), W("Git_Msg_Update"), W("Git_Msg_Delete"), W("Git_Msg_Rename"), W("Git_Msg_AndMoreFmt"));
     }
 

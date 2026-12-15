@@ -109,9 +109,9 @@ public sealed class GitSurveyService : IGitSurveyService
         _ => CultureInfo.GetCultureInfo("en"),
     };
 
-    /// <summary>A template of the app's string resources for <paramref name="culture"/>, when it has one
-    /// (overrides the library's text); null otherwise.</summary>
-    internal static string? Override(string key, CultureInfo culture)
+    /// <summary>The text of <paramref name="key"/> in the app's string resources for <paramref name="culture"/>
+    /// (English when that language has none): the commit-message templates live there with the other texts.</summary>
+    internal static string? MessageText(string key, CultureInfo culture)
     {
         try { return Tr.Manager.GetString(key, culture); }
         catch { return null; }
@@ -191,7 +191,7 @@ public sealed class GitSurveyService : IGitSurveyService
             var top = ctx.Repository.TopLevel;
             var changes = SurveyDiff.Compare(ProjectFiles.FromMemory(top, head), ProjectFiles.FromMemory(top, after), entry, Options(renames));
             return SurveyCommitMessage.Build(changes) is { } data
-                ? CommitMessageRenderer.Render(data, key => Override(key, culture), culture)
+                ? CommitMessageRenderer.Render(data, key => MessageText(key, culture), culture)
                 : null;
         }, ct).ConfigureAwait(false);
     }

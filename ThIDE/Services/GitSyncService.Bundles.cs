@@ -155,7 +155,7 @@ public sealed partial class GitSyncService
             }
             var culture = MessageCulture;
             var tool = RawImportTool.Detect(fullPaths[0], RawImportTool.ReadHead(fullPaths[0]));
-            var message = CommitMessageRenderer.Render(SurveyCommitMessage.RawImport(names, tool), key => GitSurveyService.Override(key, culture), culture);
+            var message = CommitMessageRenderer.Render(SurveyCommitMessage.RawImport(names, tool), key => GitSurveyService.MessageText(key, culture), culture);
             SetStageText(Tr.Get("Git_Stage_RawImport"));
             var result = await new GitRawImport(ctx.Runner, ctx.Repository).CommitAsync(fullPaths, message, Token).ConfigureAwait(true);
             var files = string.Join(", ", result.Files ?? names);

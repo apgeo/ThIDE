@@ -1,8 +1,9 @@
 // A commit message suggested from what changed in the survey data ("Add survey Lower passage (2 shots,
 // 9.4 m), team Ana Pop, 2026-02-14"), as data: a template key per line and its arguments, numbers
-// written invariantly. The templates, English and Romanian, live here with the keys and arguments they
-// are a contract with (CommitMessageKeys), and are checked by the tests; the app may override any of
-// them (from its string resources). CommitMessageRenderer fills a template in for a culture.
+// written invariantly. The keys and the arguments each one is given (CommitMessageKeys) are the
+// contract with whoever supplies the templates: the app keeps them, English and Romanian, with its
+// other user-facing texts, and passes them in. CommitMessageTemplates.Validate checks one;
+// CommitMessageRenderer fills a template in for a culture.
 //
 // Template syntax: {arg} is an argument; {arg|one|other} (two forms, English-style) or
 // {arg|one|few|other} (three forms, Romanian-style: 1 / 0 and 2–19 after the hundreds / 20 and up) is
@@ -105,78 +106,13 @@ public static class CommitMessageKeys
     };
 }
 
-/// <summary>The English templates: the fallback when the app has no text for a key.</summary>
+/// <summary>Checks templates against <see cref="CommitMessageKeys"/>; the templates themselves are the app's.</summary>
 public static class CommitMessageTemplates
 {
-    public static IReadOnlyDictionary<string, string> English { get; } = new Dictionary<string, string>
-    {
-        [CommitMessageKeys.AddSurvey] = "Add survey {survey} ({shots} {shots|shot|shots}, {length} m)[, team {team}][, {date}]",
-        [CommitMessageKeys.ExtendSurvey] = "Extend survey {survey} (+{shots} {shots|shot|shots}, +{length} m)[, team {team}][, {date}]",
-        [CommitMessageKeys.EditSurvey] = "Edit survey {survey}",
-        [CommitMessageKeys.RemoveSurvey] = "Remove survey {survey} ({shots} {shots|shot|shots}, {length} m)",
-        [CommitMessageKeys.AddSurveys] = "Add {count} {count|survey|surveys} ({shots} {shots|shot|shots}, {length} m)",
-        [CommitMessageKeys.UpdateSurveys] = "Update {count} {count|survey|surveys}[ (+{shots} {shots|shot|shots}, +{length} m)]",
-        [CommitMessageKeys.UpdateFixedPoints] = "Update {count} fixed {count|point|points}",
-        [CommitMessageKeys.UpdateEquates] = "Update {count} {count|equate|equates}",
-        [CommitMessageKeys.LineSurveyAdded] = "{survey}: new, {shots} {shots|shot|shots}, {length} m[, {splays} {splays|splay|splays}][, team {team}][, {date}]",
-        [CommitMessageKeys.LineSurveyRemoved] = "{survey}: removed, {shots} {shots|shot|shots}, {length} m",
-        [CommitMessageKeys.LineShotsAdded] = "{survey}: +{shots} {shots|shot|shots}, +{length} m[, {splays} {splays|splay|splays}][, team {team}][, {date}]",
-        [CommitMessageKeys.LineShotsRemoved] = "{survey}: −{shots} {shots|shot|shots}, −{length} m",
-        [CommitMessageKeys.LineShotsChanged] = "{survey}: {shots} {shots|shot|shots} corrected",
-        [CommitMessageKeys.LineSplays] = "{survey}: splays +{added} / −{removed}",
-        [CommitMessageKeys.LineStationsMoved] = "{survey}: {count} {count|station|stations} moved",
-        [CommitMessageKeys.LineTitleChanged] = "{survey}: title {title}",
-        [CommitMessageKeys.LineDateChanged] = "{survey}: date {date}",
-        [CommitMessageKeys.LineTeamChanged] = "{survey}: team {team}",
-        [CommitMessageKeys.LineInstrumentsChanged] = "{survey}: instruments changed",
-        [CommitMessageKeys.LineFixAdded] = "Fixed point {station} added[ ({cs})]",
-        [CommitMessageKeys.LineFixChanged] = "Fixed point {station} changed[ ({cs})]",
-        [CommitMessageKeys.LineFixRemoved] = "Fixed point {station} removed",
-        [CommitMessageKeys.LineEquates] = "Equates +{added} / −{removed}",
-        [CommitMessageKeys.LineUnreadable] = "Could not read {file}",
-        [CommitMessageKeys.LineMore] = "… and {count} more",
-        [CommitMessageKeys.RawImport] = "Raw import: {file}[ ({tool})]",
-    };
-
-    /// <summary>The Romanian templates (terms as in the app: topografie, viză, radiere, stație, punct fix, echivalare).</summary>
-    public static IReadOnlyDictionary<string, string> Romanian { get; } = new Dictionary<string, string>
-    {
-        [CommitMessageKeys.AddSurvey] = "Adaugă topografia {survey} ({shots} {shots|viză|vize|de vize}, {length} m)[, echipa {team}][, {date}]",
-        [CommitMessageKeys.ExtendSurvey] = "Extinde topografia {survey} (+{shots} {shots|viză|vize|de vize}, +{length} m)[, echipa {team}][, {date}]",
-        [CommitMessageKeys.EditSurvey] = "Modifică topografia {survey}",
-        [CommitMessageKeys.RemoveSurvey] = "Șterge topografia {survey} ({shots} {shots|viză|vize|de vize}, {length} m)",
-        [CommitMessageKeys.AddSurveys] = "Adaugă {count} {count|topografie|topografii|de topografii} ({shots} {shots|viză|vize|de vize}, {length} m)",
-        [CommitMessageKeys.UpdateSurveys] = "Actualizează {count} {count|topografie|topografii|de topografii}[ (+{shots} {shots|viză|vize|de vize}, +{length} m)]",
-        [CommitMessageKeys.UpdateFixedPoints] = "Actualizează {count} {count|punct fix|puncte fixe|de puncte fixe}",
-        [CommitMessageKeys.UpdateEquates] = "Actualizează {count} {count|echivalare|echivalări|de echivalări}",
-        [CommitMessageKeys.LineSurveyAdded] = "{survey}: nouă, {shots} {shots|viză|vize|de vize}, {length} m[, {splays} {splays|radiere|radieri|de radieri}][, echipa {team}][, {date}]",
-        [CommitMessageKeys.LineSurveyRemoved] = "{survey}: ștearsă, {shots} {shots|viză|vize|de vize}, {length} m",
-        [CommitMessageKeys.LineShotsAdded] = "{survey}: +{shots} {shots|viză|vize|de vize}, +{length} m[, {splays} {splays|radiere|radieri|de radieri}][, echipa {team}][, {date}]",
-        [CommitMessageKeys.LineShotsRemoved] = "{survey}: −{shots} {shots|viză|vize|de vize}, −{length} m",
-        [CommitMessageKeys.LineShotsChanged] = "{survey}: {shots} {shots|viză corectată|vize corectate|de vize corectate}",
-        [CommitMessageKeys.LineSplays] = "{survey}: radieri +{added} / −{removed}",
-        [CommitMessageKeys.LineStationsMoved] = "{survey}: {count} {count|stație mutată|stații mutate|de stații mutate}",
-        [CommitMessageKeys.LineTitleChanged] = "{survey}: titlul {title}",
-        [CommitMessageKeys.LineDateChanged] = "{survey}: data {date}",
-        [CommitMessageKeys.LineTeamChanged] = "{survey}: echipa {team}",
-        [CommitMessageKeys.LineInstrumentsChanged] = "{survey}: instrumente modificate",
-        [CommitMessageKeys.LineFixAdded] = "Punctul fix {station} adăugat[ ({cs})]",
-        [CommitMessageKeys.LineFixChanged] = "Punctul fix {station} modificat[ ({cs})]",
-        [CommitMessageKeys.LineFixRemoved] = "Punctul fix {station} șters",
-        [CommitMessageKeys.LineEquates] = "Echivalări +{added} / −{removed}",
-        [CommitMessageKeys.LineUnreadable] = "Nu s-a putut citi {file}",
-        [CommitMessageKeys.LineMore] = "… și încă {count}",
-        [CommitMessageKeys.RawImport] = "Import brut: {file}[ ({tool})]",
-    };
-
-    /// <summary>The templates for <paramref name="culture"/>'s language: Romanian for <c>ro</c>, else English.</summary>
-    public static IReadOnlyDictionary<string, string> For(CultureInfo culture) =>
-        culture.TwoLetterISOLanguageName == "ro" ? Romanian : English;
-
     /// <summary>
     /// What is wrong with <paramref name="template"/> for <paramref name="key"/>: an unknown key or
     /// argument, a plural with other than two or three forms, an unbalanced brace or bracket. Empty when
-    /// it is usable. For the app's tests over its translations.
+    /// it is usable. For the app's tests over its texts.
     /// </summary>
     public static IReadOnlyList<string> Validate(string key, string template)
     {
@@ -201,6 +137,22 @@ public static class CommitMessageTemplates
         }
         if (depth != 0) problems.Add("'[' without ']'");
         return problems;
+    }
+
+    /// <summary>The placeholders of <paramref name="template"/> as written between the braces, in order
+    /// (<c>survey</c>, <c>shots|shot|shots</c>).</summary>
+    public static IReadOnlyList<string> Placeholders(string template)
+    {
+        var list = new List<string>();
+        int i = 0;
+        while ((i = template.IndexOf('{', i)) >= 0)
+        {
+            int end = template.IndexOf('}', i);
+            if (end < 0) break;
+            list.Add(template[(i + 1)..end]);
+            i = end + 1;
+        }
+        return list;
     }
 }
 
@@ -394,10 +346,10 @@ public static class CommitMessageRenderer
 {
     /// <summary>
     /// The message as text: the subject, a blank line and one "- " line per body line.
-    /// <paramref name="template"/>, when given, overrides the text of a key (say, from the app's string
-    /// resources); otherwise the library's templates for <paramref name="culture"/> are used, then English.
+    /// <paramref name="template"/> gives the text of a key (the app's string resources, in the
+    /// language of <paramref name="culture"/>); a key it has no text for is written as the key itself.
     /// </summary>
-    public static string Render(CommitMessageData message, Func<string, string?>? template, CultureInfo culture)
+    public static string Render(CommitMessageData message, Func<string, string?> template, CultureInfo culture)
     {
         var sb = new StringBuilder(RenderLine(message.Subject, template, culture));
         if (!message.Body.IsEmpty)
@@ -408,11 +360,10 @@ public static class CommitMessageRenderer
         return sb.ToString();
     }
 
-    public static string RenderLine(MessageLine line, Func<string, string?>? template, CultureInfo culture)
+    public static string RenderLine(MessageLine line, Func<string, string?> template, CultureInfo culture)
     {
-        var text = template?.Invoke(line.Key) is { Length: > 0 } t ? t
-            : CommitMessageTemplates.For(culture).GetValueOrDefault(line.Key)
-              ?? CommitMessageTemplates.English.GetValueOrDefault(line.Key) ?? line.Key;
+        ArgumentNullException.ThrowIfNull(template);
+        var text = template(line.Key) is { Length: > 0 } t ? t : line.Key;
         var args = line.Arguments.ToDictionary(a => a.Name, StringComparer.Ordinal);
         var sb = new StringBuilder();
         int i = 0;

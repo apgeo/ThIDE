@@ -3075,6 +3075,32 @@ This does not trust the project's hooks, tasks or macros: they still ask separat
   <data name="Git_Msg_Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Git_Msg_Rename" xml:space="preserve"><value>Rename</value></data>
   <data name="Git_Msg_AndMoreFmt" xml:space="preserve"><value>and {0} more</value></data>
+  <data name="Git_Msg_AddSurvey" xml:space="preserve"><value>Add survey {survey} ({shots} {shots|shot|shots}, {length} m)[, team {team}][, {date}]</value></data>
+  <data name="Git_Msg_ExtendSurvey" xml:space="preserve"><value>Extend survey {survey} (+{shots} {shots|shot|shots}, +{length} m)[, team {team}][, {date}]</value></data>
+  <data name="Git_Msg_EditSurvey" xml:space="preserve"><value>Edit survey {survey}</value></data>
+  <data name="Git_Msg_RemoveSurvey" xml:space="preserve"><value>Remove survey {survey} ({shots} {shots|shot|shots}, {length} m)</value></data>
+  <data name="Git_Msg_AddSurveys" xml:space="preserve"><value>Add {count} {count|survey|surveys} ({shots} {shots|shot|shots}, {length} m)</value></data>
+  <data name="Git_Msg_UpdateSurveys" xml:space="preserve"><value>Update {count} {count|survey|surveys}[ (+{shots} {shots|shot|shots}, +{length} m)]</value></data>
+  <data name="Git_Msg_UpdateFixedPoints" xml:space="preserve"><value>Update {count} fixed {count|point|points}</value></data>
+  <data name="Git_Msg_UpdateEquates" xml:space="preserve"><value>Update {count} {count|equate|equates}</value></data>
+  <data name="Git_Msg_Line_SurveyAdded" xml:space="preserve"><value>{survey}: new, {shots} {shots|shot|shots}, {length} m[, {splays} {splays|splay|splays}][, team {team}][, {date}]</value></data>
+  <data name="Git_Msg_Line_SurveyRemoved" xml:space="preserve"><value>{survey}: removed, {shots} {shots|shot|shots}, {length} m</value></data>
+  <data name="Git_Msg_Line_ShotsAdded" xml:space="preserve"><value>{survey}: +{shots} {shots|shot|shots}, +{length} m[, {splays} {splays|splay|splays}][, team {team}][, {date}]</value></data>
+  <data name="Git_Msg_Line_ShotsRemoved" xml:space="preserve"><value>{survey}: −{shots} {shots|shot|shots}, −{length} m</value></data>
+  <data name="Git_Msg_Line_ShotsChanged" xml:space="preserve"><value>{survey}: {shots} {shots|shot|shots} corrected</value></data>
+  <data name="Git_Msg_Line_Splays" xml:space="preserve"><value>{survey}: splays +{added} / −{removed}</value></data>
+  <data name="Git_Msg_Line_StationsMoved" xml:space="preserve"><value>{survey}: {count} {count|station|stations} moved</value></data>
+  <data name="Git_Msg_Line_TitleChanged" xml:space="preserve"><value>{survey}: title {title}</value></data>
+  <data name="Git_Msg_Line_DateChanged" xml:space="preserve"><value>{survey}: date {date}</value></data>
+  <data name="Git_Msg_Line_TeamChanged" xml:space="preserve"><value>{survey}: team {team}</value></data>
+  <data name="Git_Msg_Line_InstrumentsChanged" xml:space="preserve"><value>{survey}: instruments changed</value></data>
+  <data name="Git_Msg_Line_FixAdded" xml:space="preserve"><value>Fixed point {station} added[ ({cs})]</value></data>
+  <data name="Git_Msg_Line_FixChanged" xml:space="preserve"><value>Fixed point {station} changed[ ({cs})]</value></data>
+  <data name="Git_Msg_Line_FixRemoved" xml:space="preserve"><value>Fixed point {station} removed</value></data>
+  <data name="Git_Msg_Line_Equates" xml:space="preserve"><value>Equates +{added} / −{removed}</value></data>
+  <data name="Git_Msg_Line_Unreadable" xml:space="preserve"><value>Could not read {file}</value></data>
+  <data name="Git_Msg_Line_More" xml:space="preserve"><value>… and {count} more</value></data>
+  <data name="Git_Msg_RawImport" xml:space="preserve"><value>Raw import: {file}[ ({tool})]</value></data>
   <data name="Git_Save_Title" xml:space="preserve"><value>Save before syncing</value></data>
   <data name="Git_Save_Message" xml:space="preserve"><value>These files have unsaved changes. They are saved first, so that the commit holds what you see.</value></data>
   <data name="Git_Save_Confirm" xml:space="preserve"><value>Save</value></data>

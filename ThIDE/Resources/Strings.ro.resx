@@ -3075,6 +3075,32 @@ Aceasta nu acordă încredere hook-urilor, sarcinilor sau macro-urilor proiectul
   <data name="Git_Msg_Delete" xml:space="preserve"><value>Șterge</value></data>
   <data name="Git_Msg_Rename" xml:space="preserve"><value>Redenumește</value></data>
   <data name="Git_Msg_AndMoreFmt" xml:space="preserve"><value>și încă {0}</value></data>
+  <data name="Git_Msg_AddSurvey" xml:space="preserve"><value>Adaugă topografia {survey} ({shots} {shots|viză|vize|de vize}, {length} m)[, echipa {team}][, {date}]</value></data>
+  <data name="Git_Msg_ExtendSurvey" xml:space="preserve"><value>Extinde topografia {survey} (+{shots} {shots|viză|vize|de vize}, +{length} m)[, echipa {team}][, {date}]</value></data>
+  <data name="Git_Msg_EditSurvey" xml:space="preserve"><value>Modifică topografia {survey}</value></data>
+  <data name="Git_Msg_RemoveSurvey" xml:space="preserve"><value>Șterge topografia {survey} ({shots} {shots|viză|vize|de vize}, {length} m)</value></data>
+  <data name="Git_Msg_AddSurveys" xml:space="preserve"><value>Adaugă {count} {count|topografie|topografii|de topografii} ({shots} {shots|viză|vize|de vize}, {length} m)</value></data>
+  <data name="Git_Msg_UpdateSurveys" xml:space="preserve"><value>Actualizează {count} {count|topografie|topografii|de topografii}[ (+{shots} {shots|viză|vize|de vize}, +{length} m)]</value></data>
+  <data name="Git_Msg_UpdateFixedPoints" xml:space="preserve"><value>Actualizează {count} {count|punct fix|puncte fixe|de puncte fixe}</value></data>
+  <data name="Git_Msg_UpdateEquates" xml:space="preserve"><value>Actualizează {count} {count|echivalare|echivalări|de echivalări}</value></data>
+  <data name="Git_Msg_Line_SurveyAdded" xml:space="preserve"><value>{survey}: nouă, {shots} {shots|viză|vize|de vize}, {length} m[, {splays} {splays|radiere|radieri|de radieri}][, echipa {team}][, {date}]</value></data>
+  <data name="Git_Msg_Line_SurveyRemoved" xml:space="preserve"><value>{survey}: ștearsă, {shots} {shots|viză|vize|de vize}, {length} m</value></data>
+  <data name="Git_Msg_Line_ShotsAdded" xml:space="preserve"><value>{survey}: +{shots} {shots|viză|vize|de vize}, +{length} m[, {splays} {splays|radiere|radieri|de radieri}][, echipa {team}][, {date}]</value></data>
+  <data name="Git_Msg_Line_ShotsRemoved" xml:space="preserve"><value>{survey}: −{shots} {shots|viză|vize|de vize}, −{length} m</value></data>
+  <data name="Git_Msg_Line_ShotsChanged" xml:space="preserve"><value>{survey}: {shots} {shots|viză corectată|vize corectate|de vize corectate}</value></data>
+  <data name="Git_Msg_Line_Splays" xml:space="preserve"><value>{survey}: radieri +{added} / −{removed}</value></data>
+  <data name="Git_Msg_Line_StationsMoved" xml:space="preserve"><value>{survey}: {count} {count|stație mutată|stații mutate|de stații mutate}</value></data>
+  <data name="Git_Msg_Line_TitleChanged" xml:space="preserve"><value>{survey}: titlul {title}</value></data>
+  <data name="Git_Msg_Line_DateChanged" xml:space="preserve"><value>{survey}: data {date}</value></data>
+  <data name="Git_Msg_Line_TeamChanged" xml:space="preserve"><value>{survey}: echipa {team}</value></data>
+  <data name="Git_Msg_Line_InstrumentsChanged" xml:space="preserve"><value>{survey}: instrumente modificate</value></data>
+  <data name="Git_Msg_Line_FixAdded" xml:space="preserve"><value>Punctul fix {station} adăugat[ ({cs})]</value></data>
+  <data name="Git_Msg_Line_FixChanged" xml:space="preserve"><value>Punctul fix {station} modificat[ ({cs})]</value></data>
+  <data name="Git_Msg_Line_FixRemoved" xml:space="preserve"><value>Punctul fix {station} șters</value></data>
+  <data name="Git_Msg_Line_Equates" xml:space="preserve"><value>Echivalări +{added} / −{removed}</value></data>
+  <data name="Git_Msg_Line_Unreadable" xml:space="preserve"><value>Nu s-a putut citi {file}</value></data>
+  <data name="Git_Msg_Line_More" xml:space="preserve"><value>… și încă {count}</value></data>
+  <data name="Git_Msg_RawImport" xml:space="preserve"><value>Import brut: {file}[ ({tool})]</value></data>
   <data name="Git_Save_Title" xml:space="preserve"><value>Salvare înainte de sincronizare</value></data>
   <data name="Git_Save_Message" xml:space="preserve"><value>Aceste fișiere au modificări nesalvate. Ele se salvează întâi, ca să intre în commit ceea ce vedeți.</value></data>
   <data name="Git_Save_Confirm" xml:space="preserve"><value>Salvează</value></data>
