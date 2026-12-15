@@ -50,6 +50,8 @@ public class CatalogE2eTests
         "load_workspace",    // would replace the fixture the sweep runs against
         "mesh_survey_inspect",   // needs a 3-D model, which the fixture has none of (MeshSurveyToolsTests)
         "mesh_survey_check_leg", // the same
+        "vcs_status",            // the fixture is not in git, and the headless server runs no git without --allow-git (VcsToolsTests)
+        "vcs_diff",              // the same
     ];
 
     /// <summary>Tools that can write. None of these may be annotated read-only.</summary>

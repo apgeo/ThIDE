@@ -853,6 +853,18 @@ gets large. Leave the path empty for `logs/git.log` in ThIDE's settings folder, 
 with **Browse…**. If the file cannot be written (a missing drive, no permission), ThIDE says so once
 and git goes on as usual.
 
+## The assistant and git
+
+The AI assistant (see [Extensibility](20-extensibility.md#ai-assistants-mcp)) can read the project's git
+state with two tools that change nothing: `vcs_status` gives the branch, its upstream, how far ahead or
+behind it is (as of the last fetch: the tool fetches nothing) and the changed files of the project
+folder; `vcs_diff` gives the changes against the last commit (files as saved on disk), between two
+commits, branches or tags, or for one file, with a summary of what changed in the survey data before
+the diff text. They run git only in a folder where you chose **Allow git here**, never write (not even
+git's index) and see only the project folder, even when the repository is larger. What the assistant
+may send to the model applies to their answers as to any other: see the data choices in
+[Extensibility](20-extensibility.md#ai-assistants-mcp).
+
 ## When something is not shown
 
 - *Nothing git-related at all*: the folder is not inside a git repository.

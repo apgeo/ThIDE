@@ -73,6 +73,15 @@ parolă aleatorie, și este **dezactivat implicit**. Un asistent nu poate ieși 
 proiectului, iar o editare a unui fișier pe care îl editați chiar acum (cu modificări nesalvate) este
 refuzată, în loc să vă suprascrie munca. Pentru mai multă prudență, porniți-l în modul doar citire.
 
+**Git.** Într-un proiect ținut în git, asistentul poate citi și ce s-a schimbat: `vcs_status` (ramura,
+cât este înainte și în urmă, fișierele schimbate) și `vcs_diff` (modificările față de ultimul commit sau
+dintre două versiuni, cu un rezumat al topografiei — vize, lungime, stații, puncte fixe — înaintea
+textului). Amândouă doar citesc; rulează git numai într-un dosar în care ați ales **Permite git aici**
+(vedeți [Git](26-git.md#asistentul-și-git)). Diferențele conțin date topografice și coordonate, așa
+că alegerea a ce poate trimite asistentul modelului li se aplică la fel ca oricărui alt răspuns despre
+proiect: când datele proiectului sunt ținute departe de model, cele două unelte nu sunt oferite; când
+valorile sunt înlocuite, coordonatele, numele și textul diferențelor sunt eliminate.
+
 Configurarea unei anumite gazde AI (LM Studio, Claude Code) înseamnă câteva rânduri de configurație —
 vedeți pașii detaliați în **[docs/mcp-host-setup.md](../../mcp-host-setup.md)**.
 

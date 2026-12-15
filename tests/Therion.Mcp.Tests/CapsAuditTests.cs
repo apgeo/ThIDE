@@ -16,7 +16,7 @@ public class CapsAuditTests
     private static readonly string[] PagedTools =
     [
         "list_files", "get_diagnostics", "list_symbols", "find_references",
-        "list_stations", "list_todos", "list_leads", "deps_graph", "structural_analysis",
+        "list_stations", "list_todos", "list_leads", "deps_graph", "structural_analysis", "vcs_status",
     ];
 
     /// <summary>Tools whose result is a list that is capped but not paged — the counts stay complete.</summary>
@@ -26,7 +26,7 @@ public class CapsAuditTests
     private static readonly string[] TextTools =
     [
         "read_file", "format_file", "import_survey", "export_gis", "export_tables", "generate_report", "deps_graph",
-        "mesh_survey_run",
+        "mesh_survey_run", "vcs_diff",
     ];
 
     [Fact]

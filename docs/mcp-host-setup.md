@@ -19,7 +19,7 @@ ThIDE implements the **server**. The model lives in the host.
 
 ## What it can do
 
-**Twenty-four read-only tools.** Nothing here changes anything:
+**Twenty-six read-only tools.** Nothing here changes anything:
 
 | Area | Tools |
 |---|---|
@@ -31,6 +31,7 @@ ThIDE implements the **server**. The model lives in the host.
 | Calculation | `structural_analysis`, `convert_units`, `convert_coordinates`, `get_declination` |
 | Reference | `search_thbook` |
 | 3-D models | `mesh_survey_inspect`, `mesh_survey_check_leg` |
+| Git | `vcs_status`, `vcs_diff` |
 
 **Thirteen that write.** These are withheld entirely by the `data` profile:
 
@@ -99,6 +100,34 @@ therion-mcp --workspace /caves/pestera/project.thconfig --allow-system-commands
 whose `system` lines you have read. `therion-mcp call` and `therion-mcp macro run` accept the same option.
 Inside ThIDE there is no option: an agent's build of such a thconfig asks whether you trust the folder,
 the same question hooks and tasks ask.
+
+## Git
+
+`vcs_status` answers with the branch, its upstream, commits ahead and behind (as of the last fetch;
+nothing is fetched), a merge or rebase in progress, and the project folder's changed files with their
+status (`modified`, `added`, `deleted`, `renamed`, `untracked`, `conflicted`), paged with `offset` and
+`limit`. `vcs_diff` compares the working tree (files as saved) with the last commit, or `from` and `to`
+(a commit, branch or tag), for the whole project folder or one `path`: the changed files, a survey
+summary when survey files changed (surveys, shots and length added, removed and changed, stations
+added, removed and moved, fixed points with their coordinates, equates, `input` lines), and the unified
+diff text cut to `maxBytes` (`survey: false` or `text: false` leave either out). Both run git without
+optional locks, with external diff and text-conversion programs off, so neither writes anything, not
+even git's index; and both look only at the project folder when the repository is larger. A revision
+that is not plainly a name (a leading `-`, a range, `rev:path`) is refused as `revision_not_found`.
+
+A repository's own `.git/config` can name programs git then runs, so git starts only where it is
+allowed. Inside ThIDE that is the folder's **Allow git here**. The headless server runs no git unless
+started with `--allow-git` (`call` and `macro run` take it too); otherwise both tools answer
+`git_not_allowed`. A project outside git answers `not_a_repository`.
+
+```bash
+therion-mcp --workspace /caves/pestera/project.thconfig --allow-git
+```
+
+A diff carries survey data and coordinates. In the Assistant panel, **Keep project data from the
+model** leaves both tools out and **Blank out values** blanks their file names, coordinates, names and
+diff text (counts and states stay), as for every other tool that reads the project; see
+[What the model may see](#the-built-in-assistant-panel).
 
 ## Building
 

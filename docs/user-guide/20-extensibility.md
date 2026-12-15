@@ -67,6 +67,14 @@ password, and is **off by default**. An assistant can never reach outside your p
 edit to a file you're currently editing (with unsaved changes) is refused rather than allowed to clobber
 your work. If you're cautious, start it read-only.
 
+**Git.** In a project under git the assistant can also read what changed: `vcs_status` (branch, ahead
+and behind, changed files) and `vcs_diff` (the changes against the last commit or between two versions,
+with a survey summary — shots, length, stations, fixed points — before the text). Both only read; they
+run git only in a folder where you chose **Allow git here** (see [Git](26-git.md#the-assistant-and-git)).
+A diff carries survey data and coordinates, so the choice of what the assistant may send to the model
+applies to it like any other answer about the project: kept from the model, the two tools are not
+offered; with values blanked out, coordinates, names and the diff text are removed.
+
 Setting up a specific AI host (LM Studio, Claude Code) is a few lines of configuration — see the
 step-by-step in **[docs/mcp-host-setup.md](../mcp-host-setup.md)**.
 

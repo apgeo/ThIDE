@@ -55,7 +55,7 @@ public class AgentBuildTrustMatrixTests
         "load_workspace", "mesh_survey_check_leg", "mesh_survey_inspect", "mesh_survey_run", "open_file", "plan_tour", "project_metadata_get", "project_metadata_set", "query_legs",
         "read_file", "rename_symbol", "render_status", "reset_layout", "scaffold_th2", "scaffold_topodroid_project",
         "search_thbook", "server_info", "set_active_thconfig", "set_layout", "set_lead_status", "set_setting",
-        "show_in_3d", "show_toast", "structural_analysis", "survey_graph", "survey_stats", "workspace_info",
+        "show_in_3d", "show_toast", "structural_analysis", "survey_graph", "survey_stats", "vcs_diff", "vcs_status", "workspace_info",
     ];
 
     private static IEnumerable<(string Name, Type Type)> AllTools() =>

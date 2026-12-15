@@ -923,6 +923,19 @@ niciodată fișierul, deci ștergeți-l dumneavoastră când devine mare. Lăsa�
 `logs/git.log` din dosarul de setări ThIDE sau alegeți alt fișier cu **Răsfoiește…**. Dacă fișierul nu
 poate fi scris (o unitate lipsă, fără permisiune), ThIDE spune asta o dată și git continuă ca de obicei.
 
+## Asistentul și git
+
+Asistentul AI (vedeți [Extensibilitate](20-extensibility.md#asistenți-ai-mcp)) poate citi starea git a
+proiectului cu două unelte care nu schimbă nimic: `vcs_status` arată ramura, ramura din amonte, cât
+este înainte sau în urmă (la ultima preluare: unealta nu preia nimic) și fișierele schimbate din
+dosarul proiectului; `vcs_diff` arată modificările față de ultimul commit (fișierele așa cum sunt
+salvate pe disc), dintre două commituri, ramuri sau etichete, ori pentru un singur fișier, cu un rezumat
+al celor schimbate în datele topografice înaintea textului diferențelor. Ele rulează git numai într-un dosar
+în care ați ales **Permite git aici**, nu scriu nimic (nici măcar indexul git) și văd doar dosarul
+proiectului, chiar și când depozitul este mai mare. Ce poate trimite asistentul modelului se aplică și
+răspunsurilor lor, ca oricărui alt răspuns: vedeți alegerile despre date din
+[Extensibilitate](20-extensibility.md#asistenți-ai-mcp).
+
 ## Când nu se arată ceva
 
 - *Nimic legat de git*: dosarul nu se află într-un depozit git.
