@@ -87,6 +87,8 @@ public sealed class JsonKeyboardShortcutService : IKeyboardShortcutService
             [ShellCommandIds.MoveLinesUp]             = "",
             [ShellCommandIds.MoveLinesDown]           = "",
             [ShellCommandIds.SortLines]               = "",
+            [ShellCommandIds.NextGitChange]           = "F7",
+            [ShellCommandIds.PreviousGitChange]       = "Shift+F7",
         };
 
     private readonly string _storagePath;

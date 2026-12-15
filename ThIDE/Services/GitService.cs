@@ -8,10 +8,13 @@
 // anything to offer ("Allow git here").
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Therion.Build;
+using Therion.Core;
 using Therion.Processing.Abstractions;
 using Therion.Vcs;
 using Therion.Workspace;
@@ -47,6 +50,18 @@ public sealed record GitSnapshot(
     string? GitVersionText = null)
 {
     public static GitSnapshot Nothing { get; } = new(GitRepoState.None, null, null, RepoStatus.Empty, GitStatusIndex.Empty);
+
+    /// <summary>The conflict marker size of each file in conflict whose <c>conflict-marker-size</c>
+    /// attribute is not git's default, by repository path.</summary>
+    public IReadOnlyDictionary<string, int> MarkerSizes { get; init; } = new Dictionary<string, int>();
+
+    /// <summary>The conflict marker size git uses for the file at <paramref name="fullPath"/>, when it is in conflict.</summary>
+    public int MarkerSizeOf(string? fullPath)
+    {
+        if (MarkerSizes.Count == 0 || string.IsNullOrEmpty(fullPath) || State != GitRepoState.Ready) return ConflictMarkerScanner.MarkerSize;
+        var rel = Index.Relative(Path.GetFullPath(fullPath));
+        return !string.IsNullOrEmpty(rel) && MarkerSizes.TryGetValue(rel, out var n) ? n : ConflictMarkerScanner.MarkerSize;
+    }
 }
 
 /// <summary>A file as of the last commit, decoded the way the editor decodes it.</summary>
@@ -231,7 +246,10 @@ public sealed class GitService : IGitService, IDisposable
                 WatchGitDir(repo);
             }
             var status = await runner.StatusAsync(repo, includeIgnored: true, refreshIndex).ConfigureAwait(false);
-            return new GitSnapshot(GitRepoState.Ready, root, repo, status, new GitStatusIndex(repo.TopLevel, status), null, tool.Version);
+            return new GitSnapshot(GitRepoState.Ready, root, repo, status, new GitStatusIndex(repo.TopLevel, status), null, tool.Version)
+            {
+                MarkerSizes = await MarkerSizesAsync(runner, repo, status).ConfigureAwait(false),
+            };
         }
         catch (GitNotAllowedException)
         {
@@ -243,6 +261,15 @@ public sealed class GitService : IGitService, IDisposable
             lock (_gate) _repo = null;   // rediscover next time: the repository may have moved
             return Snap(GitRepoState.Error, ex.Message, tool.Version);
         }
+    }
+
+    /// <summary>The files in conflict whose conflict markers are not git's default size (asked only while files are in conflict).</summary>
+    private static async Task<IReadOnlyDictionary<string, int>> MarkerSizesAsync(GitRunner runner, GitRepository repo, RepoStatus status)
+    {
+        var conflicted = status.Entries.Where(e => e.State == GitFileState.Conflicted).Select(e => e.Path).ToList();
+        if (conflicted.Count == 0) return new Dictionary<string, int>();
+        var sizes = await GitAttributes.ConflictMarkerSizesAsync(runner, repo, conflicted).ConfigureAwait(false);
+        return sizes.Where(kv => kv.Value != ConflictMarkerScanner.MarkerSize).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
     }
 
     /// <summary>The runner for <paramref name="tool"/>, made anew when the git program changed.</summary>

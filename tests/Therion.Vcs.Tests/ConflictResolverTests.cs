@@ -27,6 +27,10 @@ public sealed class ConflictResolverTests
         public Task<GitOpResult> QuitRevertAsync(CancellationToken ct) { Calls.Add("quit-revert"); return Task.FromResult(Result); }
         public Task<byte[]?> ShowStageAsync(string path, int stage, CancellationToken ct) =>
             Task.FromResult(Stages.TryGetValue(stage, out var b) ? b : null);
+        /// <summary>conflict-marker-size by path; the others get git's default.</summary>
+        public readonly Dictionary<string, int> MarkerSizes = new();
+        public Task<IReadOnlyDictionary<string, int>> ConflictMarkerSizesAsync(IReadOnlyCollection<string> paths, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<string, int>>(paths.ToDictionary(p => p, p => MarkerSizes.TryGetValue(p, out var n) ? n : 7));
     }
 
     private static GitFileEntry U(string path, char x, char y) => new(path, GitFileState.Conflicted, x, y);
@@ -161,5 +165,24 @@ public sealed class ConflictResolverTests
         Array.Fill(late, (byte)'a');
         late[8500] = 0;
         Assert.False(ConflictResolver.LooksBinary(late));
+    }
+
+    [Fact]
+    public async Task Markers_are_looked_for_at_the_size_the_file_s_attribute_sets()
+    {
+        const string text = "survey a\n<<<<<<<<<< HEAD\n  1 2 3.0 0 0\n==========\n  1 2 4.0 0 0\n>>>>>>>>>> theirs\nendsurvey\n";
+        _git.Status = _git.Status with { Entries = [U("cave/long.th", 'U', 'U'), U("cave/short.th", 'U', 'U')] };
+        _git.MarkerSizes["cave/long.th"] = 10;
+        OnDisk("cave/long.th", text);
+        OnDisk("cave/short.th", text);
+
+        var files = await Resolver().ListAsync();
+        Assert.Equal(1, files.Single(f => f.Path == "cave/long.th").MarkerBlocks);
+        // At git's default size those lines are not markers.
+        Assert.False(files.Single(f => f.Path == "cave/short.th").HasMarkers);
+
+        var refused = await Resolver().MarkResolvedAsync(U("cave/long.th", 'U', 'U'));
+        Assert.Equal(ConflictOutcome.MarkersRemain, refused.Outcome);
+        Assert.Equal(ConflictOutcome.Done, (await Resolver().MarkResolvedAsync(U("cave/short.th", 'U', 'U'))).Outcome);
     }
 }

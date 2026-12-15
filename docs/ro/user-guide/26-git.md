@@ -172,7 +172,9 @@ altă parte rămân cum sunt.
 Foaia verifică fișierele pe care urmează să le puneți în commit, ca panoul Diagnostice (sintaxă,
 referințe între fișiere, bucle, erori grosolane, stații folosite dar nemăsurate …), și listează
 erorile și avertismentele găsite în fișierele bifate, cu fișierul și rândul. Debifarea unui fișier
-îi scoate constatările din listă. Erorile din fișiere care nu fac parte din acest commit sunt doar
+îi scoate constatările din listă. **Mergi la**, lângă o constatare, arată fișierul ei la acel rând în
+editor, în spatele foii, care rămâne deschisă; pentru a modifica întâi fișierul, alegeți **Renunță** și
+faceți apoi din nou commit. Erorile din fișiere care nu fac parte din acest commit sunt doar
 numărate. Când sunt erori, butonul devine **Commit oricum**: o topografie stricată poate fi pusă
 totuși în commit, dar o vedeți înainte. Când **Rulează și o compilare Therion** este activ în
 **Setări → Git**, Therion compilează și proiectul, într-un dosar separat (nu se scrie nimic în
@@ -711,8 +713,10 @@ Programul se alege în **Setări → Git → Program de comparare**:
   printr-un shell, deci numele cu spații nu sunt o problemă.
 
 O versiune dintr-un commit se scrie într-un dosar temporar privat, doar pentru citire, și se șterge
-când se închide ThIDE (un dosar rămas după o oprire neașteptată se șterge la o pornire ulterioară).
-Fișierul din proiect este transmis ca atare. Un program nu este luat niciodată din dosarul
+când închideți programul de comparare. Dacă ThIDE se închide primul, fișierele rămân cât timp
+programul este deschis, iar o pornire ulterioară a ThIDE le șterge după ce acesta a fost închis. Unele
+programe predau o comparație nouă unei ferestre proprii deja deschise și se opresc imediat; fișierele
+lor sunt șterse tot la o pornire ulterioară. Fișierul din proiect este transmis ca atare. Un program nu este luat niciodată din dosarul
 proiectului, astfel încât un fișier dintr-un proiect primit nu se poate da drept programul de
 comparare.
 
@@ -732,13 +736,20 @@ Marcajele urmează ce scrieți (la scurt timp după ce vă opriți) și sunt cal
 cu **Readu varianta din ultimul commit** pentru a le pune înapoi. Este o singură editare în editor:
 **Ctrl+Z** o anulează.
 
+De la tastatură, **F7** și **Shift+F7** duc la modificarea următoare sau anterioară și o arată acolo,
+cu **Readu varianta din ultimul commit** selectat: **Enter** o readuce, **Escape** închide. Meniul
+contextual al editorului (tasta Meniu sau **Shift+F10**) are **Arată modificarea de pe acest rând** și
+**Readu varianta din ultimul commit** pentru rândul cu cursorul.
+
 ## Autorii liniilor (blame)
 
 **Git → Autorii liniilor (blame)**, meniul de clic dreapta al filei din editor sau paleta de
 comenzi arată, pentru un fișier, o coloană la stânga numerelor de rând cu commitul care a schimbat
 ultima dată fiecare grup de rânduri, data și autorul lui. Țineți mouse-ul deasupra pentru mesajul
 commitului; un clic arată commitul în [Istoric](#istoricul). Rândurile schimbate și fără commit arată
-*Încă fără commit*; merge și cu modificări nesalvate. Aceeași comandă ascunde din nou coloana.
+*Încă fără commit*; merge și cu modificări nesalvate. Aceeași comandă ascunde din nou coloana. De la
+tastatură, **Arată commitul acestui rând** din meniul contextual al editorului sau din paleta de
+comenzi arată commitul rândului cu cursorul; elementul de meniu numește commitul, data și autorul.
 
 ## Istoricul
 
@@ -843,8 +854,10 @@ proiectului](#când-s-a-schimbat-automatizarea-proiectului)).
 ## Jurnalul Git
 
 **Git → Jurnal Git** deschide un panou jos care listează fiecare comandă git rulată de ThIDE: ora,
-operația din care a făcut parte (sincronizare, commit, preluare, clonare…), linia de comandă, codul
-de ieșire și cât a durat. **▸** pe un rând arată dosarul în care a rulat și ce a scris git (mesajele
+operația din care a făcut parte (sincronizare, commit, schimbarea ramurii, punerea deoparte a muncii,
+etichetă nouă, revert pentru un commit, import din fișier, combinarea adăugărilor…), linia de comandă,
+codul de ieșire și cât a durat. O comandă care nu ține de nicio operație este numită după comanda git
+însăși, ca în *Altele (git config)*. **▸** pe un rând arată dosarul în care a rulat și ce a scris git (mesajele
 lui și începutul ieșirii). Parolele, tokenurile și cheile askpass sunt înlocuite cu `***` înainte să
 fie păstrat ceva, inclusiv o parolă scrisă în adresa unui depozit la distanță.
 

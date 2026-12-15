@@ -155,7 +155,8 @@ public sealed partial class ConflictsViewModel : ObservableObject
         Items.Clear();
         if (ready)
             foreach (var change in GitChangeGroups.Split(snap.Status, snap.Repository!.TopLevel, snap.Root!).Conflicts)
-                Items.Add(new ConflictItem(ConflictResolver.Describe(change, _readFile)));
+                Items.Add(new ConflictItem(ConflictResolver.Describe(change, _readFile,
+                    snap.MarkerSizes.TryGetValue(change.Entry.Path, out var size) ? size : Therion.Core.ConflictMarkerScanner.MarkerSize)));
 
         IsMerging = merging;
         IsReverting = reverting;

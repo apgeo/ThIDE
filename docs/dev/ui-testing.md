@@ -68,6 +68,20 @@ controls also need a localized `AutomationProperties.Name` (usually the tooltip'
 Tools that act on an element wait up to 5 s for it to appear, so a call right after a click doesn't
 race the UI.
 
+## Git scenarios
+
+`GitHistoryUiTests` and `GitPolishUiTests` build throw-away repositories from the invented fixture
+(identity set in the repository, never globally) and drive the git features end to end: the diff
+editor, History, blame, the check before a commit and its **Go to** (`#Git.Commit.CheckItem.GoTo`), the
+Git log naming each operation (`#GitLog.Row.Operation`), the coordinates guard before a push
+(`#Git.Guard.*`), What changed from a commit (`#History.WhatChanged`, `#ChangeReport.*`) and
+**Combine additions** on a conflict (`#SourceControl.Conflict.Combine`). Git is allowed in the folder
+first through `#StatusBar.Git` and `#Confirm.Ok`.
+
+A test that needs more in the throw-away profile than settings writes it with
+`ThideApp.StartWithProfileAsync` (file name → content in the profile's ThIDE folder). The push guard
+test uses it to record its local bare remote as public in `git-remotes.json`, so no network check runs.
+
 ## Driving the app by hand or from an agent
 
 ```sh

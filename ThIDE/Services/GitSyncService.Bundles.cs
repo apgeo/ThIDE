@@ -38,7 +38,7 @@ public sealed partial class GitSyncService
 
     // ---- export ----------------------------------------------------------------------------------
 
-    public Task ExportBundleAsync() => RunCoreAsync(quiet: false, async ctx =>
+    public Task ExportBundleAsync() => RunCoreAsync(GitOperationNames.ExportBundle, quiet: false, async ctx =>
     {
         var title = Tr.Get("Git_Title_ExportBundle");
         var status = await ctx.Ops.StatusAsync(Token).ConfigureAwait(true);
@@ -86,7 +86,7 @@ public sealed partial class GitSyncService
 
     // ---- import ----------------------------------------------------------------------------------
 
-    public Task ImportBundleAsync() => RunCoreAsync(quiet: false, async ctx =>
+    public Task ImportBundleAsync() => RunCoreAsync(GitOperationNames.ImportBundle, quiet: false, async ctx =>
     {
         var title = Tr.Get("Git_Title_ImportBundle");
         var status = await ctx.Ops.StatusAsync(Token).ConfigureAwait(true);
@@ -146,7 +146,7 @@ public sealed partial class GitSyncService
             return;
         }
         // Quiet: where git may not run, or git is missing, the import goes on without a commit.
-        await RunCoreAsync(quiet: true, async ctx =>
+        await RunCoreAsync(GitOperationNames.RawImport, quiet: true, async ctx =>
         {
             if (await ctx.Engine.EnsureIdentityAsync(Token).ConfigureAwait(true) is not null)
             {

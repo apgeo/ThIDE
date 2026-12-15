@@ -72,6 +72,16 @@ public partial class TherionTextEditor : UserControl
         set => SetValue(GitLineChangesProperty, value);
     }
 
+    /// <summary>How many characters the file's conflict markers have (its <c>conflict-marker-size</c> attribute).</summary>
+    public static readonly StyledProperty<int> ConflictMarkerSizeProperty =
+        AvaloniaProperty.Register<TherionTextEditor, int>(nameof(ConflictMarkerSize), Therion.Core.ConflictMarkerScanner.MarkerSize);
+
+    public int ConflictMarkerSize
+    {
+        get => GetValue(ConflictMarkerSizeProperty);
+        set => SetValue(ConflictMarkerSizeProperty, value);
+    }
+
     public IReadOnlyList<Therion.Vcs.BlameCommit?>? BlameLines
     {
         get => GetValue(BlameLinesProperty);
@@ -209,6 +219,9 @@ public partial class TherionTextEditor : UserControl
     private MenuItem? _gotoEquateMenuItem;               // "Go to equate" (shown for equated stations/surveys)
     private MenuItem? _gotoAggregationMenuItem;          // "Go to aggregating map" (shown for composed scraps/maps)
     private MenuItem? _encloseRegionMenuItem;            // "Enclose in region" (Therion files; enabled for a multi-line block)
+    private MenuItem? _gitShowChangeMenuItem;            // "Show change" (the caret line has a change since the last commit)
+    private MenuItem? _gitRevertChangeMenuItem;          // "Revert this change" (same)
+    private MenuItem? _blameCommitMenuItem;              // "Show commit of this line" (blame is shown and the line is committed)
     private System.Collections.Immutable.ImmutableArray<AggregationReference> _ctxAggregations =
         System.Collections.Immutable.ImmutableArray<AggregationReference>.Empty;   // targets for the right-clicked token
     private CompletionWindow? _completionWindow;
@@ -590,6 +603,11 @@ public partial class TherionTextEditor : UserControl
             ed => { ed.MoveLinesDown(); return true; }),
         (ShellCommandIds.SortLines, "", NoAliases,
             ed => { ed.SortSelectedLines(); return true; }),
+        // Without changes since the last commit the key falls through.
+        (ShellCommandIds.NextGitChange, "F7", NoAliases,
+            ed => ed.GoToGitChange(forward: true)),
+        (ShellCommandIds.PreviousGitChange, "Shift+F7", NoAliases,
+            ed => ed.GoToGitChange(forward: false)),
     };
 
     private void OnShortcutsChanged(object? sender, EventArgs e) => RefreshEditorGestures();
@@ -983,6 +1001,11 @@ public partial class TherionTextEditor : UserControl
         else if (change.Property == BlameLinesProperty && _blameMargin is not null)
         {
             _blameMargin.Lines = change.GetNewValue<IReadOnlyList<Therion.Vcs.BlameCommit?>?>();
+        }
+        else if (change.Property == ConflictMarkerSizeProperty)
+        {
+            _conflictBlocks.MarkerSize = change.GetNewValue<int>();
+            _editor?.TextArea.TextView.Redraw();
         }
     }
 
@@ -3517,6 +3540,20 @@ public partial class TherionTextEditor : UserControl
         menu.Items.Add(_gotoEquateMenuItem);
         menu.Items.Add(_gotoAggregationMenuItem);
         menu.Items.Add(new Separator());
+        // Git: the change on the caret line (since the last commit) and the commit that last changed it.
+        _gitShowChangeMenuItem = MakeItem(L("Git_Gutter_ShowChange"), () => ShowGitChangeAtCaret(), "Editor.Ctx.GitShowChange");
+        _gitRevertChangeMenuItem = MakeItem(L("Git_Gutter_Revert"), () => RevertGitChangeAtCaret(), "Editor.Ctx.GitRevertChange");
+        _blameCommitMenuItem = MakeItem(L("Git_Blame_ShowCommit"), () => ShowBlameCommitAtCaret(), "Editor.Ctx.BlameCommit");
+        var gitSeparator = new Separator();
+        menu.Items.Add(_gitShowChangeMenuItem);
+        menu.Items.Add(_gitRevertChangeMenuItem);
+        menu.Items.Add(_blameCommitMenuItem);
+        menu.Items.Add(gitSeparator);
+        menu.Opening += (_, _) =>
+        {
+            UpdateGitMenuItems();
+            gitSeparator.IsVisible = _gitShowChangeMenuItem.IsVisible || _blameCommitMenuItem.IsVisible;
+        };
         menu.Items.Add(MakeItem(L("Menu_Edit_FoldAll"),   () => SetAllFoldings(folded: true)));
         menu.Items.Add(MakeItem(L("Menu_Edit_UnfoldAll"), () => SetAllFoldings(folded: false)));
         menu.Items.Add(new Separator());
@@ -3535,6 +3572,76 @@ public partial class TherionTextEditor : UserControl
 
     /// <summary>The current editor selection (empty when nothing is selected); seeds Find/Replace.</summary>
     public string SelectedText => _editor?.SelectedText ?? string.Empty;
+
+    // ----- git: the change markers and blame, by keyboard ----------------------------------------
+
+    /// <summary>The 0-based line of the caret, or -1 without a document.</summary>
+    private int CaretLine0 => _editor is null ? -1 : _editor.Document.GetLineByOffset(_editor.CaretOffset).LineNumber - 1;
+
+    /// <summary>The change since the last commit whose marker is on the caret line, or null.</summary>
+    private Therion.Vcs.LineChange? GitChangeAtCaret() =>
+        _editor is null || GitLineChanges is not { Count: > 0 } changes ? null
+            : Therion.Vcs.LineChanges.At(changes, CaretLine0, _editor.Document.LineCount);
+
+    /// <summary>The commit that last changed the caret line (blame shown), or null.</summary>
+    private Therion.Vcs.BlameCommit? BlameCommitAtCaret() =>
+        BlameLines is { } lines && CaretLine0 is var l && l >= 0 && l < lines.Count && lines[l] is { IsUncommitted: false } c ? c : null;
+
+    /// <summary>Shows the change on the caret line (its old text, and Revert this change, which takes the focus). False when there is none.</summary>
+    public bool ShowGitChangeAtCaret()
+    {
+        if (_editor is null || _gitChangeMargin is null || GitChangeAtCaret() is not { } change) return false;
+        _gitChangeMargin.Peek(change, fromKeyboard: true);
+        return true;
+    }
+
+    /// <summary>Puts the change on the caret line back as it was in the last commit (one undo step). False when there is none.</summary>
+    public bool RevertGitChangeAtCaret()
+    {
+        if (_editor is null || GitChangeAtCaret() is not { } change) return false;
+        var edit = Therion.Vcs.LineChanges.RevertEdit(_editor.Text, change);
+        if (edit.Offset < 0 || edit.Offset + edit.Length > _editor.Document.TextLength) return false;
+        _editor.Document.Replace(edit.Offset, edit.Length, edit.Text);
+        return true;
+    }
+
+    /// <summary>Moves the caret to the next (or previous) change since the last commit and shows it.
+    /// False when the file has no changes (the key then does what it would do otherwise).</summary>
+    public bool GoToGitChange(bool forward)
+    {
+        if (_editor is null || GitLineChanges is not { Count: > 0 } changes) return false;
+        var doc = _editor.Document;
+        if (Therion.Vcs.LineChanges.Next(changes, CaretLine0, doc.LineCount, forward) is not { } change) return false;
+        var line = doc.GetLineByNumber(Therion.Vcs.LineChanges.MarkerLine(change, doc.LineCount) + 1);
+        _editor.CaretOffset = line.Offset;
+        _editor.ScrollToLine(line.LineNumber);
+        _gitChangeMargin?.Peek(change, fromKeyboard: true);
+        return true;
+    }
+
+    /// <summary>Shows the commit that last changed the caret line (blame) in History. False when there is none.</summary>
+    public bool ShowBlameCommitAtCaret()
+    {
+        if (BlameCommitAtCaret() is not { } c || CurrentFilePath is not { Length: > 0 } path) return false;
+        BlameCommitRequested?.Invoke(this, new BlameCommitRequest(path, c.Oid));
+        return true;
+    }
+
+    /// <summary>The context menu's git items follow the caret line: shown only when they apply.</summary>
+    private void UpdateGitMenuItems()
+    {
+        var change = GitChangeAtCaret();
+        if (_gitShowChangeMenuItem is not null) _gitShowChangeMenuItem.IsVisible = change is not null;
+        if (_gitRevertChangeMenuItem is not null) _gitRevertChangeMenuItem.IsVisible = change is not null;
+        if (_blameCommitMenuItem is null) return;
+        var commit = BlameCommitAtCaret();
+        _blameCommitMenuItem.IsVisible = commit is not null;
+        if (commit is not null)
+        {
+            _blameCommitMenuItem.Header = string.Format(System.Globalization.CultureInfo.CurrentCulture, L("Git_Blame_ShowCommitFmt"), BlameMargin.Label(commit));
+            AutomationProperties.SetName(_blameCommitMenuItem, BlameMargin.Describe(commit));
+        }
+    }
 
     public void MenuUndo() => _editor?.Undo();
     public void MenuRedo() => _editor?.Redo();

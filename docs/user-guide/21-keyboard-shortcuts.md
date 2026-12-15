@@ -52,6 +52,7 @@ expect from another editor does nothing, that is why — bind it there.
 | `Alt+F12` | Peek Definition |
 | `Ctrl+]` | Go to Matching Block |
 | `Alt+↓` / `Alt+↑` | Step Into / Step Out of Included File |
+| `F7` / `Shift+F7` | Next / Previous Change since the Last Commit (shows it, with Revert this change) |
 
 ## Search & diagnostics
 

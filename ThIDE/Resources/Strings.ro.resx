@@ -2150,6 +2150,8 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Kb_Cmd_MoveLinesUp" xml:space="preserve"><value>Mută liniile în sus</value></data>
   <data name="Kb_Cmd_MoveLinesDown" xml:space="preserve"><value>Mută liniile în jos</value></data>
   <data name="Kb_Cmd_SortLines" xml:space="preserve"><value>Sortează liniile</value></data>
+  <data name="Kb_Cmd_NextGitChange" xml:space="preserve"><value>Modificarea următoare față de ultimul commit</value></data>
+  <data name="Kb_Cmd_PreviousGitChange" xml:space="preserve"><value>Modificarea anterioară față de ultimul commit</value></data>
   <data name="Kb_Cmd_NextOccurrenceInFile" xml:space="preserve"><value>Următoarea apariție în acest fișier</value></data>
   <data name="Kb_ConflictFmt" xml:space="preserve"><value>Deja folosită de „{0}” — o înlocuiți?</value></data>
   <data name="Kb_ResetAllConfirm" xml:space="preserve"><value>Resetați toate scurtăturile de tastatură la valorile implicite? Scurtături modificate de dumneavoastră care vor fi înlocuite când apăsați OK: {0}.</value></data>
@@ -3465,6 +3467,11 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_Gutter_Deleted" xml:space="preserve"><value>Rânduri șterse aici de la ultimul commit:</value></data>
   <data name="Git_Gutter_Revert" xml:space="preserve"><value>Readu varianta din ultimul commit</value></data>
   <data name="Git_Gutter_RevertTip" xml:space="preserve"><value>Pune rândurile înapoi cum erau în ultimul commit (Ctrl+Z anulează)</value></data>
+  <data name="Git_Gutter_ShowChange" xml:space="preserve"><value>Arată modificarea de pe acest rând</value></data>
+  <data name="Git_Gutter_OldText" xml:space="preserve"><value>Textul din ultimul commit</value></data>
+  <data name="Git_Blame_ShowCommit" xml:space="preserve"><value>Arată commitul acestui rând</value></data>
+  <data name="Git_Blame_ShowCommitFmt" xml:space="preserve"><value>Arată commitul acestui rând ({0})</value></data>
+  <data name="Git_Blame_DescribeFmt" xml:space="preserve"><value>Commitul {0}: {1}, de {2}, {3}</value></data>
   <data name="Git_Branch_ShowMenu" xml:space="preserve"><value>Ramuri…</value></data>
   <data name="Git_Branch_NewMenu" xml:space="preserve"><value>Ramură nouă…</value></data>
   <data name="Git_Branch_Title" xml:space="preserve"><value>Ramuri</value></data>
@@ -3509,6 +3516,9 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_Commit_FromFiles" xml:space="preserve"><value>Propus după fișierele modificate.</value></data>
   <data name="Git_Commit_FromSurvey" xml:space="preserve"><value>Propus după datele topografice; îl puteți modifica.</value></data>
   <data name="Git_Check_Title" xml:space="preserve"><value>Verificare înainte de commit</value></data>
+  <data name="Git_Check_GoTo" xml:space="preserve"><value>Mergi la</value></data>
+  <data name="Git_Check_GoToTip" xml:space="preserve"><value>Arată acest loc în editor, în spatele acestei ferestre (commitul așteaptă; alegeți Renunță ca să modificați întâi fișierul)</value></data>
+  <data name="Git_Check_GoToFmt" xml:space="preserve"><value>Mergi la {0}</value></data>
   <data name="Git_Check_Error" xml:space="preserve"><value>Eroare</value></data>
   <data name="Git_Check_Warning" xml:space="preserve"><value>Avertisment</value></data>
   <data name="Git_Check_Running" xml:space="preserve"><value>Se verifică fișierele pentru commit…</value></data>
@@ -3818,6 +3828,33 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="GitLog_Op_ImportBundle" xml:space="preserve"><value>Import din fișier</value></data>
   <data name="GitLog_Op_Clone" xml:space="preserve"><value>Clonare</value></data>
   <data name="GitLog_Op_ExternalCompare" xml:space="preserve"><value>Comparare externă</value></data>
+  <data name="GitLog_Op_PeriodicFetch" xml:space="preserve"><value>Preluare periodică</value></data>
+  <data name="GitLog_Op_KeepMine" xml:space="preserve"><value>Păstrează-l pe al meu</value></data>
+  <data name="GitLog_Op_TakeTheirs" xml:space="preserve"><value>Ia-l pe al lor</value></data>
+  <data name="GitLog_Op_MarkResolved" xml:space="preserve"><value>Marchează ca rezolvat</value></data>
+  <data name="GitLog_Op_CombineAdditions" xml:space="preserve"><value>Combină adăugările</value></data>
+  <data name="GitLog_Op_FinishMerge" xml:space="preserve"><value>Încheie îmbinarea</value></data>
+  <data name="GitLog_Op_FinishRevert" xml:space="preserve"><value>Încheie revertul</value></data>
+  <data name="GitLog_Op_CompareVersions" xml:space="preserve"><value>Compară versiunile</value></data>
+  <data name="GitLog_Op_SwitchBranch" xml:space="preserve"><value>Schimbă ramura</value></data>
+  <data name="GitLog_Op_CreateBranch" xml:space="preserve"><value>Ramură nouă</value></data>
+  <data name="GitLog_Op_DeleteBranch" xml:space="preserve"><value>Șterge ramura</value></data>
+  <data name="GitLog_Op_PutWorkAside" xml:space="preserve"><value>Pune deoparte munca</value></data>
+  <data name="GitLog_Op_WorkPutAside" xml:space="preserve"><value>Munca pusă deoparte</value></data>
+  <data name="GitLog_Op_Tags" xml:space="preserve"><value>Etichete</value></data>
+  <data name="GitLog_Op_CreateTag" xml:space="preserve"><value>Etichetă nouă</value></data>
+  <data name="GitLog_Op_UndoLastCommit" xml:space="preserve"><value>Anulează ultimul commit</value></data>
+  <data name="GitLog_Op_AmendLastCommit" xml:space="preserve"><value>Modifică ultimul commit</value></data>
+  <data name="GitLog_Op_RevertCommit" xml:space="preserve"><value>Revert pentru un commit</value></data>
+  <data name="GitLog_Op_AddToGitIgnore" xml:space="preserve"><value>Adaugă la .gitignore</value></data>
+  <data name="GitLog_Op_ExportBundle" xml:space="preserve"><value>Export într-un fișier</value></data>
+  <data name="GitLog_Op_RawImport" xml:space="preserve"><value>Commit pentru fișierul primit</value></data>
+  <data name="GitLog_Op_PutUnderGit" xml:space="preserve"><value>Pune proiectul în git</value></data>
+  <data name="GitLog_Op_AddRemote" xml:space="preserve"><value>Adaugă un depozit la distanță</value></data>
+  <data name="GitLog_Op_Settings" xml:space="preserve"><value>Setări git</value></data>
+  <data name="GitLog_Op_WhatChanged" xml:space="preserve"><value>Ce s-a schimbat</value></data>
+  <data name="GitLog_Op_HighlightChanges" xml:space="preserve"><value>Galerii noi</value></data>
+  <data name="GitLog_OtherFmt" xml:space="preserve"><value>Altele (git {0})</value></data>
   <data name="Pref_Git_CombineAdditions" xml:space="preserve"><value>După ce o îmbinare se oprește pe conflicte, combină fișierele topografice în care ambele părți doar au adăugat rânduri</value></data>
   <data name="Pref_Git_CombineAdditionsHelp" xml:space="preserve"><value>Unde și dumneavoastră, și ceilalți doar ați adăugat rânduri input, vize în același centreline sau echivalări, se păstrează rândurile ambelor părți (întâi ale dumneavoastră, niciunul de două ori) și fișierul este marcat ca rezolvat; apoi Sincronizarea încheie îmbinarea. Orice altceva, sau un fișier combinat cu erori ori avertismente noi, rămâne un conflict de rezolvat de dumneavoastră.</value></data>
   <data name="Git_Stage_Combining" xml:space="preserve"><value>Se combină adăugările ambelor părți…</value></data>

@@ -289,6 +289,9 @@ public sealed class GitOperations : IGitOperations, IGitConflictOperations
     public async Task<GitOpResult> QuitRevertAsync(CancellationToken ct) =>
         GitOpResult.From(await Run(["revert", "--quit"], ct).ConfigureAwait(false));
 
+    public Task<IReadOnlyDictionary<string, int>> ConflictMarkerSizesAsync(IReadOnlyCollection<string> paths, CancellationToken ct) =>
+        GitAttributes.ConflictMarkerSizesAsync(_runner, _repo, paths, ct);
+
     public async Task<byte[]?> ShowStageAsync(string path, int stage, CancellationToken ct)
     {
         if (stage is < 1 or > 3) throw new ArgumentOutOfRangeException(nameof(stage));

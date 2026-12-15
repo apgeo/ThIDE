@@ -8,6 +8,7 @@
 // that are absolute and outside the project are searched, and the program runs in the temporary
 // folder, not in the project.
 
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Therion.Build.Automation;
@@ -47,7 +48,8 @@ public static class ExternalCompare
             : ["{left}", "{right}", "-lefttitle={leftTitle}", "-righttitle={rightTitle}", "-leftreadonly"]),
         new("meld", "Meld", ["--label={leftTitle}", "--label={rightTitle}", "{left}", "{right}"]),
         new("kdiff3", "KDiff3", ["{left}", "{right}", "--L1", "{leftTitle}", "--L2", "{rightTitle}"]),
-        new("vscode", "Visual Studio Code", ["--new-window", "--diff", "{left}", "{right}"]),
+        // --wait: the command stays until the diff window is closed, so the files it shows are kept until then.
+        new("vscode", "Visual Studio Code", ["--new-window", "--wait", "--diff", "{left}", "{right}"]),
     ];
 
     /// <summary>Install folders and program names of a known tool, by operating system.</summary>
@@ -257,12 +259,15 @@ public static class ExternalCompare
 
 /// <summary>
 /// Older versions of files written for a compare program: in a folder only this user can open, made
-/// read-only, named after the file and the revision. Removed on <see cref="Dispose"/>; folders a run
-/// that ended without removing its own left behind are removed by <see cref="RemoveOld"/>.
+/// read-only, named after the file and the revision. Removed on <see cref="Dispose"/>; folders left
+/// behind (a compare program still open when ThIDE closed, or a run that ended without removing its
+/// own) are removed by <see cref="RemoveOld"/>, never while the program that shows them still runs.
 /// </summary>
 public sealed class CompareTempFiles : IDisposable
 {
     public const string Prefix = "thide-compare-";
+    /// <summary>The file in the folder that names the compare program showing it (process id and start time).</summary>
+    public const string OwnerFileName = ".owner";
 
     private readonly object _gate = new();
     private bool _disposed;
@@ -297,6 +302,55 @@ public sealed class CompareTempFiles : IDisposable
         }
     }
 
+    /// <summary>
+    /// Notes which process shows the files (its id and start time), so that a later
+    /// <see cref="RemoveOld"/> leaves the folder alone while that process runs.
+    /// </summary>
+    public void SetOwner(int processId, DateTime startTimeUtc)
+    {
+        lock (_gate)
+        {
+            ObjectDisposedException.ThrowIf(_disposed, this);
+            File.WriteAllText(Path.Combine(Folder, OwnerFileName),
+                processId.ToString(CultureInfo.InvariantCulture) + "\n" + startTimeUtc.Ticks.ToString(CultureInfo.InvariantCulture) + "\n");
+        }
+    }
+
+    /// <summary>The process noted by <see cref="SetOwner"/> in <paramref name="folder"/>, or null.</summary>
+    public static (int ProcessId, DateTime StartTimeUtc)? ReadOwner(string folder)
+    {
+        try
+        {
+            var path = Path.Combine(folder, OwnerFileName);
+            if (!File.Exists(path)) return null;
+            var lines = File.ReadAllLines(path);
+            if (lines.Length >= 2
+                && int.TryParse(lines[0], NumberStyles.None, CultureInfo.InvariantCulture, out var pid)
+                && long.TryParse(lines[1], NumberStyles.None, CultureInfo.InvariantCulture, out var ticks)
+                && ticks >= DateTime.MinValue.Ticks && ticks <= DateTime.MaxValue.Ticks)
+                return (pid, new DateTime(ticks, DateTimeKind.Utc));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return null;
+    }
+
+    /// <summary>Whether the process with this id and start time still runs (a new process that got the
+    /// same id after it ended does not count).</summary>
+    public static bool IsRunning(int processId, DateTime startTimeUtc)
+    {
+        try
+        {
+            using var p = System.Diagnostics.Process.GetProcessById(processId);
+            if (p.HasExited) return false;
+            // Start times are read with some rounding on some systems.
+            return Math.Abs((p.StartTime.ToUniversalTime() - startTimeUtc).TotalSeconds) < 2;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
+        {
+            return false;
+        }
+    }
+
     public void Dispose()
     {
         lock (_gate)
@@ -307,17 +361,23 @@ public sealed class CompareTempFiles : IDisposable
         }
     }
 
-    /// <summary>Removes compare folders under <paramref name="root"/> (default: the temp folder) older than <paramref name="age"/>.</summary>
-    public static int RemoveOld(TimeSpan age, string? root = null)
+    /// <summary>
+    /// Removes compare folders under <paramref name="root"/> (default: the temp folder) older than
+    /// <paramref name="age"/>, except those whose compare program (<see cref="SetOwner"/>) still runs.
+    /// </summary>
+    /// <param name="isRunning">Whether a process still runs (default: <see cref="IsRunning"/>; tests replace it).</param>
+    public static int RemoveOld(TimeSpan age, string? root = null, Func<int, DateTime, bool>? isRunning = null)
     {
         var parent = root ?? Path.GetTempPath();
         var removed = 0;
         if (!Directory.Exists(parent)) return 0;
+        isRunning ??= IsRunning;
         foreach (var dir in Directory.EnumerateDirectories(parent, Prefix + "*"))
         {
             try
             {
                 if (DateTime.UtcNow - Directory.GetLastWriteTimeUtc(dir) < age) continue;
+                if (ReadOwner(dir) is { } owner && isRunning(owner.ProcessId, owner.StartTimeUtc)) continue;
                 Delete(dir);
                 removed++;
             }

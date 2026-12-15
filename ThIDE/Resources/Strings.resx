@@ -2150,6 +2150,8 @@ This cannot be undone.</value></data>
   <data name="Kb_Cmd_MoveLinesUp" xml:space="preserve"><value>Move Lines Up</value></data>
   <data name="Kb_Cmd_MoveLinesDown" xml:space="preserve"><value>Move Lines Down</value></data>
   <data name="Kb_Cmd_SortLines" xml:space="preserve"><value>Sort Lines</value></data>
+  <data name="Kb_Cmd_NextGitChange" xml:space="preserve"><value>Next Change since Last Commit</value></data>
+  <data name="Kb_Cmd_PreviousGitChange" xml:space="preserve"><value>Previous Change since Last Commit</value></data>
   <data name="Kb_Cmd_NextOccurrenceInFile" xml:space="preserve"><value>Next Occurrence in This File</value></data>
   <data name="Kb_ConflictFmt" xml:space="preserve"><value>Already used by {0} — replace?</value></data>
   <data name="Kb_ResetAllConfirm" xml:space="preserve"><value>Reset every keyboard shortcut to its default? Shortcuts you changed that will be replaced when you press OK: {0}.</value></data>
@@ -3465,6 +3467,11 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Git_Gutter_Deleted" xml:space="preserve"><value>Lines deleted here since the last commit:</value></data>
   <data name="Git_Gutter_Revert" xml:space="preserve"><value>Revert this change</value></data>
   <data name="Git_Gutter_RevertTip" xml:space="preserve"><value>Put these lines back as they were in the last commit (Ctrl+Z undoes it)</value></data>
+  <data name="Git_Gutter_ShowChange" xml:space="preserve"><value>Show Change on This Line</value></data>
+  <data name="Git_Gutter_OldText" xml:space="preserve"><value>Text in the last commit</value></data>
+  <data name="Git_Blame_ShowCommit" xml:space="preserve"><value>Show Commit of This Line</value></data>
+  <data name="Git_Blame_ShowCommitFmt" xml:space="preserve"><value>Show Commit of This Line ({0})</value></data>
+  <data name="Git_Blame_DescribeFmt" xml:space="preserve"><value>Commit {0}: {1}, by {2}, {3}</value></data>
   <data name="Git_Branch_ShowMenu" xml:space="preserve"><value>Branches…</value></data>
   <data name="Git_Branch_NewMenu" xml:space="preserve"><value>New Branch…</value></data>
   <data name="Git_Branch_Title" xml:space="preserve"><value>Branches</value></data>
@@ -3509,6 +3516,9 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Git_Commit_FromFiles" xml:space="preserve"><value>Suggested from the changed files.</value></data>
   <data name="Git_Commit_FromSurvey" xml:space="preserve"><value>Suggested from the survey data; change it as you like.</value></data>
   <data name="Git_Check_Title" xml:space="preserve"><value>Check before commit</value></data>
+  <data name="Git_Check_GoTo" xml:space="preserve"><value>Go to</value></data>
+  <data name="Git_Check_GoToTip" xml:space="preserve"><value>Show this place in the editor, behind this window (the commit waits; choose Cancel to change the file first)</value></data>
+  <data name="Git_Check_GoToFmt" xml:space="preserve"><value>Go to {0}</value></data>
   <data name="Git_Check_Error" xml:space="preserve"><value>Error</value></data>
   <data name="Git_Check_Warning" xml:space="preserve"><value>Warning</value></data>
   <data name="Git_Check_Running" xml:space="preserve"><value>Checking the files to commit…</value></data>
@@ -3818,6 +3828,33 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="GitLog_Op_ImportBundle" xml:space="preserve"><value>Import bundle</value></data>
   <data name="GitLog_Op_Clone" xml:space="preserve"><value>Clone</value></data>
   <data name="GitLog_Op_ExternalCompare" xml:space="preserve"><value>External compare</value></data>
+  <data name="GitLog_Op_PeriodicFetch" xml:space="preserve"><value>Periodic fetch</value></data>
+  <data name="GitLog_Op_KeepMine" xml:space="preserve"><value>Keep mine</value></data>
+  <data name="GitLog_Op_TakeTheirs" xml:space="preserve"><value>Take theirs</value></data>
+  <data name="GitLog_Op_MarkResolved" xml:space="preserve"><value>Mark resolved</value></data>
+  <data name="GitLog_Op_CombineAdditions" xml:space="preserve"><value>Combine additions</value></data>
+  <data name="GitLog_Op_FinishMerge" xml:space="preserve"><value>Finish merge</value></data>
+  <data name="GitLog_Op_FinishRevert" xml:space="preserve"><value>Finish revert</value></data>
+  <data name="GitLog_Op_CompareVersions" xml:space="preserve"><value>Compare versions</value></data>
+  <data name="GitLog_Op_SwitchBranch" xml:space="preserve"><value>Switch branch</value></data>
+  <data name="GitLog_Op_CreateBranch" xml:space="preserve"><value>New branch</value></data>
+  <data name="GitLog_Op_DeleteBranch" xml:space="preserve"><value>Delete branch</value></data>
+  <data name="GitLog_Op_PutWorkAside" xml:space="preserve"><value>Put work aside</value></data>
+  <data name="GitLog_Op_WorkPutAside" xml:space="preserve"><value>Work put aside</value></data>
+  <data name="GitLog_Op_Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="GitLog_Op_CreateTag" xml:space="preserve"><value>New tag</value></data>
+  <data name="GitLog_Op_UndoLastCommit" xml:space="preserve"><value>Undo last commit</value></data>
+  <data name="GitLog_Op_AmendLastCommit" xml:space="preserve"><value>Amend last commit</value></data>
+  <data name="GitLog_Op_RevertCommit" xml:space="preserve"><value>Revert a commit</value></data>
+  <data name="GitLog_Op_AddToGitIgnore" xml:space="preserve"><value>Add to .gitignore</value></data>
+  <data name="GitLog_Op_ExportBundle" xml:space="preserve"><value>Export to a file</value></data>
+  <data name="GitLog_Op_RawImport" xml:space="preserve"><value>Commit received file</value></data>
+  <data name="GitLog_Op_PutUnderGit" xml:space="preserve"><value>Put project under git</value></data>
+  <data name="GitLog_Op_AddRemote" xml:space="preserve"><value>Add remote</value></data>
+  <data name="GitLog_Op_Settings" xml:space="preserve"><value>Git settings</value></data>
+  <data name="GitLog_Op_WhatChanged" xml:space="preserve"><value>What changed</value></data>
+  <data name="GitLog_Op_HighlightChanges" xml:space="preserve"><value>New passages</value></data>
+  <data name="GitLog_OtherFmt" xml:space="preserve"><value>Other (git {0})</value></data>
   <data name="Pref_Git_CombineAdditions" xml:space="preserve"><value>After a merge stops on conflicts, combine survey files where both sides only added lines</value></data>
   <data name="Pref_Git_CombineAdditionsHelp" xml:space="preserve"><value>Where both you and the others only added input lines, shot rows to the same centreline or equates, both sides' lines are kept (yours first, none twice) and the file is marked resolved; Sync then finishes the merge. Anything else, or a combined file with new errors or warnings, stays a conflict for you to resolve.</value></data>
   <data name="Git_Stage_Combining" xml:space="preserve"><value>Combining both sides' additions…</value></data>

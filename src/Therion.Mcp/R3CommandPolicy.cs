@@ -118,6 +118,8 @@ public static class R3CommandPolicy
         new(ShellCommandIds.MoveLinesUp,         "Move lines up",                   "Edit",     R3CommandGate.Excluded, R3CommandScope.Editor),
         new(ShellCommandIds.MoveLinesDown,       "Move lines down",                 "Edit",     R3CommandGate.Excluded, R3CommandScope.Editor),
         new(ShellCommandIds.SortLines,           "Sort selected lines",             "Edit",     R3CommandGate.Excluded, R3CommandScope.Editor),
+        new(ShellCommandIds.NextGitChange,       "Go to the next change since the last commit", "Edit", R3CommandGate.Excluded, R3CommandScope.Editor),
+        new(ShellCommandIds.PreviousGitChange,   "Go to the previous change since the last commit", "Edit", R3CommandGate.Excluded, R3CommandScope.Editor),
     ];
 
     private static readonly IReadOnlyDictionary<string, R3Command> ById =

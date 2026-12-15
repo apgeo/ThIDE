@@ -282,6 +282,11 @@ public sealed class CommandPaletteProvider
         list.Add(Editor(L("Ed_MoveLinesUp"), ed => ed.MoveLinesUp(), ShellCommandIds.MoveLinesUp));
         list.Add(Editor(L("Ed_MoveLinesDown"), ed => ed.MoveLinesDown(), ShellCommandIds.MoveLinesDown));
         list.Add(Editor(L("Ed_SortLines"), ed => ed.SortSelectedLines(), ShellCommandIds.SortLines));
+        // git: the changes since the last commit and blame, at the caret.
+        list.Add(Editor(L("Kb_Cmd_NextGitChange"), ed => ed.GoToGitChange(forward: true), ShellCommandIds.NextGitChange));
+        list.Add(Editor(L("Kb_Cmd_PreviousGitChange"), ed => ed.GoToGitChange(forward: false), ShellCommandIds.PreviousGitChange));
+        list.Add(Editor(L("Git_Gutter_Revert"), ed => ed.RevertGitChangeAtCaret()));
+        list.Add(Editor(L("Git_Blame_ShowCommit"), ed => ed.ShowBlameCommitAtCaret()));
         // insert helpers.
         list.Add(Editor(L("Ed_InsertDate"), ed => ed.InsertDate()));
         list.Add(Editor(L("Ed_InsertTeamMember"), ed => ed.InsertTeamMember()));

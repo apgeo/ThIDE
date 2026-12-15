@@ -472,13 +472,28 @@ public sealed class CommitSheetDialog : Window
             ItemsSource = _vm.CheckItems,
             ItemTemplate = new FuncDataTemplate<CommitCheckItem>((item, _) =>
             {
-                var row = new SelectableTextBlock
+                var text = new SelectableTextBlock
                 {
-                    Text = item is null ? "" : $"{item.SeverityText}  {item.Location}  {item.Message}",
-                    TextWrapping = TextWrapping.Wrap, FontSize = 12,
+                    Text = item?.Text ?? "",
+                    TextWrapping = TextWrapping.Wrap, FontSize = 12, VerticalAlignment = VerticalAlignment.Center,
                     Foreground = item?.IsError == true ? Brushes.IndianRed : Brushes.DarkOrange,
                 };
+                AutomationProperties.SetAutomationId(text, "Git.Commit.CheckItem.Text");
+                var row = new DockPanel { LastChildFill = true };
                 AutomationProperties.SetAutomationId(row, "Git.Commit.CheckItem");
+                AutomationProperties.SetName(row, item?.Text ?? "");
+                if (item is { HasPlace: true } && _vm.CanGoTo)
+                {
+                    // Shows the file at that line in the editor, behind this window (Tab reaches it; Enter or Space presses it).
+                    var go = new Button { Content = Tr.Get("Git_Check_GoTo"), Padding = new Thickness(6, 0), Margin = new Thickness(0, 0, 6, 0), FontSize = 11 };
+                    ToolTip.SetTip(go, Tr.Get("Git_Check_GoToTip"));
+                    AutomationProperties.SetAutomationId(go, "Git.Commit.CheckItem.GoTo");
+                    AutomationProperties.SetName(go, item.GoToName);
+                    go.Click += (_, _) => GoTo(item);
+                    DockPanel.SetDock(go, Avalonia.Controls.Dock.Left);
+                    row.Children.Add(go);
+                }
+                row.Children.Add(text);
                 return row;
             }),
             [AutomationProperties.AutomationIdProperty] = "Git.Commit.CheckItems",
@@ -494,6 +509,8 @@ public sealed class CommitSheetDialog : Window
             [AutomationProperties.AutomationIdProperty] = "Git.Commit.Check",
         };
     }
+
+    private void GoTo(CommitCheckItem item) => _ = _vm.GoToAsync(item);
 
     public async Task<CommitAnswer?> ShowAsync(Window owner)
     {

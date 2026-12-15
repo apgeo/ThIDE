@@ -124,6 +124,7 @@
                                   HighlightingEnabled="{Binding !HighlightingSuppressed}"
                                   GitLineChanges="{Binding GitLineChanges}"
                                   BlameLines="{Binding BlameLines}"
+                                  ConflictMarkerSize="{Binding ConflictMarkerSize}"
                                   CurrentFilePath="{Binding FilePath}" />
         </TabItem>
         <!-- Log tab: shown only when the file's content is Therion compiler output. -->

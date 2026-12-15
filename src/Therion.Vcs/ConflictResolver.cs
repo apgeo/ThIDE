@@ -136,6 +136,11 @@ public interface IGitConflictOperations
     /// <summary>The bytes of index stage <paramref name="stage"/> (1 ancestor, 2 mine, 3 theirs) of
     /// <paramref name="path"/>, or null when that stage has no such file.</summary>
     Task<byte[]?> ShowStageAsync(string path, int stage, CancellationToken ct);
+    /// <summary>The conflict marker size git uses for each of <paramref name="paths"/> (repository paths):
+    /// their <c>conflict-marker-size</c> attribute, else the default.</summary>
+    Task<IReadOnlyDictionary<string, int>> ConflictMarkerSizesAsync(IReadOnlyCollection<string> paths, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<string, int>>(paths.Distinct(StringComparer.Ordinal)
+            .ToDictionary(p => p, _ => ConflictMarkerScanner.MarkerSize, StringComparer.Ordinal));
 }
 
 public sealed class ConflictResolver
@@ -188,11 +193,12 @@ public sealed class ConflictResolver
         bytes[..Math.Min(bytes.Length, BinarySniffBytes)].IndexOf((byte)0) >= 0;
 
     /// <summary>A file in conflict, described from its status entry and the file on disk.</summary>
-    public static ConflictFile Describe(GitChange change, Func<string, byte[]?> readFile)
+    /// <param name="markerSize">The file's conflict marker size (its <c>conflict-marker-size</c> attribute).</param>
+    public static ConflictFile Describe(GitChange change, Func<string, byte[]?> readFile, int markerSize = ConflictMarkerScanner.MarkerSize)
     {
         var bytes = readFile(change.FullPath);
         var binary = bytes is not null && LooksBinary(bytes);
-        var scan = bytes is null || binary ? ConflictScan.None : ConflictMarkerScanner.Scan(bytes);
+        var scan = bytes is null || binary ? ConflictScan.None : ConflictMarkerScanner.Scan(bytes, markerSize);
         return new ConflictFile(change, KindOf(change.Entry), binary, scan.Blocks.Count, scan.HasMarkers, bytes is not null);
     }
 
@@ -200,9 +206,17 @@ public sealed class ConflictResolver
     public async Task<IReadOnlyList<ConflictFile>> ListAsync(CancellationToken ct = default)
     {
         var status = await _git.StatusAsync(ct).ConfigureAwait(false);
-        return GitChangeGroups.Split(status, _scope.TopLevel, _scope.ProjectFolder).Conflicts
-            .Select(c => Describe(c, _readFile)).ToList();
+        var conflicts = GitChangeGroups.Split(status, _scope.TopLevel, _scope.ProjectFolder).Conflicts;
+        var sizes = conflicts.Count == 0 ? null
+            : await _git.ConflictMarkerSizesAsync(conflicts.Select(c => c.Entry.Path).ToList(), ct).ConfigureAwait(false);
+        return conflicts.Select(c => Describe(c, _readFile, SizeOf(sizes, c.Entry.Path))).ToList();
     }
+
+    private static int SizeOf(IReadOnlyDictionary<string, int>? sizes, string path) =>
+        sizes is not null && sizes.TryGetValue(path, out var n) ? n : ConflictMarkerScanner.MarkerSize;
+
+    private async Task<int> MarkerSizeAsync(string path, CancellationToken ct) =>
+        SizeOf(await _git.ConflictMarkerSizesAsync([path], ct).ConfigureAwait(false), path);
 
     // ---- the actions ---------------------------------------------------------------------
 
@@ -226,7 +240,8 @@ public sealed class ConflictResolver
     {
         if (!evenWithMarkers && _readFile(Full(file.Path)) is { } bytes && !LooksBinary(bytes))
         {
-            var scan = ConflictMarkerScanner.Scan(bytes);
+            var size = await MarkerSizeAsync(file.Path, ct).ConfigureAwait(false);
+            var scan = ConflictMarkerScanner.Scan(bytes, size);
             if (scan.HasMarkers)
                 return new ConflictResult(ConflictOutcome.MarkersRemain) { MarkerBlocks = Math.Max(1, scan.Blocks.Count), Files = [file.Path] };
         }
@@ -251,7 +266,8 @@ public sealed class ConflictResolver
         var versions = await ReadVersionsAsync(file.Path, ct).ConfigureAwait(false);
         if (versions.Mine is null || versions.Theirs is null)
             return new ConflictResult(ConflictOutcome.NotCombined) { Refusal = CombineRefusal.NoAncestor, Files = [file.Path] };
-        var (result, bytes) = SurveyMerge.CombineFile(working, versions.Ancestor, versions.Mine, versions.Theirs);
+        var (result, bytes) = SurveyMerge.CombineFile(working, versions.Ancestor, versions.Mine, versions.Theirs,
+            await MarkerSizeAsync(file.Path, ct).ConfigureAwait(false));
         if (bytes is null)
             return new ConflictResult(ConflictOutcome.NotCombined) { Refusal = result.Refusal, Line = result.Line, Files = [file.Path] };
         if (check is not null && !check(full, bytes, versions))

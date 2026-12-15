@@ -36,6 +36,23 @@ public sealed record GitCommandRecord(
 {
     public bool Failed => ExitCode != 0 || TimedOut || Cancelled || StartError is not null;
 
+    /// <summary>git's command (<c>status</c>, <c>show</c>…): the first argument that is not an option
+    /// (nor the value of <c>-c</c> or <c>-C</c>); "git" when there is none.</summary>
+    public string Subcommand
+    {
+        get
+        {
+            for (int i = 0; i < Arguments.Count; i++)
+            {
+                var a = Arguments[i];
+                if (a is "-c" or "-C") { i++; continue; }
+                if (a.Length == 0 || a[0] == '-') continue;
+                return a;
+            }
+            return "git";
+        }
+    }
+
     /// <summary>The command as one line, for showing and copying: <c>git status --porcelain=v2</c>.</summary>
     public string CommandLine => "git " + string.Join(' ', Arguments.Select(Quote));
 
@@ -162,7 +179,7 @@ public sealed class GitCommandLog
         foreach (var r in records)
         {
             sb.Append(r.Started.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture))
-              .Append("  ").Append(r.Operation ?? "-")
+              .Append("  ").Append(r.Operation ?? (r.Background ? "background" : "git " + r.Subcommand))
               .Append("  exit ").Append(r.TimedOut ? "timeout" : r.Cancelled ? "cancelled" : r.StartError is not null ? "not started" : r.ExitCode.ToString(System.Globalization.CultureInfo.InvariantCulture))
               .Append("  ").Append(((int)r.Duration.TotalMilliseconds).ToString(System.Globalization.CultureInfo.InvariantCulture)).Append(" ms\n")
               .Append("  ").Append(r.CommandLine).Append('\n')

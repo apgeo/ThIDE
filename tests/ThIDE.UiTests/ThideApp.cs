@@ -111,22 +111,27 @@ public sealed class ThideApp : IAsyncDisposable
     /// variables for the app (such as a PATH that finds a stub tool first).</summary>
     public static Task<ThideApp> StartAsync(
         IReadOnlyDictionary<string, string> environment, string? cwd, params string[] files)
-        => StartCoreAsync(environment, settingsJson: null, cwd, files);
+        => StartCoreAsync(environment, profileFiles: null, cwd, files);
 
     /// <summary>As <see cref="StartAsync(string?, string[])"/>, with the throw-away profile's settings.json
     /// written first (a JSON object of AppSettings properties; the rest keep their defaults).</summary>
     public static Task<ThideApp> StartWithSettingsAsync(string settingsJson, string? cwd, params string[] files)
-        => StartCoreAsync(new Dictionary<string, string>(), settingsJson, cwd, files);
+        => StartCoreAsync(new Dictionary<string, string>(), new Dictionary<string, string> { ["settings.json"] = settingsJson }, cwd, files);
+
+    /// <summary>As <see cref="StartAsync(string?, string[])"/>, with files written into the throw-away
+    /// profile's ThIDE folder first (file name → content: settings.json, git-remotes.json and the like).</summary>
+    public static Task<ThideApp> StartWithProfileAsync(IReadOnlyDictionary<string, string> profileFiles, string? cwd, params string[] files)
+        => StartCoreAsync(new Dictionary<string, string>(), profileFiles, cwd, files);
 
     private static async Task<ThideApp> StartCoreAsync(
-        IReadOnlyDictionary<string, string> environment, string? settingsJson, string? cwd, string[] files)
+        IReadOnlyDictionary<string, string> environment, IReadOnlyDictionary<string, string>? profileFiles, string? cwd, string[] files)
     {
         var home = Path.Combine(Path.GetTempPath(), "thide-ui-profile-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(home);
-        if (settingsJson is not null)
+        if (profileFiles is { Count: > 0 })
         {
-            var settingsDir = Directory.CreateDirectory(Path.Combine(home, "config", "ThIDE")).FullName;
-            File.WriteAllText(Path.Combine(settingsDir, "settings.json"), settingsJson);
+            var profileDir = Directory.CreateDirectory(Path.Combine(home, "config", "ThIDE")).FullName;
+            foreach (var (name, content) in profileFiles) File.WriteAllText(Path.Combine(profileDir, name), content);
         }
         var endpointFile = Path.Combine(home, "ui-automation-endpoint.json");
 

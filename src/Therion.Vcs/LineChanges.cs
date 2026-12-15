@@ -39,6 +39,44 @@ public static class LineChanges
         return list;
     }
 
+    /// <summary>The change whose marker is on <paramref name="line"/> (0-based), or null.</summary>
+    public static LineChange? At(IReadOnlyList<LineChange> changes, int line, int lineCount)
+    {
+        foreach (var c in changes)
+            if (c.Covers(line, lineCount)) return c;
+        return null;
+    }
+
+    /// <summary>The line (0-based) a change's marker is on: its first line, or the line after a deletion.</summary>
+    public static int MarkerLine(LineChange change, int lineCount) =>
+        Math.Clamp(change.Line, 0, Math.Max(0, lineCount - 1));
+
+    /// <summary>
+    /// The next change after <paramref name="line"/> (0-based), or the previous one before it when
+    /// <paramref name="forward"/> is false; past the last (first) one it starts again at the other end.
+    /// A change covering <paramref name="line"/> itself is skipped. Null when there are none.
+    /// </summary>
+    public static LineChange? Next(IReadOnlyList<LineChange> changes, int line, int lineCount, bool forward)
+    {
+        if (changes.Count == 0) return null;
+        var ordered = changes.OrderBy(c => MarkerLine(c, lineCount)).ThenBy(c => c.Kind == LineChangeKind.Deleted ? 0 : 1).ToList();
+        var current = At(ordered, line, lineCount);
+        if (forward)
+        {
+            foreach (var c in ordered)
+                if (!ReferenceEquals(c, current) && MarkerLine(c, lineCount) > line) return c;
+            return ordered[0];
+        }
+        for (int i = ordered.Count - 1; i >= 0; i--)
+        {
+            var c = ordered[i];
+            if (ReferenceEquals(c, current)) continue;
+            var start = MarkerLine(c, lineCount);
+            if (start < line && !(current is not null && start >= MarkerLine(current, lineCount))) return c;
+        }
+        return ordered[^1];
+    }
+
     /// <summary>
     /// The edit of <paramref name="current"/> that puts <paramref name="change"/> back as the last commit
     /// had it: its lines are replaced by the old ones, written with the text's own line ending. Lines

@@ -122,4 +122,14 @@ public sealed class GitCommandLogTests
             return Task.FromResult(answer(spec));
         }
     }
+
+    [Theory]
+    [InlineData("status|--porcelain=v2", "status")]
+    [InlineData("-c|core.quotepath=false|config|--get|user.name", "config")]
+    [InlineData("-C|/work/cave|show|HEAD:a.th", "show")]
+    [InlineData("--no-optional-locks|status", "status")]
+    [InlineData("--version", "git")]
+    public void A_record_knows_git_s_command(string args, string subcommand) =>
+        Assert.Equal(subcommand, new GitCommandRecord(1, DateTimeOffset.Now, null, "/work", args.Split('|'), 0, TimeSpan.Zero, "", "", false).Subcommand);
 }
+

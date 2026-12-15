@@ -27,6 +27,21 @@ internal sealed class ConflictBlockTracker
     private TextDocument? _document;
     private ITextSourceVersion? _version;
     private ConflictScan _scan = ConflictScan.None;
+    private int _markerSize = ConflictMarkerScanner.MarkerSize;
+
+    /// <summary>How many characters the file's conflict markers have (its <c>conflict-marker-size</c>
+    /// attribute; git's default otherwise). Changing it finds the blocks again.</summary>
+    public int MarkerSize
+    {
+        get => _markerSize;
+        set
+        {
+            var size = value > 0 ? value : ConflictMarkerScanner.MarkerSize;
+            if (size == _markerSize) return;
+            _markerSize = size;
+            _version = null;
+        }
+    }
 
     /// <summary>The blocks of <paramref name="document"/> as it is now.</summary>
     public ConflictScan Scan(TextDocument? document)
@@ -37,21 +52,21 @@ internal sealed class ConflictBlockTracker
             return _scan;
         _document = document;
         _version = document.Version;
-        _scan = ConflictMarkerScanner.Pair(MarkerLines(document));
+        _scan = ConflictMarkerScanner.Pair(MarkerLines(document, _markerSize));
         return _scan;
     }
 
     /// <summary>The marker lines, found line by line without copying the whole text.</summary>
-    private static IEnumerable<ConflictMarkerLine> MarkerLines(TextDocument document)
+    private static IEnumerable<ConflictMarkerLine> MarkerLines(TextDocument document, int markerSize)
     {
         foreach (var line in document.Lines)
         {
-            if (line.Length < ConflictMarkerScanner.MarkerSize) continue;
+            if (line.Length < markerSize) continue;
             if (document.GetCharAt(line.Offset) is not ('<' or '|' or '=' or '>')) continue;
             var text = document.GetText(line.Offset, line.Length);
-            if (ConflictMarkerScanner.Classify(text) is not { } kind) continue;
+            if (ConflictMarkerScanner.Classify(text, markerSize) is not { } kind) continue;
             yield return new ConflictMarkerLine(kind, line.LineNumber - 1, line.Offset, line.EndOffset,
-                line.EndOffset + line.DelimiterLength, text[ConflictMarkerScanner.MarkerSize..].Trim());
+                line.EndOffset + line.DelimiterLength, text[markerSize..].Trim());
         }
     }
 }

@@ -46,7 +46,7 @@ public sealed partial class GitSyncService
         }
     }
 
-    public Task SwitchBranchAsync(BranchInfo branch) => RunCoreAsync(quiet: false, ctx => SwitchCoreAsync(ctx, branch));
+    public Task SwitchBranchAsync(BranchInfo branch) => RunCoreAsync(GitOperationNames.SwitchBranch, quiet: false, ctx => SwitchCoreAsync(ctx, branch));
 
     private async Task SwitchCoreAsync(EngineContext ctx, BranchInfo branch)
     {
@@ -128,7 +128,7 @@ public sealed partial class GitSyncService
         return names;
     }
 
-    public Task CreateBranchAsync(CommitInfo? start = null) => RunCoreAsync(quiet: false, async ctx =>
+    public Task CreateBranchAsync(CommitInfo? start = null) => RunCoreAsync(GitOperationNames.CreateBranch, quiet: false, async ctx =>
     {
         var title = Tr.Get("Git_Branch_NewTitle");
         var target = start ?? await new GitHistory(ctx.Runner, ctx.Repository).LastCommitAsync(Token).ConfigureAwait(true);
@@ -158,7 +158,7 @@ public sealed partial class GitSyncService
         if (created is not null) await SwitchCoreAsync(ctx, created).ConfigureAwait(true);
     });
 
-    public Task DeleteBranchAsync(BranchInfo branch) => RunCoreAsync(quiet: false, async ctx =>
+    public Task DeleteBranchAsync(BranchInfo branch) => RunCoreAsync(GitOperationNames.DeleteBranch, quiet: false, async ctx =>
     {
         var title = Tr.Get("Git_Branch_DeleteTitle");
         if (branch.IsRemote)

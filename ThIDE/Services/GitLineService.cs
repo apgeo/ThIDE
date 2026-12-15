@@ -95,6 +95,7 @@ public sealed class GitLineService : IGitLineService, IDisposable
             _tracked[doc] = new Tracked(doc);
         }
         doc.PropertyChanged += OnDocumentPropertyChanged;
+        ApplyMarkerSize(doc);
         Schedule(doc, reloadHead: true, reblame: false, immediate: true);
     }
 
@@ -126,8 +127,19 @@ public sealed class GitLineService : IGitLineService, IDisposable
     {
         // HEAD moved, or the repository appeared or went: read the last commit's text again.
         foreach (var t in Snapshot())
+        {
+            ApplyMarkerSize(t.Doc);
             if (KeyOf(t.Doc) != t.HeadKey)
                 Schedule(t.Doc, reloadHead: true, reblame: t.Doc.IsBlameShown);
+        }
+    }
+
+    /// <summary>The conflict marker size git uses for the document's file (it differs from the default
+    /// only for a file in conflict whose conflict-marker-size attribute says so).</summary>
+    private void ApplyMarkerSize(FileDocumentViewModel doc)
+    {
+        var size = _git.Current.MarkerSizeOf(doc.FilePath);
+        if (doc.ConflictMarkerSize != size) _post(() => doc.ConflictMarkerSize = size);
     }
 
     private List<Tracked> Snapshot()

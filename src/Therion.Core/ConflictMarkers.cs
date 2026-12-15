@@ -9,6 +9,8 @@
 // A marker is a line that starts at column 0 with exactly seven marker characters, followed by the
 // end of the line or (for all but =======) a space and a label. So a marker indented, written after
 // a comment sign or inside a quoted string is not one. Line breaks may be \n, \r\n or \r.
+// Seven is git's default: a repository can set another size per path with the conflict-marker-size
+// attribute (in .gitattributes), and every scan takes the size to look for.
 //
 // Pure: no file access. A caller with bytes rather than text (a file of unknown encoding) uses
 // Scan(bytes): the markers are ASCII, which every encoding a Therion file uses writes the same way.
@@ -85,16 +87,37 @@ public readonly record struct ConflictEdit(int Offset, int Length, string Text);
 
 public static class ConflictMarkerScanner
 {
-    /// <summary>Git's default marker size (the <c>conflict-marker-size</c> attribute is not followed).</summary>
+    /// <summary>Git's default marker size, used where a path's <c>conflict-marker-size</c> attribute is not known.</summary>
     public const int MarkerSize = 7;
+
+    /// <summary>
+    /// The marker size a <c>conflict-marker-size</c> attribute value stands for, as git reads it: a
+    /// positive whole number; anything else (unspecified, unset, set without a value, not a number,
+    /// zero or less) means the default, <see cref="MarkerSize"/>.
+    /// </summary>
+    public static int ParseMarkerSize(string? attributeValue)
+    {
+        if (string.IsNullOrWhiteSpace(attributeValue)) return MarkerSize;
+        // git uses atoi(): leading digits count, the rest is ignored.
+        var s = attributeValue.Trim();
+        int i = 0;
+        while (i < s.Length && char.IsAsciiDigit(s[i])) i++;
+        return i > 0 && i <= 9 && int.TryParse(s.AsSpan(0, i), System.Globalization.NumberStyles.None,
+            System.Globalization.CultureInfo.InvariantCulture, out var n) && n > 0 ? n : MarkerSize;
+    }
+
+    /// <summary><paramref name="markerSize"/>, or the default when it is not a usable size.</summary>
+    private static int Size(int markerSize) => markerSize > 0 ? markerSize : MarkerSize;
 
     /// <summary>The code of the "unresolved merge conflict" diagnostic.</summary>
     public const string DiagnosticCode = "TH_VCS_001";
 
     /// <summary>The kind of marker <paramref name="line"/> (without its line break) is, or null.</summary>
-    public static ConflictMarkerKind? Classify(ReadOnlySpan<char> line)
+    /// <param name="markerSize">How many marker characters a marker has (the path's <c>conflict-marker-size</c>).</param>
+    public static ConflictMarkerKind? Classify(ReadOnlySpan<char> line, int markerSize = MarkerSize)
     {
-        if (line.Length < MarkerSize) return null;
+        markerSize = Size(markerSize);
+        if (line.Length < markerSize) return null;
         var c = line[0];
         ConflictMarkerKind kind;
         switch (c)
@@ -105,9 +128,9 @@ public static class ConflictMarkerScanner
             case '>': kind = ConflictMarkerKind.End; break;
             default: return null;
         }
-        for (int i = 1; i < MarkerSize; i++)
+        for (int i = 1; i < markerSize; i++)
             if (line[i] != c) return null;
-        var rest = line[MarkerSize..];
+        var rest = line[markerSize..];
         if (rest.IsEmpty) return kind;
         // ======= stands alone (trailing blanks allowed); the others take a space and a label.
         if (kind == ConflictMarkerKind.Separator) return rest.IsWhiteSpace() ? kind : null;
@@ -115,29 +138,34 @@ public static class ConflictMarkerScanner
     }
 
     /// <summary>Finds the conflict blocks and stray markers in <paramref name="text"/>.</summary>
-    public static ConflictScan Scan(string? text)
+    /// <param name="markerSize">How many marker characters a marker has (the path's <c>conflict-marker-size</c>).</param>
+    public static ConflictScan Scan(string? text, int markerSize = MarkerSize)
     {
-        if (string.IsNullOrEmpty(text) || !MayHaveMarkers(text)) return ConflictScan.None;
-        return Pair(MarkerLines(text));
+        if (string.IsNullOrEmpty(text) || !MayHaveMarkers(text, markerSize)) return ConflictScan.None;
+        return Pair(MarkerLines(text, markerSize));
     }
 
     /// <summary>
     /// As <see cref="Scan(string)"/> for a file's bytes in any ASCII-compatible encoding (UTF-8,
     /// Latin-1, Windows-1250 …). Offsets are byte offsets.
     /// </summary>
-    public static ConflictScan Scan(ReadOnlySpan<byte> bytes) =>
-        bytes.IsEmpty ? ConflictScan.None : Scan(Encoding.Latin1.GetString(bytes));
+    public static ConflictScan Scan(ReadOnlySpan<byte> bytes, int markerSize = MarkerSize) =>
+        bytes.IsEmpty ? ConflictScan.None : Scan(Encoding.Latin1.GetString(bytes), markerSize);
 
     /// <summary>A quick check: false means <paramref name="text"/> certainly has no marker line.</summary>
-    public static bool MayHaveMarkers(string text) =>
-        text.Contains("<<<<<<<", StringComparison.Ordinal)
-        || text.Contains("=======", StringComparison.Ordinal)
-        || text.Contains(">>>>>>>", StringComparison.Ordinal)
-        || text.Contains("|||||||", StringComparison.Ordinal);
+    public static bool MayHaveMarkers(string text, int markerSize = MarkerSize)
+    {
+        markerSize = Size(markerSize);
+        return text.Contains(new string('<', markerSize), StringComparison.Ordinal)
+            || text.Contains(new string('=', markerSize), StringComparison.Ordinal)
+            || text.Contains(new string('>', markerSize), StringComparison.Ordinal)
+            || text.Contains(new string('|', markerSize), StringComparison.Ordinal);
+    }
 
     /// <summary>Every marker line of <paramref name="text"/>, in order.</summary>
-    public static IEnumerable<ConflictMarkerLine> MarkerLines(string text)
+    public static IEnumerable<ConflictMarkerLine> MarkerLines(string text, int markerSize = MarkerSize)
     {
+        markerSize = Size(markerSize);
         int line = 0, start = 0;
         while (start <= text.Length)
         {
@@ -146,8 +174,8 @@ public static class ConflictMarkerScanner
             int next = end;
             if (next < text.Length) next += text[next] == '\r' && next + 1 < text.Length && text[next + 1] == '\n' ? 2 : 1;
             var span = text.AsSpan(start, end - start);
-            if (Classify(span) is { } kind)
-                yield return new ConflictMarkerLine(kind, line, start, end, next, span[MarkerSize..].Trim().ToString());
+            if (Classify(span, markerSize) is { } kind)
+                yield return new ConflictMarkerLine(kind, line, start, end, next, span[markerSize..].Trim().ToString());
             if (next >= text.Length) break;
             start = next;
             line++;
@@ -239,10 +267,10 @@ public static class ConflictMarkerScanner
     // ---- diagnostics ------------------------------------------------------------------------
 
     /// <summary>"Unresolved merge conflict" errors: one per block (on its first marker line), one per stray marker.</summary>
-    public static ImmutableArray<Diagnostic> Diagnostics(string? text, string filePath) =>
-        Diagnostics(Scan(text), filePath);
+    public static ImmutableArray<Diagnostic> Diagnostics(string? text, string filePath, int markerSize = MarkerSize) =>
+        Diagnostics(Scan(text, markerSize), filePath, markerSize);
 
-    public static ImmutableArray<Diagnostic> Diagnostics(ConflictScan scan, string filePath)
+    public static ImmutableArray<Diagnostic> Diagnostics(ConflictScan scan, string filePath, int markerSize = MarkerSize)
     {
         if (!scan.HasMarkers) return ImmutableArray<Diagnostic>.Empty;
         var list = ImmutableArray.CreateBuilder<Diagnostic>();
@@ -252,7 +280,7 @@ public static class ConflictMarkerScanner
                 SpanOf(b.Start, filePath)));
         foreach (var m in scan.Stray)
             list.Add(Diagnostic.Create(DiagnosticCode, DiagnosticSeverity.Error,
-                $"Leftover merge conflict marker '{MarkerText(m.Kind)}'.", SpanOf(m, filePath)));
+                $"Leftover merge conflict marker '{MarkerText(m.Kind, Size(markerSize))}'.", SpanOf(m, filePath)));
         return list.ToImmutable();
     }
 
@@ -261,25 +289,26 @@ public static class ConflictMarkerScanner
     /// parser's own complaints about the marker lines themselves ("unknown command &lt;&lt;&lt;&lt;&lt;&lt;&lt;")
     /// left out: they say the same thing less clearly.
     /// </summary>
-    public static ImmutableArray<Diagnostic> WithConflictDiagnostics(ImmutableArray<Diagnostic> parsed, string? text, string filePath)
+    public static ImmutableArray<Diagnostic> WithConflictDiagnostics(ImmutableArray<Diagnostic> parsed, string? text, string filePath,
+        int markerSize = MarkerSize)
     {
-        var scan = Scan(text);
+        var scan = Scan(text, markerSize);
         if (!scan.HasMarkers) return parsed;
         var markerLines = new HashSet<int>(scan.MarkerLines.Select(l => l + 1));
         var list = ImmutableArray.CreateBuilder<Diagnostic>(parsed.Length + scan.Blocks.Count + scan.Stray.Count);
-        list.AddRange(Diagnostics(scan, filePath));
+        list.AddRange(Diagnostics(scan, filePath, markerSize));
         foreach (var d in parsed)
             if (d.Span.IsEmpty || !markerLines.Contains(d.Span.Start.Line)) list.Add(d);
         return list.ToImmutable();
     }
 
-    private static string MarkerText(ConflictMarkerKind kind) => kind switch
+    private static string MarkerText(ConflictMarkerKind kind, int markerSize) => new(kind switch
     {
-        ConflictMarkerKind.Start => "<<<<<<<",
-        ConflictMarkerKind.Base => "|||||||",
-        ConflictMarkerKind.Separator => "=======",
-        _ => ">>>>>>>",
-    };
+        ConflictMarkerKind.Start => '<',
+        ConflictMarkerKind.Base => '|',
+        ConflictMarkerKind.Separator => '=',
+        _ => '>',
+    }, markerSize);
 
     private static SourceSpan SpanOf(ConflictMarkerLine m, string filePath) =>
         new(filePath, new SourceLocation(m.Line + 1, 1), new SourceLocation(m.Line + 1, m.TextLength + 1), m.Offset, m.TextLength);

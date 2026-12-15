@@ -159,7 +159,9 @@ elsewhere stay as they are.
 The sheet checks the files you are about to commit, the way the Diagnostics panel does (syntax,
 references between files, loops, blunders, stations used but never surveyed …), and lists the
 errors and warnings it finds in the ticked files, with file and line. Unticking a file takes its
-findings off the list. Errors in files that are not part of this commit are only counted. With
+findings off the list. **Go to** beside a finding shows its file at that line in the editor, behind
+the sheet, which stays open; to change the file first, choose **Cancel** and commit again afterwards.
+Errors in files that are not part of this commit are only counted. With
 errors the button reads **Commit anyway**: a broken survey can still be committed, but you see it
 first. When **Also run a Therion compile** is on in **Settings → Git**, Therion compiles the
 project too, in a folder of its own (nothing is written into the project), and its errors are added;
@@ -656,8 +658,10 @@ Choose the program in **Settings → Git → Compare program**:
   files, `{leftTitle}` and `{rightTitle}` their names. The program is started directly, not through
   a shell, so names with spaces are safe.
 
-A version from a commit is written to a private temporary folder, read-only, and deleted when ThIDE
-closes (a folder left behind by a crash is removed at a later start). The file in your project is passed
+A version from a commit is written to a private temporary folder, read-only, and deleted when you close
+the compare program. If ThIDE closes first, the files stay for as long as the program is open, and a
+later start of ThIDE removes them after it was closed. Some programs hand a new comparison to a window
+of theirs that is already open and end at once; their files are removed by a later start too. The file in your project is passed
 as it is. A program is never taken from the project folder, so a file in a received project cannot
 pose as your compare program.
 
@@ -676,13 +680,20 @@ The markers follow your typing (a moment after you stop) and are computed in the
 large files stay responsive. Click a marker to see the lines as they were in the last commit, with
 **Revert this change** to put them back. The revert is one edit in the editor: **Ctrl+Z** undoes it.
 
+From the keyboard, **F7** and **Shift+F7** move to the next or previous change and show it there, with
+**Revert this change** focused: **Enter** reverts, **Escape** closes. The editor's context menu (the
+Menu key, or **Shift+F10**) has **Show Change on This Line** and **Revert this change** for the line
+with the cursor.
+
 ## Blame
 
 **Git → Blame (who changed each line)**, the editor tab's right-click menu, or the command palette
 turns blame on for a file: a column left of the line numbers shows, for each group of lines, the
 commit that last changed them, its date and its author. Hover over it for the commit message; click
 it to see that commit in [History](#history). Lines you changed and have not committed show *Not
-committed yet*; this works with unsaved edits too. The same command turns blame off again.
+committed yet*; this works with unsaved edits too. The same command turns blame off again. From the
+keyboard, **Show Commit of This Line** in the editor's context menu, or in the command palette, shows
+the commit of the line with the cursor; the menu item names the commit, its date and its author.
 
 ## History
 
@@ -777,8 +788,9 @@ trusted and its `.thide` hooks, tasks or macros differ on the new branch, ThIDE 
 ## The Git log
 
 **Git → Git Log** opens a panel at the bottom that lists every git command ThIDE ran: the time, the
-operation it was part of (Sync, Commit, Fetch, Clone…), the command line, the exit code and how long
-it took. **▸** on a row shows the folder it ran in and what git wrote (its messages, and the start of
+operation it was part of (Sync, Commit, Switch branch, Put work aside, New tag, Revert a commit, Import
+bundle, Combine additions…), the command line, the exit code and how long it took. A command that
+belongs to no operation is named by git's own command, as in *Other (git config)*. **▸** on a row shows the folder it ran in and what git wrote (its messages, and the start of
 its output). Passwords, tokens and the askpass keys are replaced by `***` before anything is kept,
 including a password written into a remote's address.
 
