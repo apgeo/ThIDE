@@ -564,6 +564,12 @@
                     <CheckBox Content="{l:Loc Pref_Git_CompileBeforeCommit}" IsChecked="{Binding Git.CompileBeforeCommit}"
                               AutomationProperties.AutomationId="Preferences.Git.CompileBeforeCommit" />
                     <TextBlock Text="{l:Loc Pref_Git_CompileBeforeCommitHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
+                    <CheckBox Content="{l:Loc Pref_Git_CombineAdditions}" IsChecked="{Binding Git.CombineAdditions}"
+                              AutomationProperties.AutomationId="Preferences.Git.CombineAdditions" />
+                    <TextBlock Text="{l:Loc Pref_Git_CombineAdditionsHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
+                    <CheckBox Content="{l:Loc Pref_Git_HighlightRemoved}" IsChecked="{Binding Git.HighlightRemovedLegs}"
+                              AutomationProperties.AutomationId="Preferences.Git.HighlightRemoved" />
+                    <TextBlock Text="{l:Loc Pref_Git_HighlightRemovedHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBlock Text="{l:Loc Pref_Git_MovedTolerance}" VerticalAlignment="Center" />
                         <NumericUpDown Minimum="0" Maximum="100" Increment="0.01" MinWidth="120" FormatString="0.00"

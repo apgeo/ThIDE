@@ -209,6 +209,8 @@ Each file in conflict is listed with what each side did (*Both changed*, *Delete
 - **Keep Mine**: your version of the whole file, as in your last commit.
 - **Take Theirs**: the incoming version of the whole file.
 - **Open and Edit**: open the file and combine the two versions by hand (below).
+- **Combine Additions** (survey files): keep what both sides added, when that is all they did
+  (below).
 - **Compare**: your version, the common ancestor and theirs side by side, with the lines each side
   changed highlighted. Read-only.
 - **Mark Resolved**: the file is as it should be now. An open editor is saved first. While the file
@@ -222,6 +224,29 @@ they deleted it, *Accept Deletion* or *Restore the File* when you did.
 
 A binary file, such as a scan or a photo, cannot be combined line by line: it offers only Keep
 Mine and Take Theirs.
+
+### Survey files where both sides only added
+
+Most conflicts in survey files are two cavers adding to the same place: each added an `input` line
+to the index file, or shots to the end of the same centreline. Nothing is really in conflict, both
+additions should stay. **Combine Additions** does that for a `.th` file:
+
+- `input` lines: yours, then theirs, none twice;
+- shot rows appended to the same centreline: yours, then theirs; a row both sides added is kept
+  once;
+- `equate` lines: yours, then theirs, none twice.
+
+It compares each block with the common ancestor and combines only when both sides **only added**
+lines there. A changed or deleted line, shot rows next to other commands (a new `data` line, a
+`flags` line), rows added under different `data` lines, or `newline`-style data leave the file as it
+is, and a message says why and at which line. The combined file is checked before it is written:
+if it would have an error or a warning that neither side had, it stays in conflict. When every
+block combines, the file is marked resolved.
+
+The same thing runs by itself after a Sync's merge stops on conflicts (**Settings → Git → After a
+merge stops on conflicts, combine survey files where both sides only added lines**, on by default).
+A notice names the files it combined. When no conflict is left, Sync finishes the merge and pushes
+as if there had been none; otherwise the Merge Conflicts view lists what is left for you.
 
 When no file is left in conflict, **Finish Merge** commits the merge. Then **Sync** sends it to the
 remote. **Abort Merge** at any point goes back to your last commit, as if the Sync had not merged.
@@ -246,6 +271,8 @@ grey), and the `<<<<<<<` line carries four actions:
 
 - **Keep Mine** and **Take Theirs**: this block only;
 - **Keep Both**: your lines, then theirs (for two `input` lines that should both stay, say);
+- **Combine Additions** (survey files): this block only, as described above, so a row both sides
+  added is not written twice;
 - **Compare**: the three versions of the whole file, side by side.
 
 Each is one step of **Edit → Undo**. You can also edit the block by hand: delete the marker lines
@@ -521,6 +548,10 @@ checked even when the public-remote check is off.
 - **A station counts as moved beyond** N m (0.05 m by default), for the *What changed* report.
   Positions are worked out without loop closure, so a very small value can list stations in loops
   that did not really move.
+- **After a merge stops on conflicts, combine survey files where both sides only added lines** (on
+  by default): see [Survey files where both sides only added](#survey-files-where-both-sides-only-added).
+- **Draw removed legs too (dashed) when new passages are highlighted** (on by default): see
+  [New passages in the 3D Viewer and the Mainline Preview](#new-passages-in-the-3d-viewer-and-the-mainline-preview).
 - **This project: commit received survey files as they arrived, before importing them** (on by
   default): see [Received files kept as they arrived](#received-files-kept-as-they-arrived); it is
   written to the project's `.thide/project.json`.
@@ -702,6 +733,20 @@ Git**.
 
 **Export Markdown…** saves the report as a Markdown file (to paste into club notes or a forum post);
 **Export CSV…** saves the tables for a spreadsheet (numbers with a dot).
+
+### New passages in the 3D Viewer and the Mainline Preview
+
+The legs the report shows as added are drawn again over the 3D model and the Mainline Preview,
+thicker, in the green of added lines (bluish green, which reads for colour-blind eyes too), over a
+dark or light halo; removed legs are dashed, in the orange of removed lines. The **New passages**
+button on both toolbars switches this on and off for both, and a legend says how many legs and
+metres are new. With no report shown, switching it on uses what the last Sync or Pull brought in.
+
+On a survey row or a team member row of the report, **Show in 3D** opens the 3D Viewer and frames
+those legs. The 3D Viewer shows the model last compiled: when some legs are not in it, the status
+line says how many and asks you to compile the project again. A leg is drawn while both of its
+stations are on the screen. The Mainline Preview draws a removed leg only where both of its stations
+are still in the sketch.
 
 ## Branches
 

@@ -3187,7 +3187,7 @@ Trimiteți totuși? Întrebarea apare o singură dată pentru fiecare depozit la
   <data name="Git_Conflict_KeepDeletedTip" xml:space="preserve"><value>Dumneavoastră ați șters acest fișier. Rămâne șters.</value></data>
   <data name="Git_Conflict_AcceptTheirDeletionTip" xml:space="preserve"><value>Ceilalți au șters acest fișier. Ștergeți-l și aici.</value></data>
   <data name="Git_Conflict_Open" xml:space="preserve"><value>Deschide și editează</value></data>
-  <data name="Git_Conflict_OpenTip" xml:space="preserve"><value>Deschideți fișierul. Fiecare bloc de conflict este evidențiat, cu Păstrează-l pe al meu, Ia-l pe al lor, Păstrează-le pe amândouă și Compară deasupra lui.</value></data>
+  <data name="Git_Conflict_OpenTip" xml:space="preserve"><value>Deschideți fișierul. Fiecare bloc de conflict este evidențiat, cu Păstrează-l pe al meu, Ia-l pe al lor, Păstrează-le pe amândouă, Combină adăugările (fișiere topografice) și Compară deasupra lui.</value></data>
   <data name="Git_Conflict_MarkResolved" xml:space="preserve"><value>Marchează ca rezolvat</value></data>
   <data name="Git_Conflict_MarkResolvedTip" xml:space="preserve"><value>Fișierul este acum cum trebuie: marcați-l ca rezolvat (git add). Un editor deschis este salvat mai întâi.</value></data>
   <data name="Git_Conflict_Compare" xml:space="preserve"><value>Compară</value></data>
@@ -3818,6 +3818,51 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="GitLog_Op_ImportBundle" xml:space="preserve"><value>Import din fișier</value></data>
   <data name="GitLog_Op_Clone" xml:space="preserve"><value>Clonare</value></data>
   <data name="GitLog_Op_ExternalCompare" xml:space="preserve"><value>Comparare externă</value></data>
+  <data name="Pref_Git_CombineAdditions" xml:space="preserve"><value>După ce o îmbinare se oprește pe conflicte, combină fișierele topografice în care ambele părți doar au adăugat rânduri</value></data>
+  <data name="Pref_Git_CombineAdditionsHelp" xml:space="preserve"><value>Unde și dumneavoastră, și ceilalți doar ați adăugat rânduri input, vize în același centreline sau echivalări, se păstrează rândurile ambelor părți (întâi ale dumneavoastră, niciunul de două ori) și fișierul este marcat ca rezolvat; apoi Sincronizarea încheie îmbinarea. Orice altceva, sau un fișier combinat cu erori ori avertismente noi, rămâne un conflict de rezolvat de dumneavoastră.</value></data>
+  <data name="Git_Stage_Combining" xml:space="preserve"><value>Se combină adăugările ambelor părți…</value></data>
+  <data name="Git_Conflict_Combine" xml:space="preserve"><value>Combină adăugările</value></data>
+  <data name="Git_Conflict_CombineTip" xml:space="preserve"><value>Ambele părți doar au adăugat rânduri input, vize sau echivalări? Păstrați rândurile ambelor părți (întâi ale dumneavoastră, niciunul de două ori) și marcați fișierul ca rezolvat. Refuzat, cu motivul, când acest lucru nu este sigur.</value></data>
+  <data name="Git_Conflict_CombineBlock" xml:space="preserve"><value>Combină adăugările</value></data>
+  <data name="Git_Conflict_CombineBlockTip" xml:space="preserve"><value>Ambele părți doar au adăugat aici rânduri input, vize sau echivalări: păstrați rândurile ambelor părți, întâi ale dumneavoastră, niciunul de două ori.</value></data>
+  <data name="Git_Done_CombinedFmt" xml:space="preserve"><value>S-au combinat adăugările ambelor părți în {0}, iar fișierul a fost marcat ca rezolvat.</value></data>
+  <data name="Git_Combine_RefusedFmt" xml:space="preserve"><value>Adăugările ambelor părți din {0} nu au fost combinate: {1} Fișierul rămâne în conflict.</value></data>
+  <data name="Git_Combine_AtLineFmt" xml:space="preserve"><value>(blocul de conflict de la linia {0})</value></data>
+  <data name="Git_Combine_AutoFmt" xml:space="preserve"><value>Ambele părți doar au adăugat rânduri în {0}: adăugările au fost combinate, iar îmbinarea s-a încheiat.</value></data>
+  <data name="Git_Combine_AutoSomeFmt" xml:space="preserve"><value>Adăugările ambelor părți au fost combinate în {0}. Celelalte fișiere sunt încă în conflict.</value></data>
+  <data name="Git_Combine_Why_None" xml:space="preserve"><value>fișierele nu au putut fi scrise.</value></data>
+  <data name="Git_Combine_Why_NoConflict" xml:space="preserve"><value>fișierul nu are niciun bloc de conflict.</value></data>
+  <data name="Git_Combine_Why_NoAncestor" xml:space="preserve"><value>nu există o versiune comună cu care să se compare (ambele părți au creat fișierul).</value></data>
+  <data name="Git_Combine_Why_BlockNotFound" xml:space="preserve"><value>un bloc de conflict nu este cel scris de git (a fost editat?).</value></data>
+  <data name="Git_Combine_Why_NotOnlyAdditions" xml:space="preserve"><value>una dintre părți a modificat sau a șters rânduri, nu doar a adăugat.</value></data>
+  <data name="Git_Combine_Why_UnsupportedLines" xml:space="preserve"><value>un rând adăugat nu este un rând input, o viză sau o echivalare (comentariile și rândurile goale se combină doar împreună cu acestea).</value></data>
+  <data name="Git_Combine_Why_MixedLines" xml:space="preserve"><value>s-au adăugat vize împreună cu comenzi.</value></data>
+  <data name="Git_Combine_Why_DataContextDiffers" xml:space="preserve"><value>cele două părți citesc vizele noi cu rânduri data, units sau calibrate diferite.</value></data>
+  <data name="Git_Combine_Why_InterleavedData" xml:space="preserve"><value>vizele sunt date intercalate (o viză pe mai multe rânduri), unde ordinea contează.</value></data>
+  <data name="Git_Combine_Why_NewDiagnostics" xml:space="preserve"><value>fișierul combinat ar avea erori sau avertismente pe care nu le avea niciuna dintre părți.</value></data>
+  <data name="Passages_Toggle" xml:space="preserve"><value>Galerii noi</value></data>
+  <data name="Passages_ToggleTip" xml:space="preserve"><value>Evidențiază galeriile noi: vizele adăugate în intervalul afișat în Ce s-a schimbat (dacă nu e afișat niciunul, de la ultima sincronizare sau aducere). Vizele scoase sunt desenate întrerupt.</value></data>
+  <data name="Passages_ShowIn3D" xml:space="preserve"><value>Arată în 3D</value></data>
+  <data name="Passages_ShowIn3DSurveyTip" xml:space="preserve"><value>Încadrează în Vizualizatorul 3D vizele noi și scoase ale acestei topografii</value></data>
+  <data name="Passages_ShowIn3DTeamTip" xml:space="preserve"><value>Încadrează în Vizualizatorul 3D vizele noi și scoase măsurate de această persoană</value></data>
+  <data name="Passages_NothingToShow" xml:space="preserve"><value>Nu există galerii noi de evidențiat: deschideți mai întâi Ce s-a schimbat (din Istoric sau după o sincronizare care a adus modificări).</value></data>
+  <data name="Passages_LegendAdded_One" xml:space="preserve"><value>{0} viză nouă, {1} m</value></data>
+  <data name="Passages_LegendAdded_Few" xml:space="preserve"><value>{0} vize noi, {1} m</value></data>
+  <data name="Passages_LegendAdded_Many" xml:space="preserve"><value>{0} de vize noi, {1} m</value></data>
+  <data name="Passages_LegendRemoved_One" xml:space="preserve"><value>{0} viză scoasă (întrerupt)</value></data>
+  <data name="Passages_LegendRemoved_Few" xml:space="preserve"><value>{0} vize scoase (întrerupt)</value></data>
+  <data name="Passages_LegendRemoved_Many" xml:space="preserve"><value>{0} de vize scoase (întrerupt)</value></data>
+  <data name="Passages_Shown_One" xml:space="preserve"><value>S-a încadrat {0} viză nouă sau scoasă.</value></data>
+  <data name="Passages_Shown_Few" xml:space="preserve"><value>S-au încadrat {0} vize noi sau scoase.</value></data>
+  <data name="Passages_Shown_Many" xml:space="preserve"><value>S-au încadrat {0} de vize noi sau scoase.</value></data>
+  <data name="Passages_NoneInModel_One" xml:space="preserve"><value>{0} viză nu este în acest model 3D: compilați din nou proiectul pentru a o vedea.</value></data>
+  <data name="Passages_NoneInModel_Few" xml:space="preserve"><value>Niciuna dintre cele {0} vize nu este în acest model 3D: compilați din nou proiectul pentru a le vedea.</value></data>
+  <data name="Passages_NoneInModel_Many" xml:space="preserve"><value>Niciuna dintre cele {0} de vize nu este în acest model 3D: compilați din nou proiectul pentru a le vedea.</value></data>
+  <data name="Passages_SomeInModel_One" xml:space="preserve"><value>{0} dintre vizele noi sau scoase este în acest model 3D, {1} nu: compilați din nou proiectul pentru a le vedea pe toate.</value></data>
+  <data name="Passages_SomeInModel_Few" xml:space="preserve"><value>{0} dintre vizele noi sau scoase sunt în acest model 3D, {1} nu: compilați din nou proiectul pentru a le vedea pe toate.</value></data>
+  <data name="Passages_SomeInModel_Many" xml:space="preserve"><value>{0} dintre vizele noi sau scoase sunt în acest model 3D, {1} nu: compilați din nou proiectul pentru a le vedea pe toate.</value></data>
+  <data name="Pref_Git_HighlightRemoved" xml:space="preserve"><value>Desenează și vizele scoase (întrerupt) la evidențierea galeriilor noi</value></data>
+  <data name="Pref_Git_HighlightRemovedHelp" xml:space="preserve"><value>Galeriile noi sunt evidențiate în Vizualizatorul 3D și în Previzualizare drumuire pe baza Ce s-a schimbat. Previzualizarea drumuirii desenează o viză scoasă doar dacă ambele ei stații sunt încă desenate.</value></data>
   <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>Vizualizator 3D:</value></data>
   <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
   <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (nou)</value></data>

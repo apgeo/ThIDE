@@ -1,5 +1,7 @@
 // Merge conflicts: the files a merge left in conflict, each with Keep mine, Take theirs, Open and
 // edit, Mark resolved and Compare (mine, common ancestor, theirs), then Finish merge or Abort merge.
+// A survey file also has Combine both additions (both sides only added input lines, shot rows or
+// equates), for the whole file here and for one block from the editor.
 // A revert that stopped on conflicts is handled the same way (Finish revert, Abort revert); files left
 // in conflict by bringing back work put aside are resolved here too, with nothing to finish.
 // Shown as a group at the top of Source Control and in its own view, which opens by itself when a
@@ -68,6 +70,8 @@ public sealed class ConflictItem
     public bool CanMarkResolved => !File.IsBinary;
     /// <summary>Compare the three versions: a text file.</summary>
     public bool CanCompare => !File.IsBinary;
+    /// <summary>Combine both additions: a survey file both sides changed, with conflict blocks left.</summary>
+    public bool CanCombine => ConflictResolver.CanCombine(File);
 }
 
 /// <summary>Mine, the common ancestor and theirs of one file, ready to show side by side.</summary>
@@ -207,6 +211,37 @@ public sealed partial class ConflictsViewModel : ObservableObject
     [RelayCommand]
     private Task MarkResolved(ConflictItem? item) =>
         item is null || !item.CanMarkResolved || _sync is null ? Task.CompletedTask : _sync.MarkResolvedAsync(item.Entry);
+
+    [RelayCommand]
+    private Task CombineAdditions(ConflictItem? item) =>
+        item is null || !item.CanCombine || _sync is null ? Task.CompletedTask : _sync.CombineAdditionsAsync(item.Entry);
+
+    /// <summary>Raised with a message when one block could not be combined (editor action).</summary>
+    public event EventHandler<string>? CombineFailed;
+
+    /// <summary>
+    /// Combine both additions for one conflict block of an editor's text: the text that replaces the
+    /// block (its markers included), or null after telling the user why not. The three versions are
+    /// read from git and decoded as the editor decodes the file.
+    /// </summary>
+    public async Task<string?> CombineBlockAsync(string fullPath, string text, Therion.Core.ConflictBlock block)
+    {
+        if (_sync is null) return null;
+        var texts = await _sync.ReadConflictVersionsAsync(fullPath).ConfigureAwait(true);
+        string? why = texts is null ? Tr.Get("Git_Merge_NotInConflict")
+            : texts.Error is { } error ? string.Format(Tr.Get("Git_Panel_ErrorFmt"), error)
+            : null;
+        if (why is null)
+        {
+            var r = texts!.Mine is null || texts.Theirs is null
+                ? CombineResult.Refused(CombineRefusal.NoAncestor, block.Start.Line + 1)
+                : SurveyMerge.CombineBlock(text, block, texts.Ancestor, texts.Mine, texts.Theirs);
+            if (r.Succeeded) return r.Text;
+            why = GitSyncService.RefusalText(r.Refusal, r.Line);
+        }
+        CombineFailed?.Invoke(this, why);
+        return null;
+    }
 
     [RelayCommand]
     private async Task Open(ConflictItem? item)

@@ -52,6 +52,9 @@
                                     <Button Content="{Binding TakeTheirsLabel}" ToolTip.Tip="{Binding TakeTheirsTip}" IsVisible="{Binding CanTakeTheirs}"
                                             Command="{Binding $parent[UserControl].DataContext.Conflicts.TakeTheirsCommand}" CommandParameter="{Binding}"
                                             AutomationProperties.AutomationId="Conflicts.Row.TakeTheirs" />
+                                    <Button Content="{l:Loc Git_Conflict_Combine}" ToolTip.Tip="{l:Loc Git_Conflict_CombineTip}" IsVisible="{Binding CanCombine}"
+                                            Command="{Binding $parent[UserControl].DataContext.Conflicts.CombineAdditionsCommand}" CommandParameter="{Binding}"
+                                            AutomationProperties.AutomationId="Conflicts.Row.Combine" />
                                     <Button Content="{l:Loc Git_Conflict_Open}" ToolTip.Tip="{l:Loc Git_Conflict_OpenTip}" IsVisible="{Binding CanEdit}"
                                             Command="{Binding $parent[UserControl].DataContext.Conflicts.OpenCommand}" CommandParameter="{Binding}"
                                             AutomationProperties.AutomationId="Conflicts.Row.Open" />

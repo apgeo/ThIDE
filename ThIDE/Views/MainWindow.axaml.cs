@@ -154,6 +154,8 @@ public partial class MainWindow : Window
                 vm.SourceControl.Conflicts.CompareRequested += (_, c) => new MergeCompareDialog(c).Show(this);
                 vm.SourceControl.Conflicts.CompareFailed += (_, message) =>
                     _ = new MessageDialog(ThIDE.Resources.Tr.Get("Git_Conflict_Compare"), message).ShowAsync(this);
+                vm.SourceControl.Conflicts.CombineFailed += (_, message) =>
+                    _ = new MessageDialog(ThIDE.Resources.Tr.Get("Git_Conflict_Combine"), message).ShowAsync(this);
                 if (AppServices.Provider.GetService<IMacroService>() is MacroService macroService)
                 {
                     macroService.AskVariables = m => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => AskMacroVariablesAsync(m));

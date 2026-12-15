@@ -1,7 +1,9 @@
 // Merge conflict blocks in the editor: the marker lines and the two (or three) versions between them
 // are tinted, and above each block's lines, on its <<<<<<< line, sit Keep Mine, Take Theirs, Keep
-// Both and Compare. The first three replace the block in the document (one undo step); Compare asks
-// the shell for the three-pane view of the whole file. Where the markers are, and what each choice
+// Both, Combine Additions (survey files) and Compare. The first three replace the block in the document
+// (one undo step); Combine Additions asks the shell, which reads the three versions from git and
+// answers with the block's replacement when both sides only added lines; Compare asks the shell for the
+// three-pane view of the whole file. Where the markers are, and what each choice
 // leaves, is Therion.Core's ConflictMarkerScanner; this file only finds the marker lines in the
 // editor's document and draws.
 
@@ -109,13 +111,18 @@ internal sealed class ConflictActionsLayer : Canvas
     private readonly ConflictBlockTracker _tracker;
     private readonly Action<ConflictBlock, ConflictChoice> _resolve;
     private readonly Action _compare;
+    private readonly Action<ConflictBlock>? _combine;
+    private readonly Func<bool> _canCombine;
 
-    public ConflictActionsLayer(TextView view, ConflictBlockTracker tracker, Action<ConflictBlock, ConflictChoice> resolve, Action compare)
+    public ConflictActionsLayer(TextView view, ConflictBlockTracker tracker, Action<ConflictBlock, ConflictChoice> resolve, Action compare,
+        Action<ConflictBlock>? combine = null, Func<bool>? canCombine = null)
     {
         _view = view;
         _tracker = tracker;
         _resolve = resolve;
         _compare = compare;
+        _combine = combine;
+        _canCombine = canCombine ?? (() => combine is not null);
         ClipToBounds = true;
         view.VisualLinesChanged += (_, _) => Rebuild();
     }
@@ -151,6 +158,8 @@ internal sealed class ConflictActionsLayer : Canvas
         panel.Children.Add(Action(Tr.Get("Git_Conflict_KeepMine"), Tr.Get("Git_Conflict_KeepMineBlockTip"), "Editor.Conflict.KeepMine", () => _resolve(block, ConflictChoice.Mine)));
         panel.Children.Add(Action(Tr.Get("Git_Conflict_TakeTheirs"), Tr.Get("Git_Conflict_TakeTheirsBlockTip"), "Editor.Conflict.TakeTheirs", () => _resolve(block, ConflictChoice.Theirs)));
         panel.Children.Add(Action(Tr.Get("Git_Conflict_KeepBoth"), Tr.Get("Git_Conflict_KeepBothTip"), "Editor.Conflict.KeepBoth", () => _resolve(block, ConflictChoice.Both)));
+        if (_combine is { } combine && _canCombine())
+            panel.Children.Add(Action(Tr.Get("Git_Conflict_CombineBlock"), Tr.Get("Git_Conflict_CombineBlockTip"), "Editor.Conflict.Combine", () => combine(block)));
         panel.Children.Add(Action(Tr.Get("Git_Conflict_Compare"), Tr.Get("Git_Conflict_CompareTip"), "Editor.Conflict.Compare", _compare));
         return panel;
     }
@@ -175,3 +184,6 @@ internal sealed class ConflictActionsLayer : Canvas
         return button;
     }
 }
+
+/// <summary>Combine both additions asked for one conflict block: the file, the editor's text and the block.</summary>
+public sealed record ConflictCombineRequest(string FilePath, string Text, ConflictBlock Block);

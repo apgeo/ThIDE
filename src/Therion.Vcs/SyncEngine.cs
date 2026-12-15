@@ -8,7 +8,9 @@
 //   2. If anything in the opened folder changed: the commit sheet (files ticked, message suggested,
 //      large files flagged), then commit. Local work is committed before git touches any file.
 //   3. fetch; if behind: merge --no-edit @{upstream}. If the merge would overwrite a file that has
-//      changes not committed, stop before it and name the files. A conflict stops here too.
+//      changes not committed, stop before it and name the files. A conflict stops here too, unless
+//      the app resolves every file in conflict without asking (ResolveConflictsAsync: survey files
+//      where both sides only added lines); then the merge is committed and Sync goes on.
 //   4. push; if someone pushed meanwhile (rejected), do 3 once more and push again.
 //   5. Report every file the merge changed on disk, and whether the project's .thide automation
 //      (hooks, tasks, macros) changed, with the diff, so the app can reload and ask for trust again.
@@ -93,6 +95,9 @@ public sealed record SyncResult(SyncOutcome Outcome)
     public bool RemoteUnreachable { get; init; }
     /// <summary>A run that was not allowed to ask stopped at a sign-in question.</summary>
     public bool SignInNeeded { get; init; }
+    /// <summary>Repository paths a merge left in conflict that were resolved without asking
+    /// (<see cref="ISyncInteraction.ResolveConflictsAsync"/>).</summary>
+    public IReadOnlyList<string> AutoResolved { get; init; } = [];
 }
 
 /// <summary>A file offered on the commit sheet.</summary>
@@ -157,6 +162,14 @@ public interface ISyncInteraction
     /// <summary>Last word before every push (after the public-remote check): true to push. The app
     /// looks at what the push would publish here.</summary>
     Task<bool> ConfirmPushAsync(PushPlan plan, CancellationToken ct) => Task.FromResult(true);
+
+    /// <summary>
+    /// A merge stopped on conflicts in <paramref name="files"/> (repository paths): resolve, without
+    /// asking, what is provably safe, and mark those files resolved. The paths resolved. When no file is
+    /// left in conflict the engine commits the merge and goes on.
+    /// </summary>
+    Task<IReadOnlyList<string>> ResolveConflictsAsync(IReadOnlyList<string> files, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<string>>([]);
 }
 
 /// <summary>The repository and the folder ThIDE opened in it (Sync commits only inside that folder).</summary>
@@ -388,9 +401,13 @@ public sealed class SyncEngine
     private async Task<SyncResult> FetchMergePushAsync(bool push, CancellationToken ct)
     {
         var changed = new List<string>();
+        var autoResolved = new List<string>();
         string? firstHead = null;
         bool merged = false, pushed = false;
-        SyncResult With(SyncResult r) => r with { ChangedPaths = Full(changed), Merged = merged, MergedFrom = merged ? firstHead : null, Fetched = true };
+        SyncResult With(SyncResult r) => r with
+        {
+            ChangedPaths = Full(changed), Merged = merged, MergedFrom = merged ? firstHead : null, Fetched = true, AutoResolved = autoResolved,
+        };
 
         for (var attempt = 0; ; attempt++)
         {
@@ -405,6 +422,7 @@ public sealed class SyncEngine
             if (status.Branch.Behind > 0)
             {
                 var step = await MergeStepAsync(status, null, changed, ct).ConfigureAwait(false);
+                autoResolved.AddRange(step.AutoResolved);
                 firstHead ??= step.Before;
                 if (step.Stop is { } mergeStop) return With(mergeStop);
                 merged = true;
@@ -447,7 +465,7 @@ public sealed class SyncEngine
         var changed = new List<string>();
         var step = await MergeStepAsync(status, revision, changed, ct).ConfigureAwait(false);
         var merged = step.Stop is null;
-        SyncResult With(SyncResult r) => r with { ChangedPaths = Full(changed), Merged = merged, MergedFrom = merged ? step.Before : null };
+        SyncResult With(SyncResult r) => r with { ChangedPaths = Full(changed), Merged = merged, MergedFrom = merged ? step.Before : null, AutoResolved = step.AutoResolved };
         if (step.Stop is { } stop) return With(stop);
         var automation = step.Before is null ? null : await AutomationChangeAsync(step.Before, changed, ct).ConfigureAwait(false);
         return With(new SyncResult(SyncOutcome.Done) { Automation = automation });
@@ -455,7 +473,11 @@ public sealed class SyncEngine
 
     /// <param name="Stop">Why the merge did not happen (would overwrite, conflicts, failed); null when it did.</param>
     /// <param name="Before">The commit HEAD was at before the merge.</param>
-    private sealed record MergeStep(SyncResult? Stop, string? Before);
+    /// <param name="AutoResolved">Files in conflict resolved without asking.</param>
+    private sealed record MergeStep(SyncResult? Stop, string? Before)
+    {
+        public IReadOnlyList<string> AutoResolved { get; init; } = [];
+    }
 
     /// <summary>
     /// One merge of <paramref name="revision"/> (null: the upstream), adding the files it changed on
@@ -482,9 +504,24 @@ public sealed class SyncEngine
             var after = await _git.StatusAsync(ct).ConfigureAwait(false);
             if (after.HasConflicts || after.Operation == GitOperation.Merge)
             {
-                if (before is not null) changed.AddRange(await _git.ChangedPathsAsync(before, null, ct).ConfigureAwait(false));
                 var conflicted = after.Entries.Where(e => e.State == GitFileState.Conflicted).Select(e => e.Path).ToList();
-                return new MergeStep(new SyncResult(SyncOutcome.Conflicts) { Files = conflicted, Message = merge.Message }, before);
+                IReadOnlyList<string> resolved = conflicted.Count == 0 ? [] : await _ui.ResolveConflictsAsync(conflicted, ct).ConfigureAwait(false);
+                if (resolved.Count > 0)
+                {
+                    after = await _git.StatusAsync(ct).ConfigureAwait(false);
+                    conflicted = after.Entries.Where(e => e.State == GitFileState.Conflicted).Select(e => e.Path).ToList();
+                    if (conflicted.Count == 0 && after.Operation == GitOperation.Merge)
+                    {
+                        var commit = await _git.CommitMergeAsync(ct).ConfigureAwait(false);
+                        if (commit.Succeeded)
+                        {
+                            if (before is not null) changed.AddRange(await _git.ChangedPathsAsync(before, "HEAD", ct).ConfigureAwait(false));
+                            return new MergeStep(null, before) { AutoResolved = resolved };
+                        }
+                    }
+                }
+                if (before is not null) changed.AddRange(await _git.ChangedPathsAsync(before, null, ct).ConfigureAwait(false));
+                return new MergeStep(new SyncResult(SyncOutcome.Conflicts) { Files = conflicted, Message = merge.Message }, before) { AutoResolved = resolved };
             }
             return new MergeStep(FromFailure(merge, network: false), before);
         }

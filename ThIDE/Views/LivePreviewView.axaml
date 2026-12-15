@@ -103,6 +103,11 @@
                               AutomationProperties.AutomationId="LivePreview.StructurePlanes"
                               ToolTip.Tip="{l:Loc Struct_ShowInPreviewTip}" FontSize="11" Padding="6,2" Margin="0,0,6,2" />
 
+                <!-- New passages: the legs the last "what changed" report (or Sync) added; shared with the 3D viewer. -->
+                <ToggleButton Content="{l:Loc Passages_Toggle}" IsChecked="{Binding HighlightOn, Mode=TwoWay}" IsVisible="{Binding CanHighlight}"
+                              AutomationProperties.AutomationId="LivePreview.NewPassages" AutomationProperties.Name="{l:Loc Passages_ToggleTip}"
+                              ToolTip.Tip="{l:Loc Passages_ToggleTip}" FontSize="11" Padding="6,2" Margin="0,0,6,2" />
+
                 <Separator Width="1" Margin="3,2" Background="Gray" />
 
                 <!-- Colour legs by data origin (also buckets the legend / visibility groups). -->
@@ -148,7 +153,26 @@
                                       ShowNorthArrow="{Binding IsPlan}"
                                       ColorMode="{Binding ColorMode}"
                                       EmphasizedFile="{Binding EmphasizedFile}"
-                                      HighlightedStations="{Binding HighlightedStations}" />
+                                      HighlightedStations="{Binding HighlightedStations}"
+                                      PassageLegs="{Binding PassageSegments}" />
+
+            <!-- The legend of the new passages, while they are drawn. Click-through. -->
+            <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="8"
+                    Background="#E62B2B2B" CornerRadius="4" Padding="7,3" IsHitTestVisible="False"
+                    BoxShadow="0 1 4 0 #40000000" AutomationProperties.AutomationId="LivePreview.NewPassagesLegend">
+                <Border.IsVisible>
+                    <MultiBinding Converter="{StaticResource BoolAnd}">
+                        <Binding Path="HighlightOn" />
+                        <Binding Path="HasHighlight" />
+                    </MultiBinding>
+                </Border.IsVisible>
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Rectangle Width="18" Height="4" Fill="{Binding HighlightAddedBrush}" VerticalAlignment="Center" />
+                    <Line StartPoint="0,2" EndPoint="18,2" Stroke="{Binding HighlightRemovedBrush}" StrokeThickness="3"
+                          StrokeDashArray="2,1.5" VerticalAlignment="Center" IsVisible="{Binding ShowRemovedHighlight}" />
+                    <TextBlock Text="{Binding HighlightLegend}" FontSize="11" FontWeight="SemiBold" Foreground="#EEEEEE" VerticalAlignment="Center" />
+                </StackPanel>
+            </Border>
 
             <!-- Drawing-area caption (top-right): "Plan view" / "Projected profile view (N/E/S/W)" /
                  "… (toward <az>°)". Click-through so it never blocks the sketch. -->

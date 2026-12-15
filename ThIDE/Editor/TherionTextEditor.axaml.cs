@@ -128,6 +128,10 @@ public partial class TherionTextEditor : UserControl
     /// theirs of this file (the argument is its path).</summary>
     public event EventHandler<string>? ConflictCompareRequested;
 
+    /// <summary>Combine both additions above a merge conflict block of a survey file: the shell reads the
+    /// three versions and answers with <see cref="ReplaceConflictBlock"/>.</summary>
+    public event EventHandler<ConflictCombineRequest>? ConflictCombineRequested;
+
     /// <summary>"Show in Mapiah" for the caret (offset and 1-based line); the host decides what that means.</summary>
     public event EventHandler<(int Offset, int Line)>? ShowInMapiahRequested;
 
@@ -335,6 +339,29 @@ public partial class TherionTextEditor : UserControl
         _editor.TextArea.Caret.Offset = Math.Min(edit.Offset, doc.TextLength);
     }
 
+    /// <summary>
+    /// Replaces the conflict block that was at <paramref name="drawn"/>'s place with <paramref name="text"/>
+    /// (one undo step) — the answer to <see cref="ConflictCombineRequested"/>. Nothing happens when the
+    /// block is no longer there as it was.
+    /// </summary>
+    public void ReplaceConflictBlock(ConflictBlock drawn, string text)
+    {
+        if (_editor?.Document is not { } doc) return;
+        foreach (var b in _conflictBlocks.Scan(doc).Blocks)
+        {
+            if (b.Start.Offset != drawn.Start.Offset || b.End.Offset != drawn.End.Offset) continue;
+            doc.Replace(b.Whole.Start, b.Whole.Length, text);
+            _editor.TextArea.Caret.Offset = Math.Min(b.Whole.Start, doc.TextLength);
+            return;
+        }
+    }
+
+    private void RequestCombineConflictBlock(ConflictBlock block)
+    {
+        if (_editor?.Document is { } doc && CurrentFilePath is { Length: > 0 } path)
+            ConflictCombineRequested?.Invoke(this, new ConflictCombineRequest(path, doc.Text, block));
+    }
+
     /// <summary>The editor that last held focus — the target of the shell Edit/Search menus (#11/#12).</summary>
     public static TherionTextEditor? LastFocused { get; private set; }
 
@@ -491,9 +518,10 @@ public partial class TherionTextEditor : UserControl
             Grid.SetRow(_minimap, 1);
             root.Children.Add(_minimap);
 
-            // Keep Mine / Take Theirs / Keep Both / Compare on each merge conflict block, over the text.
+            // Keep Mine / Take Theirs / Keep Both / Combine Additions / Compare on each merge conflict block, over the text.
             var conflictActions = new ConflictActionsLayer(editor.TextArea.TextView, _conflictBlocks, ResolveConflictBlock,
-                () => { if (CurrentFilePath is { Length: > 0 } path) ConflictCompareRequested?.Invoke(this, path); });
+                () => { if (CurrentFilePath is { Length: > 0 } path) ConflictCompareRequested?.Invoke(this, path); },
+                RequestCombineConflictBlock, () => CurrentFilePath is { Length: > 0 } path && Therion.Vcs.SurveyMerge.IsSurveyFile(path));
             Grid.SetColumn(conflictActions, 0);
             Grid.SetRow(conflictActions, 1);
             root.Children.Add(conflictActions);

@@ -43,6 +43,7 @@
                         <ColumnDefinition SharedSizeGroup="S3" MinWidth="90" /><ColumnDefinition SharedSizeGroup="S4" MinWidth="90" />
                         <ColumnDefinition SharedSizeGroup="S5" MinWidth="60" /><ColumnDefinition SharedSizeGroup="S6" MinWidth="70" />
                         <ColumnDefinition SharedSizeGroup="S7" MinWidth="120" /><ColumnDefinition SharedSizeGroup="S8" MinWidth="90" />
+                        <ColumnDefinition SharedSizeGroup="S9" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="0" Text="{l:Loc Git_Report_Col_Survey}" />
                     <TextBlock Grid.Column="1" Text="{l:Loc Git_Report_Col_Change}" />
@@ -62,6 +63,7 @@
                                     <ColumnDefinition SharedSizeGroup="S3" /><ColumnDefinition SharedSizeGroup="S4" />
                                     <ColumnDefinition SharedSizeGroup="S5" /><ColumnDefinition SharedSizeGroup="S6" />
                                     <ColumnDefinition SharedSizeGroup="S7" /><ColumnDefinition SharedSizeGroup="S8" />
+                                    <ColumnDefinition SharedSizeGroup="S9" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="{Binding Survey}" AutomationProperties.AutomationId="ChangeReport.Survey.Name" />
                                 <TextBlock Grid.Column="1" Text="{Binding Change}" />
@@ -71,6 +73,10 @@
                                 <TextBlock Grid.Column="5" Text="{Binding Stations}" />
                                 <TextBlock Grid.Column="6" Text="{Binding Team}" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Grid.Column="7" Text="{Binding Dates}" />
+                                <Button Grid.Column="8" Content="{l:Loc Passages_ShowIn3D}" ToolTip.Tip="{l:Loc Passages_ShowIn3DSurveyTip}" IsVisible="{Binding CanShow3D}"
+                                        Command="{Binding $parent[UserControl].DataContext.Report.ShowSurveyIn3DCommand}" CommandParameter="{Binding}"
+                                        FontSize="11" Padding="6,0" Margin="4,0,0,0"
+                                        AutomationProperties.AutomationId="ChangeReport.Survey.ShowIn3D" />
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -84,12 +90,17 @@
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition SharedSizeGroup="T1" MinWidth="140" /><ColumnDefinition SharedSizeGroup="T2" MinWidth="80" />
-                                    <ColumnDefinition SharedSizeGroup="T3" MinWidth="80" /><ColumnDefinition Width="*" />
+                                    <ColumnDefinition SharedSizeGroup="T3" MinWidth="80" /><ColumnDefinition SharedSizeGroup="T4" />
+                                    <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="{Binding Name}" AutomationProperties.AutomationId="ChangeReport.Team.Name" />
                                 <TextBlock Grid.Column="1" Text="{Binding Shots, StringFormat='+{0}'}" />
                                 <TextBlock Grid.Column="2" Text="{Binding Length, StringFormat='+{0} m'}" />
-                                <TextBlock Grid.Column="3" Text="{Binding Surveys}" TextTrimming="CharacterEllipsis" Foreground="Gray" />
+                                <Button Grid.Column="3" Content="{l:Loc Passages_ShowIn3D}" ToolTip.Tip="{l:Loc Passages_ShowIn3DTeamTip}" IsVisible="{Binding CanShow3D}"
+                                        Command="{Binding $parent[UserControl].DataContext.Report.ShowTeamIn3DCommand}" CommandParameter="{Binding}"
+                                        FontSize="11" Padding="6,0" Margin="0,0,8,0"
+                                        AutomationProperties.AutomationId="ChangeReport.Team.ShowIn3D" />
+                                <TextBlock Grid.Column="4" Text="{Binding Surveys}" TextTrimming="CharacterEllipsis" Foreground="Gray" />
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

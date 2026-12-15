@@ -45,7 +45,11 @@ public sealed record ChangeReport(
     ImmutableArray<CommitReportRow> Commits,
     ImmutableArray<FileChange> Files,
     ImmutableArray<FixChange> Fixes,
-    ImmutableArray<ChangeProblem> Problems);
+    ImmutableArray<ChangeProblem> Problems)
+{
+    /// <summary>The legs the range added and removed, to highlight in a 3D model or a plan.</summary>
+    public ImmutableArray<HighlightLeg> Legs { get; init; } = [];
+}
 
 public static class ChangeReportBuilder
 {
@@ -88,7 +92,10 @@ public static class ChangeReportBuilder
                 c.Changes.Totals.LengthChange, c.Changes.Surveys.Length, c.Changes.Files.Length))
             .ToImmutableArray();
 
-        return new ChangeReport(from, to, range.Totals, surveys, team, rows, range.Files, range.Fixes, range.Problems);
+        return new ChangeReport(from, to, range.Totals, surveys, team, rows, range.Files, range.Fixes, range.Problems)
+        {
+            Legs = PassageHighlight.FromChanges(range),
+        };
     }
 
     public static string ToJson(ChangeReport report) => JsonSerializer.Serialize(report, Json);
