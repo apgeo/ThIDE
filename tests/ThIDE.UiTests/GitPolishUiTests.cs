@@ -65,6 +65,8 @@ public class GitPolishUiTests
         await app.InvokeAsync("#StatusBar.Git");
         await app.WaitAsync("#Confirm.Ok");
         await app.InvokeAsync("#Confirm.Ok");
+        // The Git menu's Commit and Push are enabled once the repository has been read (the branch shows).
+        await app.WaitAsync("#StatusBar.Git;name~:^main", timeoutMs: 60_000);
     }
 
     private static async Task SaveShotAsync(ThideApp app, string name, string? selector = null)
