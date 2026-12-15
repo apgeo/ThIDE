@@ -225,6 +225,8 @@ fișier:
 - **Păstrează-l pe al meu**: versiunea dumneavoastră a întregului fișier, ca în ultimul commit.
 - **Ia-l pe al lor**: versiunea primită a întregului fișier.
 - **Deschide și editează**: deschideți fișierul și combinați de mână cele două versiuni (mai jos).
+- **Combină adăugările** (fișiere topografice): păstrează ce au adăugat ambele părți, când asta este
+  tot ce au făcut (mai jos).
 - **Compară**: versiunea dumneavoastră, strămoșul comun și versiunea lor, una lângă alta, cu
   rândurile schimbate de fiecare parte evidențiate. Doar pentru citire.
 - **Marchează ca rezolvat**: fișierul este acum cum trebuie. Un editor deschis este salvat mai întâi.
@@ -240,6 +242,31 @@ dumneavoastră.
 
 Un fișier binar, precum o scanare sau o fotografie, nu poate fi combinat rând cu rând: oferă doar
 Păstrează-l pe al meu și Ia-l pe al lor.
+
+### Fișiere topografice în care ambele părți doar au adăugat
+
+Cele mai multe conflicte din fișierele topografice vin de la doi speologi care adaugă în același loc:
+fiecare a adăugat un rând `input` în fișierul index sau vize la sfârșitul aceluiași centreline. Nimic
+nu este de fapt în conflict, ambele adăugări trebuie să rămână. **Combină adăugările** face asta
+pentru un fișier `.th`:
+
+- rândurile `input`: ale dumneavoastră, apoi ale lor, niciunul de două ori;
+- rândurile de vize adăugate la același centreline: ale dumneavoastră, apoi ale lor; un rând adăugat
+  de ambele părți este păstrat o singură dată;
+- rândurile `equate`: ale dumneavoastră, apoi ale lor, niciunul de două ori.
+
+Compară fiecare bloc cu strămoșul comun și combină doar când ambele părți **doar au adăugat** rânduri
+acolo. Un rând modificat sau șters, rânduri de vize lângă alte comenzi (un rând `data` nou, un rând
+`flags`), rânduri adăugate sub rânduri `data` diferite sau date în stilul `newline` lasă fișierul cum
+este, iar un mesaj spune de ce și la ce rând. Fișierul combinat este verificat înainte de a fi scris:
+dacă ar avea o eroare sau un avertisment pe care nu le avea niciuna dintre părți, rămâne în conflict.
+Când toate blocurile se combină, fișierul este marcat ca rezolvat.
+
+Același lucru rulează singur după ce îmbinarea unei sincronizări se oprește pe conflicte (**Setări →
+Git → După ce o îmbinare se oprește pe conflicte, combină fișierele topografice în care ambele părți
+doar au adăugat rânduri**, activ implicit). O notificare numește fișierele combinate. Când nu mai
+rămâne niciun conflict, sincronizarea încheie îmbinarea și trimite ca și cum nu ar fi fost niciunul;
+altfel vizualizarea Conflicte de îmbinare arată ce v-a rămas de rezolvat.
 
 Când nu mai rămâne niciun fișier în conflict, **Încheie îmbinarea** face commit pentru îmbinare. Apoi
 **Sincronizează** o trimite la depozitul la distanță. **Renunță la îmbinare** revine oricând la
@@ -266,6 +293,8 @@ rândurile de marcaj gri), iar rândul `<<<<<<<` poartă patru acțiuni:
 - **Păstrează-l pe al meu** și **Ia-l pe al lor**: doar acest bloc;
 - **Păstrează-le pe amândouă**: rândurile dumneavoastră, apoi ale lor (de exemplu pentru două rânduri
   `input` care trebuie să rămână amândouă);
+- **Combină adăugările** (fișiere topografice): doar acest bloc, cum este descris mai sus, astfel
+  încât un rând adăugat de ambele părți să nu fie scris de două ori;
 - **Compară**: cele trei versiuni ale întregului fișier, una lângă alta.
 
 Fiecare este un singur pas pentru **Editare → Anulează**. Puteți edita blocul și de mână: ștergeți
@@ -562,6 +591,11 @@ când verificarea depozitelor publice este oprită.
 - **O stație se consideră mutată peste** N m (implicit 0,05 m), pentru raportul *Ce s-a schimbat*.
   Pozițiile se calculează fără închiderea buclelor, deci o valoare foarte mică poate lista stații din
   bucle care nu s-au mutat de fapt.
+- **După ce o îmbinare se oprește pe conflicte, combină fișierele topografice în care ambele părți doar
+  au adăugat rânduri** (activ implicit): vedeți
+  [Fișiere topografice în care ambele părți doar au adăugat](#fișiere-topografice-în-care-ambele-părți-doar-au-adăugat).
+- **Desenează și vizele scoase (întrerupt) la evidențierea galeriilor noi** (activ implicit): vedeți
+  [Galeriile noi în Vizualizatorul 3D și în Previzualizare drumuire](#galeriile-noi-în-vizualizatorul-3d-și-în-previzualizare-drumuire).
 - **Acest proiect: face commit pentru fișierele topografice primite așa cum au sosit, înainte de
   import** (activ implicit): vedeți
   [Fișiere primite păstrate cum au sosit](#fișiere-primite-păstrate-cum-au-sosit); se scrie în
@@ -759,6 +793,22 @@ Git**.
 
 **Exportă Markdown…** salvează raportul ca fișier Markdown (de pus în notele clubului sau pe un
 forum); **Exportă CSV…** salvează tabelele pentru un program de calcul tabelar (numere cu punct).
+
+### Galeriile noi în Vizualizatorul 3D și în Previzualizare drumuire
+
+Vizele pe care raportul le arată ca adăugate sunt desenate încă o dată peste modelul 3D și peste
+Previzualizare drumuire, mai groase, în verdele rândurilor adăugate (un verde albăstrui, care se
+distinge și pentru cei care nu deosebesc culorile), peste un contur închis sau deschis; vizele scoase
+sunt întrerupte, în portocaliul rândurilor scoase. Butonul **Galerii noi** din ambele bare de
+instrumente pornește și oprește evidențierea pentru amândouă, iar o legendă spune câte vize și câți
+metri sunt noi. Dacă nu este afișat niciun raport, la pornire se folosește ce a adus ultima
+sincronizare sau aducere.
+
+Pe rândul unei topografii sau al unui membru al echipei din raport, **Arată în 3D** deschide
+Vizualizatorul 3D și încadrează acele vize. Vizualizatorul 3D arată modelul compilat ultima dată:
+când unele vize nu sunt în el, rândul de stare spune câte și vă cere să compilați din nou proiectul. O
+viză este desenată cât timp ambele ei stații sunt pe ecran. Previzualizarea drumuirii desenează o viză
+scoasă doar dacă ambele ei stații sunt încă în schiță.
 
 ## Ramurile
 
