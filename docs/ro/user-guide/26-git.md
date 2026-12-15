@@ -145,8 +145,19 @@ Sincronizează este dezactivat, iar indicația lui spune de ce, cât timp nu exi
 ### Foaia de commit
 
 Fișierele modificate din dosarul deschis, toate bifate. Debifați un fișier ca să-l lăsați în afara
-acestui commit. Mesajul este completat din lista de fișiere („Actualizează intrare.th; adaugă
-nord.th”); schimbați-l ca să spună ce ați făcut. Fișierele de peste 50 MB sunt marcate (dimensiunea se
+acestui commit.
+
+Mesajul este propus după ce schimbă fișierele bifate în datele topografice: „Adaugă topografia
+Galeria de jos (12 vize, 64,3 m), echipa Ana Pop, Dan Vasile, 2026-02-14”, „Extinde topografia
+intrare (+3 vize, +18,2 m)” sau „Actualizează 3 topografii”, cu câte un rând pentru fiecare
+topografie dedesubt (vize adăugate, șterse sau corectate, radieri, stații mutate, puncte fixe,
+echivalări). Când fișierele bifate nu schimbă date topografice (doar desene, note sau setări),
+mesajul numește fișierele („Actualizează intrare.th; adaugă nord.th”). Rândul de sub mesaj spune
+care dintre ele este. Propunerea urmează bifele până scrieți ceva în mesaj; de atunci rămâne al
+dumneavoastră. Mesajele sunt scrise implicit în engleză, pentru că depozitul unui club îl citesc
+toți membrii; alegeți româna sau limba aplicației în **Setări → Git**.
+
+Fișierele de peste 50 MB sunt marcate (dimensiunea se
 schimbă în **Setări → Git**): serviciile de găzduire avertizează la 50 MB și refuză fișierele de peste
 100 MB, așa că gândiți-vă de două ori înainte să puneți în commit o scanare mare. Când depozitul
 folosește Git LFS, avertismentul vă amintește să verificați că aceste fișiere se potrivesc cu o regulă
@@ -155,6 +166,17 @@ face.
 
 Când depozitul cuprinde mai mult decât proiectul, este oferit doar dosarul deschis; modificările din
 altă parte rămân cum sunt.
+
+### Verificarea dinainte de commit
+
+Foaia verifică fișierele pe care urmează să le puneți în commit, ca panoul Diagnostice (sintaxă,
+referințe între fișiere, bucle, erori grosolane, stații folosite dar nemăsurate …), și listează
+erorile și avertismentele găsite în fișierele bifate, cu fișierul și rândul. Debifarea unui fișier
+îi scoate constatările din listă. Erorile din fișiere care nu fac parte din acest commit sunt doar
+numărate. Când sunt erori, butonul devine **Commit oricum**: o topografie stricată poate fi pusă
+totuși în commit, dar o vedeți înainte. Când **Rulează și o compilare Therion** este activ în
+**Setări → Git**, Therion compilează și proiectul, într-un dosar separat (nu se scrie nimic în
+proiect), iar erorile lui se adaugă; durează mai mult, de aceea este dezactivat implicit.
 
 ### Când îmbinarea nu poate continua
 
@@ -266,8 +288,8 @@ salvate mai întâi, ca să fie puse și ele deoparte. Nimic nu părăsește cal
 
 **Git → Munca pusă deoparte…** arată ce este deoparte, cea mai nouă prima:
 
-- **Readuce** pune modificările înapoi în fișiere și le scoate din listă;
-- **Readuce o copie** face la fel, dar le păstrează în listă;
+- **Readu** pune modificările înapoi în fișiere și le scoate din listă;
+- **Readu o copie** face la fel, dar le păstrează în listă;
 - **Șterge** le aruncă, după ce întreabă.
 
 Dacă unele fișiere s-au schimbat de când munca a fost pusă deoparte, pe aceleași rânduri, readucerea
@@ -411,6 +433,22 @@ depozit și întreabă dacă trimiteți totuși. Verificarea este orientativă: 
 poate afla nimic este verificat din nou data viitoare. O puteți opri, sau puteți cere verificarea
 tuturor din nou, în **Setări → Git**.
 
+### Coordonatele dintr-o trimitere
+
+Înainte de fiecare trimitere către un depozit la distanță pe care îl poate citi oricine, ThIDE se
+uită la ce ar publica trimiterea acolo pentru prima dată: puncte fixe într-un sistem de coordonate
+real (un `fix` cu orice `cs` în afară de local) și intrările a căror poziție o dau acestea. Dacă
+există, le listează și întreabă: **Trimite oricum** sau **Anulează**. Intrările pe care nu le
+localizează niciun punct fix apar doar la *Intrări fără coordonate*, pentru că nu dau nicio poziție.
+Coordonatele pe care depozitul le are deja nu mai sunt listate.
+
+Bifați **Nu trimite niciodată coordonatele acestui proiect într-un depozit la distanță public** ca
+să devină regula proiectului. Regula se păstrează în `.thide/project.json` al proiectului, deci
+călătorește cu proiectul și o respectă tot clubul: de atunci o asemenea trimitere se oprește, cu o
+notă care spune de ce. Regula se pornește sau se oprește în **Setări → Git** (*Acest proiect: nu
+trimite niciodată coordonate într-un depozit la distanță public*). Regula este verificată chiar și
+când verificarea depozitelor publice este oprită.
+
 ## Setări → Git
 
 - **Programul git**: calea completă a git, dacă ThIDE nu îl găsește (aceeași setare ca în Unelte
@@ -427,6 +465,14 @@ tuturor din nou, în **Setări → Git**.
 - **Verifică dacă oricine poate citi un depozit la distanță** înainte de prima trimitere (activ
   implicit).
 - **Avertizează pentru fișiere de peste** N MB în foaia de commit (implicit 50 MB).
+- **Limba mesajelor de commit propuse**: engleză (implicit), română sau limba aplicației.
+- **Rulează și o compilare Therion la verificarea dinainte de commit** (dezactivat implicit).
+- **O stație se consideră mutată peste** N m (implicit 0,05 m), pentru raportul *Ce s-a schimbat*.
+  Pozițiile se calculează fără închiderea buclelor, deci o valoare foarte mică poate lista stații din
+  bucle care nu s-au mutat de fapt.
+- **Acest proiect: nu trimite niciodată coordonate într-un depozit la distanță public**: regula
+  proiectului (vezi [Coordonatele dintr-o trimitere](#coordonatele-dintr-o-trimitere)); se scrie în
+  `.thide/project.json` al proiectului.
 - **Cheie SSH**: vedeți mai jos.
 - **Dosarele în care git poate rula**, fiecare cu **Elimină**.
 
@@ -542,9 +588,40 @@ Pentru commitul selectat:
 - **Etichetă…**: numește commitul cu o etichetă (vezi [Etichetele](#etichetele)).
 - **Ramură nouă…**: pornește o ramură de la acest commit (vezi [Ramurile](#ramurile)).
 - **Copiază hash-ul**: pune identificatorul complet al commitului în clipboard.
+- **Ce s-a schimbat de la acest commit**: raportul topografic de la acest commit până la ultimul
+  commit al ramurii. Ctrl+clic pe un al doilea commit, iar butonul devine **Ce s-a schimbat între
+  aceste commituri** (vezi [Ce s-a schimbat](#ce-s-a-schimbat)).
 
 Istoricul este o listă simplă; îmbinările apar ca un singur commit (fișierele lor se compară cu
 primul părinte).
+
+## Ce s-a schimbat
+
+Vizualizarea **Ce s-a schimbat** (implicit jos; și din **Git → Ce s-a schimbat**) spune ce au făcut
+niște commituri datelor topografice:
+
+- totalurile: topografii noi, modificate și șterse; vize adăugate, șterse și corectate, cu lungimea
+  lor; lungimea netă; stații adăugate și mutate;
+- câte un rând pentru fiecare topografie, cu echipa și datele ei;
+- câte un rând pentru fiecare membru al echipei: vizele și lungimea adăugate (după rândurile `team`
+  ale centrelinelor în care sunt vizele noi) și în ce topografii;
+- câte un rând pentru fiecare commit (ultimele 50; totalurile acoperă tot intervalul), fără
+  îmbinări;
+- punctele fixe adăugate, modificate sau șterse, fișierele atinse și fișierele care nu s-au putut
+  citi.
+
+După o sincronizare sau o aducere care a adus munca colegilor, o notificare oferă **Vezi ce s-a
+schimbat**; butonul **Ultima sincronizare** din vizualizare arată din nou acel raport. Din Istoric,
+alegeți **Ce s-a schimbat de la acest commit** sau selectați două commituri și alegeți **Ce s-a
+schimbat între aceste commituri**.
+
+Lungimile se numără ca în Therion: radierile, vizele duplicate și cele de suprafață nu intră. O viză
+scrisă invers este aceeași viză. O stație *mutată* este una a cărei poziție, calculată viză cu viză
+de la o stație comună celor două versiuni, s-a schimbat cu mai mult decât toleranța din **Setări →
+Git**.
+
+**Exportă Markdown…** salvează raportul ca fișier Markdown (de pus în notele clubului sau pe un
+forum); **Exportă CSV…** salvează tabelele pentru un program de calcul tabelar (numere cu punct).
 
 ## Ramurile
 

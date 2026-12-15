@@ -1,0 +1,153 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ThIDE.ViewModels.Docking"
+             xmlns:l="using:ThIDE.Resources"
+             x:Class="ThIDE.Views.Docking.ChangeReportToolView"
+             x:CompileBindings="False"
+             AutomationProperties.AutomationId="ChangeReport.View"
+             x:DataType="vm:ChangeReportToolViewModel">
+    <DockPanel>
+        <!-- What the report is about, and its actions. -->
+        <Border DockPanel.Dock="Top" BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="8,4">
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Right">
+                    <Button Content="{l:Loc Git_Report_LastSync}" ToolTip.Tip="{l:Loc Git_Report_LastSyncTip}"
+                            Command="{Binding Report.ShowLastIncomingCommand}" IsVisible="{Binding Report.HasLastIncoming}"
+                            AutomationProperties.AutomationId="ChangeReport.LastSync" />
+                    <Button Content="{l:Loc Git_Report_ExportMarkdown}" Click="OnExportMarkdown" IsEnabled="{Binding Report.HasReport}"
+                            AutomationProperties.AutomationId="ChangeReport.ExportMarkdown" />
+                    <Button Content="{l:Loc Git_Report_ExportCsv}" Click="OnExportCsv" IsEnabled="{Binding Report.HasReport}"
+                            AutomationProperties.AutomationId="ChangeReport.ExportCsv" />
+                    <Button Content="{l:Loc Common_Cancel}" Command="{Binding Report.CancelCommand}" IsVisible="{Binding Report.IsBusy}"
+                            AutomationProperties.AutomationId="ChangeReport.Cancel" />
+                </WrapPanel>
+                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Report.Title}" FontWeight="SemiBold" AutomationProperties.AutomationId="ChangeReport.Title" />
+                    <TextBlock Text="{Binding Report.RangeText}" Foreground="Gray" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" FontSize="11"
+                               VerticalAlignment="Center" AutomationProperties.AutomationId="ChangeReport.Range" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Report.Message}" IsVisible="{Binding Report.HasMessage}"
+                   TextWrapping="Wrap" Margin="8,4" Foreground="Gray" AutomationProperties.AutomationId="ChangeReport.Message" />
+
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" IsVisible="{Binding Report.HasReport}">
+            <StackPanel Margin="8,6" Spacing="6" Grid.IsSharedSizeScope="True">
+                <SelectableTextBlock Text="{Binding Report.TotalsText}" TextWrapping="Wrap" AutomationProperties.AutomationId="ChangeReport.Totals" />
+
+                <!-- Per survey. -->
+                <TextBlock Text="{l:Loc Git_Report_Col_Surveys}" FontWeight="SemiBold" Margin="0,4,0,0" />
+                <Grid Classes="head">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition SharedSizeGroup="S1" MinWidth="140" /><ColumnDefinition SharedSizeGroup="S2" MinWidth="80" />
+                        <ColumnDefinition SharedSizeGroup="S3" MinWidth="90" /><ColumnDefinition SharedSizeGroup="S4" MinWidth="90" />
+                        <ColumnDefinition SharedSizeGroup="S5" MinWidth="60" /><ColumnDefinition SharedSizeGroup="S6" MinWidth="70" />
+                        <ColumnDefinition SharedSizeGroup="S7" MinWidth="120" /><ColumnDefinition SharedSizeGroup="S8" MinWidth="90" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Grid.Column="0" Text="{l:Loc Git_Report_Col_Survey}" />
+                    <TextBlock Grid.Column="1" Text="{l:Loc Git_Report_Col_Change}" />
+                    <TextBlock Grid.Column="2" Text="{l:Loc Git_Report_Shots}" />
+                    <TextBlock Grid.Column="3" Text="{l:Loc Git_Report_Length}" />
+                    <TextBlock Grid.Column="4" Text="{l:Loc Git_Report_Net}" />
+                    <TextBlock Grid.Column="5" Text="{l:Loc Git_Report_Stations}" />
+                    <TextBlock Grid.Column="6" Text="{l:Loc Git_Report_Col_Team}" />
+                    <TextBlock Grid.Column="7" Text="{l:Loc Git_Report_Col_Dates}" />
+                </Grid>
+                <ItemsControl ItemsSource="{Binding Report.Surveys}" AutomationProperties.AutomationId="ChangeReport.Surveys">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid ToolTip.Tip="{Binding Title}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition SharedSizeGroup="S1" /><ColumnDefinition SharedSizeGroup="S2" />
+                                    <ColumnDefinition SharedSizeGroup="S3" /><ColumnDefinition SharedSizeGroup="S4" />
+                                    <ColumnDefinition SharedSizeGroup="S5" /><ColumnDefinition SharedSizeGroup="S6" />
+                                    <ColumnDefinition SharedSizeGroup="S7" /><ColumnDefinition SharedSizeGroup="S8" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Survey}" AutomationProperties.AutomationId="ChangeReport.Survey.Name" />
+                                <TextBlock Grid.Column="1" Text="{Binding Change}" />
+                                <TextBlock Grid.Column="2" Text="{Binding Shots}" />
+                                <TextBlock Grid.Column="3" Text="{Binding Length}" />
+                                <TextBlock Grid.Column="4" Text="{Binding Net}" />
+                                <TextBlock Grid.Column="5" Text="{Binding Stations}" />
+                                <TextBlock Grid.Column="6" Text="{Binding Team}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="7" Text="{Binding Dates}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Per team member. -->
+                <TextBlock Text="{l:Loc Git_Report_Col_Team}" FontWeight="SemiBold" Margin="0,4,0,0" IsVisible="{Binding Report.HasTeam}" />
+                <ItemsControl ItemsSource="{Binding Report.Team}" IsVisible="{Binding Report.HasTeam}" AutomationProperties.AutomationId="ChangeReport.Team">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition SharedSizeGroup="T1" MinWidth="140" /><ColumnDefinition SharedSizeGroup="T2" MinWidth="80" />
+                                    <ColumnDefinition SharedSizeGroup="T3" MinWidth="80" /><ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Name}" AutomationProperties.AutomationId="ChangeReport.Team.Name" />
+                                <TextBlock Grid.Column="1" Text="{Binding Shots, StringFormat='+{0}'}" />
+                                <TextBlock Grid.Column="2" Text="{Binding Length, StringFormat='+{0} m'}" />
+                                <TextBlock Grid.Column="3" Text="{Binding Surveys}" TextTrimming="CharacterEllipsis" Foreground="Gray" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <!-- Per commit. -->
+                <TextBlock Text="{l:Loc Git_Report_Col_Commits}" FontWeight="SemiBold" Margin="0,4,0,0" IsVisible="{Binding Report.HasCommits}" />
+                <ItemsControl ItemsSource="{Binding Report.Commits}" IsVisible="{Binding Report.HasCommits}" AutomationProperties.AutomationId="ChangeReport.Commits">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition SharedSizeGroup="C1" MinWidth="70" /><ColumnDefinition SharedSizeGroup="C2" MinWidth="120" />
+                                    <ColumnDefinition SharedSizeGroup="C3" MinWidth="80" /><ColumnDefinition SharedSizeGroup="C4" MinWidth="60" />
+                                    <ColumnDefinition SharedSizeGroup="C5" MinWidth="70" /><ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Id}" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" FontSize="11" VerticalAlignment="Center" />
+                                <TextBlock Grid.Column="1" Text="{Binding Author}" />
+                                <TextBlock Grid.Column="2" Text="{Binding Date}" />
+                                <TextBlock Grid.Column="3" Text="{Binding Shots}" />
+                                <TextBlock Grid.Column="4" Text="{Binding Length, StringFormat='{}{0} m'}" />
+                                <TextBlock Grid.Column="5" Text="{Binding Subject}" TextTrimming="CharacterEllipsis"
+                                           AutomationProperties.AutomationId="ChangeReport.Commit.Subject" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding Report.CommitsNote}" Foreground="Gray" FontSize="11" IsVisible="{Binding Report.HasCommits}" />
+
+                <!-- Fixed points, files and what could not be read. -->
+                <TextBlock Text="{l:Loc Git_Report_OtherTitle}" FontWeight="SemiBold" Margin="0,4,0,0" IsVisible="{Binding Report.HasOther}" />
+                <ItemsControl ItemsSource="{Binding Report.Other}" IsVisible="{Binding Report.HasOther}" AutomationProperties.AutomationId="ChangeReport.Other">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <SelectableTextBlock Text="{Binding Text}" FontSize="12" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+
+    <UserControl.Styles>
+        <Style Selector="Grid.head TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="Gray" />
+            <Setter Property="FontSize" Value="11" />
+        </Style>
+        <Style Selector="ItemsControl Grid TextBlock">
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+        <Style Selector="Grid.head TextBlock">
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+        <Style Selector="WrapPanel Button">
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="Margin" Value="4,0,0,0" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+    </UserControl.Styles>
+</UserControl>

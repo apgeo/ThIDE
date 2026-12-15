@@ -1655,7 +1655,7 @@ public partial class MainWindow : Window
         vm.AttachGit(new GitPreferencesViewModel(settings, AppServices.Provider.GetService<IGitPermission>(),
             AppServices.Provider.GetService<Therion.Processing.Abstractions.IExternalToolPathOverrides>(),
             AppServices.Provider.GetService<IGitService>(), AppServices.Provider.GetService<IGitRemoteMemory>(),
-            AppServices.Provider.GetService<IAskpassBridge>()));
+            AppServices.Provider.GetService<IAskpassBridge>(), AppServices.Provider.GetService<IWorkspaceSession>()?.RootPath));
         if (!string.IsNullOrEmpty(section)) vm.SelectSectionById(section!);
         await new PreferencesWindow { DataContext = vm }.ShowDialog(this);
     }

@@ -184,7 +184,7 @@ public sealed partial class GitSyncService
             IsAmend = true,
             UsesLfs = GitLfs.UsesLfs(ctx.Repository.TopLevel),
         };
-        if (await _dialogs.ShowCommitSheetAsync(sheet).ConfigureAwait(true) is not { } answer || string.IsNullOrWhiteSpace(answer.Message)) return;
+        if (await _dialogs.ShowCommitSheetAsync(new ViewModels.CommitSheetViewModel(sheet)).ConfigureAwait(true) is not { } answer || string.IsNullOrWhiteSpace(answer.Message)) return;
         SetStage(SyncStage.Committing);
         var result = await history.AmendAsync(answer.Files, answer.Message, last.Oid, Token).ConfigureAwait(true);
         if (await ReportLastCommitAsync(title, result).ConfigureAwait(true)) SetLastMessage(Tr.Get("Git_Done_Amended"));

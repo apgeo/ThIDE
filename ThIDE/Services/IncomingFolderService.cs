@@ -93,30 +93,8 @@ public sealed class IncomingFolderService : IIncomingFolderService, IDisposable
 
     // The file with the literal after incoming.enabled swapped in place, so comments and layout stay;
     // null when there is no such value to swap. Names match in any case, as the reader matches them.
-    internal static byte[]? ReplaceEnabled(byte[] utf8, bool enabled)
-    {
-        var reader = new Utf8JsonReader(utf8, new JsonReaderOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
-        bool inIncoming = false;
-        while (reader.Read())
-        {
-            if (reader.TokenType != JsonTokenType.PropertyName) continue;
-            var name = reader.GetString();
-            if (reader.CurrentDepth == 1)
-            {
-                if (!reader.Read()) return null;
-                inIncoming = string.Equals(name, "incoming", StringComparison.OrdinalIgnoreCase) && reader.TokenType == JsonTokenType.StartObject;
-                if (!inIncoming) reader.Skip();
-            }
-            else if (inIncoming && reader.CurrentDepth == 2 && string.Equals(name, "enabled", StringComparison.OrdinalIgnoreCase))
-            {
-                if (!reader.Read() || reader.TokenType is not (JsonTokenType.True or JsonTokenType.False)) return null;
-                int start = (int)reader.TokenStartIndex, length = reader.ValueSpan.Length;
-                var literal = enabled ? "true"u8 : "false"u8;
-                return [.. utf8.AsSpan(0, start), .. literal, .. utf8.AsSpan(start + length)];
-            }
-        }
-        return null;
-    }
+    internal static byte[]? ReplaceEnabled(byte[] utf8, bool enabled) =>
+        Therion.Workspace.ProjectSettingsJson.ReplaceBool(utf8, "incoming", "enabled", enabled);
 
     // No value to swap: add one (an existing file is re-serialised, which drops its comments).
     internal static byte[] Rewritten(byte[]? existing, bool enabled)

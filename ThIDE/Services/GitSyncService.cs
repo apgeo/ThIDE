@@ -8,7 +8,10 @@
 //    usual external-change flow (the workspace watcher sees git's writes);
 //  - a pull that changed the project's .thide hooks, tasks or macros: a trusted folder loses its
 //    trust and the user is asked again, with the diff;
-//  - a remote that could not be reached: "offline" in the status bar until a fetch or push works.
+//  - a remote that could not be reached: "offline" in the status bar until a fetch or push works;
+//  - a Sync or Pull that brought in teammates' commits: "See what changed" (the report).
+// The survey side (the commit message from the survey content, the check before a commit, the
+// coordinates guard before a push) is in GitSyncService.Survey.cs.
 // One operation at a time; a network step can be cancelled.
 
 using System;
@@ -34,7 +37,8 @@ public interface IGitDialogs
     /// <summary>Save or Cancel for the editors with unsaved changes; true to save.</summary>
     Task<bool> ConfirmSaveAllAsync(IReadOnlyList<string> fileNames);
     Task<IdentityAnswer?> AskIdentityAsync(GitIdentity current);
-    Task<CommitAnswer?> ShowCommitSheetAsync(CommitSheet sheet);
+    /// <summary>The commit sheet (it starts its message and check when shown); null when cancelled.</summary>
+    Task<CommitAnswer?> ShowCommitSheetAsync(ViewModels.CommitSheetViewModel sheet);
     /// <summary>The remote can be read without signing in; true to push anyway.</summary>
     Task<bool> ConfirmPublicRemoteAsync(string url);
     /// <summary>A pull changed the project's automation; true to trust it again.</summary>
@@ -68,6 +72,11 @@ public interface IGitDialogs
     Task<NewBranchAnswer?> AskNewBranchAsync(IReadOnlyList<string> existingNames, string target);
     /// <summary>Switching needs a clean state: true to put the unsaved and uncommitted work aside first.</summary>
     Task<bool> OfferPutAsideBeforeSwitchAsync(string branch, IReadOnlyList<string> changedFiles, IReadOnlyList<string> unsavedFiles);
+
+    // ---- survey ----
+    /// <summary>A push to a public remote would publish where caves are: push anyway, stop, or stop and
+    /// turn on the project's rule. When the rule already forbids it, only stopping is offered.</summary>
+    Task<PushGuardAnswer> ConfirmPushGuardAsync(PushGuardInfo info);
 }
 
 /// <summary>What to do with uncommitted files a merge would overwrite.</summary>
@@ -160,7 +169,21 @@ public interface IGitSyncService
     /// <summary>Adds a file, a folder or every file with an extension to the project's .gitignore; files
     /// git already tracks can then leave the repository (they stay on disk).</summary>
     Task AddToGitIgnoreAsync(string fullPath, IgnoreKind kind);
+
+    // ---- survey ----
+    /// <summary>What the last Sync or Pull of this session brought in; null when none merged anything.</summary>
+    ChangeRange? LastIncoming { get; }
+    /// <summary>Raised (on the UI thread) to show the "what changed" report for a range.</summary>
+    event EventHandler<ChangeRange>? WhatChangedRequested;
+    /// <summary>Shows the report of what the last Sync or Pull brought in.</summary>
+    void ShowLastIncoming();
 }
+
+/// <summary>A range of commits for the "what changed" report.</summary>
+/// <param name="From">The older commit (what was there before).</param>
+/// <param name="To">The newer commit.</param>
+/// <param name="Title">What the report is about ("Brought in by the last sync").</param>
+public sealed record ChangeRange(string From, string To, string Title);
 
 public sealed partial class GitSyncService : IGitSyncService
 {
@@ -177,6 +200,7 @@ public sealed partial class GitSyncService : IGitSyncService
     private readonly IPublicRemoteProbe _probe;
     private readonly Func<GitRunner, GitRepository, IGitOperations> _ops;
     private readonly Func<Func<Task>, Task> _onUi;
+    private readonly IGitSurveyService? _survey;
     private readonly HashSet<string> _fetchedOnOpen = new(FilePaths.Comparer);
     private readonly object _gate = new();
     private CancellationTokenSource? _cts;
@@ -185,8 +209,8 @@ public sealed partial class GitSyncService : IGitSyncService
 
     public GitSyncService(IGitService git, IGitPermission permission, IWorkspaceTrustService trust, IAppSettingsService settings,
         IGitDialogs dialogs, IGitRemoteMemory remotes, IWorkspaceSession? session = null, IDocumentService? documents = null,
-        ILogService? log = null, INotificationService? notifications = null)
-        : this(git, permission, trust, settings, dialogs, remotes, session, documents, log, probe: null, ops: null, onUi: null, notifications)
+        ILogService? log = null, INotificationService? notifications = null, IGitSurveyService? survey = null)
+        : this(git, permission, trust, settings, dialogs, remotes, session, documents, log, probe: null, ops: null, onUi: null, notifications, survey)
     {
         StartPeriodicFetch();
         // Read-only copies of a project at a tag left by a run that ended without removing them.
@@ -199,9 +223,10 @@ public sealed partial class GitSyncService : IGitSyncService
     internal GitSyncService(IGitService git, IGitPermission permission, IWorkspaceTrustService trust, IAppSettingsService settings,
         IGitDialogs dialogs, IGitRemoteMemory remotes, IWorkspaceSession? session, IDocumentService? documents,
         ILogService? log, IPublicRemoteProbe? probe, Func<GitRunner, GitRepository, IGitOperations>? ops, Func<Func<Task>, Task>? onUi,
-        INotificationService? notifications = null)
+        INotificationService? notifications = null, IGitSurveyService? survey = null)
     {
         _notifications = notifications;
+        _survey = survey;
         _git = git;
         _permission = permission;
         _trust = trust;
@@ -351,12 +376,20 @@ public sealed partial class GitSyncService : IGitSyncService
             return null;
         }
         var ops = _ops(runner, repo);
-        var engine = new SyncEngine(ops, new Interaction(this), _probe, new SyncScope(repo.TopLevel, root), Words());
+        var engine = new SyncEngine(ops, new Interaction(this, new GitSurveyContext(runner, repo, root)), _probe,
+            new SyncScope(repo.TopLevel, root), Words(MessageCulture));
         return new EngineContext(engine, root, repo, ops, runner);
     }
 
-    internal static CommitMessageWords Words() => new(
-        Tr.Get("Git_Msg_Add"), Tr.Get("Git_Msg_Update"), Tr.Get("Git_Msg_Delete"), Tr.Get("Git_Msg_Rename"), Tr.Get("Git_Msg_AndMoreFmt"));
+    /// <summary>The words of the file-based commit message, in <paramref name="culture"/> (the commit-message language).</summary>
+    internal static CommitMessageWords Words(System.Globalization.CultureInfo? culture = null)
+    {
+        string W(string key) => culture is null ? Tr.Get(key) : GitSurveyService.Override(key, culture) ?? Tr.Get(key);
+        return new(W("Git_Msg_Add"), W("Git_Msg_Update"), W("Git_Msg_Delete"), W("Git_Msg_Rename"), W("Git_Msg_AndMoreFmt"));
+    }
+
+    /// <summary>The language suggested commit messages are written in (Preferences ▸ Git).</summary>
+    private System.Globalization.CultureInfo MessageCulture => GitSurveyService.CultureFor(_settings.Current.GitCommitMessageLanguage);
 
     private async Task HandleAsync(GitOp op, EngineContext ctx, SyncResult result, bool quiet, bool retried = false)
     {
@@ -367,6 +400,8 @@ public sealed partial class GitSyncService : IGitSyncService
         else if (result.Fetched || result.Pushed) SetOffline(false, "");
         SignInNeeded = result.SignInNeeded;
         Changed();
+
+        if (result.Merged && result.MergedFrom is { } mergedFrom) await OnIncomingAsync(ctx, mergedFrom).ConfigureAwait(true);
 
         var title = Tr.Get("Git_Title_" + op);
         switch (result.Outcome)
@@ -654,7 +689,8 @@ public sealed partial class GitSyncService : IGitSyncService
 
     // ---- what the engine asks of the user ----------------------------------------------------
 
-    private sealed class Interaction(GitSyncService s) : ISyncInteraction
+    /// <param name="ctx">The repository the engine works on (the commit message and the push guard read it); null for the steps that need neither.</param>
+    private sealed class Interaction(GitSyncService s, GitSurveyContext? ctx = null) : ISyncInteraction
     {
         public async Task<bool> SaveAllAsync(CancellationToken ct)
         {
@@ -676,11 +712,23 @@ public sealed partial class GitSyncService : IGitSyncService
         }
 
         public Task<IdentityAnswer?> AskIdentityAsync(GitIdentity current, CancellationToken ct) => s._dialogs.AskIdentityAsync(current);
-        public Task<CommitAnswer?> ShowCommitSheetAsync(CommitSheet sheet, CancellationToken ct) => s._dialogs.ShowCommitSheetAsync(sheet);
-        public Task<bool> ConfirmPublicRemoteAsync(string url, CancellationToken ct) => s._dialogs.ConfirmPublicRemoteAsync(url);
+        public Task<CommitAnswer?> ShowCommitSheetAsync(CommitSheet sheet, CancellationToken ct) =>
+            s._dialogs.ShowCommitSheetAsync(new ViewModels.CommitSheetViewModel(sheet, s.CommitAssist(ctx)));
+        public async Task<bool> ConfirmPublicRemoteAsync(string url, CancellationToken ct)
+        {
+            s._remotes.RememberPublic(url, true);
+            return await s._dialogs.ConfirmPublicRemoteAsync(url).ConfigureAwait(true);
+        }
         public bool CheckPublicRemotes => s._settings.Current.GitCheckPublicRemotes;
         public bool WasRemoteChecked(string url) => s._remotes.WasChecked(url);
-        public void RememberRemoteChecked(string url) => s._remotes.RememberChecked(url);
+        public void RememberRemoteChecked(string url)
+        {
+            // Called after a check that found the remote private, or after "push anyway" to a public one.
+            if (s._remotes.IsPublic(url) is null) s._remotes.RememberPublic(url, false);
+            s._remotes.RememberChecked(url);
+        }
+        public Task<bool> ConfirmPushAsync(PushPlan plan, CancellationToken ct) =>
+            ctx is null ? Task.FromResult(true) : s.GuardPushAsync(ctx, plan, ct);
         public void ReportStage(SyncStage stage) => s.SetStage(stage);
         public IProgress<GitProgress>? Progress => new SyncProgressAdapter(s.SetProgress);
         public long LargeFileBytes => Math.Max(1, s._settings.Current.GitLargeFileMb) * 1024L * 1024L;

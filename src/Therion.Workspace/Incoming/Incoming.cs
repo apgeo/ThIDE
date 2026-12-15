@@ -12,10 +12,18 @@ public sealed class IncomingSettings
     public bool Enabled { get; set; }
 }
 
+/// <summary>The project's git rules (project.json, shared with everyone who has the project).</summary>
+public sealed class GitProjectSettings
+{
+    /// <summary>Never push fixed points with real coordinates, or the entrances they locate, to a remote anyone can read.</summary>
+    public bool NeverPushCoordinatesPublicly { get; set; }
+}
+
 public sealed class ProjectSettingsFile
 {
     public int Version { get; set; } = 1;
     public IncomingSettings Incoming { get; set; } = new();
+    public GitProjectSettings Git { get; set; } = new();
 }
 
 public static class IncomingFiles

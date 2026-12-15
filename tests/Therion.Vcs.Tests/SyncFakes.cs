@@ -142,6 +142,15 @@ internal sealed class FakeUser : ISyncInteraction
     public void RememberRemoteChecked(string url) => Checked.Add(url);
     public void ReportStage(SyncStage stage) => Stages.Add(stage);
     public IProgress<GitProgress>? Progress => null;
+
+    /// <summary>The last word before each push; null keeps the interface's default (push).</summary>
+    public Func<PushPlan, bool>? Push;
+    public readonly List<PushPlan> Plans = [];
+    public Task<bool> ConfirmPushAsync(PushPlan plan, CancellationToken ct)
+    {
+        Plans.Add(plan);
+        return Task.FromResult(Push?.Invoke(plan) ?? true);
+    }
 }
 
 internal sealed class FakeProbe(bool? answer) : IPublicRemoteProbe

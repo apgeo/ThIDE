@@ -111,6 +111,22 @@ public sealed class GitLog
     }
 
     /// <summary>
+    /// The commits <paramref name="to"/> has and <paramref name="from"/> does not (<c>from..to</c>), merges
+    /// left out, oldest first: the newest <paramref name="max"/> of them, and whether there were more.
+    /// </summary>
+    public async Task<(IReadOnlyList<HistoryEntry> Commits, bool More)> RangeAsync(string from, string to, int max, CancellationToken ct = default)
+    {
+        var r = await Run(["log", "-z", "--no-show-signature", "--no-color", "--no-merges", "--decorate=short", Format,
+            "-n", (max + 1).ToString(CultureInfo.InvariantCulture), from + ".." + to, "--"], ct).ConfigureAwait(false);
+        if (!r.Succeeded) throw new GitCommandException(r);
+        var entries = GitLogParser.Parse(r.Output).ToList();
+        var more = entries.Count > max;
+        if (more) entries.RemoveRange(max, entries.Count - max);
+        entries.Reverse();
+        return (entries, more);
+    }
+
+    /// <summary>
     /// The files <paramref name="commit"/> changed, against its first parent (a merge: what it brought
     /// into the branch; the first commit: every file it added).
     /// </summary>

@@ -60,11 +60,20 @@ public sealed partial class GitSyncServiceTests : IDisposable
 
         public Task<bool> ConfirmSaveAllAsync(IReadOnlyList<string> fileNames) { Shown.Add("save"); return Task.FromResult(true); }
         public Task<IdentityAnswer?> AskIdentityAsync(GitIdentity current) { Shown.Add("identity"); return Task.FromResult<IdentityAnswer?>(null); }
-        public Task<CommitAnswer?> ShowCommitSheetAsync(CommitSheet sheet)
+        /// <summary>The last commit sheet shown, after its message and check finished.</summary>
+        public ThIDE.ViewModels.CommitSheetViewModel? LastSheet;
+        /// <summary>What the sheet answers; default: Commit (or Commit anyway) with what it shows.</summary>
+        public Func<ThIDE.ViewModels.CommitSheetViewModel, CommitAnswer?> Sheet = vm => vm.Answer();
+        public async Task<CommitAnswer?> ShowCommitSheetAsync(ThIDE.ViewModels.CommitSheetViewModel sheet)
         {
-            Shown.Add("sheet:" + string.Join(",", sheet.Files.Select(f => f.Entry.Path)));
-            return Task.FromResult<CommitAnswer?>(new CommitAnswer(sheet.Files.Select(f => f.Entry).ToList(), sheet.SuggestedMessage));
+            Shown.Add("sheet:" + string.Join(",", sheet.Files.Select(f => f.Path)));
+            await sheet.StartAsync();
+            LastSheet = sheet;
+            return Sheet(sheet);
         }
+        public readonly List<PushGuardInfo> Guards = [];
+        public PushGuardAnswer Guard = new(true, false);
+        public Task<PushGuardAnswer> ConfirmPushGuardAsync(PushGuardInfo info) { Shown.Add("guard"); Guards.Add(info); return Task.FromResult(Guard); }
         public Task<bool> ConfirmPublicRemoteAsync(string url) { Shown.Add("public"); return Task.FromResult(true); }
         public Task<bool> ConfirmRetrustAsync(string root, AutomationChange change) { Shown.Add("retrust:" + string.Join(",", change.Paths)); return Task.FromResult(Retrust); }
         public OverwriteChoice Overwrite = OverwriteChoice.Cancel;
@@ -145,7 +154,9 @@ public sealed partial class GitSyncServiceTests : IDisposable
 
     private string Git(string dir, params string[] args)
     {
-        var psi = new ProcessStartInfo(GitBin.Executable!) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
+        var psi = new ProcessStartInfo(GitBin.Executable!) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
+            // git writes UTF-8; on Windows the default would be the console code page.
+            StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8 };
         psi.ArgumentList.Add("-C");
         psi.ArgumentList.Add(dir);
         foreach (var a in args) psi.ArgumentList.Add(a);

@@ -239,6 +239,8 @@ internal static class AppServices
         // Sync, commit, fetch, pull, push, clone, put under git; its questions are windows.
         services.AddSingleton<IGitDialogs, Views.GitDialogs>();
         services.AddSingleton<IGitRemoteMemory, GitRemoteMemory>();
+        services.AddSingleton<IGitSurveyService>(sp => new GitSurveyService(sp.GetRequiredService<IGitService>(),
+            sp.GetRequiredService<IAppSettingsService>(), sp.GetRequiredService<IWorkspaceSession>(), sp.GetService<ITherionCompiler>()));
         services.AddSingleton<IGitSyncService, GitSyncService>();
         // Same instance, narrow view: the in-app MCP host reads unsaved buffers through this (T-03.2).
         services.AddSingleton<IUnsavedBufferProvider>(sp => (IUnsavedBufferProvider)sp.GetRequiredService<IDocumentService>());
@@ -349,6 +351,8 @@ internal static class AppServices
         services.AddSingleton<ViewModels.Docking.ConflictsToolViewModel>();
         services.AddSingleton<HistoryViewModel>(sp => new HistoryViewModel(sp.GetRequiredService<IGitService>(), sp.GetService<IGitSyncService>()));
         services.AddSingleton<ViewModels.Docking.HistoryToolViewModel>();
+        services.AddSingleton<ChangeReportViewModel>(sp => new ChangeReportViewModel(sp.GetRequiredService<IGitSurveyService>(), sp.GetService<IGitSyncService>()));
+        services.AddSingleton<ViewModels.Docking.ChangeReportToolViewModel>();
         services.AddSingleton<IGitLineService>(sp => new GitLineService(sp.GetRequiredService<IGitService>(), sp.GetRequiredService<IDocumentService>()));
         services.AddSingleton<ViewModels.Docking.LivePreviewToolViewModel>();
         services.AddSingleton<ViewModels.Docking.MapViewerToolViewModel>();

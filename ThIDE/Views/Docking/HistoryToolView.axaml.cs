@@ -45,6 +45,17 @@ public partial class HistoryToolView : UserControl
             _history.LoadMoreCommand.Execute(null);
     }
 
+    // Ctrl+click selects a second commit: "What changed between these commits".
+    private void OnCommitsSelectionChanged(object? sender, SelectionChangedEventArgs e)
+    {
+        if (_history is null) return;
+        var selected = new System.Collections.Generic.List<HistoryCommitItem>();
+        if (Commits.SelectedItems is { } items)
+            foreach (var item in items)
+                if (item is HistoryCommitItem c) selected.Add(c);
+        _history.SelectedCommits = selected;
+    }
+
     private void OnCommitDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (_history?.SelectedCommit is { } c) _history.OpenCommitDiffCommand.Execute(c);

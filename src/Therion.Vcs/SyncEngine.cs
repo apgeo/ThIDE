@@ -12,9 +12,12 @@
 //   4. push; if someone pushed meanwhile (rejected), do 3 once more and push again.
 //   5. Report every file the merge changed on disk, and whether the project's .thide automation
 //      (hooks, tasks, macros) changed, with the diff, so the app can reload and ask for trust again.
+//      A merge also reports the commit it started from, so the app can show what came in.
 //
 // Before the first push to a remote, a best-effort check asks whether anyone can read it without
-// signing in; if so, the user is warned once for that remote.
+// signing in; if so, the user is warned once for that remote. Before every push the app is asked
+// once more (ConfirmPushAsync) with what the remote already has, so it can look at what the push
+// would publish.
 //
 // Everything the engine needs from git goes through IGitOperations and everything it needs from the
 // user through ISyncInteraction, so each branch of this file is tested without git or a window.
@@ -80,6 +83,9 @@ public sealed record SyncResult(SyncOutcome Outcome)
     public bool NothingToCommit { get; init; }
     public bool Fetched { get; init; }
     public bool Merged { get; init; }
+    /// <summary>When <see cref="Merged"/>: the commit the branch was at before the first merge of this run
+    /// (what came in is that commit to the new HEAD).</summary>
+    public string? MergedFrom { get; init; }
     public bool Pushed { get; init; }
     /// <summary>The remote could not be reached (fetch or push failed): the status bar shows "offline".</summary>
     public bool RemoteUnreachable { get; init; }
@@ -116,6 +122,14 @@ public sealed record CommitAnswer(IReadOnlyList<GitFileEntry> Files, string Mess
 
 public sealed record IdentityAnswer(GitIdentity Identity, bool OnlyThisProject);
 
+/// <summary>A push about to start.</summary>
+/// <param name="Remote">The remote's name.</param>
+/// <param name="Url">The remote's address.</param>
+/// <param name="Before">A revision with what the remote already has of this branch (its remote-tracking
+/// branch, freshly fetched), or of the remote's default branch when the branch is new there; null when
+/// nothing is known. It may name nothing (a remote that was never fetched).</param>
+public sealed record PushPlan(string Remote, string? Url, string? Before);
+
 public enum SyncStage { Saving, Committing, Fetching, Merging, CheckingRemote, Pushing, Aborting, Discarding }
 
 /// <summary>Everything the engine asks of the user, and what it remembers between runs.</summary>
@@ -137,6 +151,10 @@ public interface ISyncInteraction
 
     /// <summary>The size above which the commit sheet flags a file as large (a setting).</summary>
     long LargeFileBytes => CommitCandidate.LargeFileBytes;
+
+    /// <summary>Last word before every push (after the public-remote check): true to push. The app
+    /// looks at what the push would publish here.</summary>
+    Task<bool> ConfirmPushAsync(PushPlan plan, CancellationToken ct) => Task.FromResult(true);
 }
 
 /// <summary>The repository and the folder ThIDE opened in it (Sync commits only inside that folder).</summary>
@@ -227,6 +245,7 @@ public sealed class SyncEngine
         if (await _git.UpstreamAsync(ct).ConfigureAwait(false) is not { } upstream)
             return new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.NoUpstream };
         if (await CheckRemoteAsync(upstream.Url, ct).ConfigureAwait(false) is { } stop) return stop;
+        if (!await _ui.ConfirmPushAsync(PlanFor(upstream), ct).ConfigureAwait(false)) return new SyncResult(SyncOutcome.Cancelled);
         _ui.ReportStage(SyncStage.Pushing);
         var push = await _git.PushAsync(upstream, _ui.Progress, ct).ConfigureAwait(false);
         return push.Kind switch
@@ -249,7 +268,11 @@ public sealed class SyncEngine
         var remotes = await _git.RemotesAsync(ct).ConfigureAwait(false);
         var name = remote ?? (remotes.Contains("origin") ? "origin" : remotes.Count == 1 ? remotes[0] : null);
         if (name is null || !remotes.Contains(name)) return new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.NoRemote };
-        if (await CheckRemoteAsync(await _git.RemoteUrlAsync(name, ct).ConfigureAwait(false), ct).ConfigureAwait(false) is { } stop) return stop;
+        var url = await _git.RemoteUrlAsync(name, ct).ConfigureAwait(false);
+        if (await CheckRemoteAsync(url, ct).ConfigureAwait(false) is { } stop) return stop;
+        // A new branch there: what the remote already shows is its default branch.
+        if (!await _ui.ConfirmPushAsync(new PushPlan(name, url, $"refs/remotes/{name}/HEAD"), ct).ConfigureAwait(false))
+            return new SyncResult(SyncOutcome.Cancelled);
         _ui.ReportStage(SyncStage.Pushing);
         var push = await _git.PublishAsync(name, branch, _ui.Progress, ct).ConfigureAwait(false);
         return push.Kind switch
@@ -365,7 +388,7 @@ public sealed class SyncEngine
         var changed = new List<string>();
         string? firstHead = null;
         bool merged = false, pushed = false;
-        SyncResult With(SyncResult r) => r with { ChangedPaths = Full(changed), Merged = merged, Fetched = true };
+        SyncResult With(SyncResult r) => r with { ChangedPaths = Full(changed), Merged = merged, MergedFrom = merged ? firstHead : null, Fetched = true };
 
         for (var attempt = 0; ; attempt++)
         {
@@ -411,6 +434,7 @@ public sealed class SyncEngine
             if (await _git.UpstreamAsync(ct).ConfigureAwait(false) is not { } upstream)
                 return With(new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.NoUpstream });
             if (await CheckRemoteAsync(upstream.Url, ct).ConfigureAwait(false) is { } stop) return With(stop);
+            if (!await _ui.ConfirmPushAsync(PlanFor(upstream), ct).ConfigureAwait(false)) return With(new SyncResult(SyncOutcome.Cancelled));
             _ui.ReportStage(SyncStage.Pushing);
             var result = await _git.PushAsync(upstream, _ui.Progress, ct).ConfigureAwait(false);
             if (result.Kind == PushKind.Rejected)
@@ -426,6 +450,9 @@ public sealed class SyncEngine
         var automation = firstHead is null ? null : await AutomationChangeAsync(firstHead, changed, ct).ConfigureAwait(false);
         return With(new SyncResult(SyncOutcome.Done) { Pushed = pushed, Automation = automation });
     }
+
+    /// <summary>A push to the upstream: the remote has what its remote-tracking branch holds.</summary>
+    private static PushPlan PlanFor(GitUpstream upstream) => new(upstream.Remote, upstream.Url, "@{upstream}");
 
     /// <summary>Before the first push to <paramref name="url"/>: warn once if anyone can read it.</summary>
     private async Task<SyncResult?> CheckRemoteAsync(string? url, CancellationToken ct)

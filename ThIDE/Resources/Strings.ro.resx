@@ -3233,9 +3233,9 @@ Rezolvați-le pe fiecare mai întâi.</value></data>
   <data name="Git_Stash_DropConfirmFmt" xml:space="preserve"><value>Ștergeți munca pusă deoparte ca „{0}”? Nu mai poate fi readusă după aceea.</value></data>
   <data name="Git_Stash_Drop" xml:space="preserve"><value>Șterge</value></data>
   <data name="Git_Stash_DropTip" xml:space="preserve"><value>Șterge definitiv această muncă (git stash drop).</value></data>
-  <data name="Git_Stash_Restore" xml:space="preserve"><value>Readuce</value></data>
+  <data name="Git_Stash_Restore" xml:space="preserve"><value>Readu</value></data>
   <data name="Git_Stash_RestoreTip" xml:space="preserve"><value>Pune modificările înapoi în fișiere și le scoate din această listă (git stash pop).</value></data>
-  <data name="Git_Stash_Apply" xml:space="preserve"><value>Readuce o copie</value></data>
+  <data name="Git_Stash_Apply" xml:space="preserve"><value>Readu o copie</value></data>
   <data name="Git_Stash_ApplyTip" xml:space="preserve"><value>Pune modificările înapoi în fișiere și le păstrează și în această listă (git stash apply).</value></data>
   <data name="Git_Stash_PutAside" xml:space="preserve"><value>Pune deoparte</value></data>
   <data name="Git_Stash_PutAsideMenu" xml:space="preserve"><value>Pune deoparte munca…</value></data>
@@ -3506,6 +3506,123 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_Done_BranchDeletedFmt" xml:space="preserve"><value>Ramura „{0}” a fost ștearsă.</value></data>
   <data name="Git_Stage_Switching" xml:space="preserve"><value>Se schimbă ramura…</value></data>
   <data name="Git_Stash_BeforeSwitchFmt" xml:space="preserve"><value>Înainte de trecerea pe {0}</value></data>
+  <data name="Git_Commit_FromFiles" xml:space="preserve"><value>Propus după fișierele modificate.</value></data>
+  <data name="Git_Commit_FromSurvey" xml:space="preserve"><value>Propus după datele topografice; îl puteți modifica.</value></data>
+  <data name="Git_Check_Title" xml:space="preserve"><value>Verificare înainte de commit</value></data>
+  <data name="Git_Check_Error" xml:space="preserve"><value>Eroare</value></data>
+  <data name="Git_Check_Warning" xml:space="preserve"><value>Avertisment</value></data>
+  <data name="Git_Check_Running" xml:space="preserve"><value>Se verifică fișierele pentru commit…</value></data>
+  <data name="Git_Check_NoProject" xml:space="preserve"><value>Niciun proiect nu este încărcat, deci nu s-a verificat nimic.</value></data>
+  <data name="Git_Check_Clean" xml:space="preserve"><value>Nicio eroare și niciun avertisment în fișierele pentru commit.</value></data>
+  <data name="Git_Check_FoundFmt" xml:space="preserve"><value>În fișierele pentru commit: erori {0}, avertismente {1}.</value></data>
+  <data name="Git_Check_CompileOk" xml:space="preserve"><value>Therion a compilat proiectul fără erori.</value></data>
+  <data name="Git_Check_CompileFailedFmt" xml:space="preserve"><value>Compilarea Therion nu a putut rula: {0}</value></data>
+  <data name="Git_Check_CompileUnavailable" xml:space="preserve"><value>Therion nu este disponibil.</value></data>
+  <data name="Git_Check_ElsewhereFmt" xml:space="preserve"><value>Fișiere din afara acestui commit au erori: {0}.</value></data>
+  <data name="Git_Check_CommitAnyway" xml:space="preserve"><value>Commit oricum</value></data>
+  <data name="Git_Stage_CheckingCoordinates" xml:space="preserve"><value>Se caută coordonate în ce s-ar trimite…</value></data>
+  <data name="Git_Guard_Title" xml:space="preserve"><value>Locații de peșteri în această trimitere</value></data>
+  <data name="Git_Guard_MessageFmt" xml:space="preserve"><value>Oricine poate citi {0} fără autentificare. Această trimitere ar publica acolo, pentru prima dată, unde se află aceste peșteri:</value></data>
+  <data name="Git_Guard_DetailsFmt" xml:space="preserve"><value>Intrări fără coordonate ({0})</value></data>
+  <data name="Git_Guard_FixFmt" xml:space="preserve"><value>Punct fix {0}   {1}  {2}   ({3})</value></data>
+  <data name="Git_Guard_EntranceLocatedFmt" xml:space="preserve"><value>Intrarea {0}, localizată de un punct fix   ({1})</value></data>
+  <data name="Git_Guard_EntranceFmt" xml:space="preserve"><value>Intrarea {0}, fără coordonate   ({1})</value></data>
+  <data name="Git_Guard_Advice" xml:space="preserve"><value>Multe cluburi țin coordonatele peșterilor în afara depozitelor publice. Anulați ca să le scoateți mai întâi sau trimiteți oricum dacă clubul a fost de acord să le publice.</value></data>
+  <data name="Git_Guard_NeverAgain" xml:space="preserve"><value>Nu trimite niciodată coordonatele acestui proiect într-un depozit la distanță public (se salvează în setările proiectului, deci toți cei care au proiectul respectă regula)</value></data>
+  <data name="Git_Guard_PushAnyway" xml:space="preserve"><value>Trimite oricum</value></data>
+  <data name="Git_Guard_RuleForbids" xml:space="preserve"><value>Regula acestui proiect este să nu trimită niciodată coordonate într-un depozit la distanță public, deci nu s-a trimis nimic. Scoateți punctele fixe din commituri sau trimiteți într-un depozit la distanță privat. Regula este în Setări ▸ Git.</value></data>
+  <data name="Tool_ChangeReport" xml:space="preserve"><value>Ce s-a schimbat</value></data>
+  <data name="Git_Report_Menu" xml:space="preserve"><value>Ce s-a schimbat</value></data>
+  <data name="Git_Report_FromSync" xml:space="preserve"><value>Adus de ultima sincronizare</value></data>
+  <data name="Git_Report_Arrived" xml:space="preserve"><value>A sosit munca colegilor.</value></data>
+  <data name="Git_Report_SeeWhatChanged" xml:space="preserve"><value>Vezi ce s-a schimbat</value></data>
+  <data name="Git_Report_Working" xml:space="preserve"><value>Se compară datele topografice…</value></data>
+  <data name="Git_Report_NoSurveyChanges" xml:space="preserve"><value>Aceste commituri nu au schimbat date topografice.</value></data>
+  <data name="Git_Report_Hint" xml:space="preserve"><value>Arată ce au schimbat niște commituri în datele topografice. După o sincronizare care a adus munca colegilor, alegeți Vezi ce s-a schimbat; în Istoric, selectați un commit (sau două, cu Ctrl+clic) și alegeți Ce s-a schimbat.</value></data>
+  <data name="Git_Report_LastSync" xml:space="preserve"><value>Ultima sincronizare</value></data>
+  <data name="Git_Report_LastSyncTip" xml:space="preserve"><value>Ce a adus ultima sincronizare sau aducere</value></data>
+  <data name="Git_Report_ExportMarkdown" xml:space="preserve"><value>Exportă Markdown…</value></data>
+  <data name="Git_Report_ExportCsv" xml:space="preserve"><value>Exportă CSV…</value></data>
+  <data name="Git_Report_ExportTitle" xml:space="preserve"><value>Exportă raportul</value></data>
+  <data name="Git_Report_MarkdownFile" xml:space="preserve"><value>Fișier Markdown</value></data>
+  <data name="Git_Report_TotalsFmt" xml:space="preserve"><value>Topografii: {0} noi, {1} modificate, {2} șterse.  Vize: +{3} ({4} m), −{5} ({6} m), {7} corectate.  Lungime netă: {8} m.  Stații: +{9}, {10} mutate.</value></data>
+  <data name="Git_Report_TopLevel" xml:space="preserve"><value>(nivelul de sus)</value></data>
+  <data name="Git_Report_CorrectedFmt" xml:space="preserve"><value>{0} corectate</value></data>
+  <data name="Git_Report_MovedFmt" xml:space="preserve"><value>{0} mutate</value></data>
+  <data name="Git_Report_CommitsCappedFmt" xml:space="preserve"><value>Doar ultimele {0} commituri sunt listate unul câte unul; totalurile acoperă tot intervalul.</value></data>
+  <data name="Git_Report_FixFmt" xml:space="preserve"><value>Punct fix {0}: {1} ({2})</value></data>
+  <data name="Git_Report_LocalCs" xml:space="preserve"><value>coordonate locale</value></data>
+  <data name="Git_Report_FileAdded" xml:space="preserve"><value>Adăugat</value></data>
+  <data name="Git_Report_FileRemoved" xml:space="preserve"><value>Șters</value></data>
+  <data name="Git_Report_FileModified" xml:space="preserve"><value>Modificat</value></data>
+  <data name="Git_Report_FileRenamed" xml:space="preserve"><value>Redenumit</value></data>
+  <data name="Git_Report_ProblemFmt" xml:space="preserve"><value>Nu s-a putut citi {0}: {1}</value></data>
+  <data name="Git_Report_Added" xml:space="preserve"><value>nouă</value></data>
+  <data name="Git_Report_Removed" xml:space="preserve"><value>ștearsă</value></data>
+  <data name="Git_Report_Changed" xml:space="preserve"><value>modificată</value></data>
+  <data name="Git_Report_Shots" xml:space="preserve"><value>Vize</value></data>
+  <data name="Git_Report_Length" xml:space="preserve"><value>Lungime (m)</value></data>
+  <data name="Git_Report_Net" xml:space="preserve"><value>Netă (m)</value></data>
+  <data name="Git_Report_Stations" xml:space="preserve"><value>Stații</value></data>
+  <data name="Git_Report_OtherTitle" xml:space="preserve"><value>Puncte fixe și fișiere</value></data>
+  <data name="Git_Report_BetweenFmt" xml:space="preserve"><value>Între {0} și {1}</value></data>
+  <data name="Git_Report_SinceFmt" xml:space="preserve"><value>De la {0} ({1})</value></data>
+  <data name="Git_History_WhatChangedSince" xml:space="preserve"><value>Ce s-a schimbat de la acest commit</value></data>
+  <data name="Git_History_WhatChangedBetween" xml:space="preserve"><value>Ce s-a schimbat între aceste commituri</value></data>
+  <data name="Git_History_WhatChangedTip" xml:space="preserve"><value>Datele topografice adăugate, șterse sau corectate: pe topografie, pe membru al echipei și pe commit. Ctrl+clic pe un al doilea commit pentru a compara două.</value></data>
+  <data name="Pref_Git_Survey" xml:space="preserve"><value>Date topografice</value></data>
+  <data name="Pref_Git_MessageLanguage" xml:space="preserve"><value>Limba mesajelor de commit propuse:</value></data>
+  <data name="Pref_Git_MessageLanguage_En" xml:space="preserve"><value>Engleză</value></data>
+  <data name="Pref_Git_MessageLanguage_Ro" xml:space="preserve"><value>Română</value></data>
+  <data name="Pref_Git_MessageLanguage_Ui" xml:space="preserve"><value>Limba aplicației</value></data>
+  <data name="Pref_Git_MessageLanguageHelp" xml:space="preserve"><value>Mesajele de commit sunt propuse după datele topografice („Adaugă topografia Galeria de jos (2 vize, 9.4 m), echipa …”). Depozitul unui club îl citesc toți membrii, de aceea engleza este implicită.</value></data>
+  <data name="Pref_Git_CompileBeforeCommit" xml:space="preserve"><value>Rulează și o compilare Therion la verificarea dinainte de commit</value></data>
+  <data name="Pref_Git_CompileBeforeCommitHelp" xml:space="preserve"><value>Verificarea listează mereu erorile și avertismentele ThIDE din fișierele pentru commit, cu Commit oricum. Compilarea găsește și ce găsește doar Therion; durează mai mult și nu scrie nimic în proiect.</value></data>
+  <data name="Pref_Git_MovedTolerance" xml:space="preserve"><value>O stație se consideră mutată peste</value></data>
+  <data name="Pref_Git_MovedToleranceHelp" xml:space="preserve"><value>Raportul „Ce s-a schimbat” listează stațiile a căror poziție calculată s-a schimbat cu mai mult decât atât. Pozițiile se calculează fără închiderea buclelor, deci o valoare foarte mică poate lista stații din bucle care nu s-au mutat de fapt.</value></data>
+  <data name="Pref_Git_NeverPushCoordinates" xml:space="preserve"><value>Acest proiect: nu trimite niciodată coordonate într-un depozit la distanță public</value></data>
+  <data name="Pref_Git_NeverPushCoordinatesHelp" xml:space="preserve"><value>Oprește o trimitere care ar publica puncte fixe în coordonate reale, sau intrările pe care le localizează, într-un depozit la distanță pe care îl poate citi oricine. Se salvează în .thide/project.json al proiectului, deci o respectă toți cei care au proiectul.</value></data>
+  <data name="Git_Report_Col_Title" xml:space="preserve"><value>Ce s-a schimbat</value></data>
+  <data name="Git_Report_Col_Range" xml:space="preserve"><value>Interval</value></data>
+  <data name="Git_Report_Col_WorkingTree" xml:space="preserve"><value>fișierele de lucru</value></data>
+  <data name="Git_Report_Col_Totals" xml:space="preserve"><value>Totaluri</value></data>
+  <data name="Git_Report_Col_Surveys" xml:space="preserve"><value>Topografii</value></data>
+  <data name="Git_Report_Col_Team" xml:space="preserve"><value>Echipa</value></data>
+  <data name="Git_Report_Col_Commits" xml:space="preserve"><value>Commituri</value></data>
+  <data name="Git_Report_Col_Files" xml:space="preserve"><value>Fișiere</value></data>
+  <data name="Git_Report_Col_FixedPoints" xml:space="preserve"><value>Puncte fixe</value></data>
+  <data name="Git_Report_Col_Survey" xml:space="preserve"><value>Topografie</value></data>
+  <data name="Git_Report_Col_SurveyTitle" xml:space="preserve"><value>Titlu</value></data>
+  <data name="Git_Report_Col_Change" xml:space="preserve"><value>Schimbare</value></data>
+  <data name="Git_Report_Col_ShotsAdded" xml:space="preserve"><value>Vize adăugate</value></data>
+  <data name="Git_Report_Col_ShotsRemoved" xml:space="preserve"><value>Vize șterse</value></data>
+  <data name="Git_Report_Col_ShotsChanged" xml:space="preserve"><value>Vize corectate</value></data>
+  <data name="Git_Report_Col_LengthAdded" xml:space="preserve"><value>Lungime adăugată (m)</value></data>
+  <data name="Git_Report_Col_LengthRemoved" xml:space="preserve"><value>Lungime ștearsă (m)</value></data>
+  <data name="Git_Report_Col_LengthChange" xml:space="preserve"><value>Lungime netă (m)</value></data>
+  <data name="Git_Report_Col_Splays" xml:space="preserve"><value>Radieri adăugate</value></data>
+  <data name="Git_Report_Col_StationsAdded" xml:space="preserve"><value>Stații adăugate</value></data>
+  <data name="Git_Report_Col_StationsMoved" xml:space="preserve"><value>Stații mutate</value></data>
+  <data name="Git_Report_Col_Dates" xml:space="preserve"><value>Date</value></data>
+  <data name="Git_Report_Col_Name" xml:space="preserve"><value>Nume</value></data>
+  <data name="Git_Report_Col_Commit" xml:space="preserve"><value>Commit</value></data>
+  <data name="Git_Report_Col_Author" xml:space="preserve"><value>Autor</value></data>
+  <data name="Git_Report_Col_Date" xml:space="preserve"><value>Data</value></data>
+  <data name="Git_Report_Col_Subject" xml:space="preserve"><value>Mesaj</value></data>
+  <data name="Git_Report_Col_SurveysTouched" xml:space="preserve"><value>Topografii</value></data>
+  <data name="Git_Report_Col_FilesChanged" xml:space="preserve"><value>Fișiere</value></data>
+  <data name="Git_Report_Col_Path" xml:space="preserve"><value>Cale</value></data>
+  <data name="Git_Report_Col_OldPath" xml:space="preserve"><value>Era</value></data>
+  <data name="Git_Report_Col_Station" xml:space="preserve"><value>Stație</value></data>
+  <data name="Git_Report_Col_Cs" xml:space="preserve"><value>Sistem de coordonate</value></data>
+  <data name="Git_Report_Col_Added" xml:space="preserve"><value>adăugat</value></data>
+  <data name="Git_Report_Col_Removed" xml:space="preserve"><value>șters</value></data>
+  <data name="Git_Report_Col_Changed" xml:space="preserve"><value>modificat</value></data>
+  <data name="Git_Report_Col_Modified" xml:space="preserve"><value>modificat</value></data>
+  <data name="Git_Report_Col_Renamed" xml:space="preserve"><value>redenumit</value></data>
+  <data name="Git_Report_Col_SurveysAdded" xml:space="preserve"><value>Topografii adăugate</value></data>
+  <data name="Git_Report_Col_SurveysChanged" xml:space="preserve"><value>Topografii modificate</value></data>
+  <data name="Git_Report_Col_SurveysRemoved" xml:space="preserve"><value>Topografii șterse</value></data>
   <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>Vizualizator 3D:</value></data>
   <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
   <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (nou)</value></data>

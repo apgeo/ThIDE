@@ -135,14 +135,35 @@ abort it: see [Conflicts](#conflicts)).
 ### The commit sheet
 
 The changed files of the opened folder, all ticked. Untick a file to leave it out of this commit.
-The message is filled in from the file list ("Update entrance.th; add north.th"); change it to say
-what you did. Files over 50 MB are marked (change the size in **Settings → Git**): hosting services
+
+The message is suggested from what the ticked files change in the survey data: "Add survey Lower
+passage (12 shots, 64.3 m), team Ana Pop, Dan Vasile, 2026-02-14", "Extend survey entrance (+3 shots,
++18.2 m)", or "Update 3 surveys" with one line per survey below it (shots added, removed or
+corrected, splays, stations moved, fixed points, equates). When the ticked files change no survey
+data (only drawings, notes or settings), the message names the files instead ("Update
+entrance.th; add north.th"). The line under the message says which it is. The suggestion follows
+your ticks until you type in the message; after that it stays yours. Messages are written in
+English by default, because everyone in a club reads the repository; choose Romanian or the app's
+language in **Settings → Git**.
+
+Files over 50 MB are marked (change the size in **Settings → Git**): hosting services
 warn at 50 MB and refuse files over 100 MB, so think twice before committing a big scan. When the
 repository uses Git LFS, the warning reminds you to check that such files match an LFS rule in
 `.gitattributes`. Setting up LFS is left to you (`git lfs track`); ThIDE does not do it.
 
 When the repository holds more than your project, only the opened folder is offered; changes
 elsewhere stay as they are.
+
+### The check before a commit
+
+The sheet checks the files you are about to commit, the way the Diagnostics panel does (syntax,
+references between files, loops, blunders, stations used but never surveyed …), and lists the
+errors and warnings it finds in the ticked files, with file and line. Unticking a file takes its
+findings off the list. Errors in files that are not part of this commit are only counted. With
+errors the button reads **Commit anyway**: a broken survey can still be committed, but you see it
+first. When **Also run a Therion compile** is on in **Settings → Git**, Therion compiles the
+project too, in a folder of its own (nothing is written into the project), and its errors are added;
+this takes longer, so it is off by default.
 
 ### When the merge cannot go ahead
 
@@ -382,6 +403,20 @@ repository. If the remote is readable, ThIDE warns you once for that remote and 
 push anyway. The check is best effort: a remote it cannot tell about is checked again next time.
 Turn it off, or have every remote checked again, in **Settings → Git**.
 
+### Coordinates in a push
+
+Before every push to a remote anyone can read, ThIDE looks at what the push would publish there for
+the first time: fixed points in a real coordinate system (a `fix` with any `cs` but local), and the
+entrances whose position they give. If there are any, it lists them and asks: **Push anyway** or
+**Cancel**. Entrances that no fixed point locates are listed only under *Entrances without
+coordinates*, as they give no position. Coordinates the remote already has are not listed again.
+
+Tick **Never push this project's coordinates to a public remote** to make it the project's rule.
+The rule is kept in the project's `.thide/project.json`, so it travels with the project and the
+whole club follows it: from then on such a push stops, with a note saying why. Turn the rule on or
+off in **Settings → Git** (*This project: never push coordinates to a public remote*). The rule is
+checked even when the public-remote check is off.
+
 ## Settings → Git
 
 - **Git program**: the full path of git, if ThIDE does not find it (the same setting as in
@@ -396,6 +431,14 @@ Turn it off, or have every remote checked again, in **Settings → Git**.
   a **Sync** button. Each batch is announced once.
 - **Check whether anyone can read a remote** before the first push (on by default).
 - **Warn about files over** N MB in the commit sheet (50 MB by default).
+- **Language of suggested commit messages**: English (default), Romanian, or the app's language.
+- **Also run a Therion compile in the check before a commit** (off by default).
+- **A station counts as moved beyond** N m (0.05 m by default), for the *What changed* report.
+  Positions are worked out without loop closure, so a very small value can list stations in loops
+  that did not really move.
+- **This project: never push coordinates to a public remote**: the project's rule (see
+  [Coordinates in a push](#coordinates-in-a-push)); it is written to the project's
+  `.thide/project.json`.
 - **SSH key**: see below.
 - **Folders where git may run**, each with **Remove**.
 
@@ -501,9 +544,37 @@ For the selected commit:
 - **Tag…**: name this commit with a tag (see [Tags](#tags)).
 - **New branch…**: start a branch at this commit (see [Branches](#branches)).
 - **Copy hash**: put the commit's full id on the clipboard.
+- **What changed since this commit**: the survey report from this commit to the branch's last
+  commit. Ctrl+click a second commit and the button becomes **What changed between these commits**
+  (see [What changed](#what-changed)).
 
 History is a plain list; merges show as single commits (their files are compared with their first
 parent).
+
+## What changed
+
+The **What Changed** view (at the bottom, by default; also **Git → What Changed**) tells what a
+range of commits did to the survey data:
+
+- the totals: surveys new, changed and removed; shots added, removed and corrected, with their
+  length; the net length; stations added and moved;
+- one row per survey, with its team and survey dates;
+- one row per team member: the shots and length they added (from the `team` lines of the
+  centrelines the new shots are in), and in which surveys;
+- one row per commit (the latest 50; the totals cover the whole range), merges left out;
+- fixed points added, changed or removed, the files touched, and files that could not be read.
+
+After a Sync or Pull that brought in teammates' work, a notice offers **See what changed**; the
+**Last sync** button in the view shows that report again. From History, choose **What changed
+since this commit**, or select two commits and choose **What changed between these commits**.
+
+Lengths count as Therion counts them: splays, duplicate and surface shots are left out. A shot
+written the other way round is the same shot. A *moved* station is one whose position, worked out
+shot by shot from a station both versions share, changed by more than the tolerance in **Settings →
+Git**.
+
+**Export Markdown…** saves the report as a Markdown file (to paste into club notes or a forum post);
+**Export CSV…** saves the tables for a spreadsheet (numbers with a dot).
 
 ## Branches
 

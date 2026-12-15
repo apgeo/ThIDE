@@ -1,7 +1,10 @@
 // Preferences ▸ Git: the git program (the same override as External Tools), the name and email in
 // the user's global git configuration, fetch on open, periodic fetch, the large-file warning, the
-// public-remote check, and the folders where git may run, each with Remove (immediate, like the
-// trusted-folder list). The SSH key helper is in GitPreferencesViewModel.Ssh.cs.
+// public-remote check, the survey features (the language of suggested commit messages, the check
+// before a commit and its optional Therion compile, the moved-station tolerance of the "what changed"
+// report), the open project's rule "never push coordinates publicly" (in its project.json), and the
+// folders where git may run, each with Remove (immediate, like the trusted-folder list). The SSH key
+// helper is in GitPreferencesViewModel.Ssh.cs.
 
 using System;
 using System.Collections.ObjectModel;
@@ -39,6 +42,20 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
     [ObservableProperty] private int _periodicFetchMinutes;
     /// <summary>The commit sheet warns about files over this many megabytes.</summary>
     [ObservableProperty] private int _largeFileMb;
+    /// <summary>Suggested commit messages: 0 English, 1 Romanian, 2 the app's language.</summary>
+    [ObservableProperty] private int _commitMessageLanguageIndex;
+    [ObservableProperty] private bool _compileBeforeCommit;
+    /// <summary>Metres: the report shows a station as moved beyond this.</summary>
+    [ObservableProperty] private decimal _movedStationTolerance;
+    /// <summary>A project is open: its rule can be set.</summary>
+    public bool HasProject => _projectRoot is not null;
+    /// <summary>The open project never pushes coordinates to a public remote (its project.json).</summary>
+    [ObservableProperty] private bool _neverPushCoordinates;
+    private readonly string? _projectRoot;
+    private readonly bool _loadedNeverPush;
+
+    /// <summary>The setting values of <see cref="CommitMessageLanguageIndex"/>.</summary>
+    internal static readonly string[] MessageLanguages = ["en", "ro", "ui"];
 
     public ObservableCollection<string> AllowedFolders { get; } = new();
 
@@ -47,7 +64,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
 
     public GitPreferencesViewModel(IAppSettingsService settings, IGitPermission? permission = null,
         IExternalToolPathOverrides? overrides = null, IGitService? git = null, IGitRemoteMemory? remotes = null,
-        IAskpassBridge? askpass = null)
+        IAskpassBridge? askpass = null, string? projectRoot = null)
     {
         _settings = settings;
         _askpass = askpass;
@@ -61,6 +78,11 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         _periodicFetch = s.GitPeriodicFetch;
         _periodicFetchMinutes = Math.Clamp(s.GitPeriodicFetchMinutes, 1, 24 * 60);
         _largeFileMb = Math.Max(1, s.GitLargeFileMb);
+        _commitMessageLanguageIndex = Math.Max(0, Array.IndexOf(MessageLanguages, s.GitCommitMessageLanguage));
+        _compileBeforeCommit = s.GitCompileBeforeCommit;
+        _movedStationTolerance = (decimal)Math.Clamp(s.GitMovedStationTolerance, 0, 100);
+        _projectRoot = string.IsNullOrEmpty(projectRoot) ? null : projectRoot;
+        _loadedNeverPush = _neverPushCoordinates = ProjectGitRules.NeverPushCoordinatesPublicly(_projectRoot, s.ProjectConfigLocation);
         _sshKeyPath = SshKeys.DefaultKeyPath;
         _gitPath = overrides?.Overrides.TryGetValue(ExternalToolLocator.Git, out var p) == true ? p : "";
         if (permission is not null) foreach (var f in permission.GitAllowedFolders) AllowedFolders.Add(f);
@@ -112,7 +134,12 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
             GitPeriodicFetch = PeriodicFetch,
             GitPeriodicFetchMinutes = Math.Clamp(PeriodicFetchMinutes, 1, 24 * 60),
             GitLargeFileMb = Math.Max(1, LargeFileMb),
+            GitCommitMessageLanguage = MessageLanguages[Math.Clamp(CommitMessageLanguageIndex, 0, MessageLanguages.Length - 1)],
+            GitCompileBeforeCommit = CompileBeforeCommit,
+            GitMovedStationTolerance = (double)Math.Clamp(MovedStationTolerance, 0m, 100m),
         });
+        if (_projectRoot is not null && NeverPushCoordinates != _loadedNeverPush)
+            ProjectGitRules.SetNeverPushCoordinatesPublicly(_projectRoot, _settings.Current.ProjectConfigLocation, NeverPushCoordinates);
         if (_overrides is not null)
         {
             var current = _overrides.Overrides.TryGetValue(ExternalToolLocator.Git, out var p) ? p : "";

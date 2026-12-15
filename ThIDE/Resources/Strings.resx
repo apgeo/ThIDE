@@ -3506,6 +3506,123 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Git_Done_BranchDeletedFmt" xml:space="preserve"><value>Branch “{0}” deleted.</value></data>
   <data name="Git_Stage_Switching" xml:space="preserve"><value>Switching branch…</value></data>
   <data name="Git_Stash_BeforeSwitchFmt" xml:space="preserve"><value>Before switching to {0}</value></data>
+  <data name="Git_Commit_FromFiles" xml:space="preserve"><value>Suggested from the changed files.</value></data>
+  <data name="Git_Commit_FromSurvey" xml:space="preserve"><value>Suggested from the survey data; change it as you like.</value></data>
+  <data name="Git_Check_Title" xml:space="preserve"><value>Check before commit</value></data>
+  <data name="Git_Check_Error" xml:space="preserve"><value>Error</value></data>
+  <data name="Git_Check_Warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="Git_Check_Running" xml:space="preserve"><value>Checking the files to commit…</value></data>
+  <data name="Git_Check_NoProject" xml:space="preserve"><value>No project is loaded, so nothing was checked.</value></data>
+  <data name="Git_Check_Clean" xml:space="preserve"><value>No errors or warnings in the files to commit.</value></data>
+  <data name="Git_Check_FoundFmt" xml:space="preserve"><value>In the files to commit: errors {0}, warnings {1}.</value></data>
+  <data name="Git_Check_CompileOk" xml:space="preserve"><value>Therion compiled the project without errors.</value></data>
+  <data name="Git_Check_CompileFailedFmt" xml:space="preserve"><value>The Therion compile could not run: {0}</value></data>
+  <data name="Git_Check_CompileUnavailable" xml:space="preserve"><value>Therion is not available.</value></data>
+  <data name="Git_Check_ElsewhereFmt" xml:space="preserve"><value>Files outside this commit have errors: {0}.</value></data>
+  <data name="Git_Check_CommitAnyway" xml:space="preserve"><value>Commit anyway</value></data>
+  <data name="Git_Stage_CheckingCoordinates" xml:space="preserve"><value>Looking for coordinates in what would be pushed…</value></data>
+  <data name="Git_Guard_Title" xml:space="preserve"><value>Cave locations in this push</value></data>
+  <data name="Git_Guard_MessageFmt" xml:space="preserve"><value>Anyone can read {0} without signing in. This push would publish there, for the first time, where these caves are:</value></data>
+  <data name="Git_Guard_DetailsFmt" xml:space="preserve"><value>Entrances without coordinates ({0})</value></data>
+  <data name="Git_Guard_FixFmt" xml:space="preserve"><value>Fixed point {0}   {1}  {2}   ({3})</value></data>
+  <data name="Git_Guard_EntranceLocatedFmt" xml:space="preserve"><value>Entrance {0}, located by a fixed point   ({1})</value></data>
+  <data name="Git_Guard_EntranceFmt" xml:space="preserve"><value>Entrance {0}, no coordinates   ({1})</value></data>
+  <data name="Git_Guard_Advice" xml:space="preserve"><value>Many clubs keep cave coordinates out of public repositories. Cancel to take them out first, or push anyway if your club agreed to publish them.</value></data>
+  <data name="Git_Guard_NeverAgain" xml:space="preserve"><value>Never push this project's coordinates to a public remote (saved in the project's settings, so everyone who has the project follows the rule)</value></data>
+  <data name="Git_Guard_PushAnyway" xml:space="preserve"><value>Push anyway</value></data>
+  <data name="Git_Guard_RuleForbids" xml:space="preserve"><value>This project's rule is never to push coordinates to a public remote, so nothing was pushed. Take the fixed points out of the commits, or push to a private remote. The rule is in Settings ▸ Git.</value></data>
+  <data name="Tool_ChangeReport" xml:space="preserve"><value>What Changed</value></data>
+  <data name="Git_Report_Menu" xml:space="preserve"><value>What Changed</value></data>
+  <data name="Git_Report_FromSync" xml:space="preserve"><value>Brought in by the last sync</value></data>
+  <data name="Git_Report_Arrived" xml:space="preserve"><value>Teammates' work came in.</value></data>
+  <data name="Git_Report_SeeWhatChanged" xml:space="preserve"><value>See what changed</value></data>
+  <data name="Git_Report_Working" xml:space="preserve"><value>Comparing the survey data…</value></data>
+  <data name="Git_Report_NoSurveyChanges" xml:space="preserve"><value>No survey data changed in these commits.</value></data>
+  <data name="Git_Report_Hint" xml:space="preserve"><value>Shows what a range of commits changed in the survey data. After a Sync that brought in teammates' work, choose See what changed; in History, select a commit (or two, with Ctrl+click) and choose What changed.</value></data>
+  <data name="Git_Report_LastSync" xml:space="preserve"><value>Last sync</value></data>
+  <data name="Git_Report_LastSyncTip" xml:space="preserve"><value>What the last Sync or Pull brought in</value></data>
+  <data name="Git_Report_ExportMarkdown" xml:space="preserve"><value>Export Markdown…</value></data>
+  <data name="Git_Report_ExportCsv" xml:space="preserve"><value>Export CSV…</value></data>
+  <data name="Git_Report_ExportTitle" xml:space="preserve"><value>Export the report</value></data>
+  <data name="Git_Report_MarkdownFile" xml:space="preserve"><value>Markdown file</value></data>
+  <data name="Git_Report_TotalsFmt" xml:space="preserve"><value>Surveys: {0} new, {1} changed, {2} removed.  Shots: +{3} ({4} m), −{5} ({6} m), {7} corrected.  Net length: {8} m.  Stations: +{9}, {10} moved.</value></data>
+  <data name="Git_Report_TopLevel" xml:space="preserve"><value>(top level)</value></data>
+  <data name="Git_Report_CorrectedFmt" xml:space="preserve"><value>{0} corrected</value></data>
+  <data name="Git_Report_MovedFmt" xml:space="preserve"><value>{0} moved</value></data>
+  <data name="Git_Report_CommitsCappedFmt" xml:space="preserve"><value>Only the latest {0} commits are listed one by one; the totals cover the whole range.</value></data>
+  <data name="Git_Report_FixFmt" xml:space="preserve"><value>Fixed point {0}: {1} ({2})</value></data>
+  <data name="Git_Report_LocalCs" xml:space="preserve"><value>local coordinates</value></data>
+  <data name="Git_Report_FileAdded" xml:space="preserve"><value>Added</value></data>
+  <data name="Git_Report_FileRemoved" xml:space="preserve"><value>Removed</value></data>
+  <data name="Git_Report_FileModified" xml:space="preserve"><value>Modified</value></data>
+  <data name="Git_Report_FileRenamed" xml:space="preserve"><value>Renamed</value></data>
+  <data name="Git_Report_ProblemFmt" xml:space="preserve"><value>Could not read {0}: {1}</value></data>
+  <data name="Git_Report_Added" xml:space="preserve"><value>new</value></data>
+  <data name="Git_Report_Removed" xml:space="preserve"><value>removed</value></data>
+  <data name="Git_Report_Changed" xml:space="preserve"><value>changed</value></data>
+  <data name="Git_Report_Shots" xml:space="preserve"><value>Shots</value></data>
+  <data name="Git_Report_Length" xml:space="preserve"><value>Length (m)</value></data>
+  <data name="Git_Report_Net" xml:space="preserve"><value>Net (m)</value></data>
+  <data name="Git_Report_Stations" xml:space="preserve"><value>Stations</value></data>
+  <data name="Git_Report_OtherTitle" xml:space="preserve"><value>Fixed points and files</value></data>
+  <data name="Git_Report_BetweenFmt" xml:space="preserve"><value>Between {0} and {1}</value></data>
+  <data name="Git_Report_SinceFmt" xml:space="preserve"><value>Since {0} ({1})</value></data>
+  <data name="Git_History_WhatChangedSince" xml:space="preserve"><value>What changed since this commit</value></data>
+  <data name="Git_History_WhatChangedBetween" xml:space="preserve"><value>What changed between these commits</value></data>
+  <data name="Git_History_WhatChangedTip" xml:space="preserve"><value>The survey data added, removed or corrected: per survey, per team member and per commit. Ctrl+click a second commit to compare two.</value></data>
+  <data name="Pref_Git_Survey" xml:space="preserve"><value>Survey data</value></data>
+  <data name="Pref_Git_MessageLanguage" xml:space="preserve"><value>Language of suggested commit messages:</value></data>
+  <data name="Pref_Git_MessageLanguage_En" xml:space="preserve"><value>English</value></data>
+  <data name="Pref_Git_MessageLanguage_Ro" xml:space="preserve"><value>Romanian</value></data>
+  <data name="Pref_Git_MessageLanguage_Ui" xml:space="preserve"><value>The app's language</value></data>
+  <data name="Pref_Git_MessageLanguageHelp" xml:space="preserve"><value>Commit messages are suggested from the survey data ("Add survey Lower passage (2 shots, 9.4 m), team …"). Everyone in a club reads its repository, so English is the default.</value></data>
+  <data name="Pref_Git_CompileBeforeCommit" xml:space="preserve"><value>Also run a Therion compile in the check before a commit</value></data>
+  <data name="Pref_Git_CompileBeforeCommitHelp" xml:space="preserve"><value>The check always lists ThIDE's errors and warnings in the files to commit, with Commit anyway. The compile also finds what only Therion finds; it takes longer and writes nothing into the project.</value></data>
+  <data name="Pref_Git_MovedTolerance" xml:space="preserve"><value>A station counts as moved beyond</value></data>
+  <data name="Pref_Git_MovedToleranceHelp" xml:space="preserve"><value>The "what changed" report lists stations whose computed position changed by more than this. Positions are worked out without loop closure, so a very small value can list stations in loops that did not really move.</value></data>
+  <data name="Pref_Git_NeverPushCoordinates" xml:space="preserve"><value>This project: never push coordinates to a public remote</value></data>
+  <data name="Pref_Git_NeverPushCoordinatesHelp" xml:space="preserve"><value>Stops a push that would publish fixed points in real coordinates, or the entrances they locate, on a remote anyone can read. Saved in the project's .thide/project.json, so everyone who has the project follows it.</value></data>
+  <data name="Git_Report_Col_Title" xml:space="preserve"><value>What changed</value></data>
+  <data name="Git_Report_Col_Range" xml:space="preserve"><value>Range</value></data>
+  <data name="Git_Report_Col_WorkingTree" xml:space="preserve"><value>working files</value></data>
+  <data name="Git_Report_Col_Totals" xml:space="preserve"><value>Totals</value></data>
+  <data name="Git_Report_Col_Surveys" xml:space="preserve"><value>Surveys</value></data>
+  <data name="Git_Report_Col_Team" xml:space="preserve"><value>Team</value></data>
+  <data name="Git_Report_Col_Commits" xml:space="preserve"><value>Commits</value></data>
+  <data name="Git_Report_Col_Files" xml:space="preserve"><value>Files</value></data>
+  <data name="Git_Report_Col_FixedPoints" xml:space="preserve"><value>Fixed points</value></data>
+  <data name="Git_Report_Col_Survey" xml:space="preserve"><value>Survey</value></data>
+  <data name="Git_Report_Col_SurveyTitle" xml:space="preserve"><value>Title</value></data>
+  <data name="Git_Report_Col_Change" xml:space="preserve"><value>Change</value></data>
+  <data name="Git_Report_Col_ShotsAdded" xml:space="preserve"><value>Shots added</value></data>
+  <data name="Git_Report_Col_ShotsRemoved" xml:space="preserve"><value>Shots removed</value></data>
+  <data name="Git_Report_Col_ShotsChanged" xml:space="preserve"><value>Shots corrected</value></data>
+  <data name="Git_Report_Col_LengthAdded" xml:space="preserve"><value>Length added (m)</value></data>
+  <data name="Git_Report_Col_LengthRemoved" xml:space="preserve"><value>Length removed (m)</value></data>
+  <data name="Git_Report_Col_LengthChange" xml:space="preserve"><value>Net length (m)</value></data>
+  <data name="Git_Report_Col_Splays" xml:space="preserve"><value>Splays added</value></data>
+  <data name="Git_Report_Col_StationsAdded" xml:space="preserve"><value>Stations added</value></data>
+  <data name="Git_Report_Col_StationsMoved" xml:space="preserve"><value>Stations moved</value></data>
+  <data name="Git_Report_Col_Dates" xml:space="preserve"><value>Dates</value></data>
+  <data name="Git_Report_Col_Name" xml:space="preserve"><value>Name</value></data>
+  <data name="Git_Report_Col_Commit" xml:space="preserve"><value>Commit</value></data>
+  <data name="Git_Report_Col_Author" xml:space="preserve"><value>Author</value></data>
+  <data name="Git_Report_Col_Date" xml:space="preserve"><value>Date</value></data>
+  <data name="Git_Report_Col_Subject" xml:space="preserve"><value>Message</value></data>
+  <data name="Git_Report_Col_SurveysTouched" xml:space="preserve"><value>Surveys</value></data>
+  <data name="Git_Report_Col_FilesChanged" xml:space="preserve"><value>Files</value></data>
+  <data name="Git_Report_Col_Path" xml:space="preserve"><value>Path</value></data>
+  <data name="Git_Report_Col_OldPath" xml:space="preserve"><value>Was</value></data>
+  <data name="Git_Report_Col_Station" xml:space="preserve"><value>Station</value></data>
+  <data name="Git_Report_Col_Cs" xml:space="preserve"><value>Coordinate system</value></data>
+  <data name="Git_Report_Col_Added" xml:space="preserve"><value>added</value></data>
+  <data name="Git_Report_Col_Removed" xml:space="preserve"><value>removed</value></data>
+  <data name="Git_Report_Col_Changed" xml:space="preserve"><value>changed</value></data>
+  <data name="Git_Report_Col_Modified" xml:space="preserve"><value>modified</value></data>
+  <data name="Git_Report_Col_Renamed" xml:space="preserve"><value>renamed</value></data>
+  <data name="Git_Report_Col_SurveysAdded" xml:space="preserve"><value>Surveys added</value></data>
+  <data name="Git_Report_Col_SurveysChanged" xml:space="preserve"><value>Surveys changed</value></data>
+  <data name="Git_Report_Col_SurveysRemoved" xml:space="preserve"><value>Surveys removed</value></data>
   <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>3D viewer:</value></data>
   <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
   <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (new)</value></data>

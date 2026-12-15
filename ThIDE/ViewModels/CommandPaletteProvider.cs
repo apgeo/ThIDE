@@ -208,6 +208,7 @@ public sealed class CommandPaletteProvider
             list.Add(VmCmd(git, L("Git_Refresh"), _vm.SourceControl.RefreshCommand, "Icon.Refresh"));
             list.Add(VmCmd(git, L("Git_Stash_ShowMenu"), _vm.SourceControl.ShowWorkAsideCommand, "Icon.Import"));
             list.Add(VmCmd(git, L("Git_History_Menu"), _vm.ToggleHistoryCommand, "Icon.Timer"));
+            list.Add(VmCmd(git, L("Git_Report_Menu"), _vm.ToggleChangeReportCommand, "Icon.Timer"));
             list.Add(VmCmd(git, L("Git_Branch_ShowMenu"), _vm.SourceControl.ShowBranchesCommand, "Icon.Branch"));
             list.Add(VmCmd(git, L("Git_Branch_NewMenu"), _vm.SourceControl.CreateBranchCommand, "Icon.Branch"));
             if (_documents?.CurrentPath is { Length: > 0 } current)

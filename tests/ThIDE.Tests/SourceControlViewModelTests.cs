@@ -268,6 +268,11 @@ public sealed class SourceControlViewModelTests
         public Task ShowTagsAsync() => Call("tags");
         public Task CreateTagAsync() => Call("new-tag");
         public Task AddToGitIgnoreAsync(string fullPath, IgnoreKind kind) => Call($"ignore-{kind}:{fullPath}");
+        public ChangeRange? LastIncoming { get; set; }
+#pragma warning disable CS0067
+        public event EventHandler<ChangeRange>? WhatChangedRequested;
+#pragma warning restore CS0067
+        public void ShowLastIncoming() => Calls.Add("last-incoming");
         public ConflictTexts? Versions;
         public Task<ConflictTexts?> ReadConflictVersionsAsync(string fullPath) { Calls.Add("versions:" + fullPath); return Task.FromResult(Versions); }
     }
