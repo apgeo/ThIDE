@@ -34,6 +34,7 @@
                         Command="{Binding History.LoadMoreCommand}" IsVisible="{Binding History.HasMore}"
                         AutomationProperties.AutomationId="History.LoadMore" />
                 <ListBox x:Name="Commits" ItemsSource="{Binding History.Commits}" SelectedItem="{Binding History.SelectedCommit}"
+                         SelectionMode="Multiple" SelectionChanged="OnCommitsSelectionChanged"
                          AutomationProperties.AutomationId="History.Commits"
                          DoubleTapped="OnCommitDoubleTapped">
                     <ListBox.ContextMenu>
@@ -42,6 +43,9 @@
                                       AutomationProperties.AutomationId="History.Menu.OpenDiff" />
                             <MenuItem Header="{l:Loc Git_History_CopyHash}" Command="{Binding History.CopyHashCommand}"
                                       AutomationProperties.AutomationId="History.Menu.CopyHash" />
+                            <MenuItem Header="{Binding History.WhatChangedLabel}" Command="{Binding History.WhatChangedCommand}"
+                                      IsEnabled="{Binding History.CanShowWhatChanged}"
+                                      AutomationProperties.AutomationId="History.Menu.WhatChanged" />
                             <Separator />
                             <MenuItem Header="{l:Loc Git_History_Revert}" Command="{Binding History.RevertCommand}" IsEnabled="{Binding History.CanRevert}"
                                       AutomationProperties.AutomationId="History.Menu.Revert" />
@@ -89,6 +93,9 @@
                             AutomationProperties.AutomationId="History.CreateBranch" />
                     <Button Content="{l:Loc Git_History_CopyHash}" Command="{Binding History.CopyHashCommand}"
                             AutomationProperties.AutomationId="History.CopyHash" />
+                    <Button Content="{Binding History.WhatChangedLabel}" ToolTip.Tip="{l:Loc Git_History_WhatChangedTip}"
+                            Command="{Binding History.WhatChangedCommand}" IsEnabled="{Binding History.CanShowWhatChanged}"
+                            AutomationProperties.AutomationId="History.WhatChanged" />
                 </WrapPanel>
                 <ListBox Grid.Row="2" Classes="historyFiles" ItemsSource="{Binding History.Files}" AutomationProperties.AutomationId="History.Files"
                          ToolTip.Tip="{l:Loc Git_History_FilesTip}">

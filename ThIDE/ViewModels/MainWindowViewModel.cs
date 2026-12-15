@@ -105,6 +105,7 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>Git awareness: the status-bar widget and the Source Control panel's content.</summary>
     public SourceControlViewModel SourceControl { get; }
     public HistoryViewModel History { get; }
+    public ChangeReportViewModel ChangeReport { get; }
 
     // Convenience accessors so menu/toolbar/keyboard bindings stay stable.
     public BuildViewModel Build => CompilerOutputTool.Build;
@@ -524,7 +525,8 @@ public partial class MainWindowViewModel : ViewModelBase
         ITaskRunnerService? tasks = null,
         IWorkspaceUndoService? workspaceUndo = null,
         SourceControlViewModel? sourceControl = null,
-        HistoryViewModel? history = null)
+        HistoryViewModel? history = null,
+        ChangeReportViewModel? changeReport = null)
     {
         SourceControl = sourceControl ?? new SourceControlViewModel();
         SourceControl.ShowPanelRequested += (_, _) => ToggleSourceControl();
@@ -534,6 +536,10 @@ public partial class MainWindowViewModel : ViewModelBase
         SourceControl.HistoryRequested += (_, r) => OnUiThread(() =>
             _ = r.FullPath is null ? History.ShowRepositoryAsync(r.Hint) : History.ShowPathAsync(r.FullPath));
         ThIDE.Editor.TherionTextEditor.BlameCommitRequested += (_, b) => OnUiThread(() => _ = History.ShowCommitAsync(b.FullPath, b.Oid));
+        // What changed: after a Sync ("See what changed") or from History (since a commit, or between two).
+        ChangeReport = changeReport ?? new ChangeReportViewModel();
+        ChangeReport.ShowRequested += (_, _) => OnUiThread(() => _factory.ShowToolById("ChangeReport"));
+        History.WhatChangedRequested += (_, r) => OnUiThread(() => _ = ChangeReport.ShowAsync(r));
         // A merge found in progress (a Sync that stopped on conflicts, or a project opened mid-merge):
         // the Merge Conflicts view shows itself.
         SourceControl.Conflicts.ShowRequested += (_, _) => OnUiThread(ToggleConflicts);
@@ -1893,6 +1899,8 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] private void ToggleConflicts()         => _factory.ShowToolById("Conflicts");
     /// <summary>History of the whole repository (the view shows itself).</summary>
     [RelayCommand] private void ToggleHistory()           => _ = History.ShowRepositoryAsync();
+    /// <summary>The "what changed" report (the last one shown, or how to make one).</summary>
+    [RelayCommand] private void ToggleChangeReport()      => _factory.ShowToolById("ChangeReport");
     /// <summary>History of the file being edited.</summary>
     [RelayCommand] private void FileHistoryActive()       { if (ActiveDocumentPath is { } p) SourceControl.FileHistoryCommand.Execute(p); }
     /// <summary>Blame on or off for the file being edited.</summary>

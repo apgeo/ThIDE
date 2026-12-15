@@ -2,6 +2,8 @@
 // page at a time (more load as the list is scrolled to its end or on "Load more"). A commit shows its
 // full message and the files it changed; a file opens its diff for that commit. Per commit: Revert (a
 // new commit that undoes it), Create tag here, New branch here and Copy hash. Plain list, newest first.
+// With one commit selected, "What changed since this commit" (up to the last commit); with two (Ctrl+
+// click), "What changed between these commits": the survey report.
 // Reading is Therion.Vcs's GitLog; changes go through IGitSyncService.
 
 using System;
@@ -118,6 +120,51 @@ public sealed partial class HistoryViewModel : ObservableObject
     [ObservableProperty] private bool _hasSelection;
     [ObservableProperty] private bool _canRevert;
     [ObservableProperty] private bool _canChange;
+    /// <summary>One or two commits are selected: the report can be made.</summary>
+    [ObservableProperty] private bool _canShowWhatChanged;
+    [ObservableProperty] private string _whatChangedLabel = "";
+
+    private System.Collections.Generic.IReadOnlyList<HistoryCommitItem> _selectedCommits = [];
+
+    /// <summary>The commits selected in the list (the view passes them; Ctrl+click selects a second).</summary>
+    public System.Collections.Generic.IReadOnlyList<HistoryCommitItem> SelectedCommits
+    {
+        get => _selectedCommits;
+        set
+        {
+            _selectedCommits = value;
+            UpdateWhatChanged();
+        }
+    }
+
+    private void UpdateWhatChanged()
+    {
+        var n = _selectedCommits.Count == 0 && SelectedCommit is not null ? 1 : _selectedCommits.Count;
+        CanShowWhatChanged = _git?.Current.State == GitRepoState.Ready && n is 1 or 2;
+        WhatChangedLabel = Tr.Get(n == 2 ? "Git_History_WhatChangedBetween" : "Git_History_WhatChangedSince");
+    }
+
+    /// <summary>
+    /// The report: between the two selected commits (older to newer), or from the selected commit to the
+    /// last commit of the branch.
+    /// </summary>
+    [RelayCommand]
+    private void WhatChanged()
+    {
+        var picked = _selectedCommits.Count > 0 ? _selectedCommits : SelectedCommit is { } one ? [one] : [];
+        if (picked.Count is not (1 or 2)) return;
+        if (picked.Count == 2)
+        {
+            var ordered = picked.OrderByDescending(c => Commits.IndexOf(c)).ToList();   // the list is newest first
+            WhatChangedRequested?.Invoke(this, new ChangeRange(ordered[0].Oid, ordered[1].Oid,
+                string.Format(Tr.Culture, Tr.Get("Git_Report_BetweenFmt"), ordered[0].ShortOid, ordered[1].ShortOid)));
+            return;
+        }
+        var head = _git?.Current.Status.Branch.Oid;
+        if (string.IsNullOrEmpty(head)) return;
+        WhatChangedRequested?.Invoke(this, new ChangeRange(picked[0].Oid, head,
+            string.Format(Tr.Culture, Tr.Get("Git_Report_SinceFmt"), picked[0].ShortOid, picked[0].Subject)));
+    }
 
     /// <summary>Raised to show the History view.</summary>
     public event EventHandler? ShowRequested;
@@ -125,6 +172,8 @@ public sealed partial class HistoryViewModel : ObservableObject
     public event EventHandler<CompareRequest>? CompareRequested;
     /// <summary>Raised with a message when a diff could not be made.</summary>
     public event EventHandler<string>? CompareFailed;
+    /// <summary>Raised to show the "what changed" report for a range of commits.</summary>
+    public event EventHandler<ChangeRange>? WhatChangedRequested;
     /// <summary>Raised after the list was (re)loaded and a commit selected; the view scrolls to it.</summary>
     public event EventHandler<HistoryCommitItem>? ScrollToRequested;
 
@@ -260,6 +309,7 @@ public sealed partial class HistoryViewModel : ObservableObject
     {
         HasSelection = value is not null;
         UpdateCommands();
+        UpdateWhatChanged();
         _ = LoadDetailsAsync(value);
     }
 

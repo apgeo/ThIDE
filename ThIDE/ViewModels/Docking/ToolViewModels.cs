@@ -308,6 +308,15 @@ public sealed class ConflictsToolViewModel : ToolViewModelBase
         : base("Conflicts", "Tool_Conflicts", lang) => Conflicts = sourceControl.Conflicts;
 }
 
+/// <summary>What changed: the survey data a range of commits added or changed (after a Sync, or from History).</summary>
+public sealed class ChangeReportToolViewModel : ToolViewModelBase
+{
+    [JsonIgnore] public ChangeReportViewModel Report { get; }
+    public ChangeReportToolViewModel() : base("ChangeReport", "Tool_ChangeReport") => Report = new ChangeReportViewModel();
+    public ChangeReportToolViewModel(ChangeReportViewModel report, ILanguageService? lang = null)
+        : base("ChangeReport", "Tool_ChangeReport", lang) => Report = report;
+}
+
 /// <summary>History: the commits of the repository, or of one file or folder, and what each changed.</summary>
 public sealed class HistoryToolViewModel : ToolViewModelBase
 {

@@ -478,6 +478,36 @@
                     </StackPanel>
                     <TextBlock Text="{l:Loc Pref_Git_LargeFileHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
 
+                    <!-- Survey features: commit messages, the check before a commit, the change report, the project's coordinates rule. -->
+                    <TextBlock Text="{l:Loc Pref_Git_Survey}" FontWeight="SemiBold" Margin="0,6,0,0" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{l:Loc Pref_Git_MessageLanguage}" VerticalAlignment="Center" />
+                        <ComboBox SelectedIndex="{Binding Git.CommitMessageLanguageIndex, Mode=TwoWay}" MinWidth="200"
+                                  AutomationProperties.AutomationId="Preferences.Git.MessageLanguage"
+                                  AutomationProperties.Name="{l:Loc Pref_Git_MessageLanguage}">
+                            <ComboBoxItem Content="{l:Loc Pref_Git_MessageLanguage_En}" />
+                            <ComboBoxItem Content="{l:Loc Pref_Git_MessageLanguage_Ro}" />
+                            <ComboBoxItem Content="{l:Loc Pref_Git_MessageLanguage_Ui}" />
+                        </ComboBox>
+                    </StackPanel>
+                    <TextBlock Text="{l:Loc Pref_Git_MessageLanguageHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
+                    <CheckBox Content="{l:Loc Pref_Git_CompileBeforeCommit}" IsChecked="{Binding Git.CompileBeforeCommit}"
+                              AutomationProperties.AutomationId="Preferences.Git.CompileBeforeCommit" />
+                    <TextBlock Text="{l:Loc Pref_Git_CompileBeforeCommitHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Text="{l:Loc Pref_Git_MovedTolerance}" VerticalAlignment="Center" />
+                        <NumericUpDown Minimum="0" Maximum="100" Increment="0.01" MinWidth="120" FormatString="0.00"
+                                       Value="{Binding Git.MovedStationTolerance, Mode=TwoWay}"
+                                       AutomationProperties.AutomationId="Preferences.Git.MovedTolerance"
+                                       AutomationProperties.Name="{l:Loc Pref_Git_MovedTolerance}" />
+                        <TextBlock Text="m" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Text="{l:Loc Pref_Git_MovedToleranceHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
+                    <CheckBox Content="{l:Loc Pref_Git_NeverPushCoordinates}" IsChecked="{Binding Git.NeverPushCoordinates}"
+                              IsEnabled="{Binding Git.HasProject}"
+                              AutomationProperties.AutomationId="Preferences.Git.NeverPushCoordinates" />
+                    <TextBlock Text="{l:Loc Pref_Git_NeverPushCoordinatesHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
+
                     <!-- SSH key: create (never over an existing file), show and copy the public key, the
                          hosting services' key pages, test a connection. -->
                     <TextBlock Text="{l:Loc Pref_Ssh}" FontWeight="SemiBold" Margin="0,6,0,0" />

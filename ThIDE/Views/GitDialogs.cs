@@ -13,6 +13,9 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Controls.Primitives;
+using Avalonia.Controls.Templates;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -21,6 +24,7 @@ using Avalonia.Threading;
 using Therion.Vcs;
 using ThIDE.Resources;
 using ThIDE.Services;
+using ThIDE.ViewModels;
 
 namespace ThIDE.Views;
 
@@ -38,7 +42,7 @@ public sealed class GitDialogs : IGitDialogs
     public Task<IdentityAnswer?> AskIdentityAsync(GitIdentity current) =>
         Show(o => new GitIdentityDialog(current).ShowAsync(o), (IdentityAnswer?)null);
 
-    public Task<CommitAnswer?> ShowCommitSheetAsync(CommitSheet sheet) =>
+    public Task<CommitAnswer?> ShowCommitSheetAsync(CommitSheetViewModel sheet) =>
         Show(o => new CommitSheetDialog(sheet).ShowAsync(o), (CommitAnswer?)null);
 
     public Task<bool> ConfirmPublicRemoteAsync(string url) =>
@@ -93,6 +97,9 @@ public sealed class GitDialogs : IGitDialogs
 
     public Task<bool> OfferPutAsideBeforeSwitchAsync(string branch, IReadOnlyList<string> changedFiles, IReadOnlyList<string> unsavedFiles) =>
         Show(o => new GitSwitchBlockedDialog(branch, changedFiles, unsavedFiles).ShowAsync(o), false);
+
+    public Task<PushGuardAnswer> ConfirmPushGuardAsync(PushGuardInfo info) =>
+        Show(o => new PushGuardDialog(info).ShowAsync(o), new PushGuardAnswer(false, false));
 }
 
 /// <summary>Layout helpers shared by the git dialogs.</summary>
@@ -217,84 +224,131 @@ public sealed class AskpassDialog : Window
     });
 }
 
-/// <summary>The commit sheet: the changed files (ticked), the message, and a warning for large files.</summary>
+/// <summary>
+/// The commit sheet (CommitSheetViewModel): the changed files (ticked), a warning for large files, the
+/// check before the commit, and the message, suggested from the survey content when it can be.
+/// </summary>
 public sealed class CommitSheetDialog : Window
 {
-    private sealed record Row(CommitCandidate File, CheckBox Box);
-
-    private readonly List<Row> _rows = [];
+    private readonly CommitSheetViewModel _vm;
     private CommitAnswer? _answer;
 
-    public CommitSheetDialog(CommitSheet sheet)
+    public CommitSheetDialog(CommitSheetViewModel vm)
     {
-        this.Setup(Tr.Get(sheet.IsAmend ? "Git_Amend_Title" : "Git_Commit_Title"), 620, "Git.Commit");
+        _vm = vm;
+        DataContext = vm;
+        this.Setup(vm.Title, 660, "Git.Commit");
         var message = new TextBox
         {
-            Text = sheet.SuggestedMessage, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60,
+            AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60, MaxHeight = 220,
+            [!TextBox.TextProperty] = new Binding(nameof(CommitSheetViewModel.Message)) { Mode = BindingMode.TwoWay },
             [AutomationProperties.AutomationIdProperty] = "Git.Commit.Message",
             [AutomationProperties.NameProperty] = Tr.Get("Git_Commit_MessageLabel"),
         };
         var list = new StackPanel { Spacing = 2 };
-        foreach (var file in sheet.Files)
+        foreach (var file in vm.Files)
         {
             var label = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-            label.Children.Add(new TextBlock { Text = file.Entry.Badge, FontWeight = FontWeight.Bold, Width = 14 });
-            label.Children.Add(new TextBlock { Text = file.Entry.Path, FontFamily = GitDialogParts.Mono, FontSize = 12 });
-            if (file.IsLarge)
-                label.Children.Add(new TextBlock
-                {
-                    Text = string.Format(Tr.Get("Git_Commit_LargeFmt"), file.Size!.Value / (1024.0 * 1024.0), Megabytes(file.LargeAt)),
-                    Foreground = Brushes.DarkOrange, FontSize = 11,
-                });
-            var box = new CheckBox { IsChecked = sheet.IsTicked(file), Content = label };
+            label.Children.Add(new TextBlock { Text = file.Badge, FontWeight = FontWeight.Bold, Width = 14 });
+            label.Children.Add(new TextBlock { Text = file.Path, FontFamily = GitDialogParts.Mono, FontSize = 12 });
+            if (file.IsLarge) label.Children.Add(new TextBlock { Text = file.LargeText, Foreground = Brushes.DarkOrange, FontSize = 11 });
+            var box = new CheckBox
+            {
+                Content = label, DataContext = file,
+                [!ToggleButton.IsCheckedProperty] = new Binding(nameof(CommitSheetFile.IsTicked)) { Mode = BindingMode.TwoWay },
+            };
             AutomationProperties.SetAutomationId(box, "Git.Commit.File");
-            AutomationProperties.SetName(box, file.Entry.Path);
-            _rows.Add(new Row(file, box));
+            AutomationProperties.SetName(box, file.Path);
             list.Children.Add(box);
         }
-        var commit = GitDialogParts.Button(Tr.Get(sheet.IsAmend ? "Git_Amend" : "Git_Commit_Confirm"), "Git.Commit.Ok", isDefault: true);
+        var commit = GitDialogParts.Button(vm.CommitLabel, "Git.Commit.Ok", isDefault: true);
+        commit[!ContentControl.ContentProperty] = new Binding(nameof(CommitSheetViewModel.CommitLabel));
+        commit[!IsEnabledProperty] = new Binding(nameof(CommitSheetViewModel.CanCommit));
         var cancel = GitDialogParts.Button(Tr.Get("Common_Cancel"), "Git.Commit.Cancel", isCancel: true);
-        var all = new CheckBox { Content = Tr.Get("Git_Commit_All"), IsChecked = _rows.All(r => r.Box.IsChecked == true) };
+        var all = new CheckBox
+        {
+            Content = Tr.Get("Git_Commit_All"),
+            [!ToggleButton.IsCheckedProperty] = new Binding(nameof(CommitSheetViewModel.AllTicked)) { Mode = BindingMode.TwoWay },
+        };
         AutomationProperties.SetAutomationId(all, "Git.Commit.All");
-        all.IsCheckedChanged += (_, _) => { foreach (var r in _rows) r.Box.IsChecked = all.IsChecked == true; };
-        void Validate() => commit.IsEnabled = !string.IsNullOrWhiteSpace(message.Text);
-        message.TextChanged += (_, _) => Validate();
-        Validate();
         commit.Click += (_, _) =>
         {
-            _answer = new CommitAnswer(_rows.Where(r => r.Box.IsChecked == true).Select(r => r.File.Entry).ToList(), message.Text ?? "");
+            _answer = vm.Answer();
             Close();
         };
         cancel.Click += (_, _) => Close();
+        Closed += (_, _) => vm.Close();
 
-        var body = GitDialogParts.Body(GitDialogParts.Text(Tr.Get(sheet.IsAmend ? "Git_Amend_Intro" : "Git_Commit_Intro")));
-        if (sheet.Files.Count > 0)
+        var body = GitDialogParts.Body(GitDialogParts.Text(vm.Intro));
+        if (vm.Files.Count > 0)
         {
             body.Children.Add(all);
-            body.Children.Add(new ScrollViewer { Content = list, MaxHeight = 280 });
+            body.Children.Add(new ScrollViewer { Content = list, MaxHeight = 240 });
         }
-        var largeFiles = sheet.Files.Where(f => f.IsLarge).ToList();
-        if (largeFiles.Count > 0) body.Children.Add(new TextBlock
+        if (vm.LargeWarning.Length > 0) body.Children.Add(new TextBlock
         {
-            Text = string.Format(Tr.Get("Git_Commit_LargeWarningFmt"), largeFiles.Count, Megabytes(largeFiles[0].LargeAt))
-                + (sheet.UsesLfs ? "\n" + Tr.Get("Git_Commit_LargeLfs") : ""),
-            TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DarkOrange,
+            Text = vm.LargeWarning, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.DarkOrange,
             [AutomationProperties.AutomationIdProperty] = "Git.Commit.LargeWarning",
         });
+        if (vm.HasCheck) body.Children.Add(CheckPanel());
         body.Children.Add(GitDialogParts.Text(Tr.Get("Git_Commit_MessageLabel")));
         body.Children.Add(message);
+        var source = new TextBlock
+        {
+            FontSize = 11, Foreground = Brushes.Gray, TextWrapping = TextWrapping.Wrap,
+            [!TextBlock.TextProperty] = new Binding(nameof(CommitSheetViewModel.MessageSource)),
+            [AutomationProperties.AutomationIdProperty] = "Git.Commit.MessageSource",
+        };
+        body.Children.Add(source);
         body.Children.Add(GitDialogParts.Buttons(commit, cancel));
         Content = body;
         this.CloseOnEscape(Close);
     }
 
+    /// <summary>The check before the commit: a summary line and the findings in the ticked files.</summary>
+    private Control CheckPanel()
+    {
+        var title = new TextBlock { Text = Tr.Get("Git_Check_Title"), FontWeight = FontWeight.SemiBold };
+        var summary = new TextBlock
+        {
+            TextWrapping = TextWrapping.Wrap,
+            [!TextBlock.TextProperty] = new Binding(nameof(CommitSheetViewModel.CheckSummary)),
+            [AutomationProperties.AutomationIdProperty] = "Git.Commit.CheckSummary",
+        };
+        var items = new ItemsControl
+        {
+            ItemsSource = _vm.CheckItems,
+            ItemTemplate = new FuncDataTemplate<CommitCheckItem>((item, _) =>
+            {
+                var row = new SelectableTextBlock
+                {
+                    Text = item is null ? "" : $"{item.SeverityText}  {item.Location}  {item.Message}",
+                    TextWrapping = TextWrapping.Wrap, FontSize = 12,
+                    Foreground = item?.IsError == true ? Brushes.IndianRed : Brushes.DarkOrange,
+                };
+                AutomationProperties.SetAutomationId(row, "Git.Commit.CheckItem");
+                return row;
+            }),
+            [AutomationProperties.AutomationIdProperty] = "Git.Commit.CheckItems",
+        };
+        var panel = new StackPanel { Spacing = 4 };
+        panel.Children.Add(title);
+        panel.Children.Add(summary);
+        panel.Children.Add(new ScrollViewer { Content = items, MaxHeight = 160 });
+        return new Border
+        {
+            BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(3), Padding = new Thickness(8),
+            Child = panel,
+            [AutomationProperties.AutomationIdProperty] = "Git.Commit.Check",
+        };
+    }
+
     public async Task<CommitAnswer?> ShowAsync(Window owner)
     {
+        _ = _vm.StartAsync();
         await ShowDialog(owner);
         return _answer;
     }
-
-    private static string Megabytes(long bytes) => (bytes / (1024.0 * 1024.0)).ToString("0.#", System.Globalization.CultureInfo.CurrentCulture);
 }
 
 /// <summary>Name and email for commits: saved in the global git configuration, or for this project only.</summary>

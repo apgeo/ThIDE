@@ -266,8 +266,8 @@ salvate mai întâi, ca să fie puse și ele deoparte. Nimic nu părăsește cal
 
 **Git → Munca pusă deoparte…** arată ce este deoparte, cea mai nouă prima:
 
-- **Readuce** pune modificările înapoi în fișiere și le scoate din listă;
-- **Readuce o copie** face la fel, dar le păstrează în listă;
+- **Readu** pune modificările înapoi în fișiere și le scoate din listă;
+- **Readu o copie** face la fel, dar le păstrează în listă;
 - **Șterge** le aruncă, după ce întreabă.
 
 Dacă unele fișiere s-au schimbat de când munca a fost pusă deoparte, pe aceleași rânduri, readucerea

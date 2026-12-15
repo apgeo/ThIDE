@@ -139,6 +139,13 @@ public sealed record AppSettings
     public int GitPeriodicFetchMinutes { get; init; } = 10;
     /// <summary>The commit sheet flags files larger than this many megabytes.</summary>
     public int GitLargeFileMb { get; init; } = 50;
+    /// <summary>The "what changed" report shows a station as moved when its computed position changed by more than this (metres).</summary>
+    public double GitMovedStationTolerance { get; init; } = 0.05;
+    /// <summary>The check before a commit also runs a Therion compile of the project (off by default: it takes time).</summary>
+    public bool GitCompileBeforeCommit { get; init; }
+    /// <summary>The language of suggested commit messages: "en" (default: a club's repository is shared),
+    /// "ro", or "ui" for the app's language.</summary>
+    public string GitCommitMessageLanguage { get; init; } = "en";
 
     // ---- plugins ----
     /// <summary>Load external plugin assemblies (custom semantic rules) from the plugins folder.
