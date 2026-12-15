@@ -18,24 +18,32 @@ public interface IAskpassBridge
 {
     /// <summary>The bridge for git runs, or null when the helper is missing or the endpoint could not open.</summary>
     AskpassSetup? Setup { get; }
+
+    /// <summary>What the sign-in window shows about git's credential helpers (set by the git service).</summary>
+    Func<CancellationToken, Task<(CredentialSetup? Setup, bool HasRepository)>>? CredentialInfo { get; set; }
 }
 
 public sealed class AskpassBridge : IAskpassBridge, IDisposable
 {
     private readonly Func<AskpassPrompt, CancellationToken, Task<string?>> _ask;
+    private readonly Func<SignInRequest, CancellationToken, Task<SignInAnswer?>> _signIn;
     private readonly string _helperPath;
     private readonly ILogService? _log;
     private readonly object _gate = new();
     private AskpassServer? _server;
+    private AskpassSession? _session;
     private bool _tried;
 
     public AskpassBridge(ILogService? log = null) : this(null, null, log) { }
 
     /// <param name="ask">Shows a question (default: the askpass dialog over the main window).</param>
     /// <param name="helperPath">The helper program (default: thide-askpass beside ThIDE).</param>
-    internal AskpassBridge(Func<AskpassPrompt, CancellationToken, Task<string?>>? ask, string? helperPath, ILogService? log)
+    /// <param name="signIn">Shows the sign-in window (default: over the main window).</param>
+    internal AskpassBridge(Func<AskpassPrompt, CancellationToken, Task<string?>>? ask, string? helperPath, ILogService? log,
+        Func<SignInRequest, CancellationToken, Task<SignInAnswer?>>? signIn = null)
     {
         _ask = ask ?? Views.AskpassDialog.AskOverMainAsync;
+        _signIn = signIn ?? ((r, ct) => Views.SignInDialog.AskOverMainAsync(r, CredentialInfo, ct));
         _helperPath = helperPath ?? Path.Combine(AppContext.BaseDirectory, AskpassSetup.HelperFileName);
         _log = log;
     }
@@ -46,7 +54,7 @@ public sealed class AskpassBridge : IAskpassBridge, IDisposable
         {
             lock (_gate)
             {
-                if (_server is not null) return new AskpassSetup(_server, _helperPath);
+                if (_server is not null) return new AskpassSetup(_server, _helperPath, _session);
                 if (_tried) return null;
                 _tried = true;
                 if (!File.Exists(_helperPath))
@@ -54,16 +62,21 @@ public sealed class AskpassBridge : IAskpassBridge, IDisposable
                     _log?.Warning($"git: the sign-in helper '{_helperPath}' is missing; git cannot ask for passwords or passphrases.");
                     return null;
                 }
-                try { _server = AskpassServer.Start(_ask); }
+                // The session keeps one operation from asking twice (git forgets a sign-in when each
+                // command ends unless a credential helper keeps it).
+                _session = new AskpassSession(_ask, _signIn);
+                try { _server = AskpassServer.Start(_session.AnswerAsync); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Net.Sockets.SocketException or PlatformNotSupportedException)
                 {
                     _log?.Warning("git: the sign-in bridge could not open: " + ex.Message);
                     return null;
                 }
-                return new AskpassSetup(_server, _helperPath);
+                return new AskpassSetup(_server, _helperPath, _session);
             }
         }
     }
+
+    public Func<CancellationToken, Task<(CredentialSetup? Setup, bool HasRepository)>>? CredentialInfo { get; set; }
 
     public void Dispose()
     {

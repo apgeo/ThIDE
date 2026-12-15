@@ -338,21 +338,29 @@ public sealed partial class GitSyncService : IGitSyncService
         {
             var result = await step(engine.Engine, Token).ConfigureAwait(true);
             await HandleAsync(op, engine, result, quiet).ConfigureAwait(true);
-        });
+        }, op.ToString());
     }
 
     /// <summary>One operation at a time: <paramref name="body"/> runs with the repository's engine,
-    /// then the status is read again. Git refusing to run here, or failing outright, is reported.</summary>
-    private async Task RunCoreAsync(bool quiet, Func<EngineContext, Task> body)
+    /// then the status is read again. Git refusing to run here, or failing outright, is reported.
+    /// Within it, a sign-in or passphrase is asked at most once (the askpass session), and every git
+    /// command is recorded under <paramref name="operation"/> in the Git log.</summary>
+    private async Task RunCoreAsync(bool quiet, Func<EngineContext, Task> body,
+        [System.Runtime.CompilerServices.CallerMemberName] string operation = "")
     {
         if (!TryBegin(keepMessage: quiet))
         {
             if (!quiet) await _dialogs.ShowMessageAsync(Tr.Get("Git_Title"), Tr.Get("Git_Busy")).ConfigureAwait(true);
             return;
         }
+        using var logged = GitCommandLog.BeginOperation(OperationName(operation));
+        IDisposable? signIns = null;
+        EngineContext? context = null;
         try
         {
             if (await EngineAsync(quiet).ConfigureAwait(true) is not { } engine) return;
+            context = engine;
+            signIns = engine.Runner.Askpass?.Session?.BeginOperation();
             await body(engine).ConfigureAwait(true);
         }
         catch (GitNotAllowedException)
@@ -367,8 +375,42 @@ public sealed partial class GitSyncService : IGitSyncService
         catch (OperationCanceledException) { /* the user stopped it */ }
         finally
         {
+            signIns?.Dispose();
             End();
+            if (context is not null) await RememberSignInsAsync(context.Runner, context.Repository).ConfigureAwait(true);
             await _git.RefreshAsync(refreshIndex: true).ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>"SwitchBranchAsync" → "SwitchBranch": the operation's name in the Git log.</summary>
+    internal static string OperationName(string member) =>
+        member.EndsWith("Async", StringComparison.Ordinal) ? member[..^5] : member;
+
+    /// <summary>
+    /// The sign-ins of the operation that worked and that the user asked to keep: the credential helper
+    /// they chose is set (globally or in this repository) and given the sign-in (git credential approve).
+    /// ThIDE keeps nothing itself.
+    /// </summary>
+    internal async Task RememberSignInsAsync(GitRunner runner, GitRepository? repo)
+    {
+        if (runner.Askpass?.Session is not { } session) return;
+        foreach (var s in session.TakeSignInsToRemember())
+        {
+            try
+            {
+                var configured = await GitCredentialHelpers.ConfigureAsync(runner, s.Remember.Global ? null : repo, s.Remember).ConfigureAwait(true);
+                var approved = configured.Succeeded
+                    ? await GitCredentialHelpers.ApproveAsync(runner, s.Remember.Global ? null : repo, s.Url, s.UserName, s.Password).ConfigureAwait(true)
+                    : configured;
+                if (approved.Succeeded)
+                    SetLastMessage(string.Format(Tr.Get("Git_SignIn_RememberedFmt"), GitCredentialHelpers.NameOf(s.Remember.Helper)));
+                else
+                    _log?.Warning("git: the sign-in could not be handed to the credential helper: " + approved.Message);
+            }
+            catch (Exception ex) when (ex is GitNotAllowedException or ArgumentException or GitCommandException)
+            {
+                _log?.Warning("git: the sign-in could not be handed to the credential helper: " + ex.Message);
+            }
         }
     }
 
@@ -567,6 +609,8 @@ public sealed partial class GitSyncService : IGitSyncService
         }
         if (!TryBegin()) return;
         GitResult result;
+        using var logged = GitCommandLog.BeginOperation("Clone");
+        var signIns = runner.Askpass?.Session?.BeginOperation();
         try
         {
             StageText = Tr.Get("Git_Stage_Cloning");
@@ -578,7 +622,11 @@ public sealed partial class GitSyncService : IGitSyncService
         {
             result = new GitResult(1, [], Tr.Get("Git_Clone_BadSource"));
         }
-        finally { End(); }
+        finally
+        {
+            signIns?.Dispose();
+            End();
+        }
 
         if (!result.Succeeded)
         {
@@ -591,6 +639,8 @@ public sealed partial class GitSyncService : IGitSyncService
         // project's .thide automation still asks for trust, as for any folder.
         var dest = Path.GetFullPath(request.Destination);
         _permission.AllowGit(dest);
+        var (cloned, _) = await runner.DiscoverAsync(dest).ConfigureAwait(true);
+        await RememberSignInsAsync(runner, cloned).ConfigureAwait(true);
         SetLastMessage(string.Format(Tr.Get("Git_Done_ClonedFmt"), dest));
         if (_documents is { } docs) await _onUi(() => docs.OpenFolderAsync(dest)).ConfigureAwait(true);
     }

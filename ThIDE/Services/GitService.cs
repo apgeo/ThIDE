@@ -96,6 +96,7 @@ public sealed class GitService : IGitService, IDisposable
     private readonly IExternalToolLocator _locator;
     private readonly IGitProcessStarter? _starter;
     private readonly IAskpassBridge? _askpass;
+    private readonly GitCommandLog? _commandLog;
     private readonly ILogService? _log;
     private readonly SemaphoreSlim _refreshing = new(1, 1);
     private readonly Timer _debounce;
@@ -111,18 +112,23 @@ public sealed class GitService : IGitService, IDisposable
     private GitSnapshot _current = GitSnapshot.Nothing;
 
     public GitService(IGitPermission permission, IExternalToolLocator locator, IWorkspaceSession? session = null,
-        ILogService? log = null, IExternalToolPathOverrides? overrides = null, IAskpassBridge? askpass = null)
-        : this(permission, locator, session, log, overrides, starter: null, askpass) { }
+        ILogService? log = null, IExternalToolPathOverrides? overrides = null, IAskpassBridge? askpass = null,
+        GitCommandLog? commandLog = null)
+        : this(permission, locator, session, log, overrides, starter: null, askpass, commandLog) { }
 
     /// <param name="starter">Starts git processes (tests pass a spy; default: the real process runner).</param>
+    /// <param name="commandLog">Where every git run is recorded (the Git log panel).</param>
     internal GitService(IGitPermission permission, IExternalToolLocator locator, IWorkspaceSession? session,
-        ILogService? log, IExternalToolPathOverrides? overrides, IGitProcessStarter? starter, IAskpassBridge? askpass = null)
+        ILogService? log, IExternalToolPathOverrides? overrides, IGitProcessStarter? starter, IAskpassBridge? askpass = null,
+        GitCommandLog? commandLog = null)
     {
         _permission = permission;
         _locator = locator;
         _starter = starter;
         _askpass = askpass;
+        _commandLog = commandLog;
         _log = log;
+        if (askpass is not null) askpass.CredentialInfo = ReadCredentialInfoAsync;
         _debounce = new Timer(_ => OnDebounceElapsed(), null, Timeout.Infinite, Timeout.Infinite);
 
         _permission.GitPermissionChanged += (_, _) => RequestRefresh();
@@ -246,7 +252,7 @@ public sealed class GitService : IGitService, IDisposable
         {
             if (_runner is null || _runner.GitPath != tool.Path)
             {
-                _runner = new GitRunner(tool.Path, _permission.IsGitAllowed, _starter);
+                _runner = new GitRunner(tool.Path, _permission.IsGitAllowed, _starter) { Log = _commandLog };
                 _repo = null;
             }
             return _runner;
@@ -260,6 +266,15 @@ public sealed class GitService : IGitService, IDisposable
         var runner = RunnerFor(tool);
         runner.Askpass ??= _askpass?.Setup;
         return runner;
+    }
+
+    /// <summary>The credential helpers that apply here (the open repository's settings included), for the sign-in window.</summary>
+    private async Task<(CredentialSetup? Setup, bool HasRepository)> ReadCredentialInfoAsync(CancellationToken ct)
+    {
+        if (await GetRunnerAsync().ConfigureAwait(false) is not { } runner) return (null, false);
+        var snap = Current;
+        var repo = snap.State == GitRepoState.Ready ? snap.Repository : null;
+        return (await GitCredentialHelpers.ReadAsync(runner, repo, ct).ConfigureAwait(false), repo is not null);
     }
 
     private async Task<ToolInfo?> LocateGitAsync()
