@@ -82,11 +82,15 @@ public sealed class DiffEditorWindow : Window
         ToolTip.SetTip(save, Tr.Get("Diff_SaveTip"));
         AutomationProperties.SetAutomationId(save, "Diff.Save");
         save.Click += (_, _) => _vm.SaveCommand.Execute(null);
+        var external = new Button { Content = Tr.Get("Git_Compare_External"), Padding = new Thickness(8, 2), Margin = new Thickness(4, 0) };
+        ToolTip.SetTip(external, Tr.Get("Diff_ExternalTip"));
+        AutomationProperties.SetAutomationId(external, "Diff.External");
+        external.Click += (_, _) => _ = MainWindow.OpenExternalCompareAsync(this, _vm.Request);
         var close = new Button { Content = Tr.Get("Common_Close"), Padding = new Thickness(8, 2), Margin = new Thickness(4, 0) };
         AutomationProperties.SetAutomationId(close, "Diff.Close");
         close.Click += (_, _) => Close();
         var toolbar = new DockPanel { Margin = new Thickness(6, 4) };
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { previous, next, inline, save, close } };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { previous, next, inline, external, save, close } };
         DockPanel.SetDock(buttons, Avalonia.Controls.Dock.Right);
         toolbar.Children.Add(buttons);
         toolbar.Children.Add(_summary);
@@ -199,8 +203,19 @@ public sealed class DiffEditorWindow : Window
         {
             c?.SetVariant(variant);
             e.TextArea.SelectionBrush = TherionColorizer.SelectionBrush(variant);
-            e.TextArea.TextView.Redraw();
         }
+        var palette = DiffPalette.For(Theme());
+        _leftSide.Palette = _rightSide.Palette = _inlineRenderer.Palette = _inlineNumbers.Palette = palette;
+        Redraw();
+        _inlineNumbers.InvalidateVisual();
+        _inline.TextArea.TextView.Redraw();
+    }
+
+    /// <summary>The diff's theme: high contrast when the system asks for it, else the app's light or dark.</summary>
+    private DiffTheme Theme()
+    {
+        if (Application.Current?.PlatformSettings?.GetColorValues().ContrastPreference == Avalonia.Platform.ColorContrastPreference.High) return DiffTheme.HighContrast;
+        return ActualThemeVariant == ThemeVariant.Dark ? DiffTheme.Dark : DiffTheme.Light;
     }
 
     private static DiffSpacerGenerator Decorate(TextEditor editor, DiffSide side)
@@ -208,7 +223,7 @@ public sealed class DiffEditorWindow : Window
         var spacers = new DiffSpacerGenerator(side);
         editor.TextArea.TextView.ElementGenerators.Add(spacers);
         editor.TextArea.TextView.BackgroundRenderers.Add(new DiffSideRenderer(side));
-        editor.TextArea.LeftMargins.Insert(0, new DiffChangeMargin(side));
+        editor.TextArea.LeftMargins.Insert(0, new DiffChangeMargin(side) { FontFamily = EditorFont });
         return spacers;
     }
 

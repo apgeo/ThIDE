@@ -1,5 +1,6 @@
-// Drawing a diff in AvaloniaEdit editors: the tint of removed, added and changed lines with the changed
-// words marked inside them, and the blank space that keeps two sides level. The space is a zero-length
+// Drawing a diff in AvaloniaEdit editors: the tint of removed, added and edited lines with the changed
+// words marked inside them (colours in DiffPalette; added words underlined, removed words struck through),
+// the gutter's +, − and ~, and the blank space that keeps two sides level. The space is a zero-length
 // inline object at the end of a line (or the start of the first line), so it takes height without
 // putting anything into the text: the right side stays the real, editable text. What to draw comes from
 // Therion.Vcs's DiffModel; this file only draws it.
@@ -16,18 +17,6 @@ using Therion.Vcs;
 
 namespace ThIDE.Editor;
 
-/// <summary>The colours of a diff, readable on light and dark themes.</summary>
-internal static class DiffBrushes
-{
-    public static readonly IBrush RemovedLine = new ImmutableSolidColorBrush(Color.FromArgb(0x2E, 0xE5, 0x39, 0x35));
-    public static readonly IBrush RemovedWord = new ImmutableSolidColorBrush(Color.FromArgb(0x70, 0xE5, 0x39, 0x35));
-    public static readonly IBrush AddedLine = new ImmutableSolidColorBrush(Color.FromArgb(0x2E, 0x2E, 0xA0, 0x43));
-    public static readonly IBrush AddedWord = new ImmutableSolidColorBrush(Color.FromArgb(0x70, 0x2E, 0xA0, 0x43));
-    public static readonly IBrush Space = new ImmutableSolidColorBrush(Color.FromArgb(0x1C, 0x80, 0x80, 0x80));
-    public static readonly IPen SpaceHatch = new ImmutablePen(new ImmutableSolidColorBrush(Color.FromArgb(0x30, 0x80, 0x80, 0x80)), 1);
-    public static readonly IBrush Current = new ImmutableSolidColorBrush(Color.FromArgb(0xC0, 0x1F, 0x6F, 0xEB));
-}
-
 /// <summary>One side of a side-by-side diff: what it draws and where it leaves space.</summary>
 internal sealed class DiffSide
 {
@@ -37,6 +26,8 @@ internal sealed class DiffSide
     public DiffModel? Model { get; set; }
     /// <summary>The change shown as current (−1: none): its lines get a mark in the margin.</summary>
     public int CurrentBlock { get; set; } = -1;
+    /// <summary>The colours of the theme the window shows.</summary>
+    public DiffPalette Palette { get; set; } = DiffPalette.Light;
 
     public IReadOnlyDictionary<int, DiffLineDetail> Lines =>
         Model is null ? EmptyLines : IsLeft ? Model.LeftLines : Model.RightLines;
@@ -121,6 +112,7 @@ internal sealed class DiffSideRenderer : IBackgroundRenderer
     public void Draw(TextView textView, DrawingContext dc)
     {
         if (_side.Model is null || textView.Document is not { } doc || !textView.VisualLinesValid) return;
+        var palette = _side.Palette;
         var lines = _side.Lines;
         var spacers = _side.SpacerByLine();
         var h = textView.DefaultLineHeight;
@@ -137,9 +129,7 @@ internal sealed class DiffSideRenderer : IBackgroundRenderer
             }
             if (spacers.TryGetValue(n, out var below))
                 Hatch(dc, new Rect(0, textTop + h, width, below.Lines * h));
-            if (!lines.TryGetValue(n, out var detail)) continue;
-            var lineBrush = _side.IsLeft ? DiffBrushes.RemovedLine : DiffBrushes.AddedLine;
-            var wordBrush = _side.IsLeft ? DiffBrushes.RemovedWord : DiffBrushes.AddedWord;
+            if (!lines.TryGetValue(n, out var detail) || palette.LineBrush(detail.Kind) is not { } lineBrush) continue;
             dc.FillRectangle(lineBrush, new Rect(0, textTop, width, h));
             if (detail.Kind != DiffLineKind.Changed || detail.Words.Count == 0) continue;
             var line = visual.FirstDocumentLine;
@@ -150,7 +140,7 @@ internal sealed class DiffSideRenderer : IBackgroundRenderer
                 if (end <= start) continue;
                 var x0 = X(textView, visual, start - line.Offset);
                 var x1 = X(textView, visual, end - line.Offset);
-                dc.FillRectangle(wordBrush, new Rect(x0, textTop, Math.Max(1, x1 - x0), h));
+                DiffWordMarks.Draw(dc, palette, _side.IsLeft, new Rect(x0, textTop, Math.Max(1, x1 - x0), h));
             }
         }
     }
@@ -165,27 +155,54 @@ internal sealed class DiffSideRenderer : IBackgroundRenderer
     private static void Hatch(DrawingContext dc, Rect r)
     {
         if (r.Height <= 0) return;
-        dc.FillRectangle(DiffBrushes.Space, r);
+        dc.FillRectangle(DiffPalette.Space, r);
         using (dc.PushClip(r))
             for (double x = r.Left - r.Height; x < r.Right; x += 8)
-                dc.DrawLine(DiffBrushes.SpaceHatch, new Point(x, r.Bottom), new Point(x + r.Height, r.Top));
+                dc.DrawLine(DiffPalette.SpaceHatch, new Point(x, r.Bottom), new Point(x + r.Height, r.Top));
     }
 }
 
-/// <summary>A thin margin beside the line numbers: a bar on each changed line (blue on the current change).</summary>
+/// <summary>A changed word: its tint, and a sign that does not need colour (underline when added, a line through when removed).</summary>
+internal static class DiffWordMarks
+{
+    public static void Draw(DrawingContext dc, DiffPalette palette, bool removed, Rect r)
+    {
+        dc.FillRectangle(palette.WordBrush(removed), r);
+        if (removed)
+        {
+            var y = Math.Round(r.Top + r.Height * 0.55) + 0.5;
+            dc.DrawLine(palette.RemovedMark, new Point(r.Left, y), new Point(r.Right, y));
+        }
+        else
+        {
+            var y = r.Bottom - 1;
+            dc.DrawLine(palette.AddedMark, new Point(r.Left, y), new Point(r.Right, y));
+        }
+    }
+}
+
+/// <summary>
+/// A narrow margin beside the line numbers: + on an added line, − on a removed one, ~ on an edited one,
+/// in the line's colour; the change shown as current has a solid mark behind its signs.
+/// </summary>
 internal sealed class DiffChangeMargin : AvaloniaEdit.Editing.AbstractMargin
 {
     private readonly DiffSide _side;
 
     public DiffChangeMargin(DiffSide side) => _side = side;
 
-    protected override Size MeasureOverride(Size availableSize) => new(4, 0);
+    public FontFamily FontFamily { get; set; } = FontFamily.Default;
+
+    private double GlyphSize => Math.Max(9, (TextView?.DefaultLineHeight ?? 16) * 0.8);
+
+    protected override Size MeasureOverride(Size availableSize) => new(Math.Ceiling(GlyphSize * 0.9) + 4, 0);
 
     protected override void OnTextViewChanged(TextView? oldTextView, TextView? newTextView)
     {
         if (oldTextView is not null) oldTextView.VisualLinesChanged -= OnLinesChanged;
         base.OnTextViewChanged(oldTextView, newTextView);
         if (newTextView is not null) newTextView.VisualLinesChanged += OnLinesChanged;
+        InvalidateMeasure();
     }
 
     private void OnLinesChanged(object? sender, EventArgs e) => InvalidateVisual();
@@ -194,6 +211,7 @@ internal sealed class DiffChangeMargin : AvaloniaEdit.Editing.AbstractMargin
     {
         var tv = TextView;
         if (tv is null || !tv.VisualLinesValid || _side.Model is not { } model) return;
+        var palette = _side.Palette;
         var lines = _side.Lines;
         var spacers = _side.SpacerByLine();
         var current = new HashSet<int>();
@@ -204,22 +222,30 @@ internal sealed class DiffChangeMargin : AvaloniaEdit.Editing.AbstractMargin
             for (int i = 0; i < count; i++) current.Add(start + i);
         }
         var h = tv.DefaultLineHeight;
+        var width = Bounds.Width;
+        var face = new Typeface(FontFamily, FontStyle.Normal, FontWeight.Bold);
         foreach (var visual in tv.VisualLines)
         {
             var n = visual.FirstDocumentLine.LineNumber - 1;
-            if (!lines.ContainsKey(n)) continue;
+            if (!lines.TryGetValue(n, out var detail)) continue;
             var top = visual.VisualTop - tv.ScrollOffset.Y;
             if (n == 0 && spacers.TryGetValue(-1, out var above)) top += above.Lines * h;
-            var brush = current.Contains(n) ? DiffBrushes.Current : _side.IsLeft ? DiffBrushes.RemovedWord : DiffBrushes.AddedWord;
-            context.FillRectangle(brush, new Rect(0, top, 4, h));
+            var isCurrent = current.Contains(n);
+            if (isCurrent) context.FillRectangle(palette.Current, new Rect(0, top, width, h));
+            var brush = isCurrent ? palette.Glyph : palette.GlyphBrush(detail.Kind);
+            var glyph = DiffMarks.Glyph(detail.Kind);
+            if (brush is null || glyph.Length == 0) continue;
+            var ft = new FormattedText(glyph, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, GlyphSize, brush);
+            context.DrawText(ft, new Point(Math.Max(0, (width - ft.Width) / 2), top + (h - ft.Height) / 2));
         }
     }
 }
 
-/// <summary>The inline view: each row tinted by kind, changed words marked.</summary>
+/// <summary>The inline view: each row tinted by kind (the two halves of an edited line as edited), changed words marked.</summary>
 internal sealed class DiffInlineRenderer : IBackgroundRenderer
 {
     public IReadOnlyList<UnifiedRow> Rows { get; set; } = [];
+    public DiffPalette Palette { get; set; } = DiffPalette.Light;
 
     public KnownLayer Layer => KnownLayer.Background;
 
@@ -236,7 +262,8 @@ internal sealed class DiffInlineRenderer : IBackgroundRenderer
             var removed = row.Kind == DiffLineKind.Removed;
             var top = visual.VisualTop - textView.ScrollOffset.Y;
             var h = visual.Height;
-            dc.FillRectangle(removed ? DiffBrushes.RemovedLine : DiffBrushes.AddedLine, new Rect(0, top, width, h));
+            var lineBrush = row.Edited ? Palette.ChangedLine : removed ? Palette.RemovedLine : Palette.AddedLine;
+            dc.FillRectangle(lineBrush, new Rect(0, top, width, h));
             var line = visual.FirstDocumentLine;
             foreach (var w in row.Words)
             {
@@ -245,18 +272,19 @@ internal sealed class DiffInlineRenderer : IBackgroundRenderer
                 if (end <= start) continue;
                 var x0 = visual.GetVisualPosition(visual.GetVisualColumn(start), VisualYPosition.TextTop).X - textView.ScrollOffset.X;
                 var x1 = visual.GetVisualPosition(visual.GetVisualColumn(end), VisualYPosition.TextTop).X - textView.ScrollOffset.X;
-                dc.FillRectangle(removed ? DiffBrushes.RemovedWord : DiffBrushes.AddedWord, new Rect(x0, top, Math.Max(1, x1 - x0), h));
+                DiffWordMarks.Draw(dc, Palette, removed, new Rect(x0, top, Math.Max(1, x1 - x0), h));
             }
         }
     }
 }
 
-/// <summary>The inline view's margin: the old and the new line number, and − or +.</summary>
+/// <summary>The inline view's margin: the old and the new line number, and − or + in the line's colour.</summary>
 internal sealed class DiffInlineNumberMargin : AvaloniaEdit.Editing.AbstractMargin
 {
     private static readonly IBrush Dim = new ImmutableSolidColorBrush(Color.FromRgb(0x80, 0x80, 0x80));
 
     public IReadOnlyList<UnifiedRow> Rows { get; set; } = [];
+    public DiffPalette Palette { get; set; } = DiffPalette.Light;
     public double FontSize { get; set; } = 12;
     public FontFamily FontFamily { get; set; } = FontFamily.Default;
 
@@ -289,10 +317,15 @@ internal sealed class DiffInlineNumberMargin : AvaloniaEdit.Editing.AbstractMarg
             var row = Rows[n];
             var top = visual.VisualTop - tv.ScrollOffset.Y;
             string Num(int i) => i < 0 ? "" : (i + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            var sign = row.Kind == DiffLineKind.Removed ? "−" : row.Kind == DiffLineKind.Added ? "+" : " ";
-            var text = Num(row.LeftLine).PadLeft(digits) + " " + Num(row.RightLine).PadLeft(digits) + " " + sign;
+            var text = Num(row.LeftLine).PadLeft(digits) + " " + Num(row.RightLine).PadLeft(digits) + " ";
             var ft = new FormattedText(text, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, face, FontSize, Dim);
             context.DrawText(ft, new Point(col * 0.5, top));
+            if (DiffMarks.Glyph(row.Kind) is { Length: > 0 } sign && Palette.GlyphBrush(row.Kind) is { } brush)
+            {
+                var bold = new Typeface(FontFamily, FontStyle.Normal, FontWeight.Bold);
+                context.DrawText(new FormattedText(sign, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, bold, FontSize, brush),
+                    new Point(col * 0.5 + ft.WidthIncludingTrailingWhitespace, top));
+            }
         }
     }
 }
