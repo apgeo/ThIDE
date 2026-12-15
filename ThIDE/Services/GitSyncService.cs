@@ -476,7 +476,7 @@ public sealed partial class GitSyncService : IGitSyncService
         Changed();
 
         if (result.Merged && result.MergedFrom is { } mergedFrom)
-            await OnIncomingAsync(ctx, mergedFrom, Tr.Get(op == GitOp.ImportBundle ? "Git_Report_FromBundle" : "Git_Report_FromSync")).ConfigureAwait(true);
+            await OnIncomingAsync(ctx, mergedFrom, bundle: op == GitOp.ImportBundle).ConfigureAwait(true);
         if (result.AutoResolved.Count > 0) ReportCombined(result.AutoResolved, result.Outcome == SyncOutcome.Conflicts);
 
         var title = Tr.Get("Git_Title_" + op);
@@ -600,6 +600,13 @@ public sealed partial class GitSyncService : IGitSyncService
         {
             if (_lastRoot is { } left) LeaveSnapshot(left);
             _lastRoot = snap.Root;
+            // The last sync's range belongs to the project left; the new one's is read below.
+            if (_lastIncoming is not null)
+            {
+                _lastIncoming = null;
+                Changed();
+            }
+            lock (_gate) _lastIncomingRoot = null;
             if (IsOffline || SignInNeeded)
             {
                 SetOffline(false, "");
@@ -607,6 +614,7 @@ public sealed partial class GitSyncService : IGitSyncService
                 Changed();
             }
         }
+        if (snap.State == GitRepoState.Ready) _ = LoadLastIncomingAsync();
         if (snap.State != GitRepoState.Ready || snap.Root is not { } root || snap.Status.Branch.Upstream is null) return;
         if (!_settings.Current.GitFetchOnOpen || IsBusy) return;
         lock (_gate) if (!_fetchedOnOpen.Add(root)) return;

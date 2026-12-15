@@ -810,6 +810,13 @@ schimbat**; butonul **Ultima sincronizare** din vizualizare arată din nou acel 
 alegeți **Ce s-a schimbat de la acest commit** sau selectați două commituri și alegeți **Ce s-a
 schimbat între aceste commituri**.
 
+Ce a adus ultima sincronizare se păstrează pentru fiecare proiect, deci **Ultima sincronizare** și
+**Galerii noi** îl au și după ce ThIDE repornește. Este evidența acestui calculator, în
+`.thide/git-last-sync.json`, ținută în afara git prin `.git/info/exclude` al depozitului, deci nu
+intră niciodată într-un commit. Când commiturile ei nu mai sunt în istoria depozitului (istoria a fost
+rescrisă pe server sau proiectul a fost clonat din nou), ThIDE o uită până la următoarea
+sincronizare.
+
 Lungimile se numără ca în Therion: radierile, vizele duplicate și cele de suprafață nu intră. O viză
 scrisă invers este aceeași viză. O stație *mutată* este una a cărei poziție, calculată viză cu viză
 de la o stație comună celor două versiuni, s-a schimbat cu mai mult decât toleranța din **Setări →

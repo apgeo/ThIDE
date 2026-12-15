@@ -750,6 +750,12 @@ After a Sync or Pull that brought in teammates' work, a notice offers **See what
 **Last sync** button in the view shows that report again. From History, choose **What changed
 since this commit**, or select two commits and choose **What changed between these commits**.
 
+What the last sync brought in is kept per project, so **Last sync** and **New passages** still have
+it after ThIDE restarts. It is this computer's own record, in `.thide/git-last-sync.json`, kept out
+of git through the repository's `.git/info/exclude`, so it is never committed. When its commits are
+no longer in the repository's history (the history was rewritten on the server, or the project was
+cloned again), ThIDE forgets it until the next sync.
+
 Lengths count as Therion counts them: splays, duplicate and surface shots are left out. A shot
 written the other way round is the same shot. A *moved* station is one whose position, worked out
 shot by shot from a station both versions share, changed by more than the tolerance in **Settings →

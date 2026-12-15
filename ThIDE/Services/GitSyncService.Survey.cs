@@ -6,7 +6,8 @@
 //    shared with everyone who has the project), which then stops such pushes. When ThIDE cannot tell
 //    whether the remote is public and the project has the rule on, it warns the same way, saying it
 //    could not tell, and the user decides;
-//  - after a Sync or Pull that merged teammates' work: "See what changed".
+//  - after a Sync or Pull that merged teammates' work: "See what changed". The range it brought in is
+//    kept per project (GitLastSync), so New passages and What changed have it after a restart.
 
 using System;
 using System.Collections.Generic;
@@ -14,6 +15,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Therion.Vcs;
+using Therion.Workspace.Editing;
 using Therion.Workspace.History;
 using ThIDE.Resources;
 using ThIDE.ViewModels;
@@ -34,6 +36,8 @@ public sealed record PushGuardAnswer(bool Push, bool NeverPushCoordinates, bool 
 public sealed partial class GitSyncService
 {
     private ChangeRange? _lastIncoming;
+    /// <summary>The project whose stored range was read (or is being read), so it is read once.</summary>
+    private string? _lastIncomingRoot;
 
     public ChangeRange? LastIncoming => _lastIncoming;
     public event EventHandler<ChangeRange>? WhatChangedRequested;
@@ -156,12 +160,60 @@ public sealed partial class GitSyncService
     }
 
     /// <summary>A Sync, Pull or import from a file merged teammates' work: remember the range and offer the report.</summary>
-    private async Task OnIncomingAsync(EngineContext ctx, string from, string title)
+    private async Task OnIncomingAsync(EngineContext ctx, string from, bool bundle)
     {
         if (await ctx.Ops.HeadAsync(Token).ConfigureAwait(true) is not { } head || head == from) return;
-        var range = new ChangeRange(from, head, title);
+        var range = new ChangeRange(from, head, IncomingTitle(bundle));
         _lastIncoming = range;
+        _lastIncomingRoot = ctx.Root;
+        var stored = new GitLastSync.Stored(from, head, bundle ? "bundle" : "sync", DateTimeOffset.Now);
+        if (GitLastSync.Write(ctx.Root, _settings.Current.ProjectConfigLocation, stored, ctx.Repository) is { } error)
+            _log?.Warning("git: could not keep the last sync's range: " + error);
         _notifications?.Success(Tr.Get("Git_Title"), Tr.Get("Git_Report_Arrived"), Tr.Get("Git_Report_SeeWhatChanged"),
             () => WhatChangedRequested?.Invoke(this, range));
+    }
+
+    private static string IncomingTitle(bool bundle) => Tr.Get(bundle ? "Git_Report_FromBundle" : "Git_Report_FromSync");
+
+    /// <summary>
+    /// Once per project, when git is ready: the range the last sync brought in, as stored. A range whose
+    /// commits this repository no longer has, or whose end is not in the current branch any more (history
+    /// rewritten, or the project cloned again), is forgotten rather than shown.
+    /// </summary>
+    internal async Task LoadLastIncomingAsync()
+    {
+        var snap = _git.Current;
+        if (snap.State != GitRepoState.Ready || snap.Root is not { } root || snap.Repository is not { } repo) return;
+        lock (_gate)
+        {
+            if (FilePaths.Comparer.Equals(_lastIncomingRoot ?? "", root)) return;
+            _lastIncomingRoot = root;
+        }
+        var location = _settings.Current.ProjectConfigLocation;
+        if (GitLastSync.Read(root, location) is not { } stored) return;
+        if (await _git.GetRunnerAsync().ConfigureAwait(true) is not { } runner) return;
+        bool usable;
+        try
+        {
+            async Task<bool> Ok(params string[] args) =>
+                (await runner.RunAsync(repo.Folder, args, GitRunOptions.Local).ConfigureAwait(true)).ExitCode == 0;
+            usable = await Ok("cat-file", "-e", stored.From + "^{commit}").ConfigureAwait(true)
+                     && await Ok("cat-file", "-e", stored.To + "^{commit}").ConfigureAwait(true)
+                     && await Ok("merge-base", "--is-ancestor", stored.To, "HEAD").ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            _log?.Warning("git: reading the last sync's range: " + ex.Message);
+            return;
+        }
+        if (!FilePaths.Comparer.Equals(_git.Current.Root ?? "", root) || _lastIncoming is not null) return;   // moved on meanwhile
+        if (!usable)
+        {
+            _log?.Info("git: the last sync's range is no longer in this repository's history; forgotten");
+            GitLastSync.Forget(root, location);
+            return;
+        }
+        _lastIncoming = new ChangeRange(stored.From, stored.To, IncomingTitle(stored.Source == "bundle"));
+        Changed();
     }
 }

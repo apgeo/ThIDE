@@ -474,6 +474,64 @@ public sealed partial class GitSyncServiceTests
         Assert.Equal(range.Title, highlight.Label);
     }
 
+    /// <summary>b pulls a's new survey: the range the pull brought in.</summary>
+    private async Task<(string B, FakeGitService Git, ChangeRange Range)> PulledLowerPassageAsync()
+    {
+        var (_, a, b) = SurveyTeam();
+        Write(a, "lower.th", LowerTh);
+        Write(a, "cave.th", CaveWithLower);
+        Git(a, "add", "-A");
+        Git(a, "commit", "-q", "-m", "Lower passage");
+        Git(a, "push", "-q");
+        var git = await GitAt(b);
+        var sync = SurveySync(git, b);
+        await sync.PullAsync();
+        return (b, git, Assert.IsType<ChangeRange>(sync.LastIncoming));
+    }
+
+    [GitFactHere]
+    public async Task The_last_sync_range_is_kept_for_the_project_and_read_after_a_restart()
+    {
+        var (b, git, range) = await PulledLowerPassageAsync();
+        var file = Path.Combine(b, ".thide", "git-last-sync.json");
+        Assert.True(File.Exists(file));
+        Assert.Equal("", Git(b, "status", "--porcelain").Trim());   // this computer's state: never committed
+        Assert.Contains("/.thide/git-last-sync.json", File.ReadAllText(Path.Combine(b, ".git", "info", "exclude")));
+
+        var restarted = SurveySync(git, b);
+        Assert.Null(restarted.LastIncoming);
+        await restarted.LoadLastIncomingAsync();
+
+        Assert.Equal(range, restarted.LastIncoming);
+    }
+
+    [GitFactHere]
+    public async Task A_last_sync_range_whose_commits_are_gone_is_forgotten()
+    {
+        var (b, git, range) = await PulledLowerPassageAsync();
+        var file = Path.Combine(b, ".thide", "git-last-sync.json");
+        File.WriteAllText(file, File.ReadAllText(file).Replace(range.From, new string('0', 40)));   // as after cloning again
+
+        var restarted = SurveySync(git, b);
+        await restarted.LoadLastIncomingAsync();
+
+        Assert.Null(restarted.LastIncoming);
+        Assert.False(File.Exists(file));
+    }
+
+    [GitFactHere]
+    public async Task A_last_sync_range_no_longer_in_the_branch_is_forgotten()
+    {
+        var (b, git, range) = await PulledLowerPassageAsync();
+        Git(b, "reset", "-q", "--hard", range.From);   // history rewritten: the range's end is not in the branch any more
+
+        var restarted = SurveySync(git, b);
+        await restarted.LoadLastIncomingAsync();
+
+        Assert.Null(restarted.LastIncoming);
+        Assert.False(File.Exists(Path.Combine(b, ".thide", "git-last-sync.json")));
+    }
+
     [GitFactHere]
     public async Task The_moved_station_tolerance_setting_is_applied()
     {
