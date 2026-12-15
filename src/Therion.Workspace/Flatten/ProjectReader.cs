@@ -62,6 +62,7 @@ internal sealed partial class ProjectReader
 
     private string? Load(string path, SourceSpan site)
     {
+        if (!string.IsNullOrEmpty(site.FilePath)) _p.Includes.Add((site.FilePath, path));
         var text = _files.ReadText(path);
         if (text is null)
         {

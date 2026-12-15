@@ -218,6 +218,8 @@ internal sealed class FlatProject
 {
     public SurveyNode Root { get; } = new("", null);
     public List<string> Files { get; } = new();
+    /// <summary>Which file brought in which (<c>source</c>, <c>input</c>, <c>load</c>), in reading order.</summary>
+    public List<(string From, string To)> Includes { get; } = new();
     public List<CentrelineInfo> Centrelines { get; } = new();
     public List<FlatLeg> Legs { get; } = new();
     public List<FixRecord> Fixes { get; } = new();

@@ -16,4 +16,8 @@
     <ProjectReference Include="..\Therion.MeshSurvey\Therion.MeshSurvey.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Therion.Workspace.Tests" />
+  </ItemGroup>
+
 </Project>
