@@ -74,12 +74,13 @@ public sealed partial class GitSyncService
             KeepDraft: message => { lock (_gate) _commitDraft = (top, message); });
     }
 
-    /// <summary>Opens <paramref name="path"/> at line <paramref name="line"/> (the file only when 0) in the
-    /// editor, with the keyboard focus there (the commit sheet has closed).</summary>
+    /// <summary>Opens <paramref name="path"/> with line <paramref name="line"/> selected (the file only when 0)
+    /// in the editor; the commit sheet has closed, so the editor's window is the one in front.</summary>
     private static Task OpenAtAsync(IDocumentService docs, string path, int line)
     {
+        // A span of no length is not navigated to: reveal the place, selecting its line.
         var at = new Therion.Core.SourceLocation(Math.Max(1, line), 1);
-        return docs.NavigateToSpanAsync(new Therion.Core.SourceSpan(path, at, at, 0, 0));
+        return docs.RevealSpanAsync(new Therion.Core.SourceSpan(path, at, at, 0, 0), selectLines: line > 0);
     }
 
     /// <summary>
