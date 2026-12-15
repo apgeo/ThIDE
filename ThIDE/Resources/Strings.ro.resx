@@ -3812,6 +3812,10 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Git_SignIn_RememberedFmt" xml:space="preserve"><value>Autentificare păstrată de {0}.</value></data>
   <data name="Git_Compare_External" xml:space="preserve"><value>Deschide în programul de comparare</value></data>
   <data name="Diff_ExternalTip" xml:space="preserve"><value>Deschide ambele versiuni în programul de comparare ales în Setări ▸ Git</value></data>
+  <data name="Diff_OtherProgramsFmt" xml:space="preserve"><value>Pe acest calculator există și {0}. Deschide în programul de comparare arată aceeași comparație acolo; alegeți programul folosit în Setări ▸ Git.</value></data>
+  <data name="Diff_CompareProgram" xml:space="preserve"><value>Program de comparare…</value></data>
+  <data name="Diff_CompareProgramTip" xml:space="preserve"><value>Alegeți programul folosit de Deschide în programul de comparare (Setări ▸ Git)</value></data>
+  <data name="Diff_HintDismissTip" xml:space="preserve"><value>Ascunde acest sfat (nu mai apare)</value></data>
   <data name="Git_Compare_CustomInvalid" xml:space="preserve"><value>Linia de comandă trebuie să numească un program și să conțină {left} și {right}.</value></data>
   <data name="Git_Compare_ProgramMissingFmt" xml:space="preserve"><value>Programul de comparare nu a fost găsit: {0}. Alegeți altul în Setări ▸ Git.</value></data>
   <data name="Git_Compare_NoneFound" xml:space="preserve"><value>Nu s-a găsit niciun program de comparare pe acest calculator. Instalați unul (WinMerge, Meld, KDiff3, Beyond Compare, VS Code…) sau setați o linie de comandă în Setări ▸ Git.</value></data>

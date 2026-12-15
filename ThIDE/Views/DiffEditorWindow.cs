@@ -41,6 +41,8 @@ public sealed class DiffEditorWindow : Window
     private readonly DiffInlineNumberMargin _inlineNumbers = new();
     private readonly Grid _sides;
     private readonly TextBlock _summary;
+    private readonly Border _hint;
+    private readonly TextBlock _hintText;
     private int[] _leftRows = [0];
     private int[] _rightRows = [0];
     private bool _syncing;
@@ -86,11 +88,16 @@ public sealed class DiffEditorWindow : Window
         ToolTip.SetTip(external, Tr.Get("Diff_ExternalTip"));
         AutomationProperties.SetAutomationId(external, "Diff.External");
         external.Click += (_, _) => _ = MainWindow.OpenExternalCompareAsync(this, _vm.Request);
+        // Which program "Open in external compare" uses, always at hand.
+        var program = new Button { Content = Tr.Get("Diff_CompareProgram"), Padding = new Thickness(8, 2), Margin = new Thickness(4, 0) };
+        ToolTip.SetTip(program, Tr.Get("Diff_CompareProgramTip"));
+        AutomationProperties.SetAutomationId(program, "Diff.CompareProgram");
+        program.Click += (_, _) => _ = MainWindow.OpenPreferencesAsync(this, CompareProgramHint.PreferencesTarget);
         var close = new Button { Content = Tr.Get("Common_Close"), Padding = new Thickness(8, 2), Margin = new Thickness(4, 0) };
         AutomationProperties.SetAutomationId(close, "Diff.Close");
         close.Click += (_, _) => Close();
         var toolbar = new DockPanel { Margin = new Thickness(6, 4) };
-        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { previous, next, inline, external, save, close } };
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, Children = { previous, next, inline, external, program, save, close } };
         DockPanel.SetDock(buttons, Avalonia.Controls.Dock.Right);
         toolbar.Children.Add(buttons);
         toolbar.Children.Add(_summary);
@@ -114,9 +121,39 @@ public sealed class DiffEditorWindow : Window
         var body = new Grid();
         body.Children.Add(_sides);
         body.Children.Add(inlinePanel);
+        // ---- the one-time hint naming the other compare programs ----
+        _hintText = new TextBlock { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
+        AutomationProperties.SetAutomationId(_hintText, "Diff.HintText");
+        var hintOpen = new Button { Content = Tr.Get("Diff_CompareProgram"), Padding = new Thickness(8, 2), Margin = new Thickness(6, 0, 0, 0) };
+        AutomationProperties.SetAutomationId(hintOpen, "Diff.HintOpen");
+        hintOpen.Click += (_, _) =>
+        {
+            _hint!.IsVisible = false;
+            _ = MainWindow.OpenPreferencesAsync(this, CompareProgramHint.PreferencesTarget);
+        };
+        var hintClose = new Button { Content = "✕", Padding = new Thickness(6, 2), Margin = new Thickness(4, 0, 0, 0) };
+        ToolTip.SetTip(hintClose, Tr.Get("Diff_HintDismissTip"));
+        AutomationProperties.SetAutomationId(hintClose, "Diff.HintClose");
+        AutomationProperties.SetName(hintClose, Tr.Get("Diff_HintDismissTip"));
+        hintClose.Click += (_, _) => _hint!.IsVisible = false;
+        var hintButtons = new StackPanel { Orientation = Orientation.Horizontal, Children = { hintOpen, hintClose } };
+        DockPanel.SetDock(hintButtons, Avalonia.Controls.Dock.Right);
+        _hint = new Border
+        {
+            IsVisible = false,
+            Padding = new Thickness(8, 4),
+            Margin = new Thickness(6, 0, 6, 4),
+            CornerRadius = new CornerRadius(3),
+            Background = new SolidColorBrush(Color.FromArgb(0x30, 0x3D, 0x8B, 0xFD)),
+            Child = new DockPanel { Children = { hintButtons, _hintText } },
+        };
+        AutomationProperties.SetAutomationId(_hint, "Diff.Hint");
+
         var root = new DockPanel();
         DockPanel.SetDock(toolbar, Avalonia.Controls.Dock.Top);
         root.Children.Add(toolbar);
+        DockPanel.SetDock(_hint, Avalonia.Controls.Dock.Top);
+        root.Children.Add(_hint);
         root.Children.Add(body);
         Content = root;
 
@@ -162,12 +199,30 @@ public sealed class DiffEditorWindow : Window
             ApplyVariant();
             // Start at the first change.
             if (_vm.HasChanges) Dispatcher.UIThread.Post(() => _vm.NextChange(-1), DispatcherPriority.Background);
+            _ = ShowCompareHintAsync();
         };
         Closed += (_, _) =>
         {
             if (platform is not null) platform.ColorValuesChanged -= OnColorValuesChanged;
             _vm.Dispose();
         };
+    }
+
+    private async System.Threading.Tasks.Task ShowCompareHintAsync()
+    {
+        try
+        {
+            if (AppServices.Provider.GetService<IAppSettingsService>() is not { } settings
+                || AppServices.Provider.GetService<IExternalCompareService>() is not { } compare) return;
+            if (await CompareProgramHint.TakeAsync(settings, compare) is not { } text) return;
+            _hintText.Text = text;
+            _hint.IsVisible = true;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A hint is never worth a failure: the window works without it.
+            AppServices.Provider.GetService<ILogService>()?.Warning("Compare program hint: " + ex.Message);
+        }
     }
 
     private void OnColorValuesChanged(object? sender, Avalonia.Platform.PlatformColorValues e)

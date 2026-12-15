@@ -670,7 +670,9 @@ diffs and the comparison offered when a file changed on disk use it too (those a
 in the diff editor's toolbar, on each row of the Source Control panel, and on each file of a commit
 in History.
 
-Choose the program in **Settings → Git → Compare program**:
+Choose the program in **Settings → Git → Compare program**, or with **Compare program…** in the diff
+editor's toolbar, which opens that setting. The first time the diff editor opens on a computer that has
+other compare programs, a bar at its top names them once, with the same button.
 
 - **The first one found** (default): TortoiseGitMerge, TortoiseMerge, WinMerge, Beyond Compare,
   Meld, KDiff3 or Visual Studio Code, looked for in their usual install folders and on the PATH.

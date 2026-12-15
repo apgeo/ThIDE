@@ -1648,7 +1648,11 @@ public partial class MainWindow : Window
     private void OnDeclinationCalculator(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         => new DeclinationWindow().Show(this);
 
-    private async System.Threading.Tasks.Task OpenPreferences(string? section)
+    private System.Threading.Tasks.Task OpenPreferences(string? section) => OpenPreferencesAsync(this, section);
+
+    /// <summary>Opens Preferences over <paramref name="owner"/>, at <paramref name="section"/> ("git", or
+    /// "git#Some.Control" for one setting) when given.</summary>
+    internal static async System.Threading.Tasks.Task OpenPreferencesAsync(Window owner, string? section)
     {
         IAppSettingsService? settings = null;
         KeyboardShortcutsViewModel? keyboard = null;
@@ -1680,7 +1684,7 @@ public partial class MainWindow : Window
                 AppServices.Provider.GetService<IWorkspaceSession>()?.Candidates.Select(c => c.FullPath).ToList() ?? []);
         vm.AttachGit(gitPrefs);
         if (!string.IsNullOrEmpty(section)) vm.SelectSectionById(section!);
-        await new PreferencesWindow { DataContext = vm }.ShowDialog(this);
+        await new PreferencesWindow { DataContext = vm }.ShowDialog(owner);
     }
 
     private void AttachLayout(MainWindowViewModel vm)

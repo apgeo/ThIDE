@@ -723,7 +723,10 @@ pe disc (acestea doar pentru citire).
 propriu. Se găsește în bara de instrumente a editorului de diferențe, pe fiecare rând din panoul
 Control versiuni și pe fiecare fișier al unui commit din Istoric.
 
-Programul se alege în **Setări → Git → Program de comparare**:
+Programul se alege în **Setări → Git → Program de comparare** sau cu **Program de comparare…** din bara
+de instrumente a editorului de diferențe, care deschide acea setare. Prima dată când editorul de
+diferențe se deschide pe un calculator care are și alte programe de comparare, o bară în partea de sus
+le numește o singură dată, cu același buton.
 
 - **Primul găsit** (implicit): TortoiseGitMerge, TortoiseMerge, WinMerge, Beyond Compare, Meld,
   KDiff3 sau Visual Studio Code, căutate în dosarele obișnuite de instalare și în PATH.

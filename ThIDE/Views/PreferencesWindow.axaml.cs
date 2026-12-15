@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using Avalonia.Automation;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -63,6 +65,16 @@ public partial class PreferencesWindow : Window
     {
         base.OnOpened(e);
         this.ClampToWorkArea();
+        // Opened at one setting (such as the compare program): show it and put the focus there.
+        if (DataContext is PreferencesViewModel { FocusTarget: { Length: > 0 } target })
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                var control = this.GetVisualDescendants().OfType<Control>()
+                    .FirstOrDefault(c => AutomationProperties.GetAutomationId(c) == target);
+                if (control is null) return;
+                control.BringIntoView();
+                control.Focus();
+            }, Avalonia.Threading.DispatcherPriority.Loaded);
     }
 
     // Esc closes the window (Cancel). A child that consumes Esc first — e.g. the gesture-capture

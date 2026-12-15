@@ -3812,6 +3812,10 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Git_SignIn_RememberedFmt" xml:space="preserve"><value>Sign-in remembered by {0}.</value></data>
   <data name="Git_Compare_External" xml:space="preserve"><value>Open in external compare</value></data>
   <data name="Diff_ExternalTip" xml:space="preserve"><value>Open both versions in the compare program chosen in Settings ▸ Git</value></data>
+  <data name="Diff_OtherProgramsFmt" xml:space="preserve"><value>This computer also has {0}. Open in external compare shows the same comparison there; choose the program it uses in Settings ▸ Git.</value></data>
+  <data name="Diff_CompareProgram" xml:space="preserve"><value>Compare program…</value></data>
+  <data name="Diff_CompareProgramTip" xml:space="preserve"><value>Choose the program Open in external compare uses (Settings ▸ Git)</value></data>
+  <data name="Diff_HintDismissTip" xml:space="preserve"><value>Hide this hint (it is not shown again)</value></data>
   <data name="Git_Compare_CustomInvalid" xml:space="preserve"><value>The command line must name a program and contain {left} and {right}.</value></data>
   <data name="Git_Compare_ProgramMissingFmt" xml:space="preserve"><value>The compare program was not found: {0}. Choose another one in Settings ▸ Git.</value></data>
   <data name="Git_Compare_NoneFound" xml:space="preserve"><value>No compare program was found on this computer. Install one (WinMerge, Meld, KDiff3, Beyond Compare, VS Code…) or set a command line in Settings ▸ Git.</value></data>
