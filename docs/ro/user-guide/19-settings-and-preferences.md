@@ -97,8 +97,8 @@ deja deschis):
 - **Previzualizare drumuire** (schița drumuirii în plan/profil).
 - **Vizualizator de hărți în aplicație (PNG / SVG / PDF)** — plus **Afișează automat harta randată după o
   compilare** și **Afișează automat prima hartă la deschiderea spațiului de lucru**.
-- **Vizualizator 3D încorporat** (CaveView.js) — plus **Afișează automat modelul 3D (.lox / .3d) după o
-  compilare**.
+- **Vizualizator 3D încorporat** — plus **Vizualizator 3D:** *CaveView* (implicit) sau *LochViewer (nou)*,
+  și **Afișează automat modelul 3D (.lox / .3d) după o compilare**.
 - **Modul Geologie structurală**.
 - **Deschide PDF-urile pe care faceți clic în vizualizatorul intern**.
 
@@ -131,6 +131,49 @@ Aici îi indicați lui ThIDE unde se află Therion, Loch, Aven, Mapiah, Survex. 
 verificați-o cu **Testează**: testul rulează calea din suprascriere (și vă spune dacă acea cale nu
 există), nu copia detectată. Vedeți
 [Instalare](02-installation-and-setup.md#4-indicați-i-lui-thide-uneltele-externe).
+
+### Legătura directă cu Mapiah
+
+- **Leagă ThIDE și Mapiah (selecție și evidențieri în timp real)** (pornit implicit): **Editează cu
+  Mapiah** pornește Mapiah legat de ThIDE, astfel încât selecțiile se urmăresc reciproc, iar Mapiah
+  evidențiază modificările git, verificările stațiilor și diagnosticele. Necesită Mapiah 1.5.0 sau
+  mai nou.
+- **Un punct de stație ales în Mapiah:** *Arată definiția stației (.th)* (implicit) sau *Arată linia
+  punctului în .th2*.
+
+Vedeți [Legătura directă cu Mapiah](17-import-export-and-gis.md#legătura-directă-cu-mapiah).
+
+### Actualizări Mapiah
+
+ThIDE poate ține Mapiah la zi pentru dumneavoastră, fără să așteptați o versiune nouă de ThIDE.
+
+- **Când Mapiah publică o versiune nouă:** *Nu face nimic*, *Doar anunță* sau *Oferă instalarea*
+  (implicit). ThIDE contactează GitHub doar după ce sunteți de acord: la prima pornire, o notificare
+  vă întreabă (**Verifică zilnic** / **Nu, mulțumesc**). După aceea verifică cel mult o dată pe zi.
+  Nu trimite nimic despre dumneavoastră sau despre proiectele dumneavoastră.
+- **Oferă doar versiuni testate cu ThIDE** (activat implicit): ThIDE citește o listă de
+  compatibilitate păstrată în depozitul ThIDE, așa că versiunile noi de Mapiah sunt oferite după ce
+  au fost verificate cu ThIDE. Când cea mai nouă versiune Mapiah nu este încă testată, este oferită
+  cea mai nouă versiune testată.
+- **Instalează … (netestat)** apare când cea mai nouă versiune Mapiah nu este încă testată. O
+  instalează totuși, după un avertisment; notificarea despre versiunea nouă oferă același lucru.
+  Faceți un commit sau o copie de siguranță a proiectului înainte de a edita schițe cu un Mapiah
+  netestat.
+- **Verifică acum**, **Actualizează la …**, **Revino la …** și **Pagina versiunii** fac ce spun. O
+  notificare despre o versiune nouă oferă și **Săriți peste această versiune**.
+
+Felul în care este actualizat Mapiah depinde de cum a fost instalat:
+
+| Instalat ca | Ce face ThIDE |
+|---|---|
+| Nimic, vechea versiune de pe Flathub sau o copie instalată de dumneavoastră (Linux, macOS) | Instalează propria copie, doar pentru utilizatorul dumneavoastră (Linux: `~/.local/share/ThIDE/tools/mapiah`; macOS: `~/Library/Application Support/ThIDE/tools/mapiah`) și o folosește de acum înainte. Copia dumneavoastră rămâne neschimbată. |
+| Flatpak-ul oficial (`org.mapiah.mapiah`) | Rulează `flatpak update`. |
+| Windows | Rulează programul de instalare al Mapiah, care cere drepturi de administrator. |
+| O cale setată în **Suprascriere** | Nimic: doar deschide pagina versiunii. Ștergeți suprascrierea ca ThIDE să poată gestiona Mapiah. |
+
+Fiecare descărcare este verificată cu SHA-256 din lista de compatibilitate (sau cu suma de control
+a GitHub) înainte de a instala ceva. ThIDE păstrează versiunea anterioară, așa că **Revino** se
+întoarce la ea.
 
 ## Asocieri de fișiere
 

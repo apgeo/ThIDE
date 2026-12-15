@@ -73,7 +73,11 @@ public static class DataAnalytics
                     bool isSurf = (shot.Flags & ShotFlags.Surface) != 0;
                     if (isSplay) splayLen += len;
                     else if (isDup) dupLen += len;
-                    else { total += len; if (isSurf) surface += len; else underground += len; }
+                    else if (isSurf) { total += len; surface += len; }
+                    // Therion 6.4.1: an artificial (man-made) shot leaves the cave length and is
+                    // accumulated nowhere — the same cascade as thdb1d::process_survey_stat.
+                    else if ((shot.Flags & ShotFlags.Artificial) != 0) { }
+                    else { total += len; underground += len; }
                 }
                 if (isSplay) { splay++; continue; }
                 shots++;
@@ -153,7 +157,7 @@ public static class DataAnalytics
                 if ((shot.Flags & ShotFlags.Splay) != 0) continue;
                 var sv = SurveyOf(shot.From, nodeNames) ?? "(root)";
                 var (len, n) = byName.GetValueOrDefault(sv);
-                if (shot.Length is { } l && (shot.Flags & (ShotFlags.Duplicate | ShotFlags.Surface)) == 0) len += l;
+                if (shot.Length is { } l && (shot.Flags & (ShotFlags.Duplicate | ShotFlags.Surface | ShotFlags.Artificial)) == 0) len += l;
                 byName[sv] = (len, n + 1);
             }
         return byName
@@ -301,7 +305,7 @@ public static class DataAnalytics
                 if ((shot.Flags & ShotFlags.Splay) != 0) continue;
                 var sv = SurveyOf(shot.From, nodeNames);
                 if (sv is null) continue;
-                if (shot.Length is { } len && (shot.Flags & (ShotFlags.Duplicate | ShotFlags.Surface)) == 0)
+                if (shot.Length is { } len && (shot.Flags & (ShotFlags.Duplicate | ShotFlags.Surface | ShotFlags.Artificial)) == 0)
                     directLength[sv] = directLength.GetValueOrDefault(sv) + len;
             }
         return directLength;

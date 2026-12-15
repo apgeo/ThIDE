@@ -9,14 +9,14 @@ public class ThbookIndexTests
     [Fact]
     public void The_embedded_index_loads_with_its_edition()
     {
-        Assert.Equal("v6.4.0", ThbookIndex.Edition);
+        Assert.Equal("v6.4.1", ThbookIndex.Edition);
         Assert.NotEmpty(ThbookIndex.Pages);
         Assert.Contains("\"pages\"", ThbookIndex.DefaultJson);
     }
 
     [Theory]
     [InlineData("equate", 34)]
-    [InlineData("cs", 50)]
+    [InlineData("cs", 52)]
     [InlineData("survey", 16)]
     public void PageFor_resolves_a_known_term_case_insensitively(string term, int page)
     {
@@ -37,7 +37,7 @@ public class ThbookIndexTests
         var entry = ThbookIndex.Lookup("equate");
         Assert.NotNull(entry);
         Assert.Equal(34, entry!.Page);
-        Assert.Equal("Therion Book v6.4.0, p.34", entry.Citation);
+        Assert.Equal("Therion Book v6.4.1, p.34", entry.Citation);
     }
 
     [Fact]

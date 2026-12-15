@@ -100,6 +100,12 @@ public interface IDocumentService
     Task<bool> ActivateThconfigAsync(string thconfigPath, ThconfigActivation options = default, CancellationToken ct = default);
     /// <summary>Opens the file a span lives in (if needed) and scrolls/flashes the editor to it.</summary>
     Task NavigateToSpanAsync(Therion.Core.SourceSpan span, CancellationToken ct = default);
+    /// <summary>
+    /// Shows a span without taking keyboard focus (a place picked in another application): opens the
+    /// file if needed, brings its tab forward and scrolls to the span — or, with
+    /// <paramref name="selectLines"/>, selects its lines whole.
+    /// </summary>
+    Task RevealSpanAsync(Therion.Core.SourceSpan span, bool selectLines, CancellationToken ct = default) => NavigateToSpanAsync(span, ct);
     Task WriteCurrentTextAsync(string newText, CancellationToken ct = default);
     /// <summary>
     /// Persists a specific document's current text to disk (auto-save, save before build or close),
@@ -720,6 +726,23 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         target?.RequestScrollTo(span);
     }
 
+    public async Task RevealSpanAsync(Therion.Core.SourceSpan span, bool selectLines, CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(span.FilePath)) return;
+        var target = FindOpen(span.FilePath);
+        if (target is null)
+        {
+            await OpenFileAsync(span.FilePath, ct).ConfigureAwait(true);
+            target = FindOpen(span.FilePath);
+        }
+        else
+        {
+            OpenInDockRequested?.Invoke(this, target);
+            SetActive(target);
+        }
+        target?.RequestScrollTo(span, focus: false, selectLines);
+    }
+
     public FileDocumentViewModel OpenTextDocument(string displayPath, string text)
     {
         if (FindOpen(displayPath) is { } already)
@@ -790,6 +813,7 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
                     Path.GetFileName(full), ex.Character, ex.EncodingName));
             return null;
         }
+        if (!await _session.ConfirmSelfWriteAsync([full]).ConfigureAwait(true)) return null;
         _session.SuppressSelfWrite(full);
         try { await Task.Run(() => SourceFileIo.WriteOver(full, bytes), ct).ConfigureAwait(true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -843,6 +867,8 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
     /// </summary>
     private async Task<bool> WriteAsync(FileDocumentViewModel doc, string text, CancellationToken ct)
     {
+        // A sketch with unsaved edits in Mapiah is only overwritten when the user agrees.
+        if (!await _session.ConfirmSelfWriteAsync([doc.FilePath]).ConfigureAwait(true)) return false;
         byte[] bytes;
         TextFileFormat format;
         try { (bytes, format) = SourceFileIo.EncodeForSave(doc.FilePath, text, doc.Format); }

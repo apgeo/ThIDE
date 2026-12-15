@@ -73,6 +73,17 @@ ecran complet** sau Esc vă scoate din acest mod). Imaginea unui vizualizator de
 acestuia. Butoanele **DevTools** și de adresă web, destinate dezvoltatorilor, rămân ascunse dacă nu
 activați **Setări → Depanare → Activează instrumentele de dezvoltare web**.
 
+**Două vizualizatoare.** **Setări → Vizualizare → Vizualizator 3D** alege ce desenează modelul: *CaveView*
+(implicit) sau *LochViewer (nou)*, un vizualizator mai nou construit pe aceleași cititoare de fișiere.
+Panoul, bara sa de instrumente și clicul către sursă funcționează la fel cu amândouă; la schimbare, panoul
+se reîncarcă cu același model. Cu LochViewer, o comandă pe care acesta nu o poate face este dezactivată
+(**Lumină**: nu are teren), *Arată „Până la” în vizualizarea 3D* pe un rând de radiere marchează stația, nu
+capătul radierii (linia de stare o spune), iar **🌍 Pagină web…** scrie în continuare o pagină CaveView.
+**⧉ Vizualizator complet** (doar LochViewer) deschide modelul în interfața completă a LochViewer — cu
+panourile, barele de instrumente și ecranul complet ale acestuia — într-o fereastră separată, cu vederea pe
+care o arată panoul, cu aceleași straturi și culori și cu stația marcată; un clic pe o stație acolo duce și
+editorul la sursa ei.
+
 **Funcția cea mai valoroasă — clic către sursă**
 
 - **Faceți clic pe o stație** în vederea 3D pentru ca editorul să sară la locul în care este declarată

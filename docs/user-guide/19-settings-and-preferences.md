@@ -91,7 +91,8 @@ menu entry (reset the layout or restart to clear an already-open panel):
 - **Mainline Preview** (the centerline plan/elevation sketch).
 - **In-app map viewer (PNG / SVG / PDF)** — plus **Auto-show the rendered map after compiling** and
   **Auto-show first map on workspace load**.
-- **Embedded 3D model viewer** (CaveView.js) — plus **Auto-show the 3D model after compiling**.
+- **Embedded 3D model viewer** — plus **3D viewer:** *CaveView* (the default) or *LochViewer (new)*, and
+  **Auto-show the 3D model after compiling**.
 - **Structural Geology module**.
 - **Open clicked PDFs in the in-app viewer**.
 
@@ -120,6 +121,45 @@ Where you point ThIDE at Therion, Loch, Aven, Mapiah, Survex. Each row shows **T
 Version · Source · Override · Result**. Set an **Override** path and **Test** it: the test runs the
 override (and says so when that path does not exist), not the detected copy. See
 [Installation](02-installation-and-setup.md#4-point-thide-at-your-external-tools).
+
+### Live link with Mapiah
+
+- **Link ThIDE and Mapiah (live selection and highlights)** (on by default): **Edit with Mapiah**
+  starts Mapiah linked to ThIDE, so selections follow each other and Mapiah highlights git changes,
+  station checks and diagnostics. It needs Mapiah 1.5.0 or later.
+- **A station point picked in Mapiah:** *Show the station's definition (.th)* (the default) or *Show
+  the point's line in the .th2*.
+
+See [Live link with Mapiah](17-import-export-and-gis.md#live-link-with-mapiah).
+
+### Mapiah updates
+
+ThIDE can keep Mapiah up to date for you, without waiting for a new ThIDE release.
+
+- **When Mapiah publishes a new version:** *Do nothing*, *Tell me*, or *Offer to install it* (the
+  default). ThIDE contacts GitHub only after you agree: the first time it starts, a notification
+  asks (**Check daily** / **No thanks**). After that it checks at most once a day. It sends nothing
+  about you or your projects.
+- **Only offer versions tested with ThIDE** (on by default): ThIDE reads a compatibility list kept
+  in the ThIDE repository, so new Mapiah versions are offered once they have been checked with
+  ThIDE. When the newest Mapiah is not tested yet, the newest tested one is offered instead.
+- **Install … (untested)** appears when the newest Mapiah is not tested yet. It installs that
+  version anyway, after a warning; the notification about the new version offers the same. Commit
+  or back up your project before you edit sketches with an untested Mapiah.
+- **Check now**, **Update to …**, **Roll back to …** and **Release page** do what they say. A
+  notification about a new version also offers **Skip this version**.
+
+How Mapiah is updated depends on how it was installed:
+
+| Installed as | What ThIDE does |
+|---|---|
+| Nothing, the old Flathub build, or a copy you installed yourself (Linux, macOS) | Installs its own copy for you alone (Linux: `~/.local/share/ThIDE/tools/mapiah`; macOS: `~/Library/Application Support/ThIDE/tools/mapiah`) and uses it from then on. Your own copy is left as it is. |
+| The official Flatpak (`org.mapiah.mapiah`) | Runs `flatpak update`. |
+| Windows | Runs Mapiah's installer, which asks for administrator rights. |
+| A path you set in **Override** | Nothing: it only opens the release page. Clear the override to let ThIDE manage Mapiah. |
+
+Every download is checked against the SHA-256 in the compatibility list (or GitHub's own checksum)
+before anything is installed. ThIDE keeps the previous version, so **Roll back** returns to it.
 
 ## File Associations
 
