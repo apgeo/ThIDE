@@ -146,6 +146,12 @@ public sealed record AppSettings
     /// <summary>The language of suggested commit messages: "en" (default: a club's repository is shared),
     /// "ro", or "ui" for the app's language.</summary>
     public string GitCommitMessageLanguage { get; init; } = "en";
+    /// <summary>The program "Open in external compare" uses: a known tool's id ("meld", "winmerge"…),
+    /// "git-difftool" for git's configured diff tool, "custom" for <see cref="GitCompareCommand"/>, or ""
+    /// for the first known tool found on this computer.</summary>
+    public string GitCompareTool { get; init; } = "";
+    /// <summary>A command line with {left}, {right} (and optionally {leftTitle}, {rightTitle}) for "custom".</summary>
+    public string GitCompareCommand { get; init; } = "";
 
     // ---- plugins ----
     /// <summary>Load external plugin assemblies (custom semantic rules) from the plugins folder.

@@ -30,8 +30,9 @@ public sealed record GitRunOptions
     public static GitRunOptions NetworkInteractive { get; } = new() { Network = true };
 }
 
-/// <summary>Where the askpass bridge is: the server, and the helper program git runs.</summary>
-public sealed record AskpassSetup(AskpassServer Server, string HelperPath)
+/// <summary>Where the askpass bridge is: the server, the helper program git runs, and the session that
+/// keeps an operation from asking twice (null: every question is shown).</summary>
+public sealed record AskpassSetup(AskpassServer Server, string HelperPath, AskpassSession? Session = null)
 {
     /// <summary>The helper's file name on this platform.</summary>
     public static string HelperFileName => OperatingSystem.IsWindows() ? "thide-askpass.exe" : "thide-askpass";

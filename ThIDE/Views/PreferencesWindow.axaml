@@ -681,6 +681,62 @@
                     <SelectableTextBlock Text="{Binding Git.SshTestResult}" FontSize="11" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
                                          AutomationProperties.AutomationId="Preferences.Git.SshTestResult" />
 
+                    <!-- Sign-in: credential helpers (ThIDE stores no password) -->
+                    <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
+                        <TextBlock Text="{l:Loc Pref_Git_Cred}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Button Content="?" Padding="6,0" ToolTip.Tip="{l:Loc Git_Cred_HelpTip}"
+                                AutomationProperties.AutomationId="Preferences.Git.CredentialHelp" AutomationProperties.Name="{l:Loc Git_Cred_HelpTip}">
+                            <Button.Flyout>
+                                <Flyout Placement="BottomEdgeAlignedLeft">
+                                    <SelectableTextBlock Text="{Binding Git.CredentialHelp}" TextWrapping="Wrap" MaxWidth="520"
+                                                         AutomationProperties.AutomationId="Preferences.Git.CredentialHelpText" />
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                    </StackPanel>
+                    <SelectableTextBlock Text="{Binding Git.CredentialSummary}" FontSize="11" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
+                                         AutomationProperties.AutomationId="Preferences.Git.CredentialSummary" />
+                    <TextBlock Text="{l:Loc Git_Cred_Help_PlainWarning}" Foreground="#C04000" FontSize="11" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
+                               IsVisible="{Binding Git.PlainTextWarning}" AutomationProperties.AutomationId="Preferences.Git.CredentialPlainWarning" />
+                    <StackPanel Spacing="4" IsVisible="{Binding Git.CanSetUpHelper}">
+                        <TextBlock Text="{Binding Git.CredentialSuggestion}" FontSize="11" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
+                                   AutomationProperties.AutomationId="Preferences.Git.CredentialSuggestion" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ComboBox SelectedIndex="{Binding Git.HelperScopeIndex}" MinWidth="200"
+                                      AutomationProperties.AutomationId="Preferences.Git.CredentialScope" AutomationProperties.Name="{l:Loc Git_SignIn_ScopeName}">
+                                <ComboBoxItem Content="{l:Loc Git_SignIn_ScopeGlobal}" />
+                                <ComboBoxItem Content="{l:Loc Git_SignIn_ScopeProject}" />
+                            </ComboBox>
+                            <Button Content="{l:Loc Pref_Git_Cred_SetUp}" Command="{Binding Git.SetUpHelperCommand}" ToolTip.Tip="{l:Loc Pref_Git_Cred_SetUpTip}"
+                                    AutomationProperties.AutomationId="Preferences.Git.CredentialSetUp" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox Text="{Binding Git.ForgetServer}" PlaceholderText="{l:Loc Pref_Git_Cred_ForgetWm}" MinWidth="320"
+                                 AutomationProperties.AutomationId="Preferences.Git.CredentialForgetServer" AutomationProperties.Name="{l:Loc Pref_Git_Cred_ForgetWm}" />
+                        <Button Content="{l:Loc Pref_Git_Cred_Forget}" Command="{Binding Git.ForgetSignInCommand}" ToolTip.Tip="{l:Loc Pref_Git_Cred_ForgetTip}"
+                                AutomationProperties.AutomationId="Preferences.Git.CredentialForget" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Git.CredentialNote}" FontSize="11" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
+                               AutomationProperties.AutomationId="Preferences.Git.CredentialNote" />
+
+                    <!-- Compare program for "Open in external compare" -->
+                    <TextBlock Text="{l:Loc Pref_Git_Compare}" FontWeight="SemiBold" Margin="0,6,0,0" />
+                    <ComboBox ItemsSource="{Binding Git.CompareTools}" SelectedIndex="{Binding Git.CompareToolIndex}" MinWidth="320"
+                              AutomationProperties.AutomationId="Preferences.Git.CompareTool" AutomationProperties.Name="{l:Loc Pref_Git_Compare}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBox Text="{Binding Git.CompareCommand}" PlaceholderText="{l:Loc Pref_Git_Compare_CommandWm}" MaxWidth="560" HorizontalAlignment="Left" MinWidth="360"
+                             IsVisible="{Binding Git.IsCustomCompare}" FontFamily="monospace"
+                             AutomationProperties.AutomationId="Preferences.Git.CompareCommand" AutomationProperties.Name="{l:Loc Pref_Git_Compare_CommandWm}" />
+                    <TextBlock Text="{Binding Git.CompareNote}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left"
+                               AutomationProperties.AutomationId="Preferences.Git.CompareNote" />
+                    <TextBlock Text="{l:Loc Pref_Git_Compare_Help}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
+
                     <TextBlock Text="{l:Loc Pref_Git_AllowedFolders}" FontWeight="SemiBold" Margin="0,6,0,0" />
                     <TextBlock Text="{l:Loc Pref_Git_AllowedFoldersHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
                     <ItemsControl ItemsSource="{Binding Git.AllowedFolders}" AutomationProperties.AutomationId="Preferences.Git.AllowedFolders">

@@ -1,5 +1,40 @@
 # Therion.Vcs — changes for consumers
 
+## 2026-12 — sign-in once per operation, credential helpers, command log, external compare
+
+### Additive API
+- `AskpassSession` (`AskpassSetup.Session`): within an operation (`BeginOperation()` scope) a
+  sign-in is asked once and reused by every git command of it (a Sync is a fetch and a push, each a
+  process that forgets credentials at exit when no credential helper is set). A "Username for" prompt
+  opens one sign-in window (`SignInRequest` → `SignInAnswer`, user and password together); the
+  "Password for" prompt that follows is answered from it. An answer counts only after a command that
+  used it succeeded; a refused sign-in is asked again next time. Confirmations are always shown.
+  `TakeSignInsToRemember()` returns the accepted sign-ins the user asked to remember
+  (`CredentialHelperChoice`); `KnownSecrets()` feeds redaction. Migration: none (without a session
+  every prompt is asked as before).
+- `GitCommandLog` (`GitRunner.Log`): a ring buffer (500 by default) of every git run as a
+  `GitCommandRecord` (time, operation from `GitCommandLog.BeginOperation(name)`, folder, arguments,
+  exit code, duration, standard output start, standard error, background flag); `Added` and `Cleared`
+  events, `Snapshot()`, `Clear()`, `Format()`. `GitRedaction.Redact` removes known secrets, URL
+  passwords, token-like user names, GitHub/GitLab/Bitbucket tokens and Authorization headers before
+  anything is kept. Migration: none.
+- `GitCredentialHelpers`: read the `credential.*helper` entries with their origin
+  (`ReadAsync`, `Parse`, `Effective` with URL-scoped entries and empty resets), what each stores and
+  where (`StorageOf`, `CredentialStorage`), the safe helper to suggest per OS (`Suggest`: manager,
+  wincred / osxkeychain / libsecret, else `cache`; never `store`), `ConfigureAsync` (global or
+  repository config; refuses `store`), `ApproveAsync` / `ForgetAsync` (`git credential approve` /
+  `reject`, the secret on standard input). Migration: none.
+- `GitRunner.RunWithInputAsync(folder, args, input)`: a local command fed on standard input (never
+  logged). Migration: none.
+- `ExternalCompare`: known compare tools (`KnownCompareTool`: TortoiseGitMerge, TortoiseMerge,
+  WinMerge, Beyond Compare, Meld, KDiff3, VS Code) and their arguments, `Detect` (install folders and
+  PATH, never the project folder), `ResolveProgram`, a custom command line with `{left}`, `{right}`,
+  `{leftTitle}`, `{rightTitle}` (`SplitCommandLine`, `CheckCustom`, `BuildCustom`; no shell),
+  `DifftoolArgs` for `git difftool`. `CompareTempFiles`: a private temporary folder for old versions
+  (read-only files, deleted on `Dispose`, `RemoveOld` for leftovers). Migration: none.
+- `DiffMarks` (`Glyph`: + − ~, `LineRole`, `WordRole`) and `DiffRole`; `DiffLineDetail.WhitespaceOnly`;
+  `UnifiedRow.Edited` (the row is half of an edited line). Migration: none.
+
 ## 2026-12 — history, blame, branches, and a real diff
 
 ### Additive API

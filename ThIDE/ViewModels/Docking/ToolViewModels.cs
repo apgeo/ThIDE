@@ -317,6 +317,15 @@ public sealed class ChangeReportToolViewModel : ToolViewModelBase
         : base("ChangeReport", "Tool_ChangeReport", lang) => Report = report;
 }
 
+/// <summary>Git log: every git command ThIDE ran, with its exit code, duration and output.</summary>
+public sealed class GitLogToolViewModel : ToolViewModelBase
+{
+    [JsonIgnore] public GitLogViewModel GitLog { get; }
+    public GitLogToolViewModel() : base("GitLog", "Tool_GitLog") => GitLog = new GitLogViewModel();
+    public GitLogToolViewModel(GitLogViewModel gitLog, ILanguageService? lang = null)
+        : base("GitLog", "Tool_GitLog", lang) => GitLog = gitLog;
+}
+
 /// <summary>History: the commits of the repository, or of one file or folder, and what each changed.</summary>
 public sealed class HistoryToolViewModel : ToolViewModelBase
 {

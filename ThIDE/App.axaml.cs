@@ -72,6 +72,8 @@ public partial class App : Application
 
             // Whatever way the app ends, no Blender it started renders on without it.
             desktop.Exit += (_, _) => services.GetService<Therion.Blender.Execution.RenderQueue>()?.Shutdown(System.TimeSpan.FromSeconds(5));
+            // The versions written for an external compare program go with the app.
+            desktop.Exit += (_, _) => (services.GetService<Services.IExternalCompareService>() as System.IDisposable)?.Dispose();
 
             // test/agent-only UI automation server; a no-op unless THIDE_UI_AUTOMATION=1.
             if (Services.UiAutomation.UiAutomationHost.IsRequested)

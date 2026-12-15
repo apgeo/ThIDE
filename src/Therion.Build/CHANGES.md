@@ -1,5 +1,12 @@
 # Therion.Build — changes for consumers
 
+## 2026-12 — standard input for a process
+
+### Additive API
+- `ProcessSpec.StandardInput` (init): text written to the process's standard input (UTF-8) before it
+  is closed; it is left out of the record's `ToString()`. Migration: none (positional construction
+  is unchanged).
+
 ## 2026-12 — no build with merge conflict markers
 
 ### Additive API

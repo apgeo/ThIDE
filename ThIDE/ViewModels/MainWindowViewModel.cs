@@ -1928,6 +1928,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [RelayCommand] private void ToggleHistory()           => _ = History.ShowRepositoryAsync();
     /// <summary>The "what changed" report (the last one shown, or how to make one).</summary>
     [RelayCommand] private void ToggleChangeReport()      => _factory.ShowToolById("ChangeReport");
+    [RelayCommand] private void ToggleGitLog()            => _factory.ShowToolById("GitLog");
     /// <summary>History of the file being edited.</summary>
     [RelayCommand] private void FileHistoryActive()       { if (ActiveDocumentPath is { } p) SourceControl.FileHistoryCommand.Execute(p); }
     /// <summary>Blame on or off for the file being edited.</summary>

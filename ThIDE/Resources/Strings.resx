@@ -3715,6 +3715,109 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Pref_Git_ServerMaps_BlockedFmt" xml:space="preserve"><value>{0} is already there and ThIDE did not write it, so nothing is written. Add the compile to that file by hand, or choose another hosting.</value></data>
   <data name="Pref_Git_ServerMaps_CommitHint" xml:space="preserve"><value>The file is an ordinary change: commit and push it. The runner label (runs-on) may need changing for your server.</value></data>
   <data name="Pref_Git_ServerMaps_Write" xml:space="preserve"><value>Write</value></data>
+  <data name="Git_Cred_Store_GcmWindows" xml:space="preserve"><value>Git Credential Manager: Windows Credential Manager (Control Panel ▸ Credential Manager ▸ Windows Credentials, entries named git:https://…)</value></data>
+  <data name="Git_Cred_Store_GcmMac" xml:space="preserve"><value>Git Credential Manager: the macOS keychain (Keychain Access)</value></data>
+  <data name="Git_Cred_Store_GcmLinux" xml:space="preserve"><value>Git Credential Manager: the store named by its credential.credentialStore setting (Secret Service, pass/gpg, git's memory, or a plain-text file)</value></data>
+  <data name="Git_Cred_Store_Wincred" xml:space="preserve"><value>Windows Credential Manager (Control Panel ▸ Credential Manager ▸ Windows Credentials)</value></data>
+  <data name="Git_Cred_Store_Keychain" xml:space="preserve"><value>the macOS keychain (Keychain Access; look for the server's name)</value></data>
+  <data name="Git_Cred_Store_Libsecret" xml:space="preserve"><value>the desktop's Secret Service: GNOME Keyring or KWallet (Passwords and Keys, KWalletManager)</value></data>
+  <data name="Git_Cred_Store_CacheFmt" xml:space="preserve"><value>git's memory only, for {0} minutes after the last use; nothing is written to disk</value></data>
+  <data name="Git_Cred_Store_PlainFmt" xml:space="preserve"><value>a plain-text file ({0}): anyone who can read that file can read the password or token</value></data>
+  <data name="Git_Cred_Store_ProgramFmt" xml:space="preserve"><value>another program keeps it in its own store ({0})</value></data>
+  <data name="Git_Cred_Store_UnknownFmt" xml:space="preserve"><value>the helper „{0}”: see its documentation for where it keeps sign-ins</value></data>
+  <data name="Git_Cred_Remove_Wincred" xml:space="preserve"><value>open Control Panel ▸ Credential Manager ▸ Windows Credentials and remove the git:https://… entry of the server</value></data>
+  <data name="Git_Cred_Remove_Keychain" xml:space="preserve"><value>open Keychain Access, search for the server's name and delete the entry</value></data>
+  <data name="Git_Cred_Remove_Gcm" xml:space="preserve"><value>run git credential-manager erase, or remove it from the store Git Credential Manager uses</value></data>
+  <data name="Git_Cred_Remove_Libsecret" xml:space="preserve"><value>open Passwords and Keys (Seahorse) or KWalletManager, find the server's name and delete the entry</value></data>
+  <data name="Git_Cred_Remove_Cache" xml:space="preserve"><value>it is forgotten by itself when the time runs out; git credential-cache exit forgets everything at once</value></data>
+  <data name="Git_Cred_Remove_Plain" xml:space="preserve"><value>delete the server's line from that file (or the whole file)</value></data>
+  <data name="Git_Cred_Remove_Other" xml:space="preserve"><value>see the helper's own documentation</value></data>
+  <data name="Git_Cred_Remove_Any" xml:space="preserve"><value>for any helper: Settings ▸ Git ▸ Sign-in ▸ Forget the sign-in (it asks every helper to forget it)</value></data>
+  <data name="Git_Cred_None" xml:space="preserve"><value>No credential helper is set: git forgets a user name and password as soon as the command that asked for them ends.</value></data>
+  <data name="Git_Cred_Unknown" xml:space="preserve"><value>(not known: git was not found)</value></data>
+  <data name="Git_Cred_HelperLineFmt" xml:space="preserve"><value>{0}: {1}</value></data>
+  <data name="Git_Cred_OnlyForFmt" xml:space="preserve"><value>(only for {0})</value></data>
+  <data name="Git_Cred_SetInFmt" xml:space="preserve"><value>— set in {0}</value></data>
+  <data name="Git_Cred_Help_Intro" xml:space="preserve"><value>ThIDE stores no password, token or passphrase. When git asks, ThIDE shows the question and hands the answer to git; within one operation (one Sync) it is asked once. Remembering sign-ins between operations is the job of git's credential helper, the same one git uses in a terminal.</value></data>
+  <data name="Git_Cred_Help_Now" xml:space="preserve"><value>Set now:</value></data>
+  <data name="Git_Cred_Help_PlainWarning" xml:space="preserve"><value>Warning: the store helper keeps passwords and tokens in a plain-text file. Prefer the system's own store (Settings ▸ Git ▸ Sign-in).</value></data>
+  <data name="Git_Cred_Help_Kinds" xml:space="preserve"><value>Where each helper keeps sign-ins:</value></data>
+  <data name="Git_Cred_Help_Remove" xml:space="preserve"><value>To remove a remembered sign-in:</value></data>
+  <data name="Git_Cred_Help_SshFmt" xml:space="preserve"><value>SSH: keys are in {0} (id_ed25519 and id_ed25519.pub, or as your SSH configuration names them). A key's passphrase is asked when needed; to type it only once per session, add the key to the SSH agent (ssh-add). Remove a key from the agent with ssh-add -d, or for good by deleting its two files.</value></data>
+  <data name="Git_SignIn_NoHelper" xml:space="preserve"><value>Git has no credential helper set: it forgets this sign-in when this operation ends.</value></data>
+  <data name="Git_SignIn_HelperFmt" xml:space="preserve"><value>If the sign-in works, git's credential helper remembers it:
+{0}</value></data>
+  <data name="Git_SignIn_RememberFmt" xml:space="preserve"><value>Remember it with {0} ({1})</value></data>
+  <data name="Git_Cred_HelpTip" xml:space="preserve"><value>Where sign-ins are kept, and how to remove them</value></data>
+  <data name="Git_SignIn_Title" xml:space="preserve"><value>Sign in to the git server</value></data>
+  <data name="Git_SignIn_IntroFmt" xml:space="preserve"><value>Git needs a user name and password (or access token) for:
+{0}</value></data>
+  <data name="Git_SignIn_User" xml:space="preserve"><value>User name</value></data>
+  <data name="Git_SignIn_Password" xml:space="preserve"><value>Password or token</value></data>
+  <data name="Git_SignIn_ScopeGlobal" xml:space="preserve"><value>for every project</value></data>
+  <data name="Git_SignIn_ScopeProject" xml:space="preserve"><value>for this project only</value></data>
+  <data name="Git_SignIn_ScopeName" xml:space="preserve"><value>Where to set the credential helper</value></data>
+  <data name="Git_SignIn_RememberNote" xml:space="preserve"><value>This changes git's configuration (credential.helper). ThIDE itself stores nothing.</value></data>
+  <data name="Git_SignIn_Ok" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Git_SignIn_RememberedFmt" xml:space="preserve"><value>Sign-in remembered by {0}.</value></data>
+  <data name="Git_Compare_External" xml:space="preserve"><value>Open in external compare</value></data>
+  <data name="Diff_ExternalTip" xml:space="preserve"><value>Open both versions in the compare program chosen in Settings ▸ Git</value></data>
+  <data name="Git_Compare_CustomInvalid" xml:space="preserve"><value>The command line must name a program and contain {left} and {right}.</value></data>
+  <data name="Git_Compare_ProgramMissingFmt" xml:space="preserve"><value>The compare program was not found: {0}. Choose another one in Settings ▸ Git.</value></data>
+  <data name="Git_Compare_NoneFound" xml:space="preserve"><value>No compare program was found on this computer. Install one (WinMerge, Meld, KDiff3, Beyond Compare, VS Code…) or set a command line in Settings ▸ Git.</value></data>
+  <data name="Git_Compare_ChosenMissing" xml:space="preserve"><value>The compare program chosen in Settings ▸ Git is no longer found.</value></data>
+  <data name="Git_Compare_DifftoolNeedsGit" xml:space="preserve"><value>Git's diff tool can only compare versions git knows (a commit and the working copy). Choose another compare program for this.</value></data>
+  <data name="Pref_Git_Compare" xml:space="preserve"><value>Compare program</value></data>
+  <data name="Pref_Git_Compare_Auto" xml:space="preserve"><value>The first one found</value></data>
+  <data name="Pref_Git_Compare_GitFmt" xml:space="preserve"><value>Git's diff tool ({0})</value></data>
+  <data name="Pref_Git_Compare_Custom" xml:space="preserve"><value>Command line</value></data>
+  <data name="Pref_Git_Compare_CommandWm" xml:space="preserve"><value>e.g. meld {left} {right}</value></data>
+  <data name="Pref_Git_Compare_CustomHelp" xml:space="preserve"><value>{left} and {right} are replaced by the two files; {leftTitle} and {rightTitle} by their names. The program is run directly, without a shell.</value></data>
+  <data name="Pref_Git_Compare_Help" xml:space="preserve"><value>Used by Open in external compare (compare window, History, Source Control). Older versions are written to a private temporary folder, read-only, and deleted afterward; programs are never run from the project folder.</value></data>
+  <data name="Pref_Git_Compare_MissingFmt" xml:space="preserve"><value>{0} (not found now)</value></data>
+  <data name="Pref_Git_Cred" xml:space="preserve"><value>Sign-in</value></data>
+  <data name="Pref_Git_Cred_NoGit" xml:space="preserve"><value>Not known: git was not found.</value></data>
+  <data name="Pref_Git_Cred_SetUp" xml:space="preserve"><value>Set up</value></data>
+  <data name="Pref_Git_Cred_SetUpTip" xml:space="preserve"><value>Sets git's credential.helper to this helper, so a sign-in that works is remembered</value></data>
+  <data name="Pref_Git_Cred_SetGlobalFmt" xml:space="preserve"><value>{0} is now git's credential helper for every project.</value></data>
+  <data name="Pref_Git_Cred_SetProjectFmt" xml:space="preserve"><value>{0} is now git's credential helper for this project.</value></data>
+  <data name="Pref_Git_Cred_ForgetWm" xml:space="preserve"><value>Server address, e.g. https://git.example.org/caver/cave.git</value></data>
+  <data name="Pref_Git_Cred_Forget" xml:space="preserve"><value>Forget the sign-in</value></data>
+  <data name="Pref_Git_Cred_ForgetTip" xml:space="preserve"><value>Asks every credential helper to forget the sign-in for this server (git credential reject)</value></data>
+  <data name="Pref_Git_Cred_ForgottenFmt" xml:space="preserve"><value>The credential helpers were asked to forget the sign-in for {0}.</value></data>
+  <data name="Pref_Git_Cred_ForgetBadUrl" xml:space="preserve"><value>Type a server address that starts with https:// or http://.</value></data>
+  <data name="Tool_GitLog" xml:space="preserve"><value>Git Log</value></data>
+  <data name="GitLog_Menu" xml:space="preserve"><value>Git Log</value></data>
+  <data name="GitLog_Operation" xml:space="preserve"><value>Operation</value></data>
+  <data name="GitLog_AllOperations" xml:space="preserve"><value>All</value></data>
+  <data name="GitLog_OnlyFailed" xml:space="preserve"><value>Only failed</value></data>
+  <data name="GitLog_ShowBackground" xml:space="preserve"><value>Background runs</value></data>
+  <data name="GitLog_ShowBackgroundTip" xml:space="preserve"><value>Also show the status and history refreshes ThIDE runs by itself (failed ones always show)</value></data>
+  <data name="GitLog_SummaryFmt" xml:space="preserve"><value>{0} shown, {1} kept (at most {2})</value></data>
+  <data name="GitLog_Empty" xml:space="preserve"><value>No git command has run yet. Every git command ThIDE runs is listed here, with its exit code, duration and output; passwords and tokens are removed.</value></data>
+  <data name="GitLog_CopyTip" xml:space="preserve"><value>Copy the selected commands with their output (all shown when none is selected)</value></data>
+  <data name="GitLog_CopyAllTip" xml:space="preserve"><value>Copy every command shown, with its output</value></data>
+  <data name="GitLog_ExpandTip" xml:space="preserve"><value>Show what git wrote</value></data>
+  <data name="GitLog_Background" xml:space="preserve"><value>background</value></data>
+  <data name="GitLog_TimedOut" xml:space="preserve"><value>timed out</value></data>
+  <data name="GitLog_Cancelled" xml:space="preserve"><value>canceled</value></data>
+  <data name="GitLog_NotStarted" xml:space="preserve"><value>not started</value></data>
+  <data name="GitLog_FolderFmt" xml:space="preserve"><value>in {0}</value></data>
+  <data name="GitLog_Stderr" xml:space="preserve"><value>Standard error:</value></data>
+  <data name="GitLog_Stdout" xml:space="preserve"><value>Standard output:</value></data>
+  <data name="GitLog_Op_Sync" xml:space="preserve"><value>Sync</value></data>
+  <data name="GitLog_Op_Commit" xml:space="preserve"><value>Commit</value></data>
+  <data name="GitLog_Op_Fetch" xml:space="preserve"><value>Fetch</value></data>
+  <data name="GitLog_Op_FetchOnOpen" xml:space="preserve"><value>Fetch on open</value></data>
+  <data name="GitLog_Op_Pull" xml:space="preserve"><value>Pull</value></data>
+  <data name="GitLog_Op_Push" xml:space="preserve"><value>Push</value></data>
+  <data name="GitLog_Op_Publish" xml:space="preserve"><value>Publish branch</value></data>
+  <data name="GitLog_Op_Discard" xml:space="preserve"><value>Discard</value></data>
+  <data name="GitLog_Op_Abort" xml:space="preserve"><value>Abort merge</value></data>
+  <data name="GitLog_Op_AbortRevert" xml:space="preserve"><value>Abort revert</value></data>
+  <data name="GitLog_Op_ImportBundle" xml:space="preserve"><value>Import bundle</value></data>
+  <data name="GitLog_Op_Clone" xml:space="preserve"><value>Clone</value></data>
+  <data name="GitLog_Op_ExternalCompare" xml:space="preserve"><value>External compare</value></data>
   <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>3D viewer:</value></data>
   <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
   <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (new)</value></data>

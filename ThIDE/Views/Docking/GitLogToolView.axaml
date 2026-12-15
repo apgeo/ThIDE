@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ThIDE.ViewModels.Docking"
+             xmlns:l="using:ThIDE.Resources"
+             x:Class="ThIDE.Views.Docking.GitLogToolView"
+             x:CompileBindings="False"
+             AutomationProperties.AutomationId="GitLog.View"
+             x:DataType="vm:GitLogToolViewModel">
+    <DockPanel>
+        <!-- Filters and actions. -->
+        <Border DockPanel.Dock="Top" BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="6,3">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                    <Button Content="{l:Loc Common_Copy}" Click="OnCopy" ToolTip.Tip="{l:Loc GitLog_CopyTip}" Padding="10,2" FontSize="11"
+                            AutomationProperties.AutomationId="GitLog.Copy" />
+                    <Button Content="{l:Loc Common_CopyAll}" Click="OnCopyAll" ToolTip.Tip="{l:Loc GitLog_CopyAllTip}" Padding="10,2" FontSize="11"
+                            AutomationProperties.AutomationId="GitLog.CopyAll" />
+                    <Button Content="{l:Loc Common_Clear}" Command="{Binding GitLog.ClearCommand}" Padding="10,2" FontSize="11"
+                            AutomationProperties.AutomationId="GitLog.Clear" />
+                </StackPanel>
+                <WrapPanel VerticalAlignment="Center">
+                    <TextBlock Text="{l:Loc GitLog_Operation}" VerticalAlignment="Center" Foreground="Gray" FontSize="11" Margin="0,0,6,0" />
+                    <ComboBox ItemsSource="{Binding GitLog.Operations}" SelectedItem="{Binding GitLog.Operation, Mode=TwoWay}" MinWidth="130" FontSize="11"
+                              AutomationProperties.AutomationId="GitLog.Operation" AutomationProperties.Name="{l:Loc GitLog_Operation}" Margin="0,0,10,0" />
+                    <CheckBox Content="{l:Loc GitLog_OnlyFailed}" IsChecked="{Binding GitLog.OnlyFailed}" FontSize="11" Margin="0,0,10,0"
+                              AutomationProperties.AutomationId="GitLog.OnlyFailed" />
+                    <CheckBox Content="{l:Loc GitLog_ShowBackground}" IsChecked="{Binding GitLog.ShowBackground}" FontSize="11" Margin="0,0,10,0"
+                              ToolTip.Tip="{l:Loc GitLog_ShowBackgroundTip}" AutomationProperties.AutomationId="GitLog.ShowBackground" />
+                    <TextBlock Text="{Binding GitLog.Summary}" VerticalAlignment="Center" Foreground="Gray" FontSize="11"
+                               AutomationProperties.AutomationId="GitLog.Summary" />
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Top" Text="{l:Loc GitLog_Empty}" IsVisible="{Binding GitLog.IsEmpty}" Margin="8,6" Foreground="Gray"
+                   TextWrapping="Wrap" AutomationProperties.AutomationId="GitLog.Empty" />
+
+        <!-- One row per command, newest last; a row expands to what git wrote. -->
+        <ListBox x:Name="Rows" ItemsSource="{Binding GitLog.Entries}" SelectedItem="{Binding GitLog.Selected, Mode=TwoWay}" SelectionMode="Multiple"
+                 AutomationProperties.AutomationId="GitLog.Rows" AutomationProperties.Name="{l:Loc Tool_GitLog}"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto">
+            <ListBox.ContextMenu>
+                <ContextMenu>
+                    <MenuItem Header="{l:Loc Common_Copy}" Click="OnCopy" AutomationProperties.AutomationId="GitLog.Rows.Copy" />
+                    <MenuItem Header="{l:Loc Common_CopyAll}" Click="OnCopyAll" AutomationProperties.AutomationId="GitLog.Rows.CopyAll" />
+                    <Separator />
+                    <MenuItem Header="{l:Loc Common_Clear}" Command="{Binding GitLog.ClearCommand}" AutomationProperties.AutomationId="GitLog.Rows.Clear" />
+                </ContextMenu>
+            </ListBox.ContextMenu>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel Spacing="2" AutomationProperties.AutomationId="GitLog.Row">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <ToggleButton IsChecked="{Binding IsExpanded}" Content="▸" Padding="4,0" FontSize="10" MinWidth="0"
+                                          ToolTip.Tip="{l:Loc GitLog_ExpandTip}" AutomationProperties.AutomationId="GitLog.Row.Expand"
+                                          AutomationProperties.Name="{l:Loc GitLog_ExpandTip}" />
+                            <TextBlock Text="{Binding Time}" ToolTip.Tip="{Binding FullTime}" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" FontSize="11"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Operation}" MinWidth="90" FontSize="11" VerticalAlignment="Center" Foreground="Gray" />
+                            <TextBlock Text="{Binding Exit}" MinWidth="40" FontSize="11" VerticalAlignment="Center"
+                                       Classes.failed="{Binding Failed}" />
+                            <TextBlock Text="{Binding Duration}" MinWidth="60" FontSize="11" VerticalAlignment="Center" Foreground="Gray" TextAlignment="Right" />
+                            <TextBlock Text="{Binding CommandLine}" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" FontSize="11" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <SelectableTextBlock Text="{Binding Details}" IsVisible="{Binding IsExpanded}" Margin="26,2,0,4" TextWrapping="NoWrap"
+                                             FontFamily="Cascadia Mono,Consolas,Menlo,monospace" FontSize="11"
+                                             AutomationProperties.AutomationId="GitLog.Row.Details" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+            <ListBox.Styles>
+                <Style Selector="TextBlock.failed">
+                    <Setter Property="Foreground" Value="{DynamicResource Git.DeletedBrush}" />
+                    <Setter Property="FontWeight" Value="Bold" />
+                </Style>
+            </ListBox.Styles>
+        </ListBox>
+    </DockPanel>
+</UserControl>

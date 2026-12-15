@@ -57,6 +57,7 @@ public sealed class DockFactory : Factory
     private readonly ConflictsToolViewModel _conflicts;
     private readonly HistoryToolViewModel _history;
     private readonly ChangeReportToolViewModel _changeReport;
+    private readonly GitLogToolViewModel _gitLog;
     private readonly LivePreviewToolViewModel _livePreview;
     private readonly MapViewerToolViewModel _mapViewer;
     private readonly Model3DViewerToolViewModel _model3dViewer;
@@ -101,7 +102,8 @@ public sealed class DockFactory : Factory
         SourceControlToolViewModel? sourceControl = null,
         ConflictsToolViewModel? conflicts = null,
         HistoryToolViewModel? history = null,
-        ChangeReportToolViewModel? changeReport = null)
+        ChangeReportToolViewModel? changeReport = null,
+        GitLogToolViewModel? gitLog = null)
     {
         // layoutPath (and the crash sentinel beside it) defaults to the user profile; tests and the
         // designer pass a throw-away path.
@@ -113,6 +115,7 @@ public sealed class DockFactory : Factory
         _conflicts = conflicts ?? new ConflictsToolViewModel();
         _history = history ?? new HistoryToolViewModel();
         _changeReport = changeReport ?? new ChangeReportToolViewModel();
+        _gitLog = gitLog ?? new GitLogToolViewModel();
         _welcome = welcome;
         _workspace = workspace;
         _objectBrowser = objectBrowser;
@@ -679,7 +682,7 @@ public sealed class DockFactory : Factory
     private static string HomeRegion(string id) => id switch
     {
         "Workspace" or "Project" or "SourceControl" => "left",
-        "Diagnostics" or "CompilerOutput" or "GeneratedFiles" or "Log" or "Automation" or "Conflicts" or "History" or "ChangeReport" => "bottom",
+        "Diagnostics" or "CompilerOutput" or "GeneratedFiles" or "Log" or "Automation" or "Conflicts" or "History" or "ChangeReport" or "GitLog" => "bottom",
         "ObjectBrowser" => "center",
         _ => "right",
     };
@@ -1225,6 +1228,7 @@ public sealed class DockFactory : Factory
         ["Conflicts"]      = _conflicts,
         ["History"]        = _history,
         ["ChangeReport"]   = _changeReport,
+        ["GitLog"]         = _gitLog,
         ["LivePreview"]    = _livePreview,
         ["MapViewer"]      = _mapViewer,
         ["Model3DViewer"]  = _model3dViewer,
@@ -1557,6 +1561,7 @@ public sealed class DockFactory : Factory
             ["Conflicts"]      = () => _conflicts,
             ["History"]        = () => _history,
             ["ChangeReport"]   = () => _changeReport,
+            ["GitLog"]         = () => _gitLog,
             ["LivePreview"]    = () => _livePreview,
             ["MapViewer"]      = () => _mapViewer,
             ["Model3DViewer"]  = () => _model3dViewer,

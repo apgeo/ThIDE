@@ -410,16 +410,37 @@ The **⋯** menu and the **Git** menu also have the single steps:
 
 ## Signing in
 
-ThIDE stores no passwords or tokens. Git's own credential helpers remember them: Git Credential
-Manager (part of Git for Windows, it offers a browser sign-in for GitHub, GitLab and Bitbucket),
-the macOS keychain, or libsecret on Linux. SSH keys and the SSH agent work as they do in a
-terminal.
+ThIDE stores no passwords, tokens or passphrases. Git's own credential helpers remember them: Git
+Credential Manager (part of Git for Windows, it offers a browser sign-in for GitHub, GitLab and
+Bitbucket), the macOS keychain, or libsecret on Linux. SSH keys and the SSH agent work as they do in
+a terminal.
 
-When git or ssh needs to ask something (a user name, a token, a key passphrase, or "unknown host
-key, continue?"), ThIDE shows the question word for word. A password or passphrase is masked (tick
-*Show what I type* to see it). Cancel stops the operation cleanly with *Sign-in canceled*. For an
-unknown host key, compare the fingerprint with the one your club or hosting service publishes
-before you answer **Yes**.
+When a server asks for a user name and password (or an access token), ThIDE shows one **Sign in**
+window with both fields. Within one operation it is asked only once: a **Sync** runs a fetch and a
+push (and, when the push was overtaken, another fetch and push), each a git command of its own, and
+they all reuse what you typed. Without a credential helper git forgets a sign-in as soon as each
+command ends, so before this every Sync asked twice, and each time for the user name and then the
+password. If the sign-in is refused, the next operation asks again.
+
+Between operations a sign-in is remembered only by a credential helper:
+
+- When git has one, the Sign in window names it and says where it keeps sign-ins.
+- When git has none, the window offers **Remember it with** the safe helper this computer has (Git
+  Credential Manager, the Windows Credential Manager, the macOS keychain, libsecret, or else git's
+  memory for an hour), for every project or for this project only. Nothing changes unless you tick
+  it: then ThIDE sets `credential.helper` in git's configuration and hands the sign-in to that
+  helper after it worked. The plain-text `store` helper is never offered.
+
+The **?** button in the Sign in window and in **Settings → Git → Sign-in** says which helpers git
+uses, where each keeps sign-ins (for example Control Panel → Credential Manager → Windows Credentials,
+Keychain Access, Passwords and Keys), how to remove one, and where your SSH keys are (`~/.ssh`).
+
+When git or ssh needs to ask something else (a key passphrase, or "unknown host key, continue?"),
+ThIDE shows the question word for word, with the same **?** help. A password or passphrase is masked
+(tick *Show what I type* to see it). Cancel stops the operation cleanly with *Sign-in canceled*. For
+an unknown host key, compare the fingerprint with the one your club or hosting service publishes
+before you answer **Yes**. A key passphrase is asked once per operation too; to type it once per
+session, add the key to the SSH agent (`ssh-add`).
 
 The small program that carries these questions from git to ThIDE, `thide-askpass`, is installed
 next to ThIDE.
@@ -508,6 +529,13 @@ checked even when the public-remote check is off.
 - **This project: never push coordinates to a public remote**: the project's rule (see
   [Coordinates in a push](#coordinates-in-a-push)); it is written to the project's
   `.thide/project.json`.
+- **Sign-in**: the credential helpers git uses and where each keeps sign-ins (**?** explains how to
+  remove one). When there is none, **Set up** sets the safe helper this computer has, for every
+  project or this project only. A plain-text `store` helper is pointed out. **Forget the sign-in**
+  asks every helper to forget the sign-in for a server address (`git credential reject`); the open
+  project's remote is filled in.
+- **Compare program**, for *Open in external compare*: see
+  [Open in an external compare program](#open-in-an-external-compare-program).
 - **SSH key**: see below.
 - **Folders where git may run**, each with **Remove**.
 
@@ -553,9 +581,18 @@ that the last commit has: modified, renamed, deleted or in conflict.
 ### The diff editor
 
 The two sides stay level with each other: where one side has lines the other has not, the other
-side shows a hatched gap, so the lines that match are always side by side. Changed lines are tinted
-(red on the left, green on the right), and inside a changed line the words that differ are marked
-more strongly. The coloured bars beside the line numbers show each change; the current one is blue.
+side shows a hatched gap, so the lines that match are always side by side. Three kinds of change
+have three colours, chosen to stay apart with red-green or blue-yellow colour blindness, in the
+light, dark and high-contrast themes:
+
+- an **added** line (only the right side has it): bluish green, **+** beside the line number;
+- a **removed** line (only the left side has it): orange, **−**;
+- an **edited** line (its old text on the left, its new text on the right): purple, **~**. Inside
+  it, the words that were removed are marked orange and struck through on the left, the words that
+  were added green and underlined on the right.
+
+The current change has a solid blue mark beside its line numbers. In the inline view an edited
+line's old and new text are purple too, with − and + beside them.
 
 - **▼ / ▲** (or **F7** / **Shift+F7**) move to the next or previous change; the toolbar says which
   one you are on, for example *Change 2 of 5*.
@@ -571,6 +608,27 @@ more strongly. The coloured bars beside the line numbers show each change; the c
 
 The diff editor is a window of its own, so you can keep it open next to the main window. History's
 diffs and the comparison offered when a file changed on disk use it too (those are read-only).
+
+### Open in an external compare program
+
+**Open in external compare** opens the same two versions in a compare program of your own. It is
+in the diff editor's toolbar, on each row of the Source Control panel, and on each file of a commit
+in History.
+
+Choose the program in **Settings → Git → Compare program**:
+
+- **The first one found** (default): TortoiseGitMerge, TortoiseMerge, WinMerge, Beyond Compare,
+  Meld, KDiff3 or Visual Studio Code, looked for in their usual install folders and on the PATH.
+- One of the programs found, by name (its path is shown).
+- **Git's diff tool**, when `diff.tool` is set in your git configuration: ThIDE runs `git difftool`.
+- **Command line**: your own, for example `meld {left} {right}`. `{left}` and `{right}` are the two
+  files, `{leftTitle}` and `{rightTitle}` their names. The program is started directly, not through
+  a shell, so names with spaces are safe.
+
+A version from a commit is written to a private temporary folder, read-only, and deleted when ThIDE
+closes (a folder left behind by a crash is removed at a later start). The file in your project is passed
+as it is. A program is never taken from the project folder, so a file in a received project cannot
+pose as your compare program.
 
 ## Change markers in the editor
 
@@ -671,6 +729,23 @@ After a switch, open files reload, the project is reindexed, and, as after a pul
 trusted and its `.thide` hooks, tasks or macros differ on the new branch, ThIDE asks for trust again
 (see [When the project's automation changed](#when-the-projects-automation-changed)).
 
+## The Git log
+
+**Git → Git Log** opens a panel at the bottom that lists every git command ThIDE ran: the time, the
+operation it was part of (Sync, Commit, Fetch, Clone…), the command line, the exit code and how long
+it took. **▸** on a row shows the folder it ran in and what git wrote (its messages, and the start of
+its output). Passwords, tokens and the askpass keys are replaced by `***` before anything is kept,
+including a password written into a remote's address.
+
+- **Operation** shows the commands of one operation; **Only failed** the ones that did not work.
+- **Background runs**: the status and history refreshes ThIDE runs by itself are hidden unless you
+  tick it (a failed one always shows).
+- **Copy** copies the selected rows (or all that are shown), with git's output; **Copy all** every
+  row shown; **Clear** empties the log.
+
+The log keeps the last 500 commands, in memory only. When asking for help with a git problem, a copy
+of the failed command from here says exactly what git did.
+
 ## When something is not shown
 
 - *Nothing git-related at all*: the folder is not inside a git repository.
@@ -685,3 +760,5 @@ trusted and its `.thide` hooks, tasks or macros differ on the new branch, ThIDE 
   open never does. Press **Fetch** or **Sync** to sign in.
 - *Permission denied (publickey)*: the SSH key is not accepted. Check that your public key is added
   to your account on the server, and that the key is loaded in your SSH agent.
+- *Something failed and the message is short*: **Git → Git Log** shows the command, its exit code and
+  everything git wrote.

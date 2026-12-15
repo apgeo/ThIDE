@@ -189,6 +189,23 @@ internal static class GitDialogParts
         return p;
     }
 
+    /// <summary>A "?" button that opens <paramref name="help"/> in a flyout (selectable, scrollable).</summary>
+    public static Button HelpButton(Func<string> help, string automationId)
+    {
+        var text = new SelectableTextBlock { TextWrapping = TextWrapping.Wrap, MaxWidth = 520, FontSize = 12 };
+        var btn = new Button
+        {
+            Content = "?", Width = 26, Height = 26, Padding = new Thickness(0),
+            HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            Flyout = new Flyout { Content = new ScrollViewer { Content = text, MaxHeight = 460 } },
+        };
+        btn.Click += (_, _) => text.Text = help();
+        ToolTip.SetTip(btn, Tr.Get("Git_Cred_HelpTip"));
+        AutomationProperties.SetAutomationId(btn, automationId);
+        AutomationProperties.SetName(btn, Tr.Get("Git_Cred_HelpTip"));
+        return btn;
+    }
+
     public static void CloseOnEscape(this Window w, Action cancel) =>
         w.KeyDown += (_, e) => { if (e.Key == Key.Escape) { cancel(); e.Handled = true; } };
 }
@@ -226,7 +243,12 @@ public sealed class AskpassDialog : Window
             body.Children.Add(box);
             body.Children.Add(show);
             body.Children.Add(GitDialogParts.Text(Tr.Get("Git_Askpass_NotStored"), dim: true));
-            body.Children.Add(GitDialogParts.Buttons(ok, cancel));
+            var help = GitDialogParts.HelpButton(() => CredentialTexts.Help(null), "Git.Askpass.Help");
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
+            DockPanel.SetDock(help, Avalonia.Controls.Dock.Left);
+            row.Children.Add(help);
+            row.Children.Add(GitDialogParts.Buttons(ok, cancel));
+            body.Children.Add(row);
         }
         Content = body;
         this.CloseOnEscape(Close);
@@ -246,6 +268,112 @@ public sealed class AskpassDialog : Window
         using var reg = ct.Register(() => Dispatcher.UIThread.Post(dialog.Close));
         return await dialog.ShowAsync(owner);
     });
+}
+
+/// <summary>
+/// An HTTP sign-in in one window: user name and password (or token) together, what git's credential
+/// helper will do with them, the offer to remember them with a safe helper when none is set, and "?"
+/// for where sign-ins are kept. Git's two questions (user name, then password) are both answered from it.
+/// </summary>
+public sealed class SignInDialog : Window
+{
+    private SignInAnswer? _answer;
+
+    /// <param name="setup">The credential helpers (null: not known).</param>
+    /// <param name="hasRepository">A repository is open, so "only this project" can be offered.</param>
+    public SignInDialog(SignInRequest request, CredentialSetup? setup, bool hasRepository)
+    {
+        this.Setup(Tr.Get("Git_SignIn_Title"), 520, "Git.SignIn");
+        var intro = GitDialogParts.Text(string.Format(Tr.Get("Git_SignIn_IntroFmt"), request.Url), "Git.SignIn.Intro");
+        var user = GitDialogParts.Box(request.UserName ?? "", "Git.SignIn.User", Tr.Get("Git_SignIn_User"));
+        user.IsReadOnly = request.UserName is not null;
+        var password = GitDialogParts.Box("", "Git.SignIn.Password", Tr.Get("Git_SignIn_Password"));
+        password.PasswordChar = '●';
+        var show = new CheckBox { Content = Tr.Get("Git_Askpass_Show") };
+        AutomationProperties.SetAutomationId(show, "Git.SignIn.Show");
+        show.IsCheckedChanged += (_, _) => password.PasswordChar = show.IsChecked == true ? '\0' : '●';
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("150,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto"), RowSpacing = 6 };
+        void Row(int r, string label, Control c)
+        {
+            var t = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetRow(t, r);
+            Grid.SetRow(c, r);
+            Grid.SetColumn(c, 1);
+            grid.Children.Add(t);
+            grid.Children.Add(c);
+        }
+        Row(0, Tr.Get("Git_SignIn_User"), user);
+        Row(1, Tr.Get("Git_SignIn_Password"), password);
+        Grid.SetRow(show, 2);
+        Grid.SetColumn(show, 1);
+        grid.Children.Add(show);
+
+        var note = GitDialogParts.Text(CredentialTexts.SignInNote(setup, request.Url), "Git.SignIn.Note", dim: true);
+        var body = GitDialogParts.Body(intro, grid, note);
+
+        CheckBox? remember = null;
+        ComboBox? scope = null;
+        if (CredentialTexts.RememberOffer(setup, request.Url) is { } offer && setup?.Suggested is { } suggested)
+        {
+            remember = new CheckBox { Content = new TextBlock { Text = offer, TextWrapping = TextWrapping.Wrap } };
+            AutomationProperties.SetAutomationId(remember, "Git.SignIn.Remember");
+            scope = new ComboBox { MinWidth = 220, SelectedIndex = 0, IsEnabled = false, Margin = new Thickness(24, 0, 0, 0) };
+            scope.Items.Add(Tr.Get("Git_SignIn_ScopeGlobal"));
+            if (hasRepository) scope.Items.Add(Tr.Get("Git_SignIn_ScopeProject"));
+            AutomationProperties.SetAutomationId(scope, "Git.SignIn.RememberScope");
+            AutomationProperties.SetName(scope, Tr.Get("Git_SignIn_ScopeName"));
+            remember.IsCheckedChanged += (_, _) => scope.IsEnabled = remember.IsChecked == true;
+            body.Children.Add(remember);
+            body.Children.Add(scope);
+            body.Children.Add(GitDialogParts.Text(Tr.Get("Git_SignIn_RememberNote"), dim: true));
+            Tag = suggested;
+        }
+
+        var ok = GitDialogParts.Button(Tr.Get("Git_SignIn_Ok"), "Git.SignIn.Ok", isDefault: true);
+        var cancel = GitDialogParts.Button(Tr.Get("Common_Cancel"), "Git.SignIn.Cancel", isCancel: true);
+        ok.Click += (_, _) =>
+        {
+            CredentialHelperChoice? keep = remember?.IsChecked == true && Tag is string helper
+                ? new CredentialHelperChoice(helper, Global: scope?.SelectedIndex != 1) : null;
+            _answer = new SignInAnswer((user.Text ?? "").Trim(), password.Text ?? "", keep);
+            Close();
+        };
+        cancel.Click += (_, _) => Close();
+        var help = GitDialogParts.HelpButton(() => CredentialTexts.Help(setup, request.Url), "Git.SignIn.Help");
+        var buttons = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
+        DockPanel.SetDock(help, Avalonia.Controls.Dock.Left);
+        buttons.Children.Add(help);
+        buttons.Children.Add(GitDialogParts.Buttons(ok, cancel));
+        body.Children.Add(buttons);
+        Content = body;
+        (request.UserName is null ? user : password).AttachedToVisualTree += (s, _) => ((Control)s!).Focus();
+        this.CloseOnEscape(Close);
+    }
+
+    public async Task<SignInAnswer?> ShowAsync(Window owner)
+    {
+        await ShowDialog(owner);
+        return _answer;
+    }
+
+    /// <summary>For the askpass session: the sign-in window over the main window; null when cancelled or headless.</summary>
+    public static async Task<SignInAnswer?> AskOverMainAsync(SignInRequest request,
+        Func<CancellationToken, Task<(CredentialSetup? Setup, bool HasRepository)>>? info, CancellationToken ct)
+    {
+        (CredentialSetup? Setup, bool HasRepository) known = (null, false);
+        if (info is not null)
+        {
+            try { known = await info(ct).WaitAsync(TimeSpan.FromSeconds(5), ct).ConfigureAwait(false); }
+            catch (Exception ex) when (ex is TimeoutException or GitCommandException or GitNotAllowedException or InvalidOperationException) { }
+        }
+        return await Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            if ((Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow is not { } owner) return null;
+            var dialog = new SignInDialog(request, known.Setup, known.HasRepository);
+            using var reg = ct.Register(() => Dispatcher.UIThread.Post(dialog.Close));
+            return await dialog.ShowAsync(owner);
+        });
+    }
 }
 
 /// <summary>
