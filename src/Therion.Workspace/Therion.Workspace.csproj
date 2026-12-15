@@ -15,4 +15,8 @@
     <ProjectReference Include="..\Therion.Processing.Abstractions\Therion.Processing.Abstractions.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Therion.Workspace.Tests" />
+  </ItemGroup>
+
 </Project>
