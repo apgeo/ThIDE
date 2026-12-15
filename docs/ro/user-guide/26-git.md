@@ -390,7 +390,7 @@ nu le are. Întreabă ce are deja acel laptop:
 
 - **Tot până la ultimul fișier schimbat**: alegerea obișnuită după ce laptopurile au schimbat un
   fișier; ThIDE ține minte, pentru fiecare ramură, până unde au ajuns ultimul fișier trimis și ultimul
-  fișier primit;
+  fișier primit (și uită asta când ramura este ștearsă);
 - **Ce are deja depozitul la distanță**: când ambele laptopuri s-au sincronizat ultima dată cu același
   server înainte de plecare;
 - **Tot până la o etichetă sau un commit**, de exemplu eticheta pusă înaintea expediției;
@@ -503,7 +503,9 @@ Dacă autentificarea este refuzată, următoarea operație întreabă din nou.
   sau, altfel, memoria git timp de 48 de ore de la ultima folosire, care nu scrie nimic pe disc),
   pentru toate proiectele sau doar pentru acest proiect. Nu se schimbă nimic dacă nu bifați: atunci ThIDE setează `credential.helper` în configurația git și îi
   dă autentificarea acelui asistent după ce a reușit. Asistentul `store`, care scrie în text simplu,
-  nu este oferit niciodată.
+  nu este oferit niciodată. Pe un calculator folosit de mai multe persoane cu același cont (laptopul
+  clubului sau al taberei), nu bifați cu memoria git: timp de 48 de ore oricine de la acel calculator
+  ar putea trimite în numele dumneavoastră.
 
 Butonul **?** din fereastra de autentificare și din **Setări → Git → Autentificare** spune ce
 asistenți folosește git, unde păstrează fiecare autentificările (de exemplu Panou de control →

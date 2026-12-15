@@ -245,7 +245,13 @@ public sealed class HistoryGitIntegrationTests : IDisposable
         Git(dir, "reset", "-q", "--hard", "HEAD~1");
         list = await branches.ListAsync();
         Assert.Equal(DeleteBranchOutcome.Current, (await branches.DeleteAsync(list.Single(b => b.Name == "main"))).Outcome);
+        Git(dir, "update-ref", GitBundles.SentRef("old-state"), "HEAD");
+        Git(dir, "update-ref", GitBundles.ReceivedRef("old-state"), "HEAD");
+        Git(dir, "update-ref", GitBundles.SentRef("main"), "HEAD");
         Assert.Equal(DeleteBranchOutcome.Done, (await branches.DeleteAsync(list.Single(b => b.Name == "old-state"))).Outcome);
+        // Its bundle exchange refs went with it; another branch's stay.
+        Assert.Equal("", Git(dir, "for-each-ref", "--format=%(refname)", "refs/thide/bundles/sent/old-state", "refs/thide/bundles/received/old-state").Trim());
+        Assert.Contains(GitBundles.SentRef("main"), Git(dir, "for-each-ref", "--format=%(refname)", "refs/thide/bundles/"));
         var side = list.Single(b => b.Name == "side");
         Assert.False(side.IsMerged);
         Assert.Equal(DeleteBranchOutcome.NotMerged, (await branches.DeleteAsync(side)).Outcome);

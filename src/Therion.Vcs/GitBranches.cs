@@ -171,7 +171,14 @@ public sealed class GitBranches
         var status = await StatusAsync(ct).ConfigureAwait(false);
         if (status.Branch.Head == branch.Name) return new DeleteBranchResult(DeleteBranchOutcome.Current);
         var r = await Run(["branch", "-d", "--", branch.Name], ct).ConfigureAwait(false);
-        if (r.Succeeded) return new DeleteBranchResult(DeleteBranchOutcome.Done);
+        if (r.Succeeded)
+        {
+            // The refs that remember the last bundle file exchanged for this branch go with it.
+            // Best effort: a missing ref is not an error and a failure here does not undo the delete.
+            foreach (var bundleRef in new[] { GitBundles.SentRef(branch.Name), GitBundles.ReceivedRef(branch.Name) })
+                await Run(["update-ref", "-d", bundleRef], ct, background: true).ConfigureAwait(false);
+            return new DeleteBranchResult(DeleteBranchOutcome.Done);
+        }
         // Still there and not merged: git refused for that reason (its words say so in the user's language).
         var merged = await Run(["for-each-ref", "--merged", "HEAD", "--format=%(refname)", "refs/heads/" + branch.Name], ct, background: true).ConfigureAwait(false);
         return merged.Succeeded && merged.OutputText.Trim().Length == 0

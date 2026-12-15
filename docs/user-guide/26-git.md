@@ -363,7 +363,7 @@ lacks. It asks what that laptop already has:
 
 - **Everything up to the last file exchanged**: the usual choice once the laptops have swapped a
   file; ThIDE remembers, for each branch, how far the last file sent and the last file received
-  went;
+  went (and forgets it when the branch is deleted);
 - **What the remote already has**: when both laptops last synced with the same server before
   leaving;
 - **Everything up to a tag or commit**, for example the tag set before the expedition;
@@ -470,7 +470,9 @@ Between operations a sign-in is remembered only by a credential helper:
   Credential Manager, the Windows Credential Manager, the macOS keychain, libsecret, or else git's
   memory for 48 hours after the last use, which writes nothing to disk), for every project or for
   this project only. Nothing changes unless you tick it: then ThIDE sets `credential.helper` in git's configuration and hands the sign-in to that
-  helper after it worked. The plain-text `store` helper is never offered.
+  helper after it worked. The plain-text `store` helper is never offered. On a computer that several
+people use under one account (a club or camp laptop), do not tick it with git's memory: for 48 hours
+anyone at that computer could push as you.
 
 The **?** button in the Sign in window and in **Settings → Git → Sign-in** says which helpers git
 uses, where each keeps sign-ins (for example Control Panel → Credential Manager → Windows Credentials,
