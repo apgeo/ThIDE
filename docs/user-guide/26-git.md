@@ -142,9 +142,9 @@ passage (12 shots, 64.3 m), team Ana Pop, Dan Vasile, 2026-02-14", "Extend surve
 corrected, splays, stations moved, fixed points, equates). When the ticked files change no survey
 data (only drawings, notes or settings), the message names the files instead ("Update
 entrance.th; add north.th"). The line under the message says which it is. The suggestion follows
-your ticks until you type in the message; after that it stays yours. Messages are written in
-English by default, because everyone in a club reads the repository; choose Romanian or the app's
-language in **Settings → Git**.
+your ticks until you type in the message; after that it stays yours. Messages are written in the
+language of the interface by default; if everyone in your club reads the repository in one language,
+choose English or Romanian in **Settings → Git**.
 
 Files over 50 MB are marked (change the size in **Settings → Git**): hosting services
 warn at 50 MB and refuse files over 100 MB, so think twice before committing a big scan. When the
@@ -545,7 +545,7 @@ checked even when the public-remote check is off.
   a **Sync** button. Each batch is announced once.
 - **Check whether anyone can read a remote** before the first push (on by default).
 - **Warn about files over** N MB in the commit sheet (50 MB by default).
-- **Language of suggested commit messages**: English (default), Romanian, or the app's language.
+- **Language of suggested commit messages**: Same as the interface (default), English, or Romanian.
 - **Also run a Therion compile in the check before a commit** (off by default).
 - **A station counts as moved beyond** N m (0.05 m by default), for the *What changed* report.
   Positions are worked out without loop closure, so a very small value can list stations in loops

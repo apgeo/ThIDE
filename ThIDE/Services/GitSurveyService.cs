@@ -99,14 +99,14 @@ public sealed class GitSurveyService : IGitSurveyService
         _compiler = compiler;
     }
 
-    public CultureInfo MessageCulture => CultureFor(_settings.Current.GitCommitMessageLanguage);
+    public CultureInfo MessageCulture => CultureFor(_settings.Current.GitMessageLanguage);
 
-    /// <summary>"en", "ro", or "ui" (the app's language); anything else is English.</summary>
+    /// <summary>"en", "ro", or (anything else, "ui" by default) the app's language.</summary>
     public static CultureInfo CultureFor(string? setting) => setting switch
     {
         "ro" => CultureInfo.GetCultureInfo("ro"),
-        "ui" => Tr.Culture,
-        _ => CultureInfo.GetCultureInfo("en"),
+        "en" => CultureInfo.GetCultureInfo("en"),
+        _ => Tr.Culture,
     };
 
     /// <summary>The text of <paramref name="key"/> in the app's string resources for <paramref name="culture"/>

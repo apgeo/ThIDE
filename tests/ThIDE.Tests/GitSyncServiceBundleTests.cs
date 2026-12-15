@@ -162,7 +162,7 @@ public sealed partial class GitSyncServiceTests
     {
         var (a, _) = Laptops();
         Write(a, "incoming/day1.svx", "*begin day1\n*end day1\n");
-        _settings.Save(_settings.Current with { GitCommitMessageLanguage = "ro" });
+        _settings.Save(_settings.Current with { GitMessageLanguage = "ro" });
         var (git, _) = await GitFor(a);
 
         await Service(git).CommitRawImportAsync([Path.Combine(a, "incoming", "day1.svx")]);

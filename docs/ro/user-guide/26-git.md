@@ -154,8 +154,8 @@ topografie dedesubt (vize adăugate, șterse sau corectate, radieri, stații mut
 echivalări). Când fișierele bifate nu schimbă date topografice (doar desene, note sau setări),
 mesajul numește fișierele („Actualizează intrare.th; adaugă nord.th”). Rândul de sub mesaj spune
 care dintre ele este. Propunerea urmează bifele până scrieți ceva în mesaj; de atunci rămâne al
-dumneavoastră. Mesajele sunt scrise implicit în engleză, pentru că depozitul unui club îl citesc
-toți membrii; alegeți româna sau limba aplicației în **Setări → Git**.
+dumneavoastră. Mesajele sunt scrise implicit în limba interfeței; dacă toți membrii clubului citesc
+depozitul într-o anumită limbă, alegeți engleza sau româna în **Setări → Git**.
 
 Fișierele de peste 50 MB sunt marcate (dimensiunea se
 schimbă în **Setări → Git**): serviciile de găzduire avertizează la 50 MB și refuză fișierele de peste
@@ -588,7 +588,7 @@ când verificarea depozitelor publice este oprită.
 - **Verifică dacă oricine poate citi un depozit la distanță** înainte de prima trimitere (activ
   implicit).
 - **Avertizează pentru fișiere de peste** N MB în foaia de commit (implicit 50 MB).
-- **Limba mesajelor de commit propuse**: engleză (implicit), română sau limba aplicației.
+- **Limba mesajelor de commit propuse**: La fel ca interfața (implicit), engleză sau română.
 - **Rulează și o compilare Therion la verificarea dinainte de commit** (dezactivat implicit).
 - **O stație se consideră mutată peste** N m (implicit 0,05 m), pentru raportul *Ce s-a schimbat*.
   Pozițiile se calculează fără închiderea buclelor, deci o valoare foarte mică poate lista stații din

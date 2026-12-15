@@ -109,7 +109,7 @@ public sealed partial class GitSyncServiceTests
     // ---- the commit message --------------------------------------------------------------------
 
     [GitFactHere]
-    public async Task The_commit_message_comes_from_the_survey_content_in_english_by_default()
+    public async Task The_commit_message_comes_from_the_survey_content()
     {
         var (_, _, b) = SurveyTeam();
         Write(b, "lower.th", LowerTh);
@@ -128,7 +128,7 @@ public sealed partial class GitSyncServiceTests
         var (_, _, b) = SurveyTeam();
         Write(b, "lower.th", LowerTh);
         Write(b, "cave.th", CaveWithLower);
-        _settings.Save(_settings.Current with { GitCommitMessageLanguage = "ro" });
+        _settings.Save(_settings.Current with { GitMessageLanguage = "ro" });
         var git = await GitAt(b);
 
         await SurveySync(git, b).CommitAsync();
@@ -434,22 +434,50 @@ public sealed partial class GitSyncServiceTests
     {
         var root = Path.Combine(_dir, "prefs-project");
         Directory.CreateDirectory(root);
-        var vm = new GitPreferencesViewModel(_settings, projectRoot: root);
-        Assert.Equal(0, vm.CommitMessageLanguageIndex);   // English by default
+        var vm = new GitPreferencesViewModel(new Settings(AppSettings.Default), projectRoot: root);
+        Assert.Equal(0, vm.CommitMessageLanguageIndex);   // the interface's language by default
+        vm = new GitPreferencesViewModel(_settings, projectRoot: root);
+        Assert.Equal(1, vm.CommitMessageLanguageIndex);   // English, as these tests set it
         Assert.False(vm.CompileBeforeCommit);
         Assert.Equal(0.05m, vm.MovedStationTolerance);
         Assert.True(vm.HasProject);
         Assert.False(vm.NeverPushCoordinates);
 
-        vm.CommitMessageLanguageIndex = 1;
+        vm.CommitMessageLanguageIndex = 2;
         vm.CompileBeforeCommit = true;
         vm.MovedStationTolerance = 0.2m;
         vm.NeverPushCoordinates = true;
         vm.Apply();
 
-        Assert.Equal(("ro", true, 0.2), (_settings.Current.GitCommitMessageLanguage, _settings.Current.GitCompileBeforeCommit, _settings.Current.GitMovedStationTolerance));
+        Assert.Equal(("ro", true, 0.2), (_settings.Current.GitMessageLanguage, _settings.Current.GitCompileBeforeCommit, _settings.Current.GitMovedStationTolerance));
         Assert.True(ProjectGitRules.NeverPushCoordinatesPublicly(root, Therion.Workspace.ProjectConfigLocation.ProjectFolder));
         Assert.False(new GitPreferencesViewModel(_settings).HasProject);
+    }
+
+    [Fact]
+    public void The_message_language_follows_the_interface_unless_set()
+    {
+        Assert.Equal("ui", AppSettings.Default.GitMessageLanguage);
+        Assert.Same(Tr.Culture, GitSurveyService.CultureFor("ui"));
+        Assert.Equal("ro", GitSurveyService.CultureFor("ro").Name);
+        Assert.Equal("en", GitSurveyService.CultureFor("en").Name);
+    }
+
+    [Theory]
+    [InlineData("en", "ui")]   // the old default, which cannot be told from a choice: follows the interface now
+    [InlineData("ro", "ro")]
+    [InlineData("ui", "ui")]
+    public void An_older_settings_file_keeps_a_sensible_message_language(string stored, string now)
+    {
+        var path = Path.Combine(_dir, "old-settings.json");
+        File.WriteAllText(path, "{ \"GitCommitMessageLanguage\": \"" + stored + "\" }");
+
+        var service = new AppSettingsService(path);
+        Assert.Equal(now, service.Current.GitMessageLanguage);
+        Assert.Null(service.Current.GitCommitMessageLanguage);
+
+        service.Save(service.Current);
+        Assert.DoesNotContain("GitCommitMessageLanguage", File.ReadAllText(path));
     }
 
     [Fact]

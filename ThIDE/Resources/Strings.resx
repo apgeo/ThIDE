@@ -3610,8 +3610,8 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Pref_Git_MessageLanguage" xml:space="preserve"><value>Language of suggested commit messages:</value></data>
   <data name="Pref_Git_MessageLanguage_En" xml:space="preserve"><value>English</value></data>
   <data name="Pref_Git_MessageLanguage_Ro" xml:space="preserve"><value>Romanian</value></data>
-  <data name="Pref_Git_MessageLanguage_Ui" xml:space="preserve"><value>The app's language</value></data>
-  <data name="Pref_Git_MessageLanguageHelp" xml:space="preserve"><value>Commit messages are suggested from the survey data ("Add survey Lower passage (2 shots, 9.4 m), team …"). Everyone in a club reads its repository, so English is the default.</value></data>
+  <data name="Pref_Git_MessageLanguage_Ui" xml:space="preserve"><value>Same as the interface</value></data>
+  <data name="Pref_Git_MessageLanguageHelp" xml:space="preserve"><value>Commit messages are suggested from the survey data ("Add survey Lower passage (2 shots, 9.4 m), team …"), by default in the language of the interface. If everyone in the club reads the repository in one language, choose it here.</value></data>
   <data name="Pref_Git_CompileBeforeCommit" xml:space="preserve"><value>Also run a Therion compile in the check before a commit</value></data>
   <data name="Pref_Git_CompileBeforeCommitHelp" xml:space="preserve"><value>The check always lists ThIDE's errors and warnings in the files to commit, with Commit anyway. The compile also finds what only Therion finds; it takes longer and writes nothing into the project.</value></data>
   <data name="Pref_Git_MovedTolerance" xml:space="preserve"><value>A station counts as moved beyond</value></data>

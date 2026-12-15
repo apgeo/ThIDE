@@ -555,9 +555,9 @@
                         <ComboBox SelectedIndex="{Binding Git.CommitMessageLanguageIndex, Mode=TwoWay}" MinWidth="200"
                                   AutomationProperties.AutomationId="Preferences.Git.MessageLanguage"
                                   AutomationProperties.Name="{l:Loc Pref_Git_MessageLanguage}">
+                            <ComboBoxItem Content="{l:Loc Pref_Git_MessageLanguage_Ui}" />
                             <ComboBoxItem Content="{l:Loc Pref_Git_MessageLanguage_En}" />
                             <ComboBoxItem Content="{l:Loc Pref_Git_MessageLanguage_Ro}" />
-                            <ComboBoxItem Content="{l:Loc Pref_Git_MessageLanguage_Ui}" />
                         </ComboBox>
                     </StackPanel>
                     <TextBlock Text="{l:Loc Pref_Git_MessageLanguageHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />

@@ -463,7 +463,7 @@ public sealed partial class GitSyncService : IGitSyncService
     }
 
     /// <summary>The language suggested commit messages are written in (Preferences ▸ Git).</summary>
-    private System.Globalization.CultureInfo MessageCulture => GitSurveyService.CultureFor(_settings.Current.GitCommitMessageLanguage);
+    private System.Globalization.CultureInfo MessageCulture => GitSurveyService.CultureFor(_settings.Current.GitMessageLanguage);
 
     private async Task HandleAsync(GitOp op, EngineContext ctx, SyncResult result, bool quiet, bool retried = false)
     {

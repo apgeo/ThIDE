@@ -16,7 +16,8 @@ public sealed partial class GitSyncServiceTests : IDisposable
     private readonly string _globalConfig;
     private readonly WorkspaceTrustService _trust;
     private readonly FakeDialogs _dialogs = new();
-    private readonly Settings _settings = new(AppSettings.Default with { GitFetchOnOpen = false, GitCheckPublicRemotes = false });
+    // English messages whatever the language of the machine running the tests (the default follows the interface).
+    private readonly Settings _settings = new(AppSettings.Default with { GitFetchOnOpen = false, GitCheckPublicRemotes = false, GitMessageLanguage = "en" });
     private readonly GitRemoteMemory _remotes;
 
     public GitSyncServiceTests()

@@ -44,7 +44,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
     [ObservableProperty] private int _periodicFetchMinutes;
     /// <summary>The commit sheet warns about files over this many megabytes.</summary>
     [ObservableProperty] private int _largeFileMb;
-    /// <summary>Suggested commit messages: 0 English, 1 Romanian, 2 the app's language.</summary>
+    /// <summary>Suggested commit messages: 0 the same language as the interface (default), 1 English, 2 Romanian.</summary>
     [ObservableProperty] private int _commitMessageLanguageIndex;
     [ObservableProperty] private bool _compileBeforeCommit;
     /// <summary>After a merge stops on conflicts, combine survey files where both sides only added lines.</summary>
@@ -63,7 +63,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
     private readonly bool _loadedCommitRawImports;
 
     /// <summary>The setting values of <see cref="CommitMessageLanguageIndex"/>.</summary>
-    internal static readonly string[] MessageLanguages = ["en", "ro", "ui"];
+    internal static readonly string[] MessageLanguages = ["ui", "en", "ro"];
 
     public ObservableCollection<string> AllowedFolders { get; } = new();
 
@@ -86,7 +86,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         _periodicFetch = s.GitPeriodicFetch;
         _periodicFetchMinutes = Math.Clamp(s.GitPeriodicFetchMinutes, 1, 24 * 60);
         _largeFileMb = Math.Max(1, s.GitLargeFileMb);
-        _commitMessageLanguageIndex = Math.Max(0, Array.IndexOf(MessageLanguages, s.GitCommitMessageLanguage));
+        _commitMessageLanguageIndex = Math.Max(0, Array.IndexOf(MessageLanguages, s.GitMessageLanguage));
         _compileBeforeCommit = s.GitCompileBeforeCommit;
         _combineAdditions = s.GitCombineAdditions;
         _highlightRemovedLegs = s.HighlightRemovedLegs;
@@ -148,7 +148,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
             GitPeriodicFetch = PeriodicFetch,
             GitPeriodicFetchMinutes = Math.Clamp(PeriodicFetchMinutes, 1, 24 * 60),
             GitLargeFileMb = Math.Max(1, LargeFileMb),
-            GitCommitMessageLanguage = MessageLanguages[Math.Clamp(CommitMessageLanguageIndex, 0, MessageLanguages.Length - 1)],
+            GitMessageLanguage = MessageLanguages[Math.Clamp(CommitMessageLanguageIndex, 0, MessageLanguages.Length - 1)],
             GitCompileBeforeCommit = CompileBeforeCommit,
             GitCombineAdditions = CombineAdditions,
             HighlightRemovedLegs = HighlightRemovedLegs,

@@ -3610,8 +3610,8 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Pref_Git_MessageLanguage" xml:space="preserve"><value>Limba mesajelor de commit propuse:</value></data>
   <data name="Pref_Git_MessageLanguage_En" xml:space="preserve"><value>Engleză</value></data>
   <data name="Pref_Git_MessageLanguage_Ro" xml:space="preserve"><value>Română</value></data>
-  <data name="Pref_Git_MessageLanguage_Ui" xml:space="preserve"><value>Limba aplicației</value></data>
-  <data name="Pref_Git_MessageLanguageHelp" xml:space="preserve"><value>Mesajele de commit sunt propuse după datele topografice („Adaugă topografia Galeria de jos (2 vize, 9.4 m), echipa …”). Depozitul unui club îl citesc toți membrii, de aceea engleza este implicită.</value></data>
+  <data name="Pref_Git_MessageLanguage_Ui" xml:space="preserve"><value>La fel ca interfața</value></data>
+  <data name="Pref_Git_MessageLanguageHelp" xml:space="preserve"><value>Mesajele de commit sunt propuse după datele topografice („Adaugă topografia Galeria de jos (2 vize, 9.4 m), echipa …”), implicit în limba interfeței. Dacă toți membrii clubului citesc depozitul într-o anumită limbă, alegeți-o aici.</value></data>
   <data name="Pref_Git_CompileBeforeCommit" xml:space="preserve"><value>Rulează și o compilare Therion la verificarea dinainte de commit</value></data>
   <data name="Pref_Git_CompileBeforeCommitHelp" xml:space="preserve"><value>Verificarea listează mereu erorile și avertismentele ThIDE din fișierele pentru commit, cu Commit oricum. Compilarea găsește și ce găsește doar Therion; durează mai mult și nu scrie nimic în proiect.</value></data>
   <data name="Pref_Git_MovedTolerance" xml:space="preserve"><value>O stație se consideră mutată peste</value></data>
