@@ -515,9 +515,9 @@ Marcajele urmează ce scrieți (la scurt timp după ce vă opriți) și sunt cal
 cu **Readu varianta din ultimul commit** pentru a le pune înapoi. Este o singură editare în editor:
 **Ctrl+Z** o anulează.
 
-## Autorii rândurilor (blame)
+## Autorii liniilor (blame)
 
-**Git → Autorii rândurilor (blame)**, meniul de clic dreapta al filei din editor sau paleta de
+**Git → Autorii liniilor (blame)**, meniul de clic dreapta al filei din editor sau paleta de
 comenzi arată, pentru un fișier, o coloană la stânga numerelor de rând cu commitul care a schimbat
 ultima dată fiecare grup de rânduri, data și autorul lui. Țineți mouse-ul deasupra pentru mesajul
 commitului; un clic arată commitul în [Istoric](#istoricul). Rândurile schimbate și fără commit arată

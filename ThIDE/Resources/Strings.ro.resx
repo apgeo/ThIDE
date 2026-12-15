@@ -3190,8 +3190,8 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_History_DiffTitleFmt" xml:space="preserve"><value>{0} în commitul {1}</value></data>
   <data name="Git_History_NoFileBefore" xml:space="preserve"><value>(fișierul nu exista încă)</value></data>
   <data name="Git_History_FileDeleted" xml:space="preserve"><value>(commitul a șters fișierul)</value></data>
-  <data name="Git_Blame_Menu" xml:space="preserve"><value>Autorii rândurilor (blame)</value></data>
-  <data name="Git_Blame_Name" xml:space="preserve"><value>Autorii rândurilor</value></data>
+  <data name="Git_Blame_Menu" xml:space="preserve"><value>Autorii liniilor (blame)</value></data>
+  <data name="Git_Blame_Name" xml:space="preserve"><value>Autorii liniilor</value></data>
   <data name="Git_Blame_NotCommitted" xml:space="preserve"><value>Încă fără commit</value></data>
   <data name="Git_Blame_NotCommittedTip" xml:space="preserve"><value>Rândul a fost schimbat după ultimul commit (poate nici nu e salvat încă)</value></data>
   <data name="Git_Blame_ClickTip" xml:space="preserve"><value>Clic pentru a vedea commitul în Istoric</value></data>
