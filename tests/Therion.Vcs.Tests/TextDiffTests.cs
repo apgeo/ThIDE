@@ -295,3 +295,20 @@ public class DiffModelTests
         Assert.Equal(-1, m.PreviousBlock(1));
     }
 }
+
+public class DiffRowTests
+{
+    [Fact]
+    public void Both_sides_have_the_same_rows_and_lines_map_across()
+    {
+        var m = DiffModel.Build("gone\na\nb\nc\n", "a\nb\nnew1\nnew2\nc\n");
+        var left = m.RowStarts(left: true);
+        var right = m.RowStarts(left: false);
+        Assert.Equal(left[^1], right[^1]);
+        // "a" is left line 1 and right line 0: the same row.
+        Assert.Equal(left[1], right[0] + 1);   // right line 0 carries the space above it
+        Assert.Equal(1, DiffModel.LineAtRow(left, left[1]));
+        Assert.Equal(0, DiffModel.LineAtRow(right, 0.5));
+        Assert.Equal(4, DiffModel.LineAtRow(right, right[4] + 0.2));
+    }
+}

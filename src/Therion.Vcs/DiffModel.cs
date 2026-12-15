@@ -114,6 +114,35 @@ public sealed class DiffModel
         return rows;
     }
 
+    /// <summary>
+    /// Where each line of one side starts, counted in rows of the level view: a line takes one row plus
+    /// the rows of blank space shown with it. The last entry is the side's total row count. Both sides
+    /// have the same total, so a row on one side is the same height on the other.
+    /// </summary>
+    public int[] RowStarts(bool left)
+    {
+        var lines = (left ? Diff.Left : Diff.Right).Count;
+        var extra = new int[lines];
+        foreach (var s in left ? LeftSpacers : RightSpacers)
+            if (s.Line >= 0 && s.Line < lines) extra[s.Line] += s.Lines;
+        var starts = new int[lines + 1];
+        for (int i = 0; i < lines; i++) starts[i + 1] = starts[i] + 1 + extra[i];
+        return starts;
+    }
+
+    /// <summary>The line (0-based) whose rows hold <paramref name="row"/>, in <paramref name="rowStarts"/>.</summary>
+    public static int LineAtRow(int[] rowStarts, double row)
+    {
+        int lo = 0, hi = rowStarts.Length - 2;
+        if (hi < 0) return 0;
+        while (lo < hi)
+        {
+            int mid = (lo + hi + 1) / 2;
+            if (rowStarts[mid] <= row) lo = mid; else hi = mid - 1;
+        }
+        return lo;
+    }
+
     /// <summary>The block index whose lines on the right side are at or after <paramref name="rightLine"/>
     /// (−1: none), for "next change".</summary>
     public int NextBlock(int rightLine, bool onLeft = false)
