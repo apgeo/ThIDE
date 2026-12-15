@@ -440,16 +440,41 @@ Meniul **⋯** și meniul **Git** au și pașii separați:
 
 ## Autentificarea
 
-ThIDE nu stochează parole sau tokenuri. Le rețin asistenții de credențiale ai lui git: Git
-Credential Manager (parte din Git for Windows, oferă autentificare în browser pentru GitHub, GitLab
-și Bitbucket), keychain-ul macOS sau libsecret pe Linux. Cheile SSH și agentul SSH funcționează ca
-într-un terminal.
+ThIDE nu stochează parole, tokenuri sau fraze de acces. Le rețin asistenții de credențiale ai lui
+git: Git Credential Manager (parte din Git for Windows, oferă autentificare în browser pentru GitHub,
+GitLab și Bitbucket), keychain-ul macOS sau libsecret pe Linux. Cheile SSH și agentul SSH
+funcționează ca într-un terminal.
 
-Când git sau ssh au nevoie să întrebe ceva (un nume de utilizator, un token, parola unei chei sau
-„cheie de gazdă necunoscută, continuați?”), ThIDE arată întrebarea cuvânt cu cuvânt. O parolă este
-mascată (bifați *Arată ce scriu* ca să o vedeți). Renunță oprește curat operația, cu *Autentificare
-anulată*. Pentru o cheie de gazdă necunoscută, comparați amprenta cu cea publicată de club sau de
-serviciul de găzduire înainte să răspundeți **Da**.
+Când un server cere un nume de utilizator și o parolă (sau un token de acces), ThIDE arată o singură
+fereastră **Autentificare pe serverul git**, cu ambele câmpuri. Într-o operație se cere o singură
+dată: o **sincronizare** rulează o preluare și o trimitere (iar dacă trimiterea a fost depășită, încă
+o preluare și o trimitere), fiecare fiind o comandă git separată, și toate folosesc ce ați scris.
+Fără un asistent de credențiale, git uită autentificarea imediat ce se termină fiecare comandă, așa
+că înainte fiecare sincronizare întreba de două ori, de fiecare dată întâi numele și apoi parola.
+Dacă autentificarea este refuzată, următoarea operație întreabă din nou.
+
+Între operații, o autentificare este păstrată doar de un asistent de credențiale:
+
+- Când git are unul, fereastra de autentificare îl numește și spune unde păstrează autentificările.
+- Când git nu are niciunul, fereastra oferă **Păstrați-o cu** asistentul sigur pe care îl are acest
+  calculator (Git Credential Manager, Managerul de acreditări Windows, keychain-ul macOS, libsecret
+  sau, altfel, memoria git timp de o oră), pentru toate proiectele sau doar pentru acest proiect. Nu
+  se schimbă nimic dacă nu bifați: atunci ThIDE setează `credential.helper` în configurația git și îi
+  dă autentificarea acelui asistent după ce a reușit. Asistentul `store`, care scrie în text simplu,
+  nu este oferit niciodată.
+
+Butonul **?** din fereastra de autentificare și din **Setări → Git → Autentificare** spune ce
+asistenți folosește git, unde păstrează fiecare autentificările (de exemplu Panou de control →
+Manager de acreditări → Acreditări Windows, Keychain Access, Parole și chei), cum se șterge una și
+unde sunt cheile SSH (`~/.ssh`).
+
+Când git sau ssh au nevoie să întrebe altceva (fraza de acces a unei chei sau „cheie de gazdă
+necunoscută, continuați?”), ThIDE arată întrebarea cuvânt cu cuvânt, cu același ajutor **?**. O
+parolă este mascată (bifați *Arată ce scriu* ca să o vedeți). Renunță oprește curat operația, cu
+*Autentificare anulată*. Pentru o cheie de gazdă necunoscută, comparați amprenta cu cea publicată de
+club sau de serviciul de găzduire înainte să răspundeți **Da**. Și fraza de acces a unei chei se cere
+o singură dată pe operație; ca să o scrieți o singură dată pe sesiune, adăugați cheia în agentul SSH
+(`ssh-add`).
 
 Micul program care duce aceste întrebări de la git la ThIDE, `thide-askpass`, este instalat lângă
 ThIDE.
@@ -546,6 +571,14 @@ când verificarea depozitelor publice este oprită.
 - **Acest proiect: nu trimite niciodată coordonate într-un depozit la distanță public**: regula
   proiectului (vezi [Coordonatele dintr-o trimitere](#coordonatele-dintr-o-trimitere)); se scrie în
   `.thide/project.json` al proiectului.
+- **Autentificare**: asistenții de credențiale pe care îi folosește git și unde păstrează fiecare
+  autentificările (**?** explică cum se șterge una). Când nu este niciunul, **Configurează** setează
+  asistentul sigur pe care îl are acest calculator, pentru toate proiectele sau doar pentru acest
+  proiect. Un asistent `store`, în text simplu, este semnalat. **Uită autentificarea** cere fiecărui
+  asistent să uite autentificarea pentru adresa unui server (`git credential reject`); adresa
+  depozitului la distanță al proiectului deschis este completată.
+- **Program de comparare**, pentru *Deschide în programul de comparare*: vedeți
+  [Deschiderea într-un program de comparare](#deschiderea-într-un-program-de-comparare).
 - **Cheie SSH**: vedeți mai jos.
 - **Dosarele în care git poate rula**, fiecare cu **Elimină**.
 
@@ -597,9 +630,17 @@ sau în conflict.
 Comparația se deschide în editorul de diferențe: fișierul din ultimul commit în stânga, fișierul de
 acum în dreapta. Cele două părți rămân la același nivel: unde o parte are rânduri pe care cealaltă nu
 le are, cealaltă arată un spațiu hașurat, astfel încât rândurile care se potrivesc sunt mereu unul
-lângă altul. Rândurile schimbate sunt colorate (roșu în stânga, verde în dreapta), iar în interiorul
-unui rând schimbat cuvintele diferite sunt marcate mai puternic. Barele colorate de lângă numerele de
-rând arată fiecare modificare; cea curentă este albastră.
+lângă altul. Trei feluri de modificare au trei culori, alese să rămână diferite și pentru cei cu
+daltonism roșu-verde sau albastru-galben, în temele luminoasă, întunecată și cu contrast ridicat:
+
+- un rând **adăugat** (îl are doar partea dreaptă): verde-albăstrui, cu **+** lângă numărul rândului;
+- un rând **scos** (îl are doar partea stângă): portocaliu, cu **−**;
+- un rând **editat** (textul vechi în stânga, cel nou în dreapta): mov, cu **~**. În interiorul lui,
+  cuvintele scoase sunt marcate cu portocaliu și tăiate în stânga, iar cuvintele adăugate cu verde și
+  subliniate în dreapta.
+
+Modificarea curentă are un marcaj albastru plin lângă numerele de rând. În vizualizarea pe o coloană,
+textul vechi și cel nou al unui rând editat sunt tot mov, cu − și + lângă ele.
 
 - **▼ / ▲** (sau **F7** / **Shift+F7**) trec la modificarea următoare sau anterioară; bara de
   instrumente arată la care sunteți, de exemplu *Modificarea 2 din 5*.
@@ -617,6 +658,29 @@ rând arată fiecare modificare; cea curentă este albastră.
 Editorul de diferențe este o fereastră separată, pe care o puteți ține deschisă lângă fereastra
 principală. Îl folosesc și diferențele din Istoric și comparația oferită când un fișier s-a schimbat
 pe disc (acestea doar pentru citire).
+
+### Deschiderea într-un program de comparare
+
+**Deschide în programul de comparare** deschide aceleași două versiuni într-un program de comparare
+propriu. Se găsește în bara de instrumente a editorului de diferențe, pe fiecare rând din panoul
+Control versiuni și pe fiecare fișier al unui commit din Istoric.
+
+Programul se alege în **Setări → Git → Program de comparare**:
+
+- **Primul găsit** (implicit): TortoiseGitMerge, TortoiseMerge, WinMerge, Beyond Compare, Meld,
+  KDiff3 sau Visual Studio Code, căutate în dosarele obișnuite de instalare și în PATH.
+- Unul dintre programele găsite, după nume (calea lui este afișată).
+- **Unealta de comparare a git**, când `diff.tool` este setat în configurația git: ThIDE rulează
+  `git difftool`.
+- **Linie de comandă**: una proprie, de exemplu `meld {left} {right}`. `{left}` și `{right}` sunt
+  cele două fișiere, `{leftTitle}` și `{rightTitle}` numele lor. Programul este pornit direct, nu
+  printr-un shell, deci numele cu spații nu sunt o problemă.
+
+O versiune dintr-un commit se scrie într-un dosar temporar privat, doar pentru citire, și se șterge
+când se închide ThIDE (un dosar rămas după o oprire neașteptată se șterge la o pornire ulterioară).
+Fișierul din proiect este transmis ca atare. Un program nu este luat niciodată din dosarul
+proiectului, astfel încât un fișier dintr-un proiect primit nu se poate da drept programul de
+comparare.
 
 ## Marcajele de modificare din editor
 
@@ -726,6 +790,23 @@ dacă proiectul este de încredere și hook-urile, sarcinile sau macrourile din 
 nouă, ThIDE cere din nou încrederea (vezi [Când s-a schimbat automatizarea
 proiectului](#când-s-a-schimbat-automatizarea-proiectului)).
 
+## Jurnalul Git
+
+**Git → Jurnal Git** deschide un panou jos care listează fiecare comandă git rulată de ThIDE: ora,
+operația din care a făcut parte (sincronizare, commit, preluare, clonare…), linia de comandă, codul
+de ieșire și cât a durat. **▸** pe un rând arată dosarul în care a rulat și ce a scris git (mesajele
+lui și începutul ieșirii). Parolele, tokenurile și cheile askpass sunt înlocuite cu `***` înainte să
+fie păstrat ceva, inclusiv o parolă scrisă în adresa unui depozit la distanță.
+
+- **Operație** arată comenzile unei singure operații; **Doar eșuate** pe cele care nu au reușit.
+- **Rulări în fundal**: reîmprospătările de stare și istoric pe care ThIDE le rulează singur sunt
+  ascunse dacă nu bifați (una eșuată se arată mereu).
+- **Copiază** copiază rândurile selectate (sau toate cele afișate), cu ieșirea git; **Copiază tot**
+  toate rândurile afișate; **Golește** golește jurnalul.
+
+Jurnalul păstrează ultimele 500 de comenzi, doar în memorie. Când cereți ajutor pentru o problemă
+git, o copie a comenzii eșuate de aici spune exact ce a făcut git.
+
 ## Când nu se arată ceva
 
 - *Nimic legat de git*: dosarul nu se află într-un depozit git.
@@ -741,3 +822,5 @@ proiectului](#când-s-a-schimbat-automatizarea-proiectului)).
   autentificați.
 - *Permission denied (publickey)*: cheia SSH nu este acceptată. Verificați că cheia publică este
   adăugată în contul de pe server și că cheia este încărcată în agentul SSH.
+- *Ceva a eșuat și mesajul este scurt*: **Git → Jurnal Git** arată comanda, codul de ieșire și tot ce
+  a scris git.
