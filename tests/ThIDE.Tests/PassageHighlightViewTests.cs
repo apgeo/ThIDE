@@ -1,4 +1,6 @@
-// New passages highlighted in the 3D viewer and the Mainline Preview (invented legs and surveys):
+// New passages highlighted in the 3D viewer and the Mainline Preview (invented legs and surveys). The view
+// models are tested on a UI-bound thread: the service raises its changes there.
+//
 //   * the shared service: the report's legs turn it on, Focus takes legs it does not hold, the legend counts;
 //   * the 3D viewer: the cvSetHighlight / cvFocusLegs calls, sent once the model is up, and the status;
 //   * the Mainline Preview: which drawn legs are new, where removed legs go, the switch.
@@ -137,7 +139,7 @@ public class PassageHighlightViewTests
     }
 
     [Fact]
-    public void The_viewer_sends_the_highlight_with_each_model_and_frames_once_the_model_is_up()
+    public void The_viewer_sends_the_highlight_with_each_model_and_frames_once_the_model_is_up() => UiThread.Run(() =>
     {
         var model = System.IO.Path.GetTempFileName() + ".lox";
         System.IO.File.WriteAllText(model, "x");
@@ -178,7 +180,7 @@ public class PassageHighlightViewTests
             Assert.Equal(Tr.Plural("Passages_NoneInModel", 1), vm.Status);
         }
         finally { System.IO.File.Delete(model); }
-    }
+    });
 
     [Fact]
     public void Without_the_service_the_viewer_offers_no_highlight()
@@ -217,7 +219,7 @@ public class PassageHighlightViewTests
             "survey a\n  centreline\n    data normal from to length compass clino\n    1 2 10 90 0\n    2 3 10 0 0\n  endcentreline\nendsurvey\n").Value!);
 
     [Fact]
-    public void The_preview_follows_the_switch()
+    public void The_preview_follows_the_switch() => UiThread.Run(() =>
     {
         var hl = new PassageHighlightService();
         var vm = new LivePreviewViewModel(new NullDocumentService(), null, hl);
@@ -233,7 +235,7 @@ public class PassageHighlightViewTests
         Assert.False(hl.IsOn);
         Assert.Empty(vm.PassageSegments);
         Assert.False(LivePreviewViewModel.CreateStandalone().CanHighlight);
-    }
+    });
 
     private sealed class FakeHost : ICaveview3DAssetHost
     {

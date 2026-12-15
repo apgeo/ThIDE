@@ -660,6 +660,7 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     /// </summary>
     private void OnSessionChanged()
     {
+        ForgetHighlightOfOtherProject();
         UnloadCurrentModel();
         RefreshModels();
         OpenDefaultModel();

@@ -174,7 +174,7 @@ public sealed class ConflictsViewModelTests
     private const string Working = "survey cave\n  input a.th\n<<<<<<< HEAD\n  input b.th\n=======\n  input c.th\n>>>>>>> origin/main\nendsurvey\n";
 
     [Fact]
-    public void One_block_from_the_editor_is_combined_from_the_three_versions() => UiThread.Run(() =>
+    public Task One_block_from_the_editor_is_combined_from_the_three_versions() => UiThread.RunAsync(async () =>
     {
         var sync = new FakeSync
         {
@@ -183,13 +183,13 @@ public sealed class ConflictsViewModelTests
         var vm = Vm(new FakeGit { Current = Snap(GitOperation.Merge, U("cave/a.th")) }, sync);
         var block = Assert.Single(Therion.Core.ConflictMarkerScanner.Scan(Working).Blocks);
 
-        var text = vm.CombineBlockAsync(Path.Combine(Root, "a.th"), Working, block).GetAwaiter().GetResult();
+        var text = await vm.CombineBlockAsync(Path.Combine(Root, "a.th"), Working, block);
 
         Assert.Equal("  input b.th\n  input c.th\n", text);
     });
 
     [Fact]
-    public void A_block_that_is_not_only_additions_is_refused_with_the_reason() => UiThread.Run(() =>
+    public Task A_block_that_is_not_only_additions_is_refused_with_the_reason() => UiThread.RunAsync(async () =>
     {
         var sync = new FakeSync
         {
@@ -201,7 +201,7 @@ public sealed class ConflictsViewModelTests
         string? failed = null;
         vm.CombineFailed += (_, m) => failed = m;
 
-        var text = vm.CombineBlockAsync(Path.Combine(Root, "a.th"), working, block).GetAwaiter().GetResult();
+        var text = await vm.CombineBlockAsync(Path.Combine(Root, "a.th"), working, block);
 
         Assert.Null(text);
         Assert.Equal(GitSyncService.RefusalText(CombineRefusal.NotOnlyAdditions, 2), failed);

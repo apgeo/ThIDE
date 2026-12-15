@@ -24,6 +24,7 @@ public sealed partial class Model3DViewerViewModel
     private IPassageHighlightService? _highlight;
     private PassageFocus? _pendingFocus;    // "Show in 3D" for legs, waiting for the page and its model
     private bool _syncingHighlight;         // the toggle follows the service without asking it back
+    private string? _highlightProject;      // the project the highlight belongs to (its thconfig)
 
     /// <summary>New passages are drawn (the toolbar toggle; shared with the Mainline Preview).</summary>
     [ObservableProperty] private bool _highlightOn;
@@ -130,6 +131,14 @@ public sealed partial class Model3DViewerViewModel
         if (_viewerReady && !_modelLoading && HasModel) ScriptRequested?.Invoke(this, FocusScript(focus.Legs));
         else _pendingFocus = focus;
         Status = string.Format(CultureInfo.CurrentCulture, Tr.Get("M3D_Showing"), focus.Label);
+    }
+
+    /// <summary>Another project was opened: its new passages are not this one's.</summary>
+    private void ForgetHighlightOfOtherProject()
+    {
+        var project = _session?.ActiveThconfig?.FullPath;
+        if (_highlightProject is not null && !string.Equals(project, _highlightProject, StringComparison.Ordinal)) _highlight?.Clear();
+        _highlightProject = project;
     }
 
     /// <summary>After 'loaded': the highlight for the new model, then a framing that waited for it.</summary>
