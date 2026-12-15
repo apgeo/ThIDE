@@ -3540,10 +3540,11 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Git_Stage_Switching" xml:space="preserve"><value>Switching branch…</value></data>
   <data name="Git_Stash_BeforeSwitchFmt" xml:space="preserve"><value>Before switching to {0}</value></data>
   <data name="Git_Commit_FromFiles" xml:space="preserve"><value>Suggested from the changed files.</value></data>
+  <data name="Git_Commit_FromDraft" xml:space="preserve"><value>Your message from before you used Go to.</value></data>
   <data name="Git_Commit_FromSurvey" xml:space="preserve"><value>Suggested from the survey data; change it as you like.</value></data>
   <data name="Git_Check_Title" xml:space="preserve"><value>Check before commit</value></data>
   <data name="Git_Check_GoTo" xml:space="preserve"><value>Go to</value></data>
-  <data name="Git_Check_GoToTip" xml:space="preserve"><value>Show this place in the editor, behind this window (the commit waits; choose Cancel to change the file first)</value></data>
+  <data name="Git_Check_GoToTip" xml:space="preserve"><value>Close this window and open this place in the editor. Your message is kept for the next commit.</value></data>
   <data name="Git_Check_GoToFmt" xml:space="preserve"><value>Go to {0}</value></data>
   <data name="Git_Check_Error" xml:space="preserve"><value>Error</value></data>
   <data name="Git_Check_Warning" xml:space="preserve"><value>Warning</value></data>

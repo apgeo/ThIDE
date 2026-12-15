@@ -92,7 +92,7 @@ public class GitPolishUiTests
     }
 
     [UiFact]
-    public async Task The_check_before_a_commit_goes_to_the_line_and_the_git_log_names_the_commit()
+    public async Task The_check_before_a_commit_goes_to_the_line_keeps_the_message_and_the_git_log_names_the_commit()
     {
         if (!HaveGit()) return;
         var dir = DemoRepository();
@@ -108,20 +108,19 @@ public class GitPolishUiTests
             await app.MenuAsync("#Menu.Git > #Menu.Git.Commit");
             await app.WaitAsync("#Git.Commit.Window");
             await app.WaitAsync("#Git.Commit.CheckItem.GoTo", timeoutMs: 60_000);
+            await app.SetTextAsync("#Git.Commit.Message", "Survey trip: one more shot");
             await SaveShotAsync(app, "git-commit-check.png");
             await app.InvokeAsync("#Git.Commit.CheckItem.GoTo");
-            // The file opens behind the sheet, which stays open.
-            await app.WaitAsync("role:TabItem;name:demo.th;state:selected");
-            Assert.True(await app.ExistsAsync("#Git.Commit.Window"));
-            await app.InvokeAsync("#Git.Commit.Cancel");
+            // The sheet closes (it is modal: the file could not be edited behind it) and the file opens.
             await app.WaitAsync("#Git.Commit.Window", gone: true);
+            await app.WaitAsync("role:TabItem;name:demo.th;state:selected");
 
-            // Put right on disk, then commit through the sheet.
+            // Put right on disk, then commit through the sheet: the message written before Go to is back.
             File.WriteAllText(Th(dir), File.ReadAllText(Th(dir)).Replace("=======\n", "    5 6 4.0 270 -5\n"));
             await app.MenuAsync("#Menu.Git > #Menu.Git.Commit");
             await app.WaitAsync("#Git.Commit.Window");
             await app.WaitAsync("#Git.Commit.Ok;state:enabled", timeoutMs: 60_000);
-            await app.SetTextAsync("#Git.Commit.Message", "Survey trip: one more shot");
+            Assert.Equal("Survey trip: one more shot", await app.TextOfAsync("#Git.Commit.Message"));
             await app.InvokeAsync("#Git.Commit.Ok");
             await app.WaitAsync("#Git.Commit.Window", gone: true);
             for (var i = 0; i < 100 && !Git(dir, "log", "-1", "--format=%s").Contains("one more shot", StringComparison.Ordinal); i++)

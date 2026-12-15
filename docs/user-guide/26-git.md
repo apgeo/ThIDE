@@ -159,9 +159,9 @@ elsewhere stay as they are.
 The sheet checks the files you are about to commit, the way the Diagnostics panel does (syntax,
 references between files, loops, blunders, stations used but never surveyed …), and lists the
 errors and warnings it finds in the ticked files, with file and line. Unticking a file takes its
-findings off the list. **Go to** beside a finding shows its file at that line in the editor, behind
-the sheet, which stays open; to change the file first, choose **Cancel** and commit again afterwards.
-Errors in files that are not part of this commit are only counted. With
+findings off the list. **Go to** beside a finding closes the sheet and opens its file at that line
+in the editor, so you can put it right; a message you wrote is kept, and the next commit sheet starts
+with it. Errors in files that are not part of this commit are only counted. With
 errors the button reads **Commit anyway**: a broken survey can still be committed, but you see it
 first. When **Also run a Therion compile** is on in **Settings → Git**, Therion compiles the
 project too, in a folder of its own (nothing is written into the project), and its errors are added;

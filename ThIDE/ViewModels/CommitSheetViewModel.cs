@@ -3,7 +3,9 @@
 // Lower passage (2 shots, 9.4 m), team …"), from the file names otherwise; it follows the ticks until
 // the user types in it, and then stays theirs. The check (ThIDE's diagnostics, and a Therion compile
 // when the setting asks for one) runs once when the sheet opens; its findings are shown for the
-// ticked files, and with errors the Commit button reads "Commit anyway".
+// ticked files, and with errors the Commit button reads "Commit anyway". "Go to" on a finding closes
+// the sheet (it is modal, so the file could not be edited behind it) and opens the file at that line;
+// a message the user wrote is kept and comes back in the next commit sheet.
 
 using System;
 using System.Collections.Generic;
@@ -27,11 +29,15 @@ namespace ThIDE.ViewModels;
 /// <param name="FileMessage">The message from the ticked files' names.</param>
 /// <param name="Check">The check before committing the given files (full paths).</param>
 /// <param name="GoTo">Shows a file (full path) at a line (1-based; 0: no line) in the editor.</param>
+/// <param name="Draft">The message the user wrote before going to a finding last time, to start with; null when none.</param>
+/// <param name="KeepDraft">Keeps the user's message for the next commit sheet (Go to closes this one).</param>
 public sealed record CommitSheetAssist(
     Func<IReadOnlyList<CommitCandidate>, CancellationToken, Task<string?>>? SurveyMessage = null,
     Func<IReadOnlyList<CommitCandidate>, string>? FileMessage = null,
     Func<IReadOnlyList<string>, CancellationToken, Task<CommitCheck>>? Check = null,
-    Func<string, int, Task>? GoTo = null);
+    Func<string, int, Task>? GoTo = null,
+    string? Draft = null,
+    Action<string>? KeepDraft = null);
 
 /// <summary>A file on the sheet.</summary>
 public sealed partial class CommitSheetFile : ObservableObject
@@ -94,6 +100,13 @@ public sealed partial class CommitSheetViewModel : ObservableObject
         }
         _message = sheet.SuggestedMessage;
         _messageSource = sheet.IsAmend ? "" : Tr.Get("Git_Commit_FromFiles");
+        if (!sheet.IsAmend && !string.IsNullOrWhiteSpace(_assist.Draft))
+        {
+            // the user's own words from before Go to: they stay, suggestions do not replace them
+            _message = _assist.Draft!;
+            _messageEdited = true;
+            _messageSource = Tr.Get("Git_Commit_FromDraft");
+        }
         _hasCheck = _assist.Check is not null && !sheet.IsAmend;
         UpdateCommitLabel();
     }
@@ -126,9 +139,20 @@ public sealed partial class CommitSheetViewModel : ObservableObject
     /// <summary>A finding can be shown in the editor (its file and line).</summary>
     public bool CanGoTo => _assist.GoTo is not null;
 
-    /// <summary>Shows the finding's file at its line in the editor (the sheet stays open).</summary>
-    public Task GoToAsync(CommitCheckItem? item) =>
-        item is { HasPlace: true } && _assist.GoTo is { } goTo ? goTo(item.FullPath, Math.Max(0, item.Line)) : Task.CompletedTask;
+    /// <summary>Raised when the sheet should close without committing (Go to).</summary>
+    public event EventHandler? CloseRequested;
+
+    /// <summary>
+    /// Closes the sheet without committing, keeps a message the user wrote for the next commit, and
+    /// opens the finding's file at its line in the editor.
+    /// </summary>
+    public Task GoToAsync(CommitCheckItem? item)
+    {
+        if (item is not { HasPlace: true } || _assist.GoTo is not { } goTo) return Task.CompletedTask;
+        if (MessageEdited && !string.IsNullOrWhiteSpace(Message)) _assist.KeepDraft?.Invoke(Message);
+        CloseRequested?.Invoke(this, EventArgs.Empty);
+        return goTo(item.FullPath, Math.Max(0, item.Line));
+    }
 
     public string LargeWarning
     {

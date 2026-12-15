@@ -36,6 +36,8 @@ public sealed record PushGuardAnswer(bool Push, bool NeverPushCoordinates, bool 
 public sealed partial class GitSyncService
 {
     private ChangeRange? _lastIncoming;
+    /// <summary>The message the user wrote before "Go to" closed the commit sheet, and its repository.</summary>
+    private (string Top, string Message)? _commitDraft;
     /// <summary>The project whose stored range was read (or is being read), so it is read once.</summary>
     private string? _lastIncomingRoot;
 
@@ -55,19 +57,29 @@ public sealed partial class GitSyncService
         string FileMessage(System.Collections.Generic.IReadOnlyList<CommitCandidate> files) =>
             CommitMessageSuggester.Suggest(files.Select(f => f.Entry).ToList(), words);
         if (_survey is not { } survey || ctx is null) return new CommitSheetAssist(FileMessage: FileMessage);
+        var top = ctx.Repository.TopLevel;
+        string? draft = null;
+        lock (_gate)
+        {
+            // restored once, in the next sheet of the same repository
+            if (_commitDraft is { } d && FilePaths.Comparer.Equals(d.Top, top)) draft = d.Message;
+            _commitDraft = null;
+        }
         return new CommitSheetAssist(
             SurveyMessage: (files, ct) => survey.SuggestCommitMessageAsync(ctx, files, ct),
             FileMessage: FileMessage,
             Check: (paths, ct) => survey.CheckBeforeCommitAsync(paths, ct),
-            GoTo: _documents is { } docs ? (path, line) => _onUi(() => RevealAsync(docs, path, line)) : null);
+            GoTo: _documents is { } docs ? (path, line) => _onUi(() => OpenAtAsync(docs, path, line)) : null,
+            Draft: draft,
+            KeepDraft: message => { lock (_gate) _commitDraft = (top, message); });
     }
 
-    /// <summary>Opens <paramref name="path"/> with line <paramref name="line"/> selected (the file only when 0),
-    /// leaving the keyboard focus where it is (in the commit sheet).</summary>
-    private static Task RevealAsync(IDocumentService docs, string path, int line)
+    /// <summary>Opens <paramref name="path"/> at line <paramref name="line"/> (the file only when 0) in the
+    /// editor, with the keyboard focus there (the commit sheet has closed).</summary>
+    private static Task OpenAtAsync(IDocumentService docs, string path, int line)
     {
         var at = new Therion.Core.SourceLocation(Math.Max(1, line), 1);
-        return docs.RevealSpanAsync(new Therion.Core.SourceSpan(path, at, at, 0, 0), selectLines: line > 0);
+        return docs.NavigateToSpanAsync(new Therion.Core.SourceSpan(path, at, at, 0, 0));
     }
 
     /// <summary>

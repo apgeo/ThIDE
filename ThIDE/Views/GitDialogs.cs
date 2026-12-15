@@ -429,6 +429,7 @@ public sealed class CommitSheetDialog : Window
             Close();
         };
         cancel.Click += (_, _) => Close();
+        vm.CloseRequested += (_, _) => Close();
         Closed += (_, _) => vm.Close();
 
         var body = GitDialogParts.Body(GitDialogParts.Text(vm.Intro));
@@ -484,7 +485,7 @@ public sealed class CommitSheetDialog : Window
                 AutomationProperties.SetName(row, item?.Text ?? "");
                 if (item is { HasPlace: true } && _vm.CanGoTo)
                 {
-                    // Shows the file at that line in the editor, behind this window (Tab reaches it; Enter or Space presses it).
+                    // Closes the sheet (the message is kept) and opens the file at that line (Tab reaches it; Enter or Space presses it).
                     var go = new Button { Content = Tr.Get("Git_Check_GoTo"), Padding = new Thickness(6, 0), Margin = new Thickness(0, 0, 6, 0), FontSize = 11 };
                     ToolTip.SetTip(go, Tr.Get("Git_Check_GoToTip"));
                     AutomationProperties.SetAutomationId(go, "Git.Commit.CheckItem.GoTo");

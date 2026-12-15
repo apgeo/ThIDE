@@ -172,9 +172,9 @@ altă parte rămân cum sunt.
 Foaia verifică fișierele pe care urmează să le puneți în commit, ca panoul Diagnostice (sintaxă,
 referințe între fișiere, bucle, erori grosolane, stații folosite dar nemăsurate …), și listează
 erorile și avertismentele găsite în fișierele bifate, cu fișierul și rândul. Debifarea unui fișier
-îi scoate constatările din listă. **Mergi la**, lângă o constatare, arată fișierul ei la acel rând în
-editor, în spatele foii, care rămâne deschisă; pentru a modifica întâi fișierul, alegeți **Renunță** și
-faceți apoi din nou commit. Erorile din fișiere care nu fac parte din acest commit sunt doar
+îi scoate constatările din listă. **Mergi la**, lângă o constatare, închide foaia și deschide
+fișierul ei la acel rând în editor, ca să-l puteți corecta; un mesaj pe care l-ați scris se păstrează,
+iar următoarea foaie de commit începe cu el. Erorile din fișiere care nu fac parte din acest commit sunt doar
 numărate. Când sunt erori, butonul devine **Commit oricum**: o topografie stricată poate fi pusă
 totuși în commit, dar o vedeți înainte. Când **Rulează și o compilare Therion** este activ în
 **Setări → Git**, Therion compilează și proiectul, într-un dosar separat (nu se scrie nimic în

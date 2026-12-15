@@ -167,6 +167,23 @@ public sealed partial class GitSyncServiceTests
         Assert.True(_dialogs.LastSheet!.MessageEdited);
     }
 
+    [GitFactHere]
+    public async Task The_service_keeps_the_draft_for_the_next_commit_only()
+    {
+        var (_, _, b) = SurveyTeam();
+        Write(b, "notes.txt", "a note\n");
+        var git = await GitAt(b);
+        var sync = SurveySync(git, b);
+        var ctx = new GitSurveyContext(RealRunner(), git.Current.Repository!, b);
+
+        var first = sync.CommitAssist(ctx);
+        Assert.Null(first.Draft);
+        first.KeepDraft!("Trip of 14 February");
+
+        Assert.Equal("Trip of 14 February", sync.CommitAssist(ctx).Draft);
+        Assert.Null(sync.CommitAssist(ctx).Draft);   // restored once
+    }
+
     // ---- the check before a commit ---------------------------------------------------------------
 
     [GitFactHere]
@@ -716,28 +733,66 @@ public sealed class CommitSheetViewModelTests
     }
 
     [Fact]
-    public async Task A_finding_goes_to_its_file_and_line_and_the_sheet_stays()
+    public async Task Go_to_closes_the_sheet_keeps_the_message_and_goes_to_the_line()
     {
         var sheet = new CommitSheet([File("a.th")], "Update");
         var result = new PreCommitResult([Error("a.th", 7)], [], 0, 0);
         var shown = new List<(string, int)>();
+        var kept = new List<string>();
         var vm = new CommitSheetViewModel(sheet, new CommitSheetAssist(
             Check: (_, _) => Task.FromResult(new CommitCheck(result, false,
                 [Diagnostic.Create("TH9", DiagnosticSeverity.Error, "Therion stopped", SourceSpan.None)], null)),
-            GoTo: (path, line) => { shown.Add((path, line)); return Task.CompletedTask; }));
+            GoTo: (path, line) => { shown.Add((path, line)); return Task.CompletedTask; },
+            KeepDraft: kept.Add));
+        int closed = 0;
+        vm.CloseRequested += (_, _) => closed++;
 
         await vm.StartAsync();
         Assert.True(vm.CanGoTo);
+        vm.Message = "Trip of 14 February";
         var inFile = vm.CheckItems.Single(i => i.HasPlace);
         await vm.GoToAsync(inFile);
         Assert.Equal([(Path.Combine(Root, "a.th"), 7)], shown);
+        Assert.Equal(1, closed);
+        Assert.Equal(["Trip of 14 February"], kept);
         Assert.Equal(string.Format(Tr.Culture, Tr.Get("Git_Check_GoToFmt"), "a.th:7"), inFile.GoToName);
 
-        // A finding without a place (Therion's own failure) goes nowhere.
+        // A finding without a place (Therion's own failure) goes nowhere and closes nothing.
         var nowhere = vm.CheckItems.Single(i => !i.HasPlace);
         await vm.GoToAsync(nowhere);
         Assert.Single(shown);
-        Assert.Equal("Update", vm.Message);   // nothing on the sheet changed
+        Assert.Equal(1, closed);
+    }
+
+    [Fact]
+    public async Task A_suggested_message_is_not_kept_as_a_draft()
+    {
+        var sheet = new CommitSheet([File("a.th")], "Update");
+        var kept = new List<string>();
+        var vm = new CommitSheetViewModel(sheet, new CommitSheetAssist(
+            Check: (_, _) => Task.FromResult(new CommitCheck(new PreCommitResult([Error("a.th", 7)], [], 0, 0), false, [], null)),
+            GoTo: (_, _) => Task.CompletedTask,
+            KeepDraft: kept.Add));
+        await vm.StartAsync();
+
+        await vm.GoToAsync(vm.CheckItems.Single());
+
+        Assert.Empty(kept);   // the next sheet suggests again, from the files as they are then
+    }
+
+    [Fact]
+    public async Task The_kept_draft_starts_the_next_sheet_and_stays_the_users()
+    {
+        var sheet = new CommitSheet([File("a.th")], "Update a.th");
+        var vm = new CommitSheetViewModel(sheet, new CommitSheetAssist(
+            SurveyMessage: (_, _) => Task.FromResult<string?>("Add survey a"),
+            Draft: "Trip of 14 February"));
+
+        await vm.StartAsync();
+
+        Assert.Equal("Trip of 14 February", vm.Message);
+        Assert.True(vm.MessageEdited);
+        Assert.Equal(Tr.Get("Git_Commit_FromDraft"), vm.MessageSource);
     }
 
     [Fact]
