@@ -115,4 +115,16 @@ public sealed class DiffPaletteTests
         Assert.Null(DiffPalette.Light.LineBrush(DiffLineKind.Same));
         Assert.NotSame(DiffPalette.Light.WordBrush(leftSide: true), DiffPalette.Light.WordBrush(leftSide: false));
     }
+
+    [Theory]
+    [InlineData(false, false, "Light")]
+    [InlineData(false, true, "Dark")]
+    [InlineData(true, false, "HighContrast")]
+    [InlineData(true, true, "HighContrast")]
+    public void High_contrast_wins_over_the_light_or_dark_look(bool highContrast, bool dark, string expected)
+    {
+        var theme = Enum.Parse<DiffTheme>(expected);
+        Assert.Equal(theme, DiffPalette.ThemeFor(highContrast, dark));
+        Assert.Same(DiffPalette.For(theme), DiffPalette.For(DiffPalette.ThemeFor(highContrast, dark)));
+    }
 }

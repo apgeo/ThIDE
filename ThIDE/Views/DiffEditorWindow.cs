@@ -151,6 +151,9 @@ public sealed class DiffEditorWindow : Window
         previous.IsEnabled = next.IsEnabled = _vm.HasChanges;
         if (_vm.IsDirty) Title = "● " + _vm.Title;
         ActualThemeVariantChanged += (_, _) => ApplyVariant();
+        // The system's high-contrast setting can change while the window is open: follow it at once.
+        var platform = Application.Current?.PlatformSettings;
+        if (platform is not null) platform.ColorValuesChanged += OnColorValuesChanged;
         ApplyModel();
 
         KeyDown += OnKeyDown;
@@ -160,7 +163,17 @@ public sealed class DiffEditorWindow : Window
             // Start at the first change.
             if (_vm.HasChanges) Dispatcher.UIThread.Post(() => _vm.NextChange(-1), DispatcherPriority.Background);
         };
-        Closed += (_, _) => _vm.Dispose();
+        Closed += (_, _) =>
+        {
+            if (platform is not null) platform.ColorValuesChanged -= OnColorValuesChanged;
+            _vm.Dispose();
+        };
+    }
+
+    private void OnColorValuesChanged(object? sender, Avalonia.Platform.PlatformColorValues e)
+    {
+        if (Dispatcher.UIThread.CheckAccess()) ApplyVariant();
+        else Dispatcher.UIThread.Post(ApplyVariant);
     }
 
     private TherionColorizer? _leftColors, _rightColors, _inlineColors;
@@ -212,11 +225,9 @@ public sealed class DiffEditorWindow : Window
     }
 
     /// <summary>The diff's theme: high contrast when the system asks for it, else the app's light or dark.</summary>
-    private DiffTheme Theme()
-    {
-        if (Application.Current?.PlatformSettings?.GetColorValues().ContrastPreference == Avalonia.Platform.ColorContrastPreference.High) return DiffTheme.HighContrast;
-        return ActualThemeVariant == ThemeVariant.Dark ? DiffTheme.Dark : DiffTheme.Light;
-    }
+    private DiffTheme Theme() => DiffPalette.ThemeFor(
+        Application.Current?.PlatformSettings?.GetColorValues().ContrastPreference == Avalonia.Platform.ColorContrastPreference.High,
+        ActualThemeVariant == ThemeVariant.Dark);
 
     private static DiffSpacerGenerator Decorate(TextEditor editor, DiffSide side)
     {

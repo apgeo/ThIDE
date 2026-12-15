@@ -83,6 +83,10 @@ internal sealed class DiffPalette
 
     public static IReadOnlyList<DiffPalette> All { get; } = [Light, Dark, HighContrast];
 
+    /// <summary>The theme for the system's contrast setting and the app's light or dark look: high contrast wins.</summary>
+    public static DiffTheme ThemeFor(bool highContrast, bool dark) =>
+        highContrast ? DiffTheme.HighContrast : dark ? DiffTheme.Dark : DiffTheme.Light;
+
     public static DiffPalette For(DiffTheme theme) => theme switch
     {
         DiffTheme.Dark => Dark,
