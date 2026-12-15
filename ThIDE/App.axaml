@@ -26,6 +26,8 @@
         <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
         <!-- VS-style docking chrome (Dock.Avalonia 12). -->
         <dockFluent:DockFluentTheme />
+        <!-- Git file-state colours (Explorer, Source Control, editor tabs). -->
+        <StyleInclude Source="avares://ThIDE/GitStyles.axaml" />
 
         <!-- Shrink the oversized Fluent TabItem header font (~19px) to ~85% so inner tabs
              (Source/Measurements/Shots/Stations/Output/Raw/Keyboard/External Tools) are

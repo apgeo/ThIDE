@@ -53,6 +53,7 @@ public sealed class DockFactory : Factory
     private readonly ProjectToolViewModel _project;
     private readonly LogToolViewModel _log;
     private readonly AutomationToolViewModel _automation;
+    private readonly SourceControlToolViewModel _sourceControl;
     private readonly LivePreviewToolViewModel _livePreview;
     private readonly MapViewerToolViewModel _mapViewer;
     private readonly Model3DViewerToolViewModel _model3dViewer;
@@ -93,7 +94,8 @@ public sealed class DockFactory : Factory
         ThIDE.Services.IAppSettingsService? appSettings = null,
         ILogger<DockFactory>? logger = null,
         AutomationToolViewModel? automation = null,
-        string? layoutPath = null)
+        string? layoutPath = null,
+        SourceControlToolViewModel? sourceControl = null)
     {
         // layoutPath (and the crash sentinel beside it) defaults to the user profile; tests and the
         // designer pass a throw-away path.
@@ -101,6 +103,7 @@ public sealed class DockFactory : Factory
         _loadSentinelPath = _layoutPath + ".loading";
         DockDragState.EnsureWatching();   // before the first drag, so a dragged-out float is told apart
         _automation = automation ?? new AutomationToolViewModel();
+        _sourceControl = sourceControl ?? new SourceControlToolViewModel();
         _welcome = welcome;
         _workspace = workspace;
         _objectBrowser = objectBrowser;
@@ -606,7 +609,7 @@ public sealed class DockFactory : Factory
     /// <summary>Which region a tool calls home when the profile doesn't place it.</summary>
     private static string HomeRegion(string id) => id switch
     {
-        "Workspace" or "Project" => "left",
+        "Workspace" or "Project" or "SourceControl" => "left",
         "Diagnostics" or "CompilerOutput" or "GeneratedFiles" or "Log" or "Automation" => "bottom",
         "ObjectBrowser" => "center",
         _ => "right",
@@ -1149,6 +1152,7 @@ public sealed class DockFactory : Factory
         ["Project"]        = _project,
         ["Log"]            = _log,
         ["Automation"]     = _automation,
+        ["SourceControl"]  = _sourceControl,
         ["LivePreview"]    = _livePreview,
         ["MapViewer"]      = _mapViewer,
         ["Model3DViewer"]  = _model3dViewer,
@@ -1477,6 +1481,7 @@ public sealed class DockFactory : Factory
             ["Project"]        = () => _project,
             ["Log"]            = () => _log,
             ["Automation"]     = () => _automation,
+            ["SourceControl"]  = () => _sourceControl,
             ["LivePreview"]    = () => _livePreview,
             ["MapViewer"]      = () => _mapViewer,
             ["Model3DViewer"]  = () => _model3dViewer,

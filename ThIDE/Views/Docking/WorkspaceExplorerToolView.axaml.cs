@@ -142,7 +142,15 @@ public partial class WorkspaceExplorerToolView : UserControl
                         case "nativemenu": mi.IsVisible = nativeMenu?.IsSupported ?? false; break;
                         case "delete" when fileOps is not null: mi.Header = fileOps.DeleteActionLabel; break;
                         case "setactive": mi.IsVisible = IsThconfigNode(Ctx()); break;
+                        case "githead": mi.IsVisible = Ctx() is { Kind: not "folder" } n && SourceControlViewModel.HasHeadVersion(n.GitState); break;
                     }
+    }
+
+    // Compare the file with its last-commit version (read-only diff).
+    private void OnCtxCompareWithLastCommit(object? sender, RoutedEventArgs e)
+    {
+        if (Ctx()?.FullPath is { } path && Service<SourceControlViewModel>() is { } sc)
+            sc.CompareFileCommand.Execute(path);
     }
 
     /// <summary>True when the node is a .thconfig file (drives the "set active" entry, #7).</summary>

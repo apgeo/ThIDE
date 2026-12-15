@@ -141,6 +141,8 @@
                     <Setter Property="Foreground" Value="#3B82F6" />
                     <Setter Property="FontWeight" Value="SemiBold" />
                 </Style>
+                <!-- Git state colours win over the graph colour (included after it). -->
+                <StyleInclude Source="avares://ThIDE/GitStyles.axaml" />
             </TreeView.Styles>
             <TreeView.ItemTemplate>
                 <TreeDataTemplate ItemsSource="{Binding Children}">
@@ -156,6 +158,10 @@
                             <ContextMenu Opening="OnContextMenuOpening">
                                 <MenuItem AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.Open" Header="{l:Loc Ctx_Open}" Click="OnCtxOpen" />
                                 <MenuItem AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.Reveal" Header="{l:Loc Ctx_Reveal}" Click="OnCtxReveal" />
+                                <!-- Only shown for a file the last commit has (toggled in OnContextMenuOpening). -->
+                                <MenuItem Header="{l:Loc Git_CompareWithLastCommit}" Tag="githead"
+                                          AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.CompareWithLastCommit"
+                                          Click="OnCtxCompareWithLastCommit" />
                                 <!-- Only shown for .thconfig nodes (toggled in OnContextMenuOpening, #7). -->
                                 <MenuItem Header="{l:Loc Ctx_SetActive}" Tag="setactive"
                                           AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.SetActiveThconfig"
@@ -179,6 +185,8 @@
                                 <TextBlock Text="{Binding TooltipTitle}" TextWrapping="Wrap" />
                                 <TextBlock Text="{Binding LastModifiedText}" Foreground="Gray" FontSize="11"
                                            IsVisible="{Binding LastModifiedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                                <TextBlock Text="{Binding GitStateText}" Foreground="Gray" FontSize="11"
+                                           IsVisible="{Binding GitStateText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
                         </ToolTip.Tip>
                         <StackPanel Orientation="Horizontal" Spacing="6">
@@ -192,9 +200,22 @@
                                  other names inherit the themed foreground (visible on dark, #1). -->
                             <TextBlock Text="{Binding Name}" VerticalAlignment="Center"
                                        Classes.graphFile="{Binding InActiveGraph}"
+                                       Classes.gitModified="{Binding GitState, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Modified}"
+                                       Classes.gitNew="{Binding GitState, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter='Added,Untracked,Renamed'}"
+                                       Classes.gitDeleted="{Binding GitState, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Deleted}"
+                                       Classes.gitConflicted="{Binding GitState, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Conflicted}"
+                                       Classes.gitIgnored="{Binding GitState, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Ignored}"
                                        TextTrimming="CharacterEllipsis" />
                             <TextBlock Text="{Binding Detail}" Foreground="Gray" FontStyle="Italic"
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <!-- Git badge: M / A / U / D / R / ! for a file, a dot for a folder with changes. -->
+                            <TextBlock Classes="gitBadge" Text="{Binding GitBadge}"
+                                       AutomationProperties.Name="{Binding GitStateText}"
+                                       IsVisible="{Binding GitBadge, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       Classes.gitModified="{Binding GitState, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Modified}"
+                                       Classes.gitNew="{Binding GitState, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter='Added,Untracked,Renamed'}"
+                                       Classes.gitDeleted="{Binding GitState, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Deleted}"
+                                       Classes.gitConflicted="{Binding GitState, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Conflicted}" />
                         </StackPanel>
                     </Border>
                 </TreeDataTemplate>

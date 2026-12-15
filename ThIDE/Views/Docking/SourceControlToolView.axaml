@@ -1,0 +1,123 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:ThIDE.ViewModels.Docking"
+             xmlns:conv="using:ThIDE.Converters"
+             xmlns:l="using:ThIDE.Resources"
+             x:Class="ThIDE.Views.Docking.SourceControlToolView"
+             x:CompileBindings="False"
+             AutomationProperties.AutomationId="SourceControl.View"
+             x:DataType="vm:SourceControlToolViewModel">
+    <DockPanel>
+        <!-- Header: repository, branch, ahead/behind; Refresh. -->
+        <Border DockPanel.Dock="Top" BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="8,5">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Padding="5,3" VerticalAlignment="Top"
+                        Command="{Binding SourceControl.RefreshCommand}"
+                        ToolTip.Tip="{l:Loc Git_Refresh}"
+                        AutomationProperties.Name="{l:Loc Git_Refresh}"
+                        AutomationProperties.AutomationId="SourceControl.Refresh">
+                    <PathIcon Data="{DynamicResource Icon.Refresh}" Width="13" Height="13" />
+                </Button>
+                <StackPanel Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding SourceControl.IsReady}">
+                        <PathIcon Data="{DynamicResource Icon.Branch}" Width="13" Height="13" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding SourceControl.BranchText}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="SourceControl.Branch" />
+                        <TextBlock Text="{Binding SourceControl.AheadBehindText}" Foreground="Gray" VerticalAlignment="Center"
+                                   AutomationProperties.AutomationId="SourceControl.AheadBehind" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding SourceControl.RepositoryText}" Foreground="Gray" FontSize="11"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SourceControl.RepositoryText}"
+                               IsVisible="{Binding SourceControl.IsReady}"
+                               AutomationProperties.AutomationId="SourceControl.Repository" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- A merge, rebase or cherry-pick started elsewhere: shown, not handled here. -->
+        <Border DockPanel.Dock="Top" Background="#33E6A100" Padding="8,4" IsVisible="{Binding SourceControl.HasOperation}">
+            <TextBlock Text="{Binding SourceControl.OperationText}" TextWrapping="Wrap" FontSize="11"
+                       AutomationProperties.AutomationId="SourceControl.Operation" />
+        </Border>
+
+        <!-- No status to list: why, and the way forward. -->
+        <StackPanel DockPanel.Dock="Top" Margin="10" Spacing="8" IsVisible="{Binding SourceControl.HasMessage}">
+            <TextBlock Text="{Binding SourceControl.Message}" TextWrapping="Wrap"
+                       AutomationProperties.AutomationId="SourceControl.Message" />
+            <Button Content="{l:Loc Git_Status_AllowHere}" HorizontalAlignment="Left"
+                    Command="{Binding SourceControl.AllowGitCommand}"
+                    IsVisible="{Binding SourceControl.CanAllowGit}"
+                    ToolTip.Tip="{l:Loc Git_Status_AllowHereTip}"
+                    AutomationProperties.AutomationId="SourceControl.AllowGit" />
+        </StackPanel>
+
+        <TextBlock DockPanel.Dock="Top" Margin="10" Text="{l:Loc Git_Panel_NoChanges}" Foreground="Gray"
+                   IsVisible="{Binding SourceControl.HasNoChanges}"
+                   AutomationProperties.AutomationId="SourceControl.NoChanges" />
+
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding SourceControl.Groups}" AutomationProperties.AutomationId="SourceControl.Groups">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,4,0,2">
+                            <TextBlock Text="{Binding Header}" FontWeight="SemiBold" FontSize="12" Margin="8,2"
+                                       AutomationProperties.AutomationId="{Binding Id, StringFormat='SourceControl.Group.{0}'}" />
+                            <ItemsControl ItemsSource="{Binding Items}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Classes="scRow" Padding="14,2,6,2" Background="Transparent"
+                                                DoubleTapped="OnRowDoubleTapped"
+                                                ToolTip.Tip="{Binding FullPath}">
+                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" ClipToBounds="True">
+                                                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                               Classes.gitModified="{Binding State, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Modified}"
+                                                               Classes.gitNew="{Binding State, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter='Added,Untracked,Renamed'}"
+                                                               Classes.gitDeleted="{Binding State, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Deleted}"
+                                                               Classes.gitConflicted="{Binding State, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Conflicted}" />
+                                                    <TextBlock Text="{Binding Folder}" Foreground="Gray" FontSize="11" VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                                <Button Grid.Column="1" Classes="scAction" Command="{Binding $parent[UserControl].DataContext.SourceControl.OpenCommand}"
+                                                        CommandParameter="{Binding}" IsVisible="{Binding CanOpen}"
+                                                        ToolTip.Tip="{l:Loc Git_Row_Open}" AutomationProperties.Name="{l:Loc Git_Row_Open}"
+                                                        AutomationProperties.AutomationId="SourceControl.Row.Open">
+                                                    <PathIcon Data="{DynamicResource Icon.File}" Width="12" Height="12" />
+                                                </Button>
+                                                <Button Grid.Column="2" Classes="scAction" Command="{Binding $parent[UserControl].DataContext.SourceControl.CompareCommand}"
+                                                        CommandParameter="{Binding}" IsVisible="{Binding CanCompare}"
+                                                        ToolTip.Tip="{l:Loc Git_CompareWithLastCommit}" AutomationProperties.Name="{l:Loc Git_CompareWithLastCommit}"
+                                                        AutomationProperties.AutomationId="SourceControl.Row.Compare">
+                                                    <PathIcon Data="{DynamicResource Icon.Swap}" Width="12" Height="12" />
+                                                </Button>
+                                                <TextBlock Grid.Column="3" Classes="gitBadge" Text="{Binding Badge}" Margin="6,0,0,0"
+                                                           ToolTip.Tip="{Binding StateText}" AutomationProperties.Name="{Binding StateText}"
+                                                           Classes.gitModified="{Binding State, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Modified}"
+                                                           Classes.gitNew="{Binding State, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter='Added,Untracked,Renamed'}"
+                                                           Classes.gitDeleted="{Binding State, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Deleted}"
+                                                           Classes.gitConflicted="{Binding State, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Conflicted}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+
+    <UserControl.Styles>
+        <Style Selector="Border.scRow:pointerover">
+            <Setter Property="Background" Value="#22808080" />
+        </Style>
+        <Style Selector="Button.scAction">
+            <Setter Property="Padding" Value="4,2" />
+            <Setter Property="Margin" Value="2,0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+</UserControl>

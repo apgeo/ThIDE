@@ -1,6 +1,6 @@
-// a read-only side-by-side comparison (e.g. on-disk vs in-editor) so the user can see
-// what an external change did before deciding to reload, keep, or overwrite. Not a 3-way merge —
-// it's a quick visual diff with changed lines highlighted.
+// a read-only side-by-side comparison (on-disk vs in-editor after an external change, or the last
+// commit vs now) with the lines that differ highlighted on each side. Not a 3-way merge — a quick
+// visual diff.
 
 using System;
 using System.Collections.Generic;
@@ -25,11 +25,13 @@ public sealed class DiffDialog : Window
         var l = Header(leftLabel); Grid.SetRow(l, 0); Grid.SetColumn(l, 0); grid.Children.Add(l);
         var r = Header(rightLabel); Grid.SetRow(r, 0); Grid.SetColumn(r, 1); grid.Children.Add(r);
 
-        var changed = ChangedLines(leftText, rightText);
-        var left = Pane(leftText, changed); Grid.SetRow(left, 1); Grid.SetColumn(left, 0); grid.Children.Add(left);
-        var right = Pane(rightText, changed); Grid.SetRow(right, 1); Grid.SetColumn(right, 1); grid.Children.Add(right);
+        var leftLines = Therion.Vcs.LineDiff.Lines(leftText);
+        var rightLines = Therion.Vcs.LineDiff.Lines(rightText);
+        var (leftChanged, rightChanged) = Therion.Vcs.LineDiff.Changed(leftLines, rightLines);
+        var left = Pane(leftLines, leftChanged); Grid.SetRow(left, 1); Grid.SetColumn(left, 0); grid.Children.Add(left);
+        var right = Pane(rightLines, rightChanged); Grid.SetRow(right, 1); Grid.SetColumn(right, 1); grid.Children.Add(right);
 
-        var close = new Button { Content = "Close", IsCancel = true, MinWidth = 80, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 8, 0, 0) };
+        var close = new Button { Content = ThIDE.Resources.Tr.Get("Common_Close"), IsCancel = true, MinWidth = 80, HorizontalAlignment = HorizontalAlignment.Right, Margin = new(0, 8, 0, 0) };
         close.Click += (_, _) => Close();
         AutomationProperties.SetAutomationId(this, "Diff.Window");
         AutomationProperties.SetAutomationId(left, "Diff.Left");
@@ -45,10 +47,9 @@ public sealed class DiffDialog : Window
     private static TextBlock Header(string text) =>
         new() { Text = text, FontWeight = FontWeight.Bold, Margin = new(4, 0, 4, 4) };
 
-    private static Control Pane(string text, HashSet<int> changed)
+    private static Control Pane(string[] lines, HashSet<int> changed)
     {
         var panel = new StackPanel();
-        var lines = text.Replace("\r\n", "\n").Split('\n');
         for (int i = 0; i < lines.Length; i++)
         {
             panel.Children.Add(new TextBlock
@@ -61,21 +62,5 @@ public sealed class DiffDialog : Window
             });
         }
         return new ScrollViewer { Content = panel, Margin = new(2), HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Auto };
-    }
-
-    // Line indices that differ between the two texts (simple positional comparison).
-    private static HashSet<int> ChangedLines(string a, string b)
-    {
-        var la = a.Replace("\r\n", "\n").Split('\n');
-        var lb = b.Replace("\r\n", "\n").Split('\n');
-        var set = new HashSet<int>();
-        int max = Math.Max(la.Length, lb.Length);
-        for (int i = 0; i < max; i++)
-        {
-            var x = i < la.Length ? la[i] : null;
-            var y = i < lb.Length ? lb[i] : null;
-            if (!string.Equals(x, y, StringComparison.Ordinal)) set.Add(i);
-        }
-        return set;
     }
 }

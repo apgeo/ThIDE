@@ -1,0 +1,314 @@
+// Git awareness for the open workspace (read-only): which repository the workspace root belongs to,
+// and that repository's status, kept fresh. The status is refreshed when files under the root change,
+// when git's own files change (HEAD, index, refs, FETCH_HEAD, MERGE_HEAD), and when the window
+// regains focus; requests are debounced, and the runner folds overlapping ones into one run.
+//
+// No git process starts in a folder until the user has allowed git there (IGitPermission): until
+// then the only check is a file lookup for a .git above the root, which decides whether there is
+// anything to offer ("Allow git here").
+
+using System;
+using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
+using Therion.Build;
+using Therion.Processing.Abstractions;
+using Therion.Vcs;
+using Therion.Workspace;
+using Therion.Workspace.Editing;
+
+namespace ThIDE.Services;
+
+public enum GitRepoState
+{
+    /// <summary>No workspace, or no repository at or above it: nothing git-related is shown.</summary>
+    None,
+    /// <summary>A repository is there, but git has not been allowed in this folder.</summary>
+    NotAllowed,
+    /// <summary>Git is allowed but the git program was not found.</summary>
+    GitMissing,
+    /// <summary>The git found is older than <see cref="GitVersion.Minimum"/>.</summary>
+    GitTooOld,
+    /// <summary>The status is known.</summary>
+    Ready,
+    /// <summary>Git ran and failed (its message is in <see cref="GitSnapshot.Message"/>).</summary>
+    Error,
+}
+
+/// <summary>What ThIDE knows about the workspace's repository at one moment.</summary>
+/// <param name="Root">The workspace root (the folder ThIDE opened).</param>
+public sealed record GitSnapshot(
+    GitRepoState State,
+    string? Root,
+    GitRepository? Repository,
+    RepoStatus Status,
+    GitStatusIndex Index,
+    string? Message = null,
+    string? GitVersionText = null)
+{
+    public static GitSnapshot Nothing { get; } = new(GitRepoState.None, null, null, RepoStatus.Empty, GitStatusIndex.Empty);
+}
+
+/// <summary>A file as of the last commit, decoded the way the editor decodes it.</summary>
+/// <param name="Found">False when the last commit has no such file (it is new, or there is no commit yet).</param>
+/// <param name="Error">Set when git could not be asked (not allowed, failed to start, timed out).</param>
+public sealed record HeadVersion(bool Found, string Text, string? Error = null);
+
+public interface IGitService
+{
+    GitSnapshot Current { get; }
+
+    /// <summary>Raised after <see cref="Current"/> changes, on any thread.</summary>
+    event EventHandler? Changed;
+
+    /// <summary>Asks for a status refresh soon (debounced). <paramref name="refreshIndex"/> lets git
+    /// write back the index it refreshed (on window focus).</summary>
+    void RequestRefresh(bool refreshIndex = false);
+
+    /// <summary>Refreshes now and returns the new snapshot.</summary>
+    Task<GitSnapshot> RefreshAsync(bool refreshIndex = false);
+
+    /// <summary>Allows git in the workspace root (the user said yes) and refreshes.</summary>
+    Task AllowGitHereAsync();
+
+    /// <summary>The file at <paramref name="fullPath"/> as of the last commit (for a renamed file, its old path).</summary>
+    Task<HeadVersion> ReadHeadVersionAsync(string fullPath, CancellationToken ct = default);
+}
+
+public sealed class GitService : IGitService, IDisposable
+{
+    private static readonly TimeSpan Debounce = TimeSpan.FromMilliseconds(400);
+
+    private readonly IGitPermission _permission;
+    private readonly IExternalToolLocator _locator;
+    private readonly IGitProcessStarter? _starter;
+    private readonly ILogService? _log;
+    private readonly SemaphoreSlim _refreshing = new(1, 1);
+    private readonly Timer _debounce;
+    private readonly object _gate = new();
+
+    private string? _root;
+    private ToolInfo? _tool;
+    private bool _toolLooked;
+    private GitRunner? _runner;
+    private GitRepository? _repo;
+    private DebouncedFileWatcher? _gitDirWatcher;
+    private bool _pendingIndexRefresh;
+    private GitSnapshot _current = GitSnapshot.Nothing;
+
+    public GitService(IGitPermission permission, IExternalToolLocator locator, IWorkspaceSession? session = null,
+        ILogService? log = null, IExternalToolPathOverrides? overrides = null)
+        : this(permission, locator, session, log, overrides, starter: null) { }
+
+    /// <param name="starter">Starts git processes (tests pass a spy; default: the real process runner).</param>
+    internal GitService(IGitPermission permission, IExternalToolLocator locator, IWorkspaceSession? session,
+        ILogService? log, IExternalToolPathOverrides? overrides, IGitProcessStarter? starter)
+    {
+        _permission = permission;
+        _locator = locator;
+        _starter = starter;
+        _log = log;
+        _debounce = new Timer(_ => OnDebounceElapsed(), null, Timeout.Infinite, Timeout.Infinite);
+
+        _permission.GitPermissionChanged += (_, _) => RequestRefresh();
+        if (overrides is not null) overrides.OverridesChanged += (_, _) => { lock (_gate) { _toolLooked = false; _runner = null; } RequestRefresh(); };
+        if (session is not null)
+        {
+            session.RootChanged += (_, _) => SetRoot(session.RootPath);
+            session.FileSystemChanged += (_, _) => RequestRefresh();
+            if (session.RootPath is { } r) SetRoot(r);
+        }
+    }
+
+    public GitSnapshot Current { get { lock (_gate) return _current; } }
+
+    public event EventHandler? Changed;
+
+    /// <summary>Points the service at a new workspace root (null: none) and refreshes.</summary>
+    public void SetRoot(string? root)
+    {
+        string? full = null;
+        if (!string.IsNullOrEmpty(root))
+            try { full = Path.GetFullPath(root); } catch { full = null; }
+        lock (_gate)
+        {
+            if (FilePaths.Comparer.Equals(full ?? "", _root ?? "")) return;
+            _root = full;
+            _repo = null;
+            _toolLooked = false;
+            _runner = null;
+        }
+        StopWatchingGitDir();
+        _ = RefreshAsync();
+    }
+
+    public void RequestRefresh(bool refreshIndex = false)
+    {
+        lock (_gate)
+        {
+            if (_root is null) return;
+            _pendingIndexRefresh |= refreshIndex;
+        }
+        _debounce.Change(Debounce, Timeout.InfiniteTimeSpan);
+    }
+
+    private void OnDebounceElapsed()
+    {
+        bool refreshIndex;
+        lock (_gate) { refreshIndex = _pendingIndexRefresh; _pendingIndexRefresh = false; }
+        _ = RefreshAsync(refreshIndex);
+    }
+
+    public async Task AllowGitHereAsync()
+    {
+        string? root;
+        lock (_gate) root = _root;
+        if (root is null) return;
+        _permission.AllowGit(root);   // raises GitPermissionChanged → a debounced refresh as well
+        await RefreshAsync().ConfigureAwait(false);
+    }
+
+    public async Task<GitSnapshot> RefreshAsync(bool refreshIndex = false)
+    {
+        await _refreshing.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            var next = await EvaluateAsync(refreshIndex).ConfigureAwait(false);
+            lock (_gate) _current = next;
+            Changed?.Invoke(this, EventArgs.Empty);
+            return next;
+        }
+        finally { _refreshing.Release(); }
+    }
+
+    private async Task<GitSnapshot> EvaluateAsync(bool refreshIndex)
+    {
+        string? root;
+        lock (_gate) root = _root;
+        GitSnapshot Snap(GitRepoState state, string? message = null, string? version = null) =>
+            new(state, root, null, RepoStatus.Empty, GitStatusIndex.Empty, message, version);
+
+        if (root is null || GitRepository.FindMarker(root) is null) return Snap(GitRepoState.None);
+        if (!_permission.IsGitAllowed(root)) return Snap(GitRepoState.NotAllowed);
+
+        var tool = await LocateGitAsync().ConfigureAwait(false);
+        if (tool is null) return Snap(GitRepoState.GitMissing);
+        if (!GitVersion.IsSupported(tool.Version)) return Snap(GitRepoState.GitTooOld, version: tool.Version);
+
+        GitRunner runner;
+        GitRepository? repo;
+        lock (_gate)
+        {
+            if (_runner is null || _runner.GitPath != tool.Path)
+            {
+                _runner = new GitRunner(tool.Path, _permission.IsGitAllowed, _starter);
+                _repo = null;
+            }
+            runner = _runner;
+            repo = _repo;
+        }
+
+        try
+        {
+            if (repo is null)
+            {
+                var (found, error) = await runner.DiscoverAsync(root).ConfigureAwait(false);
+                if (found is null) return Snap(GitRepoState.Error, error, tool.Version);
+                repo = found;
+                lock (_gate) { if (FilePaths.Comparer.Equals(_root ?? "", root)) _repo = repo; }
+                WatchGitDir(repo);
+            }
+            var status = await runner.StatusAsync(repo, includeIgnored: true, refreshIndex).ConfigureAwait(false);
+            return new GitSnapshot(GitRepoState.Ready, root, repo, status, new GitStatusIndex(repo.TopLevel, status), null, tool.Version);
+        }
+        catch (GitNotAllowedException)
+        {
+            return Snap(GitRepoState.NotAllowed);
+        }
+        catch (GitCommandException ex)
+        {
+            _log?.Warning("git: " + ex.Message);
+            lock (_gate) _repo = null;   // rediscover next time: the repository may have moved
+            return Snap(GitRepoState.Error, ex.Message, tool.Version);
+        }
+    }
+
+    private async Task<ToolInfo?> LocateGitAsync()
+    {
+        lock (_gate) if (_toolLooked) return _tool;
+        ToolInfo? found = null;
+        try { found = await _locator.FindAsync(ExternalToolLocator.Git).ConfigureAwait(false); }
+        catch { /* treated as not found */ }
+        lock (_gate) { _tool = found; _toolLooked = true; }
+        return found;
+    }
+
+    public async Task<HeadVersion> ReadHeadVersionAsync(string fullPath, CancellationToken ct = default)
+    {
+        GitRunner? runner;
+        GitSnapshot snap;
+        lock (_gate) { runner = _runner; snap = _current; }
+        if (runner is null || snap.Repository is not { } repo || snap.State != GitRepoState.Ready)
+            return new HeadVersion(false, "", snap.Message);
+
+        var rel = snap.Index.Relative(Path.GetFullPath(fullPath));
+        if (string.IsNullOrEmpty(rel)) return new HeadVersion(false, "");
+        foreach (var e in snap.Status.Entries)
+            if (e.OriginalPath is { } old && e.Path == rel) { rel = old; break; }
+
+        GitResult result;
+        try { result = await runner.ShowHeadAsync(repo, rel, ct).ConfigureAwait(false); }
+        catch (GitNotAllowedException ex) { return new HeadVersion(false, "", ex.Message); }
+        if (result.Refused) return new HeadVersion(false, "");
+        if (!result.Succeeded) return new HeadVersion(false, "", result.Message);
+        // The same encoding detection the editor uses: Therion files are often not UTF-8.
+        return new HeadVersion(true, SourceFileIo.Read(fullPath, result.Output).Text);
+    }
+
+    // ---- watching git's own files -------------------------------------------------
+
+    /// <summary>
+    /// Watches the git folder when it is outside the workspace root (a repository above the opened
+    /// folder, or a linked worktree); inside the root, the workspace watcher already sees it.
+    /// </summary>
+    private void WatchGitDir(GitRepository repo)
+    {
+        StopWatchingGitDir();
+        if (IsInside(repo.GitDir, repo.Folder) && IsInside(repo.CommonDir, repo.Folder)) return;
+        var watcher = new DebouncedFileWatcher(TimeSpan.FromMilliseconds(200)) { Filter = IsInterestingGitFile };
+        watcher.FileChanged += _ => RequestRefresh();
+        watcher.Watch(repo.GitDir);
+        watcher.Watch(repo.CommonDir);
+        var refs = Path.Combine(repo.CommonDir, "refs");
+        if (Directory.Exists(refs)) watcher.Watch(refs, includeSubdirectories: true);
+        lock (_gate) _gitDirWatcher = watcher;
+    }
+
+    private void StopWatchingGitDir()
+    {
+        DebouncedFileWatcher? old;
+        lock (_gate) { old = _gitDirWatcher; _gitDirWatcher = null; }
+        old?.Dispose();
+    }
+
+    /// <summary>HEAD, index, FETCH_HEAD, MERGE_HEAD, packed-refs and anything under refs/.</summary>
+    internal static bool IsInterestingGitFile(string path)
+    {
+        var name = Path.GetFileName(path);
+        if (name is "HEAD" or "index" or "FETCH_HEAD" or "MERGE_HEAD" or "packed-refs" or "ORIG_HEAD") return true;
+        var sep = Path.DirectorySeparatorChar;
+        return path.Contains(sep + "refs" + sep, StringComparison.Ordinal);
+    }
+
+    private static bool IsInside(string path, string folder)
+    {
+        var rel = GitStatusIndex.RelativePath(folder, path);
+        return rel is not null;
+    }
+
+    public void Dispose()
+    {
+        _debounce.Dispose();
+        StopWatchingGitDir();
+    }
+}

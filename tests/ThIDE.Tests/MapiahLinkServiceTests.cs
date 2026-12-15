@@ -213,6 +213,10 @@ public sealed class MapiahLinkServiceTests
         await using var h = new Harness();
         await using var mapiah = await h.LaunchAndLinkAsync();
         h.Settings.Save(h.Settings.Current with { MapiahStationShowsDefinition = false });
+        // Opened in Mapiah first: the echo of a reveal is ignored only for a moment, so nothing slow
+        // may come between the reveal and the caret check at the end.
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await h.WaitFor(() => h.Link.IsOpenInMapiah(h.Plan));
 
         await h.Link.OnSelectionChangedAsync(Selection(h.Plan, "reveal", 6, 7));
         Assert.Empty(h.Documents.Documents);   // an echo of a reveal does nothing
@@ -226,8 +230,6 @@ public sealed class MapiahLinkServiceTests
         Assert.False(doc.PendingScrollFocus);
 
         // The caret the reveal put there is not sent back to Mapiah as a new selection.
-        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
-        await h.WaitFor(() => h.Link.IsOpenInMapiah(h.Plan));
         Assert.Empty(h.Link.CaretTargets(h.Plan, 0, 6, explicitShow: false));
     }
 
