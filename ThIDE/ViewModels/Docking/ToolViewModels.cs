@@ -314,5 +314,9 @@ public sealed class HistoryToolViewModel : ToolViewModelBase
     [JsonIgnore] public HistoryViewModel History { get; }
     public HistoryToolViewModel() : base("History", "Tool_History") => History = new HistoryViewModel();
     public HistoryToolViewModel(HistoryViewModel history, ILanguageService? lang = null)
-        : base("History", "Tool_History", lang) => History = history;
+        : base("History", "Tool_History", lang)
+    {
+        History = history;
+        history.LoadWhenReady = true;
+    }
 }

@@ -1891,7 +1891,8 @@ public partial class MainWindowViewModel : ViewModelBase
         }
     }
     [RelayCommand] private void ToggleConflicts()         => _factory.ShowToolById("Conflicts");
-    [RelayCommand] private void ToggleHistory()           => _factory.ShowToolById("History");
+    /// <summary>History of the whole repository (the view shows itself).</summary>
+    [RelayCommand] private void ToggleHistory()           => _ = History.ShowRepositoryAsync();
     /// <summary>History of the file being edited.</summary>
     [RelayCommand] private void FileHistoryActive()       { if (ActiveDocumentPath is { } p) SourceControl.FileHistoryCommand.Execute(p); }
     /// <summary>Blame on or off for the file being edited.</summary>

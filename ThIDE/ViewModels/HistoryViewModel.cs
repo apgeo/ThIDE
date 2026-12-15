@@ -128,6 +128,10 @@ public sealed partial class HistoryViewModel : ObservableObject
     /// <summary>Raised after the list was (re)loaded and a commit selected; the view scrolls to it.</summary>
     public event EventHandler<HistoryCommitItem>? ScrollToRequested;
 
+    /// <summary>Reads the repository's history as soon as a repository is ready, without being asked
+    /// (the app's History view does; a view-model made for a test reads only when told).</summary>
+    public bool LoadWhenReady { get; set; }
+
     /// <summary>The scope shown: the repository, or a file or folder by full path.</summary>
     public string? ScopeFullPath => _scopeFullPath;
 
@@ -242,7 +246,11 @@ public sealed partial class HistoryViewModel : ObservableObject
     {
         var snap = _git?.Current ?? GitSnapshot.Nothing;
         UpdateCommands();
-        if (snap.State != GitRepoState.Ready || _loadedHead is null || snap.Status.Branch.Oid == _loadedHead) return;
+        if (snap.State != GitRepoState.Ready || snap.Status.Branch.Oid == _loadedHead) return;
+        // Not read yet (a repository just opened, the view restored with the layout): the whole
+        // repository's history, quietly, when the app asked for that. Read before: again, keeping
+        // the selection.
+        if (_loadedHead is null && !LoadWhenReady) return;
         _ = ReloadAsync(SelectedCommit?.Oid, null);
     }
 
