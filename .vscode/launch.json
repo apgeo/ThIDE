@@ -1,0 +1,16 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "C#: Launch Startup Project",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "ThIDE: build",
+            "program": "${workspaceFolder}/ThIDE/bin/Debug/net8.0/ThIDE.dll",
+            "args": [],
+            "cwd": "${workspaceFolder}/ThIDE/bin/Debug/net8.0",
+            "stopAtEntry": false,
+            "console": "internalConsole"
+        }
+    ]
+}
