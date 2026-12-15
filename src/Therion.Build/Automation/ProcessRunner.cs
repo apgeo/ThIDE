@@ -14,7 +14,19 @@ public sealed record ProcessSpec(
     string? WorkingDirectory = null,
     IReadOnlyDictionary<string, string>? Environment = null,
     TimeSpan? Timeout = null,
-    bool UseShell = false);
+    bool UseShell = false,
+    string? StandardInput = null)
+{
+    /// <summary>Text written to the process's standard input (UTF-8, then closed); null closes it at once.
+    /// Kept out of <see cref="ToString"/>, as it may be a secret (git credential approve).</summary>
+    public string? StandardInput { get; init; } = StandardInput;
+
+    private bool PrintMembers(System.Text.StringBuilder builder)
+    {
+        builder.Append("FileName = ").Append(FileName).Append(", Args = [").Append(string.Join(' ', Args)).Append(']');
+        return true;
+    }
+}
 
 public sealed record ProcessOutcome(int ExitCode, bool TimedOut, bool Cancelled, TimeSpan Elapsed, string? StartError = null)
 {
@@ -67,6 +79,16 @@ public static class ProcessRunner
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
             return new ProcessOutcome(-1, false, false, clock.Elapsed, ex.Message);
+        }
+        if (spec.StandardInput is { } input)
+        {
+            try
+            {
+                var bytes = new System.Text.UTF8Encoding(false).GetBytes(input);
+                await proc.StandardInput.BaseStream.WriteAsync(bytes, ct).ConfigureAwait(false);
+                await proc.StandardInput.BaseStream.FlushAsync(ct).ConfigureAwait(false);
+            }
+            catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException) { /* it stopped reading */ }
         }
         try { proc.StandardInput.Close(); } catch { /* already gone */ }
 
