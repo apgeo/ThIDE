@@ -56,7 +56,8 @@
                                           AutomationProperties.Name="{l:Loc GitLog_ExpandTip}" />
                             <TextBlock Text="{Binding Time}" ToolTip.Tip="{Binding FullTime}" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" FontSize="11"
                                        VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding Operation}" MinWidth="90" FontSize="11" VerticalAlignment="Center" Foreground="Gray" />
+                            <TextBlock Text="{Binding Operation}" MinWidth="90" FontSize="11" VerticalAlignment="Center" Foreground="Gray"
+                                       AutomationProperties.AutomationId="GitLog.Row.Operation" />
                             <TextBlock Text="{Binding Exit}" MinWidth="40" FontSize="11" VerticalAlignment="Center"
                                        Classes.failed="{Binding Failed}" />
                             <TextBlock Text="{Binding Duration}" MinWidth="60" FontSize="11" VerticalAlignment="Center" Foreground="Gray" TextAlignment="Right" />
