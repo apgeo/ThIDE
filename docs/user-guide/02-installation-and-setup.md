@@ -9,14 +9,16 @@ This page gets ThIDE running and connected to the external tools it drives.
 | Requirement | Why | Notes |
 |---|---|---|
 | **.NET 8 runtime/SDK** (`8.0.x`) | ThIDE is a .NET 8 app | The SDK is needed if you build from source; a packaged release needs only the runtime. |
-| **Therion toolchain** (`therion`) | Compiling caves | Not bundled. Install from the [Therion site](https://therion.speleo.sk/). ThIDE targets **v6.4.0**. |
+| **Therion toolchain** (`therion`) | Compiling caves | Not bundled. Install from the [Therion site](https://therion.speleo.sk/). ThIDE targets **v6.4.1**. |
 | **A platform web engine** | The embedded 3D viewer & structural 3D plot | Windows: WebView2 (already on Windows 11 / modern Edge). macOS: WKWebView (built in). Linux: WebKitGTK — `apt install libwebkit2gtk-4.1-0`. |
 
 Optional companions ThIDE can launch if present:
 
 - **Loch** and/or **Aven** — external 3D/2D viewers for compiled models.
 - **Survex** — provides `dump3d` and `extend` tools (see [Compiling & output](10-compiling-and-output.md)).
-- **Mapiah** — a visual `.th2` sketch/scrap editor ThIDE can hand files off to.
+- **Mapiah** — a visual `.th2` sketch/scrap editor ThIDE can hand files off to. ThIDE finds the official
+  Flatpak, a system install, and on Linux also a release AppImage kept in `~/Applications` or
+  `~/.local/bin` (the newest one, when there are several).
 
 ## 2. Getting ThIDE
 

@@ -142,7 +142,7 @@ public class DiagnosticsToolsTests
         Assert.Equal("TH_SEM_015", result.Data!.Code);
         Assert.Contains("disconnected", result.Data.Summary, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("equate", result.Data.DocTerm);
-        Assert.Equal("Therion Book v6.4.0, p.34", result.Data.ThbookCitation);   // docTerm → thbook (T-04.2)
+        Assert.Equal("Therion Book v6.4.1, p.34", result.Data.ThbookCitation);   // docTerm → thbook (T-04.2)
     }
 
     [Fact]

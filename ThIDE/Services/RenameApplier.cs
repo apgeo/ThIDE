@@ -60,6 +60,9 @@ internal static class RenameApplier
             catch { /* unreadable: left out of the rename */ }
         }
 
+        // A file another editor (Mapiah) holds unsaved edits for is only written when the user agrees.
+        if (!await session.ConfirmSelfWriteAsync(planned.Select(p => p.Changes.FilePath).ToList())) return null;
+
         // Write every file before touching a buffer. A file that cannot be written (read-only, the disk
         // full, held by another program) puts back the ones already written and stops the rename with
         // an error the user sees: half a rename leaves references to a name that no longer exists.
