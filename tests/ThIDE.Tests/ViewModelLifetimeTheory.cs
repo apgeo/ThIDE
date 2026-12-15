@@ -68,6 +68,8 @@ public sealed class ViewModelLifetimeTheory : IAsyncLifetime
         ["BreadcrumbViewModel"] = t => new(new BreadcrumbViewModel(t._documents), null),
         ["RelationalMapViewModel"] = t => { var vm = new RelationalMapViewModel(t._documents, t._session); return new(vm, vm.Dispose); },
         ["PreferencesViewModel"] = t => new(new PreferencesViewModel(t._settings), null),
+        // Preferences ▸ Git: reads the settings once and subscribes to nothing.
+        ["GitPreferencesViewModel"] = t => new(new GitPreferencesViewModel(t._settings), null),
         ["FileDocumentViewModel"] = t =>
         {
             var vm = new FileDocumentViewModel(t.P("a.th"), File.ReadAllText(t.P("a.th")), new MeasurementsViewModel(), settings: t._settings);

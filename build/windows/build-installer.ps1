@@ -61,6 +61,10 @@ if (-not $SkipPublish) {
 if (-not (Test-Path (Join-Path $PublishDir "ThIDE.exe"))) {
   throw "Publish output not found at $PublishDir. Run without -SkipPublish first."
 }
+# The helper git runs to ask for a password or passphrase; ThIDE.csproj publishes it beside ThIDE.
+if (-not (Test-Path (Join-Path $PublishDir "thide-askpass.exe"))) {
+  throw "thide-askpass.exe (the git sign-in helper) is missing from $PublishDir. Publish again without -SkipPublish."
+}
 
 Write-Host "==> Building installer with $iscc ..." -ForegroundColor Cyan
 & $iscc "/DMyAppVersion=$Version" "/DSourceDir=$PublishDir" "/O$OutDir" $Iss

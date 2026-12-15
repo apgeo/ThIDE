@@ -34,6 +34,11 @@ if [[ ! -f "$PUBLISH_DIR/ThIDE" ]]; then
   echo "error: '$PUBLISH_DIR/ThIDE' (the published apphost) not found" >&2
   exit 1
 fi
+# The helper git runs to ask for a password or passphrase; ThIDE.csproj publishes it beside ThIDE.
+if [[ ! -x "$PUBLISH_DIR/thide-askpass" ]]; then
+  echo "error: '$PUBLISH_DIR/thide-askpass' (the git sign-in helper) not found; publish ThIDE/ThIDE.csproj again" >&2
+  exit 1
+fi
 
 # Resolve the repo root from this script's location so relative asset paths work from anywhere.
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

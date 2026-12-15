@@ -91,6 +91,12 @@
                             <TextBlock Text="{l:Loc Welcome_OpenFolder}" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
+                    <Button AutomationProperties.AutomationId="Welcome.Clone" AutomationProperties.Name="{l:Loc Welcome_Clone}" Classes="link" Command="{Binding Welcome.CloneCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <PathIcon Data="{DynamicResource Icon.Branch}" Width="16" Height="16" Foreground="#1565C0" />
+                            <TextBlock Text="{l:Loc Welcome_Clone}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
 
                     <TextBlock Classes="section" Text="{l:Loc Welcome_Learn}" Margin="4,16,0,3" />
                     <Button AutomationProperties.AutomationId="Welcome.OpenThbook" AutomationProperties.Name="{l:Loc Welcome_ThBook}" Classes="link" Command="{Binding Welcome.OpenThbookCommand}">

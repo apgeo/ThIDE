@@ -8,16 +8,53 @@
              AutomationProperties.AutomationId="SourceControl.View"
              x:DataType="vm:SourceControlToolViewModel">
     <DockPanel>
-        <!-- Header: repository, branch, ahead/behind; Refresh. -->
+        <!-- Header: repository, branch, ahead/behind; Sync, the ⋯ menu and Refresh. -->
         <Border DockPanel.Dock="Top" BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="8,5">
             <DockPanel>
-                <Button DockPanel.Dock="Right" Padding="5,3" VerticalAlignment="Top"
-                        Command="{Binding SourceControl.RefreshCommand}"
-                        ToolTip.Tip="{l:Loc Git_Refresh}"
-                        AutomationProperties.Name="{l:Loc Git_Refresh}"
-                        AutomationProperties.AutomationId="SourceControl.Refresh">
-                    <PathIcon Data="{DynamicResource Icon.Refresh}" Width="13" Height="13" />
-                </Button>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+                    <Button Padding="8,3" Command="{Binding SourceControl.SyncCommand}"
+                            IsEnabled="{Binding SourceControl.CanSync}"
+                            IsVisible="{Binding SourceControl.IsReady}"
+                            ToolTip.Tip="{Binding SourceControl.SyncTooltip}"
+                            ToolTip.ShowOnDisabled="True"
+                            AutomationProperties.Name="{l:Loc Git_Sync}"
+                            AutomationProperties.AutomationId="SourceControl.Sync">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <PathIcon Data="{DynamicResource Icon.Refresh}" Width="12" Height="12" />
+                            <TextBlock Text="{l:Loc Git_Sync}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Padding="6,3" Content="⋯" IsVisible="{Binding SourceControl.IsReady}"
+                            ToolTip.Tip="{l:Loc Git_More}" AutomationProperties.Name="{l:Loc Git_More}"
+                            AutomationProperties.AutomationId="SourceControl.More">
+                        <Button.Flyout>
+                            <MenuFlyout>
+                                <MenuItem Header="{l:Loc Git_Commit}" Command="{Binding SourceControl.CommitCommand}" IsEnabled="{Binding SourceControl.CanCommit}"
+                                          AutomationProperties.AutomationId="SourceControl.More.Commit" />
+                                <MenuItem Header="{l:Loc Git_Fetch}" Command="{Binding SourceControl.FetchCommand}"
+                                          AutomationProperties.AutomationId="SourceControl.More.Fetch" />
+                                <MenuItem Header="{l:Loc Git_Pull}" Command="{Binding SourceControl.PullCommand}"
+                                          AutomationProperties.AutomationId="SourceControl.More.Pull" />
+                                <MenuItem Header="{l:Loc Git_Push}" Command="{Binding SourceControl.PushCommand}"
+                                          AutomationProperties.AutomationId="SourceControl.More.Push" />
+                                <MenuItem Header="{l:Loc Git_PublishBranch}" Command="{Binding SourceControl.PublishBranchCommand}" IsEnabled="{Binding SourceControl.CanPublish}"
+                                          AutomationProperties.AutomationId="SourceControl.More.Publish" />
+                                <Separator />
+                                <MenuItem Header="{l:Loc Git_AddRemote}" Command="{Binding SourceControl.AddRemoteCommand}"
+                                          AutomationProperties.AutomationId="SourceControl.More.AddRemote" />
+                                <MenuItem Header="{l:Loc Git_OpenRepositoryFolder}" Command="{Binding SourceControl.OpenRepositoryFolderCommand}"
+                                          AutomationProperties.AutomationId="SourceControl.More.OpenFolder" />
+                            </MenuFlyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Button Padding="5,3"
+                            Command="{Binding SourceControl.RefreshCommand}"
+                            ToolTip.Tip="{l:Loc Git_Refresh}"
+                            AutomationProperties.Name="{l:Loc Git_Refresh}"
+                            AutomationProperties.AutomationId="SourceControl.Refresh">
+                        <PathIcon Data="{DynamicResource Icon.Refresh}" Width="13" Height="13" />
+                    </Button>
+                </StackPanel>
                 <StackPanel Spacing="2">
                     <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding SourceControl.IsReady}">
                         <PathIcon Data="{DynamicResource Icon.Branch}" Width="13" Height="13" VerticalAlignment="Center" />
@@ -25,6 +62,9 @@
                                    AutomationProperties.AutomationId="SourceControl.Branch" />
                         <TextBlock Text="{Binding SourceControl.AheadBehindText}" Foreground="Gray" VerticalAlignment="Center"
                                    AutomationProperties.AutomationId="SourceControl.AheadBehind" />
+                        <TextBlock Text="{l:Loc Git_Offline}" Foreground="{DynamicResource Git.ModifiedBrush}" VerticalAlignment="Center"
+                                   IsVisible="{Binding SourceControl.IsOffline}" ToolTip.Tip="{Binding SourceControl.OfflineText}"
+                                   AutomationProperties.AutomationId="SourceControl.Offline" />
                     </StackPanel>
                     <TextBlock Text="{Binding SourceControl.RepositoryText}" Foreground="Gray" FontSize="11"
                                TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding SourceControl.RepositoryText}"
@@ -33,6 +73,33 @@
                 </StackPanel>
             </DockPanel>
         </Border>
+
+        <!-- A git operation running: its stage, git's progress, Cancel. -->
+        <Border DockPanel.Dock="Top" Padding="8,4" IsVisible="{Binding SourceControl.IsBusy}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{l:Loc Common_Cancel}" Padding="6,2" FontSize="11"
+                        Command="{Binding SourceControl.CancelOperationCommand}"
+                        AutomationProperties.AutomationId="SourceControl.CancelOperation" />
+                <StackPanel Spacing="3" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding SourceControl.StageText}" FontSize="11"
+                               AutomationProperties.AutomationId="SourceControl.Stage" />
+                    <ProgressBar Height="4" Minimum="0" Maximum="100" Value="{Binding SourceControl.ProgressValue}"
+                                 IsIndeterminate="{Binding !SourceControl.HasProgress}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- What the last operation did ("Synced.", "Sign-in cancelled."). -->
+        <TextBlock DockPanel.Dock="Top" Margin="10,4,10,0" FontSize="11" Foreground="Gray" TextWrapping="Wrap"
+                   Text="{Binding SourceControl.SyncMessage}" IsVisible="{Binding SourceControl.HasSyncMessage}"
+                   AutomationProperties.AutomationId="SourceControl.SyncMessage" />
+
+        <!-- A merge ThIDE stopped on conflicts (or one started elsewhere): Abort merge. -->
+        <Button DockPanel.Dock="Top" Margin="10,6,10,0" HorizontalAlignment="Left"
+                Content="{l:Loc Git_AbortMerge}" IsVisible="{Binding SourceControl.IsMerging}"
+                Command="{Binding SourceControl.AbortMergeCommand}"
+                ToolTip.Tip="{l:Loc Git_AbortMergeTip}"
+                AutomationProperties.AutomationId="SourceControl.AbortMerge" />
 
         <!-- A merge, rebase or cherry-pick started elsewhere: shown, not handled here. -->
         <Border DockPanel.Dock="Top" Background="#33E6A100" Padding="8,4" IsVisible="{Binding SourceControl.HasOperation}">
@@ -49,6 +116,14 @@
                     IsVisible="{Binding SourceControl.CanAllowGit}"
                     ToolTip.Tip="{l:Loc Git_Status_AllowHereTip}"
                     AutomationProperties.AutomationId="SourceControl.AllowGit" />
+            <Button Content="{l:Loc Git_PutUnderGit}" HorizontalAlignment="Left"
+                    Command="{Binding SourceControl.PutUnderGitCommand}"
+                    IsVisible="{Binding SourceControl.CanPutUnderGit}"
+                    AutomationProperties.AutomationId="SourceControl.PutUnderGit" />
+            <Button Content="{l:Loc Git_Clone}" HorizontalAlignment="Left"
+                    Command="{Binding SourceControl.CloneCommand}"
+                    IsVisible="{Binding !SourceControl.IsReady}"
+                    AutomationProperties.AutomationId="SourceControl.Clone" />
         </StackPanel>
 
         <TextBlock DockPanel.Dock="Top" Margin="10" Text="{l:Loc Git_Panel_NoChanges}" Foreground="Gray"
@@ -68,7 +143,7 @@
                                         <Border Classes="scRow" Padding="14,2,6,2" Background="Transparent"
                                                 DoubleTapped="OnRowDoubleTapped"
                                                 ToolTip.Tip="{Binding FullPath}">
-                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                                            <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
                                                 <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" ClipToBounds="True">
                                                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                                                Classes.gitModified="{Binding State, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Modified}"
@@ -90,7 +165,13 @@
                                                         AutomationProperties.AutomationId="SourceControl.Row.Compare">
                                                     <PathIcon Data="{DynamicResource Icon.Swap}" Width="12" Height="12" />
                                                 </Button>
-                                                <TextBlock Grid.Column="3" Classes="gitBadge" Text="{Binding Badge}" Margin="6,0,0,0"
+                                                <Button Grid.Column="3" Classes="scAction" Command="{Binding $parent[UserControl].DataContext.SourceControl.DiscardCommand}"
+                                                        CommandParameter="{Binding}" IsVisible="{Binding CanDiscard}"
+                                                        ToolTip.Tip="{l:Loc Git_Discard}" AutomationProperties.Name="{l:Loc Git_Discard}"
+                                                        AutomationProperties.AutomationId="SourceControl.Row.Discard">
+                                                    <PathIcon Data="{DynamicResource Icon.Undo}" Width="12" Height="12" />
+                                                </Button>
+                                                <TextBlock Grid.Column="4" Classes="gitBadge" Text="{Binding Badge}" Margin="6,0,0,0"
                                                            ToolTip.Tip="{Binding StateText}" AutomationProperties.Name="{Binding StateText}"
                                                            Classes.gitModified="{Binding State, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter=Modified}"
                                                            Classes.gitNew="{Binding State, Converter={x:Static conv:GitStateConverters.Is}, ConverterParameter='Added,Untracked,Renamed'}"

@@ -23,6 +23,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Therion.Vcs\Therion.Vcs.csproj" />
     <ProjectReference Include="..\..\src\Therion.Build\Therion.Build.csproj" />
+    <!-- Built first, so the askpass test can run the real helper program. -->
+    <ProjectReference Include="..\..\src\ThIDE.Askpass\ThIDE.Askpass.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
 </Project>

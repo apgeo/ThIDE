@@ -3,12 +3,16 @@
 > [← Înapoi la pagina principală a Ghidului utilizatorului](README.md) · [Pagina principală a proiectului ThIDE](../../../README.md)
 
 Multe cluburi țin un proiect de peșteră într-un depozit [git](https://git-scm.com), ca topografiile
-tuturor să ajungă într-un singur loc, cu tot istoricul. Când dosarul pe care îl deschideți se află
-într-un depozit git, ThIDE arată ramura pe care sunteți, fișierele modificate de la ultimul commit și
-ce anume s-a schimbat în fiecare.
+tuturor să ajungă într-un singur loc, cu tot istoricul. Copia comună poate fi la un serviciu de
+găzduire (GitHub, GitLab, Gitea, Bitbucket), pe un server al clubului accesat prin SSH sau într-un
+dosar: un stick USB, o unitate de rețea, laptopul unei expediții. O tabără fără internet se poate
+sincroniza între laptopuri și poate trimite totul mai departe când revine online.
 
-Această versiune **doar arată**. Nu face commit, pull sau push: faceți-le cu git într-un terminal
-sau cu alt program git, iar ThIDE preia rezultatul în câteva clipe.
+ThIDE arată ramura pe care sunteți, fișierele modificate de la ultimul commit și ce anume s-a
+schimbat în fiecare, și vă împarte munca cu ceilalți printr-un singur buton, **Sincronizează**.
+Pentru lucrul de zi cu zi nu aveți nevoie de terminal; dacă folosiți deja git într-unul, ThIDE vă
+respectă setările (nume, asistenți de credențiale, configurația SSH) și nu atinge nimic din ce nu a
+pornit el.
 
 ---
 
@@ -38,6 +42,10 @@ răspunsurile „acordă încredere dosarului”). Permisiunea pentru git **nu**
 hook-urilor, sarcinilor sau macro-urilor din `.thide` ale proiectului: ele cer în continuare
 permisiune separat, prima dată când ar rula.
 
+Un dosar pe care ThIDE l-a clonat sau l-a pus singur în git este permis fără întrebare, pentru că
+`.git/config` al lui vine de la ThIDE. Lista dosarelor permise este în **Setări → Git**, de unde
+fiecare poate fi eliminat.
+
 ## Bara de stare
 
 După ce git este permis, capătul din stânga al barei de stare arată ramura și cum stă ea față de
@@ -50,6 +58,7 @@ ramura din amonte:
 | `detașat la 1a2b3c4` | Nu este scoasă nicio ramură, doar un commit. |
 | `… · Îmbinare` | O îmbinare (sau un rebase, cherry-pick, revert) pornită în afara ThIDE nu este încheiată. |
 | `2 în conflict` (roșu) | Fișiere cu conflicte de îmbinare. |
+| `… · offline` | Depozitul la distanță nu a putut fi contactat la ultimul fetch sau push. Munca dumneavoastră este în siguranță în commiturile locale; sincronizați din nou când reveniți online. Indicația arată mesajul lui git. |
 
 Un clic deschide panoul Control versiuni. Țineți mouse-ul deasupra pentru detalii.
 
@@ -78,11 +87,16 @@ fereastra ThIDE.
 
 ## Panoul Control versiuni
 
-Îl deschideți cu **Vizualizare → Control versiuni**, din paleta de comenzi (*Afișează Controlul
-versiunilor*) sau cu un clic pe ramura din bara de stare. Arată:
+Îl deschideți cu **Vizualizare → Control versiuni**, **Git → Control versiuni**, din paleta de
+comenzi (*Afișează Controlul versiunilor*) sau cu un clic pe ramura din bara de stare. Arată:
 
-- ramura, ↑înainte ↓în urmă și dosarul depozitului;
-- o notă când o îmbinare sau un rebase pornit în altă parte este încă în desfășurare (încheiați-l
+- ramura, ↑înainte ↓în urmă și dosarul depozitului, cu **Sincronizează** și un meniu **⋯** (Commit…,
+  Preia (fetch), Aduce (pull), Trimite (push), Publică ramura, Adaugă un depozit la distanță…,
+  Deschide dosarul depozitului);
+- ce rulează („Se preia (fetch)…”), cu progresul lui git și **Renunță**;
+- un rând despre ultima operație (*Sincronizat.*, *Autentificare anulată.*);
+- **Renunță la îmbinare** cât timp o îmbinare este oprită pe conflicte;
+- o notă când un rebase sau un cherry-pick pornit în altă parte este încă în desfășurare (încheiați-l
   sau anulați-l într-un terminal);
 - fișierele modificate, în cel mult trei grupuri:
   - **Conflicte**;
@@ -91,8 +105,158 @@ versiunilor*) sau cu un clic pe ramura din bara de stare. Arată:
     exemplu un depozit pentru o întreagă zonă carstică), modificările din afara dosarului deschis
     sunt listate aici.
 
-Fiecare rând are **Deschide** și **Compară cu ultimul commit**. Un dublu clic pe rând îl compară
-(sau îl deschide, pentru un fișier nou). Butonul de reîmprospătare de sus citește din nou starea.
+Fiecare rând are **Deschide**, **Compară cu ultimul commit** și, pentru un fișier pe care ultimul
+commit îl are, **Renunță la modificări**. Un dublu clic pe rând îl compară (sau îl deschide, pentru
+un fișier nou). Butonul de reîmprospătare de sus citește din nou starea.
+
+Când dosarul deschis nu se află într-un depozit, panoul oferă **Pune proiectul în git…** și
+**Clonează…**.
+
+## Sincronizarea
+
+**Sincronizează** (în panou sau **Git → Sincronizează**) face tot drumul, în pași ficși:
+
+1. **Salvare.** Editoarele cu modificări nesalvate sunt listate; alegerea este Salvează sau Renunță,
+   pentru că ce rămâne nesalvat ar lipsi din commit.
+2. **Commit.** Dacă s-a schimbat ceva în dosarul deschis, se deschide foaia de commit (mai jos).
+3. **Preluare (fetch)** a ce au trimis ceilalți și, dacă există ceva, **îmbinare** în ramura
+   dumneavoastră.
+4. **Trimitere (push)** a commiturilor dumneavoastră. Dacă între timp a trimis altcineva, ThIDE mai
+   preia și îmbină o dată, apoi trimite din nou.
+
+Munca dumneavoastră intră în commit înainte ca git să atingă vreun fișier, așa că, orice s-ar
+întâmpla apoi, versiunea dumneavoastră rămâne în istoric.
+
+Sincronizează este dezactivat, iar indicația lui spune de ce, cât timp nu există o ramură din amonte
+(folosiți **Publică ramura**), nu există încă niciun commit, HEAD este detașat sau o îmbinare ori un
+conflict nu sunt încheiate.
+
+### Foaia de commit
+
+Fișierele modificate din dosarul deschis, toate bifate. Debifați un fișier ca să-l lăsați în afara
+acestui commit. Mesajul este completat din lista de fișiere („Actualizează intrare.th; adaugă
+nord.th”); schimbați-l ca să spună ce ați făcut. Fișierele de peste 50 MB sunt marcate: serviciile
+de găzduire avertizează la 50 MB și refuză fișierele de peste 100 MB, așa că gândiți-vă de două ori
+înainte să puneți în commit o scanare mare.
+
+Când depozitul cuprinde mai mult decât proiectul, este oferit doar dosarul deschis; modificările din
+altă parte rămân cum sunt.
+
+### Când îmbinarea nu poate continua
+
+- **Fișiere în cale.** Modificările care sosesc ating un fișier pe care l-ați modificat, dar fără
+  commit (unul debifat, de exemplu). Git nu îl suprascrie, așa că nu se îmbină nimic. ThIDE numește
+  fișierele și propune să facă commit cu ele și să continue.
+- **Conflicte.** Și dumneavoastră, și altcineva ați modificat aceleași rânduri dintr-un fișier.
+  Munca dumneavoastră are commit și este în siguranță. ThIDE listează fișierele și oferă **Renunță la
+  îmbinare**, care revine la ultimul dumneavoastră commit. Puteți lăsa și îmbinarea așa cum este,
+  pentru a o rezolva într-un terminal. Rezolvarea conflictelor în ThIDE vine într-o versiune
+  ulterioară.
+
+După o îmbinare, fișierele schimbate de git sunt reîncărcate în editoare, iar proiectul este indexat
+din nou.
+
+### Când s-a schimbat automatizarea proiectului
+
+Dacă o aducere (pull) schimbă hook-urile, sarcinile sau macro-urile din `.thide` ale proiectului (ele
+rulează comenzi pe calculatorul dumneavoastră), un dosar de încredere încetează să mai fie de
+încredere. ThIDE arată modificările și întreabă dacă îi acordați din nou încrederea; până atunci nu
+rulează nimic definit de proiect.
+
+## Commit, preluare, aducere și trimitere separat
+
+Meniul **⋯** și meniul **Git** au și pașii separați:
+
+- **Commit…**: salvare, apoi foaia de commit; nimic nu pleacă de pe calculator.
+- **Preia (fetch)**: vedeți ce au trimis ceilalți (↓ în bara de stare) fără să vi se schimbe
+  fișierele.
+- **Aduce (pull)**: preluare și îmbinare. Modificările fără commit nu intră întâi în commit; o
+  îmbinare care le-ar suprascrie se oprește și le numește.
+- **Trimite (push)**: trimite commiturile. Dacă depozitul la distanță are commituri pe care nu le
+  aveți încă, o spune: faceți întâi Aduce (pull) sau Sincronizează.
+- **Publică ramura**: trimite o ramură care nu are încă amonte și face din ramura de la distanță
+  amontele ei.
+
+## Autentificarea
+
+ThIDE nu stochează parole sau tokenuri. Le rețin asistenții de credențiale ai lui git: Git
+Credential Manager (parte din Git for Windows, oferă autentificare în browser pentru GitHub, GitLab
+și Bitbucket), keychain-ul macOS sau libsecret pe Linux. Cheile SSH și agentul SSH funcționează ca
+într-un terminal.
+
+Când git sau ssh au nevoie să întrebe ceva (un nume de utilizator, un token, parola unei chei sau
+„cheie de gazdă necunoscută, continuați?”), ThIDE arată întrebarea cuvânt cu cuvânt. O parolă este
+mascată (bifați *Arată ce scriu* ca să o vedeți). Renunță oprește curat operația, cu *Autentificare
+anulată*. Pentru o cheie de gazdă necunoscută, comparați amprenta cu cea publicată de club sau de
+serviciul de găzduire înainte să răspundeți **Da**.
+
+Micul program care duce aceste întrebări de la git la ThIDE, `thide-askpass`, este instalat lângă
+ThIDE.
+
+## Clonarea unui proiect
+
+**Fișier → Clonează un depozit…**, **Git → Clonează…** sau *Clonează un depozit…* pe pagina de bun
+venit:
+
+1. Dați adresa (`https://…`, `git@gazda:club/pestera.git`) sau alegeți un dosar (**Dosar…**), de
+   exemplu un stick USB sau o unitate partajată.
+2. Alegeți unde să fie pus și numele dosarului.
+3. **Clonează**. ThIDE deschide dosarul nou. Git are voie acolo; automatizarea `.thide` a proiectului
+   cere în continuare încredere, ca pentru orice dosar.
+
+Adresele `http://` simple primesc un avertisment: parolele circulă necriptate. Adresele care ar face
+git să ruleze o comandă (`ext::…`) sunt refuzate.
+
+## Punerea unui proiect în git
+
+**Git → Pune proiectul în git…** (sau butonul din panoul Control versiuni) transformă dosarul
+deschis într-un depozit:
+
+1. ThIDE arată fișierele `.gitignore` și `.gitattributes` pe care le va scrie. Le puteți modifica;
+   nu se scrie nimic înainte să confirmați.
+   - `.gitignore` listează ce exportă de fapt thconfig-urile proiectului (`export … -o …`), plus
+     `therion.log` și configurările temporare ThIDE. Nu este o listă de extensii, pentru că un
+     `.pdf` sau un `.png` poate fi rezultat într-un proiect și scanare în altul.
+   - `.gitattributes` păstrează sfârșiturile de linie la fel pe orice calculator pentru fișierele
+     text Therion și marchează scanările și hărțile ca binare. Stocarea fișierelor mari (LFS) nu se
+     configurează.
+2. `git init`, cele două fișiere, apoi foaia de commit pentru primul commit.
+3. ThIDE propune **Adaugă un depozit la distanță…**.
+
+## Adăugarea unui depozit la distanță și publicarea
+
+**Git → Adaugă un depozit la distanță…** cere un nume (implicit `origin`) și o adresă: un serviciu de
+găzduire, un server al clubului sau un dosar, de exemplu un depozit „bare” pe un stick USB. ThIDE
+propune apoi să publice acolo ramura curentă.
+
+### Este public depozitul la distanță?
+
+Locațiile peșterilor sunt sensibile, iar un depozit public publică coordonatele intrărilor. Înainte
+de prima trimitere către un depozit la distanță, ThIDE verifică dacă oricine îl poate citi fără
+autentificare. Pentru o adresă SSH la GitHub, GitLab, Bitbucket, Codeberg sau Gitea, verifică adresa
+https a aceluiași depozit. Dacă depozitul poate fi citit, ThIDE vă avertizează o dată pentru acel
+depozit și întreabă dacă trimiteți totuși. Verificarea este orientativă: un depozit despre care nu
+poate afla nimic este verificat din nou data viitoare. O puteți opri, sau puteți cere verificarea
+tuturor din nou, în **Setări → Git**.
+
+## Setări → Git
+
+- **Programul git**: calea completă a git, dacă ThIDE nu îl găsește (aceeași setare ca în Unelte
+  externe).
+- **Numele și emailul pentru commituri**, salvate în configurația git globală. Când lipsesc, ThIDE le
+  cere înainte de primul commit, cu o căsuță *Doar pentru acest proiect*.
+- **Preia (fetch) la deschiderea unui proiect** (activ implicit): arată „↓ în urmă” înainte să
+  începeți editarea, ceea ce evită cele mai multe conflicte. Nu cere niciodată autentificare; dacă
+  este nevoie de ea, panoul o spune.
+- **Verifică dacă oricine poate citi un depozit la distanță** înainte de prima trimitere (activ
+  implicit).
+- **Dosarele în care git poate rula**, fiecare cu **Elimină**.
+
+## Renunțarea la modificări
+
+**Renunță la modificări** pe un rând readuce un fișier la forma din ultimul commit, după ce întreabă.
+Este oferit doar pentru fișierele pe care ultimul commit le are (modificate sau șterse); un fișier nou
+nu este șters niciodată.
 
 ## Compară cu ultimul commit
 
@@ -115,3 +279,10 @@ sau în conflict.
 - *eroare git*: git a refuzat, iar panoul arată mesajul lui cuvânt cu cuvânt. Unul frecvent pe un
   disc partajat sau copiat este *detected dubious ownership*; mesajul lui git spune ce comandă
   `git config` face dosarul sigur.
+- *offline*: depozitul la distanță nu a putut fi contactat. Verificați rețeaua (sau că stickul USB
+  este conectat) și sincronizați din nou.
+- *Preluarea la deschidere cere autentificare*: depozitul la distanță cere o parolă, ceea ce
+  preluarea la deschidere nu face niciodată. Apăsați **Preia (fetch)** sau **Sincronizează** ca să vă
+  autentificați.
+- *Permission denied (publickey)*: cheia SSH nu este acceptată. Verificați că cheia publică este
+  adăugată în contul de pe server și că cheia este încărcată în agentul SSH.

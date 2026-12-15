@@ -1,8 +1,9 @@
-// Source Control (read-only): the repository the workspace belongs to, its branch and how it stands
-// against the upstream, and the changed files in three groups (conflicts, changes in the opened
-// folder, other changes in the repository), each with Open and Compare with last commit. Also drives
-// the status-bar widget and the git colour of open editor tabs. Nothing here writes to the
-// repository; committing and syncing come later.
+// Source Control: the repository the workspace belongs to, its branch and how it stands against the
+// upstream, and the changed files in three groups (conflicts, changes in the opened folder, other
+// changes in the repository), each with Open, Compare with last commit and Discard. Sync and the
+// single steps (Commit, Fetch, Pull, Push, Publish branch, Abort merge), Clone, Put project under
+// git and Add remote go through IGitSyncService. Also drives the status-bar widget (with
+// "offline") and the git colour of open editor tabs.
 
 using System;
 using System.Collections.ObjectModel;
@@ -46,6 +47,8 @@ public sealed class SourceControlItem
     public bool CanCompare => SourceControlViewModel.HasHeadVersion(State);
     /// <summary>The file is on disk to open.</summary>
     public bool CanOpen => State != GitFileState.Deleted;
+    /// <summary>Discard changes is offered: a tracked file the last commit has, changed or deleted.</summary>
+    public bool CanDiscard => SyncEngine.CanDiscard(Entry);
 }
 
 /// <summary>A titled group of changed files.</summary>
@@ -72,20 +75,23 @@ public sealed partial class SourceControlViewModel : ObservableObject
 {
     private readonly IGitService? _git;
     private readonly IDocumentService? _documents;
+    private readonly IGitSyncService? _sync;
     private readonly Func<string, Task<bool>> _confirmAllow;
 
     public SourceControlViewModel() { } // design-time
 
     /// <param name="confirmAllow">Asks the user whether to allow git in a folder (default: the dialog).</param>
-    public SourceControlViewModel(IGitService git, IDocumentService? documents = null)
-        : this(git, documents, confirmAllow: null) { }
+    public SourceControlViewModel(IGitService git, IDocumentService? documents = null, IGitSyncService? sync = null)
+        : this(git, documents, confirmAllow: null, sync) { }
 
-    internal SourceControlViewModel(IGitService git, IDocumentService? documents, Func<string, Task<bool>>? confirmAllow)
+    internal SourceControlViewModel(IGitService git, IDocumentService? documents, Func<string, Task<bool>>? confirmAllow, IGitSyncService? sync = null)
     {
         _git = git;
         _documents = documents;
+        _sync = sync;
         _confirmAllow = confirmAllow ?? GitAllowPrompt.AskAsync;
         _git.Changed += (_, _) => OnUi(Apply);
+        if (_sync is not null) _sync.StateChanged += (_, _) => OnUi(Apply);
         LocProxy.Instance.PropertyChanged += (_, _) => Apply();   // language switch: rebuild the texts
         if (_documents is not null)
             _documents.Documents.CollectionChanged += OnDocumentsChanged;
@@ -114,6 +120,29 @@ public sealed partial class SourceControlViewModel : ObservableObject
     [ObservableProperty] private string _operationText = "";
     [ObservableProperty] private bool _hasOperation;
     [ObservableProperty] private bool _hasNoChanges;
+
+    // ---- sync state ----
+    /// <summary>A git operation is running (its stage shows, with Cancel).</summary>
+    [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private string _stageText = "";
+    [ObservableProperty] private double _progressValue;
+    [ObservableProperty] private bool _hasProgress;
+    [ObservableProperty] private bool _isOffline;
+    [ObservableProperty] private string _offlineText = "";
+    /// <summary>A line about the last operation ("Synced.", "Sign-in cancelled.").</summary>
+    [ObservableProperty] private string _syncMessage = "";
+    [ObservableProperty] private bool _hasSyncMessage;
+    /// <summary>Sync can run: a branch with an upstream, nothing in progress, nothing running.</summary>
+    [ObservableProperty] private bool _canSync;
+    /// <summary>Why Sync cannot run (its tooltip), or what it does.</summary>
+    [ObservableProperty] private string _syncTooltip = "";
+    /// <summary>The branch has no upstream yet: Publish branch is offered.</summary>
+    [ObservableProperty] private bool _canPublish;
+    [ObservableProperty] private bool _canCommit;
+    /// <summary>A merge is in progress: Abort merge is offered.</summary>
+    [ObservableProperty] private bool _isMerging;
+    /// <summary>The opened folder is in no repository: Put project under git is offered.</summary>
+    [ObservableProperty] private bool _canPutUnderGit;
 
     public ObservableCollection<SourceControlGroup> Groups { get; } = new();
 
@@ -157,9 +186,46 @@ public sealed partial class SourceControlViewModel : ObservableObject
             _ => ("", "", Tr.Get("Git_Panel_None")),
         };
         HasMessage = !IsReady;
+        ApplySync(snap);
+        if (IsOffline && IsReady)
+        {
+            StatusBarText += " · " + Tr.Get("Git_Offline");
+            StatusBarTooltip = OfflineText + "\n" + StatusBarTooltip;
+        }
 
         RebuildGroups(snap);
         ApplyToDocuments(snap);
+    }
+
+    private void ApplySync(GitSnapshot snap)
+    {
+        var branch = snap.Status.Branch;
+        var op = snap.Status.Operation;
+        IsBusy = _sync?.IsBusy ?? false;
+        StageText = _sync?.StageText ?? "";
+        HasProgress = IsBusy && _sync?.ProgressPercent is not null;
+        ProgressValue = _sync?.ProgressPercent ?? 0;
+        IsOffline = _sync?.IsOffline ?? false;
+        OfflineText = !IsOffline ? ""
+            : string.IsNullOrWhiteSpace(_sync!.OfflineMessage) ? Tr.Get("Git_OfflineTip")
+            : Tr.Get("Git_OfflineTip") + "\n" + _sync.OfflineMessage;
+        SyncMessage = _sync?.SignInNeeded == true ? Tr.Get("Git_SignInNeededShort") : _sync?.LastMessage ?? "";
+        HasSyncMessage = SyncMessage.Length > 0;
+        IsMerging = IsReady && op == GitOperation.Merge;
+        CanPutUnderGit = _sync is not null && snap.State == GitRepoState.None && snap.Root is not null && !IsBusy;
+        var hasSync = _sync is not null && IsReady && !IsBusy;
+        CanCommit = hasSync && op == GitOperation.None && !snap.Status.HasConflicts && !branch.IsDetached;
+        CanPublish = hasSync && op == GitOperation.None && branch.Head is not null && !branch.IsInitial && branch.Upstream is null;
+
+        SyncBlock block = SyncBlock.None;
+        if (op != GitOperation.None) block = SyncBlock.OperationInProgress;
+        else if (snap.Status.HasConflicts) block = SyncBlock.Conflicts;
+        else if (branch.IsDetached) block = SyncBlock.Detached;
+        else if (branch.IsInitial) block = SyncBlock.NoCommit;
+        else if (branch.Upstream is null) block = SyncBlock.NoUpstream;
+        else if (branch.UpstreamGone) block = SyncBlock.UpstreamGone;
+        CanSync = hasSync && block == SyncBlock.None;
+        SyncTooltip = !IsReady ? "" : block == SyncBlock.None ? Tr.Get("Git_Sync_Tip") : GitSyncService.BlockText(block);
     }
 
     private string StatusText(GitBranchInfo branch, RepoStatus status)
@@ -235,6 +301,32 @@ public sealed partial class SourceControlViewModel : ObservableObject
 
     [RelayCommand]
     private Task Refresh() => _git?.RefreshAsync(refreshIndex: true) ?? Task.CompletedTask;
+
+    [RelayCommand] private Task Sync() => _sync?.SyncAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task Commit() => _sync?.CommitAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task Fetch() => _sync?.FetchAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task Pull() => _sync?.PullAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task Push() => _sync?.PushAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task PublishBranch() => _sync?.PublishBranchAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task AbortMerge() => _sync?.AbortMergeAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task AddRemote() => _sync?.AddRemoteAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task Clone() => _sync?.CloneAsync() ?? Task.CompletedTask;
+    [RelayCommand] private Task PutUnderGit() => _sync?.PutUnderGitAsync() ?? Task.CompletedTask;
+    [RelayCommand] private void CancelOperation() => _sync?.CancelCurrent();
+
+    /// <summary>Discard changes of one file (tracked files only; asks first).</summary>
+    [RelayCommand]
+    private Task Discard(SourceControlItem? item) =>
+        item is null || !item.CanDiscard || _sync is null ? Task.CompletedTask : _sync.DiscardAsync([item.Entry]);
+
+    /// <summary>Opens the repository's top folder in the system file manager.</summary>
+    [RelayCommand]
+    private void OpenRepositoryFolder()
+    {
+        if (_git?.Current.Repository is not { } repo) return;
+        try { (ThIDE.AppServices.Provider.GetService(typeof(Therion.Build.IShellOpener)) as Therion.Build.IShellOpener)?.Open(repo.TopLevel); }
+        catch { /* no file manager */ }
+    }
 
     /// <summary>The status-bar widget: "Allow git here" asks; anything else opens the panel.</summary>
     [RelayCommand]

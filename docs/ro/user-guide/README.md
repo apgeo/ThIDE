@@ -49,7 +49,7 @@ alături de acest ghid (**Ajutor → Cartea Therion**, inclusă în aplicație).
   generate (pagina 24)
 - [O topografie derivată dintr-un model 3D](25-survey-from-3d-model.md) — o drumuire și radieri
   așezate într-o scanare sau rețea 3D care nu are topografie (pagina 25)
-- [Proiecte ținute în git](26-git.md) — ramura, fișierele modificate și compararea cu ultimul commit
+- [Proiecte ținute în git](26-git.md) — ramura, fișierele modificate, sincronizarea, clonarea, punerea în git
   (pagina 26)
 
 ### Analizați-vă topografia

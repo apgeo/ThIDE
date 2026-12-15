@@ -205,4 +205,144 @@ public sealed class SourceControlViewModelTests
         Assert.Equal("", ignored.GitBadge);
         Assert.Equal("", new WorkspaceTreeNode { Kind = "th" }.GitBadge);
     }
+
+    // ---- sync state ------------------------------------------------------------------------
+
+    private sealed class FakeSync : IGitSyncService
+    {
+        public bool IsBusy { get; set; }
+        public string StageText { get; set; } = "";
+        public int? ProgressPercent { get; set; }
+        public bool IsOffline { get; set; }
+        public string OfflineMessage { get; set; } = "";
+        public bool SignInNeeded { get; set; }
+        public string LastMessage { get; set; } = "";
+        public event EventHandler? StateChanged;
+        public void Raise() => StateChanged?.Invoke(this, EventArgs.Empty);
+        public readonly List<string> Calls = [];
+        public IReadOnlyList<GitFileEntry>? Discarded;
+        private Task Call(string name) { Calls.Add(name); return Task.CompletedTask; }
+        public Task SyncAsync() => Call("sync");
+        public Task CommitAsync() => Call("commit");
+        public Task FetchAsync() => Call("fetch");
+        public Task PullAsync() => Call("pull");
+        public Task PushAsync() => Call("push");
+        public Task PublishBranchAsync() => Call("publish");
+        public Task AbortMergeAsync() => Call("abort");
+        public Task DiscardAsync(IReadOnlyList<GitFileEntry> files) { Discarded = files; return Call("discard"); }
+        public Task CloneAsync() => Call("clone");
+        public Task PutUnderGitAsync() => Call("init");
+        public Task AddRemoteAsync() => Call("add-remote");
+        public void CancelCurrent() => Calls.Add("cancel");
+    }
+
+    [Fact]
+    public void Sync_is_offered_on_a_branch_with_an_upstream_and_nothing_in_progress() => UiThread.Run(() =>
+    {
+        var vm = new SourceControlViewModel(new FakeGit { Current = Ready(Main) }, null, _ => Task.FromResult(true), new FakeSync());
+        Assert.True(vm.CanSync);
+        Assert.True(vm.CanCommit);
+        Assert.False(vm.CanPublish);
+        Assert.Equal(ThIDE.Resources.Tr.Get("Git_Sync_Tip"), vm.SyncTooltip);
+    });
+
+    [Fact]
+    public void Without_an_upstream_Sync_says_why_and_Publish_is_offered() => UiThread.Run(() =>
+    {
+        var git = new FakeGit { Current = Ready(new GitBranchInfo("main", "0123456789abcdef", null, 0, 0)) };
+        var vm = new SourceControlViewModel(git, null, _ => Task.FromResult(true), new FakeSync());
+        Assert.False(vm.CanSync);
+        Assert.True(vm.CanPublish);
+        Assert.Equal(ThIDE.Resources.Tr.Get("Git_Block_NoUpstream"), vm.SyncTooltip);
+    });
+
+    [Fact]
+    public void A_merge_in_progress_offers_abort_and_blocks_sync() => UiThread.Run(() =>
+    {
+        var snap = Ready(Main, E("a.th", GitFileState.Conflicted));
+        var git = new FakeGit { Current = snap with { Status = snap.Status with { Operation = GitOperation.Merge } } };
+        var vm = new SourceControlViewModel(git, null, _ => Task.FromResult(true), new FakeSync());
+        Assert.True(vm.IsMerging);
+        Assert.False(vm.CanSync);
+        Assert.False(vm.CanCommit);
+        Assert.Equal(ThIDE.Resources.Tr.Get("Git_Block_OperationInProgress"), vm.SyncTooltip);
+    });
+
+    [Fact]
+    public void Offline_shows_in_the_status_bar_with_git_s_words_in_the_tooltip() => UiThread.Run(() =>
+    {
+        var sync = new FakeSync { IsOffline = true, OfflineMessage = "Could not resolve host" };
+        var vm = new SourceControlViewModel(new FakeGit { Current = Ready(Main) }, null, _ => Task.FromResult(true), sync);
+        Assert.True(vm.IsOffline);
+        Assert.EndsWith(ThIDE.Resources.Tr.Get("Git_Offline"), vm.StatusBarText);
+        Assert.Contains("Could not resolve host", vm.StatusBarTooltip);
+    });
+
+    [Fact]
+    public void While_an_operation_runs_its_stage_shows_and_nothing_else_starts() => UiThread.Run(() =>
+    {
+        var sync = new FakeSync();
+        var vm = new SourceControlViewModel(new FakeGit { Current = Ready(Main) }, null, _ => Task.FromResult(true), sync);
+        sync.IsBusy = true;
+        sync.StageText = "Fetching…";
+        sync.ProgressPercent = 40;
+        sync.Raise();
+        Assert.True(vm.IsBusy);
+        Assert.Equal("Fetching…", vm.StageText);
+        Assert.True(vm.HasProgress);
+        Assert.Equal(40, vm.ProgressValue);
+        Assert.False(vm.CanSync);
+        vm.CancelOperationCommand.Execute(null);
+        Assert.Contains("cancel", sync.Calls);
+    });
+
+    [Fact]
+    public void A_folder_outside_any_repository_offers_put_under_git() => UiThread.Run(() =>
+    {
+        var vm = new SourceControlViewModel(new FakeGit { Current = GitSnapshot.Nothing with { Root = Root } }, null, _ => Task.FromResult(true), new FakeSync());
+        Assert.True(vm.CanPutUnderGit);
+        Assert.False(vm.IsActive);
+    });
+
+    [Fact]
+    public async Task Discard_is_offered_for_tracked_changes_only()
+    {
+        await UiThread.RunAsync(async () =>
+        {
+            var sync = new FakeSync();
+            var git = new FakeGit { Current = Ready(Main, E("cave/a.th", GitFileState.Modified), E("cave/new.th", GitFileState.Untracked)) };
+            var vm = new SourceControlViewModel(git, null, _ => Task.FromResult(true), sync);
+            var items = vm.Groups.SelectMany(g => g.Items).ToList();
+            var modified = items.Single(i => i.Name == "a.th");
+            var untracked = items.Single(i => i.Name == "new.th");
+
+            Assert.True(modified.CanDiscard);
+            Assert.False(untracked.CanDiscard);
+            await vm.DiscardCommand.ExecuteAsync(untracked);
+            Assert.Empty(sync.Calls);
+            await vm.DiscardCommand.ExecuteAsync(modified);
+            Assert.Equal("cave/a.th", Assert.Single(sync.Discarded!).Path);
+        });
+    }
+
+    [Fact]
+    public async Task The_commands_go_to_the_sync_service()
+    {
+        await UiThread.RunAsync(async () =>
+        {
+            var sync = new FakeSync();
+            var vm = new SourceControlViewModel(new FakeGit { Current = Ready(Main) }, null, _ => Task.FromResult(true), sync);
+            await vm.SyncCommand.ExecuteAsync(null);
+            await vm.CommitCommand.ExecuteAsync(null);
+            await vm.FetchCommand.ExecuteAsync(null);
+            await vm.PullCommand.ExecuteAsync(null);
+            await vm.PushCommand.ExecuteAsync(null);
+            await vm.PublishBranchCommand.ExecuteAsync(null);
+            await vm.AbortMergeCommand.ExecuteAsync(null);
+            await vm.CloneCommand.ExecuteAsync(null);
+            await vm.PutUnderGitCommand.ExecuteAsync(null);
+            await vm.AddRemoteCommand.ExecuteAsync(null);
+            Assert.Equal(["sync", "commit", "fetch", "pull", "push", "publish", "abort", "clone", "init", "add-remote"], sync.Calls);
+        });
+    }
 }

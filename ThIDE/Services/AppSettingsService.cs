@@ -128,6 +128,12 @@ public sealed record AppSettings
     /// <summary>Read hooks, tasks and macros from a project's config folder (they still need the folder to be trusted to run).</summary>
     public bool EnableProjectAutomation { get; init; } = true;
 
+    // ---- git (Preferences ▸ Git) ----
+    /// <summary>Fetch from the remote when a project in git is opened, so "behind" shows before editing starts.</summary>
+    public bool GitFetchOnOpen { get; init; } = true;
+    /// <summary>Before the first push to a remote, check whether anyone can read it without signing in.</summary>
+    public bool GitCheckPublicRemotes { get; init; } = true;
+
     // ---- plugins ----
     /// <summary>Load external plugin assemblies (custom semantic rules) from the plugins folder.
     /// Plugin rules run during analysis, so this can be disabled for performance (default on).</summary>

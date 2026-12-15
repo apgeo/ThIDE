@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    thide-askpass: the small program git and ssh run to ask the user something (a user name, a token,
+    a key passphrase, an unknown host key). It forwards the question to the running ThIDE and prints
+    the answer. It ships next to the ThIDE executable in every package; packages publish it with
+    Native AOT so it starts in milliseconds (ThIDE.csproj's PublishAskpassHelper target).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>thide-askpass</AssemblyName>
+    <RootNamespace>ThIDE.Askpass</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- One copy of the protocol for both sides: the app's server tests talk to this same code. -->
+    <Compile Include="..\Therion.Vcs\AskpassClient.cs" Link="AskpassClient.cs" />
+  </ItemGroup>
+
+</Project>
