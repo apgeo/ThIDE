@@ -1,5 +1,6 @@
 // The project's git rules, kept in its project.json (in .thide/ by default, so everyone who has the
-// project shares them): for now one, "never push coordinates publicly".
+// project shares them): "never push coordinates publicly" (off unless set) and "commit received files
+// as they arrived before an import" (on unless turned off).
 
 using System;
 using System.IO;
@@ -18,13 +19,24 @@ public static class ProjectGitRules
         PathFor(root, location) is { } path && ProjectLocalConfig.TryReadJson<ProjectSettingsFile>(path).Value?.Git?.NeverPushCoordinatesPublicly == true;
 
     /// <summary>Turns the rule on or off (other settings in the file stay). Null on success, else why not.</summary>
-    public static string? SetNeverPushCoordinatesPublicly(string? root, ProjectConfigLocation location, bool on)
+    public static string? SetNeverPushCoordinatesPublicly(string? root, ProjectConfigLocation location, bool on) =>
+        SetGitBool(root, location, "neverPushCoordinatesPublicly", on);
+
+    /// <summary>A received survey file is committed as it arrived before an import edits the survey files (on unless the project turned it off).</summary>
+    public static bool CommitRawImports(string? root, ProjectConfigLocation location) =>
+        PathFor(root, location) is not { } path || ProjectLocalConfig.TryReadJson<ProjectSettingsFile>(path).Value?.Git?.CommitRawImports != false;
+
+    /// <summary>Turns raw import commits on or off (other settings in the file stay). Null on success, else why not.</summary>
+    public static string? SetCommitRawImports(string? root, ProjectConfigLocation location, bool on) =>
+        SetGitBool(root, location, "commitRawImports", on);
+
+    private static string? SetGitBool(string? root, ProjectConfigLocation location, string key, bool on)
     {
         if (PathFor(root, location) is not { } path) return Resources.Tr.Get("Incoming_NoProject");
         try
         {
             var existing = File.Exists(path) ? File.ReadAllBytes(path) : null;
-            var bytes = ProjectSettingsJson.SetBool(existing, "git", "neverPushCoordinatesPublicly", on);
+            var bytes = ProjectSettingsJson.SetBool(existing, "git", key, on);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             Therion.Workspace.Editing.SourceFileIo.WriteOver(path, bytes);
             return null;

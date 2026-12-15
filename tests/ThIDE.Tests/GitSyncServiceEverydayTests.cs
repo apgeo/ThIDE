@@ -24,7 +24,8 @@ public sealed partial class GitSyncServiceTests
         public void Post(AppNotification notification) { }
         public void Info(string title, string message, string? actionLabel = null, Action? action = null) => Infos.Add((message, actionLabel));
         public void Success(string title, string message, string? actionLabel = null, Action? action = null) { }
-        public void Warning(string title, string message, string? actionLabel = null, Action? action = null) { }
+        public readonly List<string> Warnings = [];
+        public void Warning(string title, string message, string? actionLabel = null, Action? action = null) => Warnings.Add(message);
         public void Error(string title, string message, string? actionLabel = null, Action? action = null) { }
         public void MarkAllRead() { }
         public void Clear() { }

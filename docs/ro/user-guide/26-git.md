@@ -343,6 +343,73 @@ oferă **Înapoi la proiectul meu**. Copia nu are istoric git și nu este o copi
 făcute acolo nu se păstrează. Este ștearsă când o părăsiți (sau, dacă ThIDE a fost închis înainte, la
 o pornire ulterioară).
 
+## Munca în fișiere: o expediție fără rețea
+
+În tabără de multe ori nu există rețea și nici server, dar există mai multe laptopuri. Git poate duce
+totuși munca de la unul la altul într-un fișier (un *git bundle*), pe un stick USB sau trimis pe orice
+altă cale. Nu este nevoie de un depozit la distanță pe niciuna dintre părți.
+
+**Git → Exportă munca nouă într-un fișier…** scrie commiturile ramurii curente pe care celălalt laptop
+nu le are. Întreabă ce are deja acel laptop:
+
+- **Tot până la ultimul fișier schimbat**: alegerea obișnuită după ce laptopurile au schimbat un
+  fișier; ThIDE ține minte, pentru fiecare ramură, până unde au ajuns ultimul fișier trimis și ultimul
+  fișier primit;
+- **Ce are deja depozitul la distanță**: când ambele laptopuri s-au sincronizat ultima dată cu același
+  server înainte de plecare;
+- **Tot până la o etichetă sau un commit**, de exemplu eticheta pusă înaintea expediției;
+- **Nimic încă: scrie tot istoricul**: merge întotdeauna și face un fișier mai mare.
+
+Apoi propune un nume de fișier format din proiect, ramură, dată și oră și spune câte commituri a scris.
+Când celălalt laptop are deja tot, nu scrie nimic și spune asta.
+
+**Git → Importă munca dintr-un fișier…** pe celălalt laptop verifică întâi fișierul cu git, apoi
+aduce commiturile lui și le îmbină exact ca [Sincronizarea](#sincronizarea): același drum pentru
+conflicte, aceeași reîncărcare a fișierelor deschise și a indexului și aceeași întrebare când s-a
+schimbat automatizarea proiectului. Nu se trimite nimic. Dacă fișierul pornește de la commituri pe
+care acest laptop nu le are (a fost exportat de la un punct prea înaintat), nu se schimbă nimic, iar
+mesajul arată commiturile care lipsesc: exportați din nou de la un punct mai vechi sau cu tot
+istoricul. Un fișier care nu a fost copiat complet este refuzat la fel.
+
+Ambele comenzi sunt și în meniul ⋯ al panoului Control versiuni și în paleta de comenzi. Acasă, o
+**Sincronizare** obișnuită cu serverul duce totul mai departe.
+
+## Fișiere primite păstrate cum au sosit
+
+Când importați un fișier TopoDroid, Survex, Compass sau GPX aflat în proiect (din dosarul de intrare
+sau cu o comandă de import), ThIDE face întâi un commit doar pentru fișierul primit, neschimbat, cu un
+mesaj ca „Import brut: ziua3.th (TopoDroid)”, apoi face modificările importului, care rămân pentru
+commitul dumneavoastră. Astfel datele originale rămân în istoric chiar după ce fișierele topografice
+sunt editate. Nu se face, cu o notificare, când alte modificări sunt deja adăugate în index
+(`git add`), când `.gitignore` lasă fișierul deoparte sau cât timp o îmbinare nu este terminată;
+importul continuă în toate cazurile. Un fișier importat din afara proiectului nu este copiat în
+proiect, deci nu primește commit. Opțiunea este activă implicit și aparține proiectului
+(**Setări → Git**).
+
+## Hărți compilate pe server
+
+Cele mai multe servicii de găzduire git pot rula o lucrare la fiecare trimitere (CI). **Setări → Git →
+Compilează hărțile pe server la fiecare trimitere** (dezactivat implicit) scrie un fișier de flux de
+lucru care instalează Therion, compilează fiecare thconfig al proiectului și păstrează hărțile și
+modelele exportate ca rezultate pe care le puteți descărca din pagina serviciului pentru acea rulare:
+
+1. Activați opțiunea și alegeți **Găzduirea**: Forgejo (`.forgejo/workflows/thide-maps.yml`), Gitea
+   (`.gitea/workflows/thide-maps.yml`), GitHub (`.github/workflows/thide-maps.yml`) sau GitLab
+   (`.gitlab-ci.yml`).
+2. Alegeți de unde vine Therion: pachetul Debian/Ubuntu `therion` (implicit) sau o imagine de
+   container care are deja Therion; pentru Forgejo, Gitea și GitHub imaginea trebuie să aibă și
+   Node.js, pe o bază Debian sau Ubuntu, pentru pasul de checkout.
+3. **Previzualizează și scrie…** arată fișierul înainte să fie scris ceva. ThIDE nu suprascrie
+   niciodată un fișier pe care nu l-a scris el: dacă `.gitlab-ci.yml` există deja, de exemplu,
+   adăugați compilarea de mână în el.
+4. Faceți commit și trimiteți fișierul ca pe orice altă modificare. Compilarea pornește pe server odată
+   cu acea trimitere.
+
+Pe Forgejo și Gitea, Actions trebuie să fie activat pentru depozit și trebuie să existe un runner;
+eticheta runnerului (`runs-on`) poate trebui schimbată pentru serverul dumneavoastră. Dezactivarea
+opțiunii oferă ștergerea fișierelor scrise de ThIDE; faceți commit pentru ștergere ca să opriți
+compilarea pe server.
+
 ## Fișiere pe care git nu trebuie să le păstreze
 
 Faceți clic dreapta pe un fișier sau dosar în Explorator, sau pe un rând din panoul Control
@@ -470,6 +537,12 @@ când verificarea depozitelor publice este oprită.
 - **O stație se consideră mutată peste** N m (implicit 0,05 m), pentru raportul *Ce s-a schimbat*.
   Pozițiile se calculează fără închiderea buclelor, deci o valoare foarte mică poate lista stații din
   bucle care nu s-au mutat de fapt.
+- **Acest proiect: face commit pentru fișierele topografice primite așa cum au sosit, înainte de
+  import** (activ implicit): vedeți
+  [Fișiere primite păstrate cum au sosit](#fișiere-primite-păstrate-cum-au-sosit); se scrie în
+  `.thide/project.json` al proiectului.
+- **Hărți compilate pe server** (dezactivat implicit): vedeți
+  [Hărți compilate pe server](#hărți-compilate-pe-server).
 - **Acest proiect: nu trimite niciodată coordonate într-un depozit la distanță public**: regula
   proiectului (vezi [Coordonatele dintr-o trimitere](#coordonatele-dintr-o-trimitere)); se scrie în
   `.thide/project.json` al proiectului.

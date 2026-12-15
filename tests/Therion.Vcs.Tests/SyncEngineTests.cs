@@ -666,3 +666,51 @@ public class SyncEngineTests
         Assert.Empty(_git.Calls);
     }
 }
+
+public class SyncEngineRevisionMergeTests
+{
+    private static readonly string Top = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "thide-sync-fake", "area"));
+    private static readonly string Project = Path.Combine(Top, "cave");
+
+    private readonly FakeGit _git = new();
+    private readonly FakeUser _user = new();
+
+    private SyncEngine Engine() => new(_git, _user, new FakeProbe(false), new SyncScope(Top, Project));
+
+    [Fact]
+    public async Task A_branch_from_a_file_is_merged_without_an_upstream_a_fetch_or_a_push()
+    {
+        _git.Status = new RepoStatus(new GitBranchInfo("main", "abc1234def", null, 0, 0), []);
+        _git.MergeChanged = ["cave/south.th", "cave/.thide/hooks.json"];
+
+        var result = await Engine().MergeRevisionAsync("refs/thide/bundles/received/main");
+
+        Assert.Equal(SyncOutcome.Done, result.Outcome);
+        Assert.True(result.Merged);
+        Assert.Equal("abc1234def", result.MergedFrom);
+        Assert.Contains("merge:refs/thide/bundles/received/main", _git.Calls);
+        Assert.Contains("incoming:refs/thide/bundles/received/main", _git.Calls);
+        Assert.DoesNotContain("fetch", _git.Calls);
+        Assert.DoesNotContain(_git.Calls, c => c.StartsWith("push", StringComparison.Ordinal));
+        Assert.Equal(["cave/.thide/hooks.json"], result.Automation!.Paths);
+        Assert.Contains(Path.Combine(Top, "cave", "south.th"), result.ChangedPaths);
+    }
+
+    [Fact]
+    public async Task A_merge_in_progress_stops_it_and_a_conflict_is_reported_with_its_files()
+    {
+        _git.Status = FakeGit.Ready() with { Operation = GitOperation.Merge };
+        Assert.Equal(SyncBlock.MergeInProgress, (await Engine().MergeRevisionAsync("refs/thide/bundles/received/main")).Block);
+
+        _git.Status = FakeGit.Ready();
+        _git.Merge = _ =>
+        {
+            _git.Status = FakeGit.Ready(0, 0, FakeGit.Conflicted("cave/a.th")) with { Operation = GitOperation.Merge };
+            return new GitOpResult(false, "CONFLICT (content): Merge conflict in cave/a.th");
+        };
+        var result = await Engine().MergeRevisionAsync("refs/thide/bundles/received/main");
+        Assert.Equal(SyncOutcome.Conflicts, result.Outcome);
+        Assert.Equal(["cave/a.th"], result.Files);
+        Assert.False(result.Merged);
+    }
+}

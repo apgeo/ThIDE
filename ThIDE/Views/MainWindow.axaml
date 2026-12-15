@@ -478,6 +478,9 @@
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.CreateTag" Header="{l:Loc Git_Tag_CreateMenu}" Command="{Binding SourceControl.CreateTagCommand}" IsEnabled="{Binding SourceControl.CanTag}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Tags" Header="{l:Loc Git_Tag_ShowMenu}" Command="{Binding SourceControl.ShowTagsCommand}" IsEnabled="{Binding SourceControl.CanTag}" />
                 <Separator />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.ExportBundle" Header="{l:Loc Git_Bundle_ExportMenu}" Command="{Binding SourceControl.ExportBundleCommand}" IsEnabled="{Binding SourceControl.CanTag}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.ImportBundle" Header="{l:Loc Git_Bundle_ImportMenu}" Command="{Binding SourceControl.ImportBundleCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
+                <Separator />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Clone" Header="{l:Loc Git_Clone}" Command="{Binding SourceControl.CloneCommand}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.PutUnderGit" Header="{l:Loc Git_PutUnderGit}" Command="{Binding SourceControl.PutUnderGitCommand}" IsEnabled="{Binding SourceControl.CanPutUnderGit}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.AddRemote" Header="{l:Loc Git_AddRemote}" Command="{Binding SourceControl.AddRemoteCommand}" IsEnabled="{Binding SourceControl.IsReady}" />

@@ -92,11 +92,11 @@ public sealed partial class GitSyncService
         return answer.Push && !rule;
     }
 
-    /// <summary>A Sync or Pull merged teammates' work: remember the range and offer the report.</summary>
-    private async Task OnIncomingAsync(EngineContext ctx, string from)
+    /// <summary>A Sync, Pull or import from a file merged teammates' work: remember the range and offer the report.</summary>
+    private async Task OnIncomingAsync(EngineContext ctx, string from, string title)
     {
         if (await ctx.Ops.HeadAsync(Token).ConfigureAwait(true) is not { } head || head == from) return;
-        var range = new ChangeRange(from, head, Tr.Get("Git_Report_FromSync"));
+        var range = new ChangeRange(from, head, title);
         _lastIncoming = range;
         _notifications?.Success(Tr.Get("Git_Title"), Tr.Get("Git_Report_Arrived"), Tr.Get("Git_Report_SeeWhatChanged"),
             () => WhatChangedRequested?.Invoke(this, range));

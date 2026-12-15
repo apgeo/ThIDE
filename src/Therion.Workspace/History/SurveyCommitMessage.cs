@@ -70,6 +70,9 @@ public static class CommitMessageKeys
     public const string LineUnreadable = "Git_Msg_Line_Unreadable";
     public const string LineMore = "Git_Msg_Line_More";
 
+    /// <summary>A received file committed as it arrived, before an import edits the survey files.</summary>
+    public const string RawImport = "Git_Msg_RawImport";
+
     /// <summary>Every key with the argument names its templates may use.</summary>
     public static IReadOnlyDictionary<string, ImmutableArray<string>> Arguments { get; } = new Dictionary<string, ImmutableArray<string>>
     {
@@ -98,6 +101,7 @@ public static class CommitMessageKeys
         [LineEquates] = ["added", "removed"],
         [LineUnreadable] = ["file"],
         [LineMore] = ["count"],
+        [RawImport] = ["file", "tool"],
     };
 }
 
@@ -131,6 +135,7 @@ public static class CommitMessageTemplates
         [CommitMessageKeys.LineEquates] = "Equates +{added} / −{removed}",
         [CommitMessageKeys.LineUnreadable] = "Could not read {file}",
         [CommitMessageKeys.LineMore] = "… and {count} more",
+        [CommitMessageKeys.RawImport] = "Raw import: {file}[ ({tool})]",
     };
 
     /// <summary>The Romanian templates (terms as in the app: topografie, viză, radiere, stație, punct fix, echivalare).</summary>
@@ -161,6 +166,7 @@ public static class CommitMessageTemplates
         [CommitMessageKeys.LineEquates] = "Echivalări +{added} / −{removed}",
         [CommitMessageKeys.LineUnreadable] = "Nu s-a putut citi {file}",
         [CommitMessageKeys.LineMore] = "… și încă {count}",
+        [CommitMessageKeys.RawImport] = "Import brut: {file}[ ({tool})]",
     };
 
     /// <summary>The templates for <paramref name="culture"/>'s language: Romanian for <c>ro</c>, else English.</summary>
@@ -200,6 +206,10 @@ public static class CommitMessageTemplates
 
 public static class SurveyCommitMessage
 {
+    /// <summary>The message of a raw import commit: the received files (names joined with ", ") and the tool that made them.</summary>
+    public static CommitMessageData RawImport(IReadOnlyList<string> fileNames, string? tool) =>
+        new(Line(CommitMessageKeys.RawImport, Text("file", string.Join(", ", fileNames)), string.IsNullOrWhiteSpace(tool) ? null : Text("tool", tool)), []);
+
     /// <summary>Body lines before "… and N more".</summary>
     public const int MaxBodyLines = 12;
 

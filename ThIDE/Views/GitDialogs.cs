@@ -1,6 +1,6 @@
 // The git features' dialogs (code-built, like the other small dialogs): the askpass question, the
 // commit sheet, the identity question, Clone, Put project under git, Add remote, the automation
-// review after a pull, and a list-of-files question. GitDialogs shows them over the main window,
+// review after a pull, a list-of-files question, and the bundle file pickers. GitDialogs shows them over the main window,
 // on the UI thread, for GitSyncService.
 
 using System;
@@ -100,6 +100,30 @@ public sealed class GitDialogs : IGitDialogs
 
     public Task<PushGuardAnswer> ConfirmPushGuardAsync(PushGuardInfo info) =>
         Show(o => new PushGuardDialog(info).ShowAsync(o), new PushGuardAnswer(false, false));
+
+    public Task<BundleExportAnswer?> AskBundleExportAsync(BundleExportQuestion question) =>
+        Show(o => new GitBundleExportDialog(question).ShowAsync(o), (BundleExportAnswer?)null);
+
+    private static FilePickerFileType BundleFiles => new(Tr.Get("Git_Bundle_FileType")) { Patterns = ["*.bundle"] };
+
+    public Task<string?> PickBundleToSaveAsync(string suggestedFileName) => Show(async o =>
+    {
+        var file = await o.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Tr.Get("Git_Bundle_SaveTitle"), SuggestedFileName = suggestedFileName, DefaultExtension = "bundle",
+            FileTypeChoices = [BundleFiles, FilePickerFileTypes.All],
+        });
+        return file?.TryGetLocalPath();
+    }, (string?)null);
+
+    public Task<string?> PickBundleToOpenAsync() => Show(async o =>
+    {
+        var files = await o.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Tr.Get("Git_Bundle_OpenTitle"), AllowMultiple = false, FileTypeFilter = [BundleFiles, FilePickerFileTypes.All],
+        });
+        return files.Count == 0 ? null : files[0].TryGetLocalPath();
+    }, (string?)null);
 }
 
 /// <summary>Layout helpers shared by the git dialogs.</summary>

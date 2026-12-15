@@ -23,8 +23,13 @@ public partial class PreferencesWindow : Window
                 kb.Confirm = question => new ConfirmDialog(ThIDE.Resources.Tr.Get("Pref_ResetAll"), question,
                     ThIDE.Resources.Tr.Get("Kb_ResetAllConfirmOk")).ShowAsync(this);
             if (DataContext is PreferencesViewModel { Git: { } git })
+            {
                 git.ConfirmNoPassphrase = question => new ConfirmDialog(ThIDE.Resources.Tr.Get("Pref_Ssh"), question,
                     ThIDE.Resources.Tr.Get("Pref_Ssh_NoPassphraseOk")).ShowAsync(this);
+                git.PreviewServerMaps = plan => new ServerMapsPreviewDialog(plan).ShowAsync(this);
+                git.ConfirmRemoveServerMaps = question => new ConfirmDialog(ThIDE.Resources.Tr.Get("Pref_Git_ServerMaps_Title"), question,
+                    ThIDE.Resources.Tr.Get("Pref_Git_ServerMaps_RemoveOk")).ShowAsync(this);
+            }
             // Installing an untested Mapiah warns first, over this window.
             if (DataContext is PreferencesViewModel { ExternalTools.MapiahUpdates: { } mu })
                 mu.Confirm = (title, message, ok) => new ConfirmDialog(title, message, ok).ShowAsync(this);
@@ -32,7 +37,12 @@ public partial class PreferencesWindow : Window
         Closed += (_, _) =>
         {
             if (DataContext is PreferencesViewModel { Keyboard: { } kb }) kb.Confirm = null;
-            if (DataContext is PreferencesViewModel { Git: { } git }) git.ConfirmNoPassphrase = null;
+            if (DataContext is PreferencesViewModel { Git: { } git })
+            {
+                git.ConfirmNoPassphrase = null;
+                git.PreviewServerMaps = null;
+                git.ConfirmRemoveServerMaps = null;
+            }
             if (DataContext is PreferencesViewModel { ExternalTools.MapiahUpdates: { } mu }) mu.Confirm = null;
         };
     }

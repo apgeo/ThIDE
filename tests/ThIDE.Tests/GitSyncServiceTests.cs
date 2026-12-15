@@ -109,6 +109,19 @@ public sealed partial class GitSyncServiceTests : IDisposable
         public bool Confirm;
         public Task<bool> ConfirmAsync(string title, string message, string confirmLabel) { Shown.Add("confirm:" + message); return Task.FromResult(Confirm); }
         public Task ShowMessageAsync(string title, string message) { Shown.Add("message:" + message); return Task.CompletedTask; }
+        public Func<BundleExportQuestion, BundleExportAnswer?> BundleExport = _ => new BundleExportAnswer(BundleBasis.Everything);
+        public BundleExportQuestion? LastBundleQuestion;
+        public Task<BundleExportAnswer?> AskBundleExportAsync(BundleExportQuestion question)
+        {
+            Shown.Add("bundle-export");
+            LastBundleQuestion = question;
+            return Task.FromResult(BundleExport(question));
+        }
+        public string? BundleSavePath;
+        public string? SuggestedBundleName;
+        public Task<string?> PickBundleToSaveAsync(string suggestedFileName) { SuggestedBundleName = suggestedFileName; return Task.FromResult(BundleSavePath); }
+        public string? BundleOpenPath;
+        public Task<string?> PickBundleToOpenAsync() => Task.FromResult(BundleOpenPath);
     }
 
     /// <summary>A git service over a real runner, with a snapshot the test sets.</summary>

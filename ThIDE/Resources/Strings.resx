@@ -3623,6 +3623,98 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Git_Report_Col_SurveysAdded" xml:space="preserve"><value>Surveys added</value></data>
   <data name="Git_Report_Col_SurveysChanged" xml:space="preserve"><value>Surveys changed</value></data>
   <data name="Git_Report_Col_SurveysRemoved" xml:space="preserve"><value>Surveys removed</value></data>
+  <data name="Git_Title_ExportBundle" xml:space="preserve"><value>Export new work to a file</value></data>
+  <data name="Git_Title_ImportBundle" xml:space="preserve"><value>Import work from a file</value></data>
+  <data name="Git_Bundle_ExportMenu" xml:space="preserve"><value>Export New Work to a File…</value></data>
+  <data name="Git_Bundle_ImportMenu" xml:space="preserve"><value>Import Work from a File…</value></data>
+  <data name="Git_Bundle_ExportTip" xml:space="preserve"><value>Writes the commits another laptop lacks to one file (a git bundle), to carry on a stick or send when there is no network.</value></data>
+  <data name="Git_Bundle_ImportTip" xml:space="preserve"><value>Brings in the commits of a file another laptop exported, and merges them as Sync does.</value></data>
+  <data name="Git_Bundle_FileType" xml:space="preserve"><value>Git bundle files</value></data>
+  <data name="Git_Bundle_SaveTitle" xml:space="preserve"><value>Save new work to a file</value></data>
+  <data name="Git_Bundle_OpenTitle" xml:space="preserve"><value>Import work from a file</value></data>
+  <data name="Git_Bundle_ExportTitle" xml:space="preserve"><value>Export new work to a file</value></data>
+  <data name="Git_Bundle_ExportIntroFmt" xml:space="preserve"><value>Writes the commits of branch {0} that the other laptop lacks to one file. What does the other laptop already have?</value></data>
+  <data name="Git_Bundle_SinceLastFmt" xml:space="preserve"><value>Everything up to the last file exchanged ({0})</value></data>
+  <data name="Git_Bundle_SinceLastNone" xml:space="preserve"><value>Everything up to the last file exchanged (none yet)</value></data>
+  <data name="Git_Bundle_SinceUpstream" xml:space="preserve"><value>What the remote already has (the upstream branch)</value></data>
+  <data name="Git_Bundle_SinceRevision" xml:space="preserve"><value>Everything up to a tag or commit:</value></data>
+  <data name="Git_Bundle_RevisionWm" xml:space="preserve"><value>tag name or commit</value></data>
+  <data name="Git_Bundle_Everything" xml:space="preserve"><value>Nothing yet: write the whole history</value></data>
+  <data name="Git_Bundle_ExportHelp" xml:space="preserve"><value>Leave out too much and the other laptop cannot use the file; it then says which commits it lacks. The whole history always works.</value></data>
+  <data name="Git_Bundle_ExportOk" xml:space="preserve"><value>Choose File…</value></data>
+  <data name="Git_Bundle_LastSentFmt" xml:space="preserve"><value>sent up to {0}</value></data>
+  <data name="Git_Bundle_LastReceivedFmt" xml:space="preserve"><value>received up to {0}</value></data>
+  <data name="Git_Stage_WritingBundle" xml:space="preserve"><value>Writing the file…</value></data>
+  <data name="Git_Stage_CheckingBundle" xml:space="preserve"><value>Checking the file…</value></data>
+  <data name="Git_Stage_ReadingBundle" xml:space="preserve"><value>Reading the file…</value></data>
+  <data name="Git_Done_BundleWritten_One" xml:space="preserve"><value>Wrote {0} commit to a file.</value></data>
+  <data name="Git_Done_BundleWritten_Few" xml:space="preserve"><value>Wrote {0} commits to a file.</value></data>
+  <data name="Git_Done_BundleWritten_Many" xml:space="preserve"><value>Wrote {0} commits to a file.</value></data>
+  <data name="Git_Bundle_Commits_One" xml:space="preserve"><value>{0} commit</value></data>
+  <data name="Git_Bundle_Commits_Few" xml:space="preserve"><value>{0} commits</value></data>
+  <data name="Git_Bundle_Commits_Many" xml:space="preserve"><value>{0} commits</value></data>
+  <data name="Git_Bundle_WrittenFmt" xml:space="preserve"><value>The file was written ({0}):
+{1}
+
+Carry it to the other laptop and choose Git ▸ Import Work from a File… there. This project remembers what was sent, so the next file holds only newer work.</value></data>
+  <data name="Git_Bundle_NothingNew" xml:space="preserve"><value>Nothing to export: the other laptop already has every commit of this branch since that point.</value></data>
+  <data name="Git_Bundle_NoExchange" xml:space="preserve"><value>No file was exchanged for this branch yet. Choose another starting point, or the whole history.</value></data>
+  <data name="Git_Bundle_NoUpstream" xml:space="preserve"><value>This branch has no upstream branch. Choose another starting point.</value></data>
+  <data name="Git_Bundle_BadRevision" xml:space="preserve"><value>That is not a tag or commit of this project.</value></data>
+  <data name="Git_Bundle_NotABundle" xml:space="preserve"><value>This file is not a git bundle, or not a whole one (was it copied completely?). Nothing was changed.</value></data>
+  <data name="Git_Bundle_MissingFmt" xml:space="preserve"><value>This file starts from commits this project does not have yet:
+
+{0}
+
+Nothing was changed. Import the earlier file first, or ask for a file exported from an older starting point (or with the whole history).</value></data>
+  <data name="Git_Bundle_InvalidFmt" xml:space="preserve"><value>git does not accept this file, so nothing was changed:
+
+{0}</value></data>
+  <data name="Git_Bundle_NoBranch" xml:space="preserve"><value>This file carries no branch to bring in.</value></data>
+  <data name="Git_Bundle_WhichBranchFmt" xml:space="preserve"><value>This file carries several branches and none is named {0}: {1}. Switch to the branch to bring in, then import again.</value></data>
+  <data name="Git_Bundle_AlreadyHave" xml:space="preserve"><value>Nothing new: this branch already has every commit in the file.</value></data>
+  <data name="Git_Done_BundleImported" xml:space="preserve"><value>Imported: the work from the file is in.</value></data>
+  <data name="Git_Report_FromBundle" xml:space="preserve"><value>Brought in from a file</value></data>
+  <data name="Git_Raw_Title" xml:space="preserve"><value>Received file</value></data>
+  <data name="Git_Stage_RawImport" xml:space="preserve"><value>Committing the received file…</value></data>
+  <data name="Git_Raw_CommittedFmt" xml:space="preserve"><value>Committed {0} as it arrived. The import's changes are left for your own commit.</value></data>
+  <data name="Git_Raw_StagedFmt" xml:space="preserve"><value>{0} was not committed as it arrived: other changes are staged (git add): {1}. Commit them or take them out of the index first. The import goes on.</value></data>
+  <data name="Git_Raw_IgnoredFmt" xml:space="preserve"><value>.gitignore leaves out {0}, so it was not committed as it arrived. The import goes on.</value></data>
+  <data name="Git_Raw_BlockedFmt" xml:space="preserve"><value>{0} was not committed as it arrived: a merge or revert is not finished. The import goes on.</value></data>
+  <data name="Git_Raw_BusyFmt" xml:space="preserve"><value>{0} was not committed as it arrived: another git command was running. The import goes on.</value></data>
+  <data name="Git_Raw_NoIdentityFmt" xml:space="preserve"><value>{0} was not committed as it arrived: commits need your name and email (Settings ▸ Git). The import goes on.</value></data>
+  <data name="Pref_Git_CommitRawImports" xml:space="preserve"><value>This project: commit received survey files as they arrived, before importing them</value></data>
+  <data name="Pref_Git_CommitRawImportsHelp" xml:space="preserve"><value>A TopoDroid, Survex, Compass or GPX file imported from the incoming folder (or with an Import command, when the file is inside the project) is first committed alone and unchanged, so the original data stays in the history; the import's own edits are left for your commit. Skipped when other changes are staged. Saved in the project's .thide/project.json.</value></data>
+  <data name="Pref_Git_ServerMaps_Title" xml:space="preserve"><value>Maps compiled on the server</value></data>
+  <data name="Pref_Git_ServerMaps" xml:space="preserve"><value>Compile the maps on the server on every push</value></data>
+  <data name="Pref_Git_ServerMapsHelp" xml:space="preserve"><value>Writes a workflow file for your git hosting (CI) that installs Therion, compiles each thconfig of the project and keeps the maps and models it exports as downloadable results. Off unless you turn it on. You see the file before it is written; commit and push it to start.</value></data>
+  <data name="Pref_Git_ServerMaps_Host" xml:space="preserve"><value>Hosting:</value></data>
+  <data name="Pref_Git_ServerMaps_Install" xml:space="preserve"><value>Therion from:</value></data>
+  <data name="Pref_Git_ServerMaps_Package" xml:space="preserve"><value>the Debian/Ubuntu package (therion)</value></data>
+  <data name="Pref_Git_ServerMaps_Container" xml:space="preserve"><value>a container image that has Therion</value></data>
+  <data name="Pref_Git_ServerMaps_Image" xml:space="preserve"><value>Image:</value></data>
+  <data name="Pref_Git_ServerMaps_ImageHelp" xml:space="preserve"><value>The image name as the hosting's runner pulls it. It must contain therion; for Forgejo, Gitea and GitHub also Node.js on a Debian or Ubuntu base, for the checkout step.</value></data>
+  <data name="Pref_Git_ServerMaps_Preview" xml:space="preserve"><value>Preview and write…</value></data>
+  <data name="Pref_Git_ServerMaps_OnFmt" xml:space="preserve"><value>On: {0} is in the repository.</value></data>
+  <data name="Pref_Git_ServerMaps_TurnedOn" xml:space="preserve"><value>Choose the hosting and where Therion comes from, then Preview and write.</value></data>
+  <data name="Pref_Git_ServerMaps_BadImage" xml:space="preserve"><value>Enter a container image name (one word, no spaces or quotes).</value></data>
+  <data name="Pref_Git_ServerMaps_NoThconfig" xml:space="preserve"><value>The project has no thconfig to compile.</value></data>
+  <data name="Pref_Git_ServerMaps_WrittenFmt" xml:space="preserve"><value>Written: {0}. Commit and push it to start compiling on the server.</value></data>
+  <data name="Pref_Git_ServerMaps_RemoveFmt" xml:space="preserve"><value>Remove the workflow file ThIDE wrote?
+
+{0}
+
+Commit the removal to stop compiling on the server.</value></data>
+  <data name="Pref_Git_ServerMaps_RemoveOk" xml:space="preserve"><value>Remove</value></data>
+  <data name="Pref_Git_ServerMaps_Kept" xml:space="preserve"><value>Off here, but the workflow file was kept: the server goes on compiling until it is removed.</value></data>
+  <data name="Pref_Git_ServerMaps_RemovedFmt" xml:space="preserve"><value>Removed: {0}. Commit the removal to stop compiling on the server.</value></data>
+  <data name="Pref_Git_ServerMaps_PreviewTitle" xml:space="preserve"><value>Maps compiled on the server</value></data>
+  <data name="Pref_Git_ServerMaps_WillWriteFmt" xml:space="preserve"><value>Writes {0} (new).</value></data>
+  <data name="Pref_Git_ServerMaps_WillReplaceFmt" xml:space="preserve"><value>Writes {0} again (ThIDE's own file).</value></data>
+  <data name="Pref_Git_ServerMaps_WillRemoveFmt" xml:space="preserve"><value>Removes {0} (ThIDE's file for another hosting).</value></data>
+  <data name="Pref_Git_ServerMaps_BlockedFmt" xml:space="preserve"><value>{0} is already there and ThIDE did not write it, so nothing is written. Add the compile to that file by hand, or choose another hosting.</value></data>
+  <data name="Pref_Git_ServerMaps_CommitHint" xml:space="preserve"><value>The file is an ordinary change: commit and push it. The runner label (runs-on) may need changing for your server.</value></data>
+  <data name="Pref_Git_ServerMaps_Write" xml:space="preserve"><value>Write</value></data>
   <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>3D viewer:</value></data>
   <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
   <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (new)</value></data>

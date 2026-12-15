@@ -76,6 +76,7 @@ public sealed class UserFacingLiteralScanTests
         "KML…", "GeoJSON…", "GPX…", "CSV…", "Markdown…", "HTML…", "LaTeX…",
         "LF (Linux, macOS)", "CRLF (Windows)", "survey.station", "thconfig", "quick-export", "MCP", "DevTools",
         "http://127.0.0.1:1234/v1", "qwen3-coder-30b-a3b-instruct", "geo", "plane, geo", "e.g. geo",
+        "Forgejo", "Gitea", "GitHub", "GitLab", "registry.example.org/caving/therion:6.4",
     };
 
     [Fact]

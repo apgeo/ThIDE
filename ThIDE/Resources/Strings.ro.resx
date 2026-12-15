@@ -3623,6 +3623,98 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_Report_Col_SurveysAdded" xml:space="preserve"><value>Topografii adăugate</value></data>
   <data name="Git_Report_Col_SurveysChanged" xml:space="preserve"><value>Topografii modificate</value></data>
   <data name="Git_Report_Col_SurveysRemoved" xml:space="preserve"><value>Topografii șterse</value></data>
+  <data name="Git_Title_ExportBundle" xml:space="preserve"><value>Exportă munca nouă într-un fișier</value></data>
+  <data name="Git_Title_ImportBundle" xml:space="preserve"><value>Importă munca dintr-un fișier</value></data>
+  <data name="Git_Bundle_ExportMenu" xml:space="preserve"><value>Exportă munca nouă într-un fișier…</value></data>
+  <data name="Git_Bundle_ImportMenu" xml:space="preserve"><value>Importă munca dintr-un fișier…</value></data>
+  <data name="Git_Bundle_ExportTip" xml:space="preserve"><value>Scrie într-un singur fișier (git bundle) commiturile care lipsesc pe alt laptop, pentru a fi duse pe un stick sau trimise când nu există rețea.</value></data>
+  <data name="Git_Bundle_ImportTip" xml:space="preserve"><value>Aduce commiturile dintr-un fișier exportat pe alt laptop și le îmbină ca la sincronizare.</value></data>
+  <data name="Git_Bundle_FileType" xml:space="preserve"><value>Fișiere git bundle</value></data>
+  <data name="Git_Bundle_SaveTitle" xml:space="preserve"><value>Salvează munca nouă într-un fișier</value></data>
+  <data name="Git_Bundle_OpenTitle" xml:space="preserve"><value>Importă munca dintr-un fișier</value></data>
+  <data name="Git_Bundle_ExportTitle" xml:space="preserve"><value>Exportă munca nouă într-un fișier</value></data>
+  <data name="Git_Bundle_ExportIntroFmt" xml:space="preserve"><value>Scrie într-un singur fișier commiturile ramurii {0} care lipsesc pe celălalt laptop. Ce are deja celălalt laptop?</value></data>
+  <data name="Git_Bundle_SinceLastFmt" xml:space="preserve"><value>Tot până la ultimul fișier schimbat ({0})</value></data>
+  <data name="Git_Bundle_SinceLastNone" xml:space="preserve"><value>Tot până la ultimul fișier schimbat (niciunul încă)</value></data>
+  <data name="Git_Bundle_SinceUpstream" xml:space="preserve"><value>Ce are deja depozitul la distanță (ramura upstream)</value></data>
+  <data name="Git_Bundle_SinceRevision" xml:space="preserve"><value>Tot până la o etichetă sau un commit:</value></data>
+  <data name="Git_Bundle_RevisionWm" xml:space="preserve"><value>numele etichetei sau commitul</value></data>
+  <data name="Git_Bundle_Everything" xml:space="preserve"><value>Nimic încă: scrie tot istoricul</value></data>
+  <data name="Git_Bundle_ExportHelp" xml:space="preserve"><value>Dacă se lasă afară prea mult, celălalt laptop nu poate folosi fișierul; spune atunci ce commituri îi lipsesc. Tot istoricul merge întotdeauna.</value></data>
+  <data name="Git_Bundle_ExportOk" xml:space="preserve"><value>Alege fișierul…</value></data>
+  <data name="Git_Bundle_LastSentFmt" xml:space="preserve"><value>trimis până la {0}</value></data>
+  <data name="Git_Bundle_LastReceivedFmt" xml:space="preserve"><value>primit până la {0}</value></data>
+  <data name="Git_Stage_WritingBundle" xml:space="preserve"><value>Se scrie fișierul…</value></data>
+  <data name="Git_Stage_CheckingBundle" xml:space="preserve"><value>Se verifică fișierul…</value></data>
+  <data name="Git_Stage_ReadingBundle" xml:space="preserve"><value>Se citește fișierul…</value></data>
+  <data name="Git_Done_BundleWritten_One" xml:space="preserve"><value>S-a scris {0} commit într-un fișier.</value></data>
+  <data name="Git_Done_BundleWritten_Few" xml:space="preserve"><value>S-au scris {0} commituri într-un fișier.</value></data>
+  <data name="Git_Done_BundleWritten_Many" xml:space="preserve"><value>S-au scris {0} de commituri într-un fișier.</value></data>
+  <data name="Git_Bundle_Commits_One" xml:space="preserve"><value>{0} commit</value></data>
+  <data name="Git_Bundle_Commits_Few" xml:space="preserve"><value>{0} commituri</value></data>
+  <data name="Git_Bundle_Commits_Many" xml:space="preserve"><value>{0} de commituri</value></data>
+  <data name="Git_Bundle_WrittenFmt" xml:space="preserve"><value>Fișierul a fost scris ({0}):
+{1}
+
+Duceți-l pe celălalt laptop și alegeți acolo Git ▸ Importă munca dintr-un fișier…. Proiectul ține minte ce s-a trimis, astfel încât următorul fișier conține doar munca mai nouă.</value></data>
+  <data name="Git_Bundle_NothingNew" xml:space="preserve"><value>Nimic de exportat: celălalt laptop are deja toate commiturile acestei ramuri de la acel punct.</value></data>
+  <data name="Git_Bundle_NoExchange" xml:space="preserve"><value>Pentru această ramură nu s-a schimbat încă niciun fișier. Alegeți alt punct de plecare sau tot istoricul.</value></data>
+  <data name="Git_Bundle_NoUpstream" xml:space="preserve"><value>Această ramură nu are ramură upstream. Alegeți alt punct de plecare.</value></data>
+  <data name="Git_Bundle_BadRevision" xml:space="preserve"><value>Aceasta nu este o etichetă sau un commit din acest proiect.</value></data>
+  <data name="Git_Bundle_NotABundle" xml:space="preserve"><value>Acest fișier nu este un git bundle sau nu este complet (a fost copiat în întregime?). Nu s-a schimbat nimic.</value></data>
+  <data name="Git_Bundle_MissingFmt" xml:space="preserve"><value>Acest fișier se bazează pe commituri pe care acest proiect nu le are încă:
+
+{0}
+
+Nu s-a schimbat nimic. Importați întâi fișierul anterior sau cereți un fișier exportat de la un punct de plecare mai vechi (sau cu tot istoricul).</value></data>
+  <data name="Git_Bundle_InvalidFmt" xml:space="preserve"><value>git nu acceptă acest fișier, așa că nu s-a schimbat nimic:
+
+{0}</value></data>
+  <data name="Git_Bundle_NoBranch" xml:space="preserve"><value>Acest fișier nu conține nicio ramură de adus.</value></data>
+  <data name="Git_Bundle_WhichBranchFmt" xml:space="preserve"><value>Acest fișier conține mai multe ramuri și niciuna nu se numește {0}: {1}. Treceți pe ramura de adus, apoi importați din nou.</value></data>
+  <data name="Git_Bundle_AlreadyHave" xml:space="preserve"><value>Nimic nou: această ramură are deja toate commiturile din fișier.</value></data>
+  <data name="Git_Done_BundleImported" xml:space="preserve"><value>Importat: munca din fișier a fost integrată.</value></data>
+  <data name="Git_Report_FromBundle" xml:space="preserve"><value>Adus dintr-un fișier</value></data>
+  <data name="Git_Raw_Title" xml:space="preserve"><value>Fișier primit</value></data>
+  <data name="Git_Stage_RawImport" xml:space="preserve"><value>Se face commit pentru fișierul primit…</value></data>
+  <data name="Git_Raw_CommittedFmt" xml:space="preserve"><value>S-a făcut commit pentru {0} așa cum a sosit. Modificările importului rămân pentru commitul dumneavoastră.</value></data>
+  <data name="Git_Raw_StagedFmt" xml:space="preserve"><value>Nu s-a făcut commit pentru {0} așa cum a sosit: alte modificări sunt deja adăugate în index (git add): {1}. Faceți-le întâi commit sau scoateți-le din index. Importul continuă.</value></data>
+  <data name="Git_Raw_IgnoredFmt" xml:space="preserve"><value>.gitignore lasă afară {0}, așa că nu s-a făcut commit pentru el așa cum a sosit. Importul continuă.</value></data>
+  <data name="Git_Raw_BlockedFmt" xml:space="preserve"><value>Nu s-a făcut commit pentru {0} așa cum a sosit: o îmbinare sau un revert nu este încheiat. Importul continuă.</value></data>
+  <data name="Git_Raw_BusyFmt" xml:space="preserve"><value>Nu s-a făcut commit pentru {0} așa cum a sosit: rula altă comandă git. Importul continuă.</value></data>
+  <data name="Git_Raw_NoIdentityFmt" xml:space="preserve"><value>Nu s-a făcut commit pentru {0} așa cum a sosit: commiturile au nevoie de nume și adresă de e-mail (Setări ▸ Git). Importul continuă.</value></data>
+  <data name="Pref_Git_CommitRawImports" xml:space="preserve"><value>Acest proiect: face commit pentru fișierele topografice primite așa cum au sosit, înainte de import</value></data>
+  <data name="Pref_Git_CommitRawImportsHelp" xml:space="preserve"><value>Un fișier TopoDroid, Survex, Compass sau GPX importat din dosarul de intrare (sau cu o comandă de import, când fișierul este în proiect) este pus întâi singur într-un commit, neschimbat, astfel încât datele originale rămân în istoric; modificările importului rămân pentru commitul dumneavoastră. Nu se face când alte modificări sunt deja adăugate în index. Se salvează în .thide/project.json al proiectului.</value></data>
+  <data name="Pref_Git_ServerMaps_Title" xml:space="preserve"><value>Hărți compilate pe server</value></data>
+  <data name="Pref_Git_ServerMaps" xml:space="preserve"><value>Compilează hărțile pe server la fiecare trimitere</value></data>
+  <data name="Pref_Git_ServerMapsHelp" xml:space="preserve"><value>Scrie un fișier de flux de lucru pentru serviciul git (CI) care instalează Therion, compilează fiecare thconfig al proiectului și păstrează hărțile și modelele exportate ca rezultate descărcabile. Este oprit până când îl porniți. Vedeți fișierul înainte de a fi scris; faceți-i commit și trimiteți-l pentru a începe.</value></data>
+  <data name="Pref_Git_ServerMaps_Host" xml:space="preserve"><value>Găzduire:</value></data>
+  <data name="Pref_Git_ServerMaps_Install" xml:space="preserve"><value>Therion din:</value></data>
+  <data name="Pref_Git_ServerMaps_Package" xml:space="preserve"><value>pachetul Debian/Ubuntu (therion)</value></data>
+  <data name="Pref_Git_ServerMaps_Container" xml:space="preserve"><value>o imagine de container care are Therion</value></data>
+  <data name="Pref_Git_ServerMaps_Image" xml:space="preserve"><value>Imagine:</value></data>
+  <data name="Pref_Git_ServerMaps_ImageHelp" xml:space="preserve"><value>Numele imaginii așa cum o descarcă runnerul serviciului. Trebuie să conțină therion; pentru Forgejo, Gitea și GitHub și Node.js pe o bază Debian sau Ubuntu, pentru pasul de checkout.</value></data>
+  <data name="Pref_Git_ServerMaps_Preview" xml:space="preserve"><value>Previzualizează și scrie…</value></data>
+  <data name="Pref_Git_ServerMaps_OnFmt" xml:space="preserve"><value>Pornit: {0} este în depozit.</value></data>
+  <data name="Pref_Git_ServerMaps_TurnedOn" xml:space="preserve"><value>Alegeți găzduirea și de unde vine Therion, apoi Previzualizează și scrie.</value></data>
+  <data name="Pref_Git_ServerMaps_BadImage" xml:space="preserve"><value>Introduceți numele unei imagini de container (un cuvânt, fără spații sau ghilimele).</value></data>
+  <data name="Pref_Git_ServerMaps_NoThconfig" xml:space="preserve"><value>Proiectul nu are niciun thconfig de compilat.</value></data>
+  <data name="Pref_Git_ServerMaps_WrittenFmt" xml:space="preserve"><value>Scris: {0}. Faceți-i commit și trimiteți-l pentru a începe compilarea pe server.</value></data>
+  <data name="Pref_Git_ServerMaps_RemoveFmt" xml:space="preserve"><value>Ștergeți fișierul de flux de lucru scris de ThIDE?
+
+{0}
+
+Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></data>
+  <data name="Pref_Git_ServerMaps_RemoveOk" xml:space="preserve"><value>Șterge</value></data>
+  <data name="Pref_Git_ServerMaps_Kept" xml:space="preserve"><value>Oprit aici, dar fișierul de flux de lucru a fost păstrat: serverul compilează în continuare până când este șters.</value></data>
+  <data name="Pref_Git_ServerMaps_RemovedFmt" xml:space="preserve"><value>Șters: {0}. Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></data>
+  <data name="Pref_Git_ServerMaps_PreviewTitle" xml:space="preserve"><value>Hărți compilate pe server</value></data>
+  <data name="Pref_Git_ServerMaps_WillWriteFmt" xml:space="preserve"><value>Scrie {0} (nou).</value></data>
+  <data name="Pref_Git_ServerMaps_WillReplaceFmt" xml:space="preserve"><value>Scrie din nou {0} (fișierul scris de ThIDE).</value></data>
+  <data name="Pref_Git_ServerMaps_WillRemoveFmt" xml:space="preserve"><value>Șterge {0} (fișierul scris de ThIDE pentru altă găzduire).</value></data>
+  <data name="Pref_Git_ServerMaps_BlockedFmt" xml:space="preserve"><value>{0} există deja și nu a fost scris de ThIDE, așa că nu se scrie nimic. Adăugați compilarea de mână în acel fișier sau alegeți altă găzduire.</value></data>
+  <data name="Pref_Git_ServerMaps_CommitHint" xml:space="preserve"><value>Fișierul este o modificare obișnuită: faceți-i commit și trimiteți-l. Eticheta runnerului (runs-on) poate trebui schimbată pentru serverul dumneavoastră.</value></data>
+  <data name="Pref_Git_ServerMaps_Write" xml:space="preserve"><value>Scrie</value></data>
   <data name="Pref_Vis_Model3DEngine" xml:space="preserve"><value>Vizualizator 3D:</value></data>
   <data name="Pref_Vis_Model3DEngineCaveView" xml:space="preserve"><value>CaveView</value></data>
   <data name="Pref_Vis_Model3DEngineLochViewer" xml:space="preserve"><value>LochViewer (nou)</value></data>

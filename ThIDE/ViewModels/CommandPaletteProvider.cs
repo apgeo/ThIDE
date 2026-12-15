@@ -198,6 +198,7 @@ public sealed class CommandPaletteProvider
         {
             list.Add(VmCmd(git, L("Git_Tag_CreateMenu"), _vm.SourceControl.CreateTagCommand, "Icon.Branch"));
             list.Add(VmCmd(git, L("Git_Tag_ShowMenu"), _vm.SourceControl.ShowTagsCommand, "Icon.Branch"));
+            list.Add(VmCmd(git, L("Git_Bundle_ExportMenu"), _vm.SourceControl.ExportBundleCommand, "Icon.Export"));
         }
         if (_vm.SourceControl.IsReady)
         {
@@ -207,6 +208,7 @@ public sealed class CommandPaletteProvider
             list.Add(VmCmd(git, L("Git_AddRemote"), _vm.SourceControl.AddRemoteCommand, "Icon.Branch"));
             list.Add(VmCmd(git, L("Git_Refresh"), _vm.SourceControl.RefreshCommand, "Icon.Refresh"));
             list.Add(VmCmd(git, L("Git_Stash_ShowMenu"), _vm.SourceControl.ShowWorkAsideCommand, "Icon.Import"));
+            list.Add(VmCmd(git, L("Git_Bundle_ImportMenu"), _vm.SourceControl.ImportBundleCommand, "Icon.Import"));
             list.Add(VmCmd(git, L("Git_History_Menu"), _vm.ToggleHistoryCommand, "Icon.Timer"));
             list.Add(VmCmd(git, L("Git_Report_Menu"), _vm.ToggleChangeReportCommand, "Icon.Timer"));
             list.Add(VmCmd(git, L("Git_Branch_ShowMenu"), _vm.SourceControl.ShowBranchesCommand, "Icon.Branch"));

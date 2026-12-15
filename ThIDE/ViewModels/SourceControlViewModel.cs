@@ -408,6 +408,11 @@ public sealed partial class SourceControlViewModel : ObservableObject
     [RelayCommand] private Task ShowTags() => _sync?.ShowTagsAsync() ?? Task.CompletedTask;
     [RelayCommand] private Task CreateTag() => _sync?.CreateTagAsync() ?? Task.CompletedTask;
 
+    /// <summary>Export new work to a file (a bundle to carry to a laptop with no network).</summary>
+    [RelayCommand] private Task ExportBundle() => _sync?.ExportBundleAsync() ?? Task.CompletedTask;
+    /// <summary>Import work from a file (a bundle from another laptop).</summary>
+    [RelayCommand] private Task ImportBundle() => _sync?.ImportBundleAsync() ?? Task.CompletedTask;
+
     /// <summary>Add to .gitignore: this file (by full path).</summary>
     [RelayCommand] private Task IgnoreFile(string? fullPath) => Ignore(fullPath, IgnoreKind.File);
     /// <summary>Add to .gitignore: this folder (by full path).</summary>
