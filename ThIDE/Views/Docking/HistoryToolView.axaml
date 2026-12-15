@@ -113,6 +113,9 @@
                                         <MenuItem Header="{l:Loc Git_History_OpenDiff}"
                                                   Command="{Binding $parent[UserControl].DataContext.History.OpenFileDiffCommand}" CommandParameter="{Binding}"
                                                   AutomationProperties.AutomationId="History.File.OpenDiff" />
+                                        <MenuItem Header="{l:Loc Git_Compare_External}"
+                                                  Command="{Binding $parent[UserControl].DataContext.History.OpenFileDiffExternalCommand}" CommandParameter="{Binding}"
+                                                  AutomationProperties.AutomationId="History.File.OpenExternal" />
                                     </ContextMenu>
                                 </Grid.ContextMenu>
                             </Grid>

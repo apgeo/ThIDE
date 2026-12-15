@@ -170,6 +170,9 @@ public sealed partial class HistoryViewModel : ObservableObject
     public event EventHandler? ShowRequested;
     /// <summary>Raised when a diff is ready to show.</summary>
     public event EventHandler<CompareRequest>? CompareRequested;
+
+    /// <summary>Raised to open a file's diff in the external compare program (Settings ▸ Git).</summary>
+    public event EventHandler<CompareRequest>? ExternalCompareRequested;
     /// <summary>Raised with a message when a diff could not be made.</summary>
     public event EventHandler<string>? CompareFailed;
     /// <summary>Raised to show the "what changed" report for a range of commits.</summary>
@@ -365,6 +368,15 @@ public sealed partial class HistoryViewModel : ObservableObject
             CompareRequested?.Invoke(this, request);
     }
 
+    /// <summary>A file's diff in the selected commit, in the external compare program.</summary>
+    [RelayCommand]
+    private async Task OpenFileDiffExternal(HistoryFileItem? file)
+    {
+        if (file is null || SelectedCommit is not { } commit) return;
+        if (await BuildDiffAsync(commit.Entry, file.File).ConfigureAwait(true) is { } request)
+            ExternalCompareRequested?.Invoke(this, request);
+    }
+
     /// <summary>In a file's history: that file's diff in a commit (double-click on the commit).</summary>
     [RelayCommand]
     private async Task OpenCommitDiff(HistoryCommitItem? item)
@@ -404,7 +416,12 @@ public sealed partial class HistoryViewModel : ObservableObject
         var parentShort = parent is null ? "" : parent[..Math.Min(7, parent.Length)];
         var leftLabel = parent is null || file.Status == 'A' ? Tr.Get("Git_History_NoFileBefore") : parentShort + "  " + oldPath;
         var rightLabel = file.Status == 'D' ? Tr.Get("Git_History_FileDeleted") : commit.ShortOid + "  " + file.Path;
-        return new CompareRequest(string.Format(Tr.Get("Git_History_DiffTitleFmt"), name, commit.ShortOid), leftLabel, leftText, rightLabel, rightText);
+        return new CompareRequest(string.Format(Tr.Get("Git_History_DiffTitleFmt"), name, commit.ShortOid), leftLabel, leftText, rightLabel, rightText)
+        {
+            External = new ExternalCompareSource(name,
+                parent is not null && file.Status != 'A' ? parent : null, oldPath,
+                file.Status != 'D' ? commit.Oid : null, file.Path),
+        };
     }
 
     // ---- actions -------------------------------------------------------------------------------

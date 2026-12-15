@@ -139,6 +139,9 @@ public partial class MainWindow : Window
                 vm.SourceControl.CompareRequested += (_, c) => ShowDiff(c);
                 vm.SourceControl.BranchMenuRequested += (_, _) => _ = ShowBranchMenuAsync(vm.SourceControl);
                 vm.History.CompareRequested += (_, c) => ShowDiff(c);
+                // The same comparisons in the compare program chosen in Settings ▸ Git.
+                vm.SourceControl.ExternalCompareRequested += (_, c) => _ = OpenExternalCompareAsync(this, c);
+                vm.History.ExternalCompareRequested += (_, c) => _ = OpenExternalCompareAsync(this, c);
                 vm.History.CompareFailed += (_, message) =>
                     _ = new MessageDialog(ThIDE.Resources.Tr.Get("Tool_History"), message).ShowAsync(this);
                 if (AppServices.Provider.GetService<IGitLineService>() is { } gitLines)
@@ -566,6 +569,15 @@ public partial class MainWindow : Window
 
     // ----- diff editor ----------------------------------------
     // A comparison opens in its own window, beside the main one (not modal: several can be open).
+    /// <summary>Opens <paramref name="request"/> in the external compare program; says why when it cannot.</summary>
+    internal static async System.Threading.Tasks.Task OpenExternalCompareAsync(Window owner, ThIDE.ViewModels.CompareRequest request)
+    {
+        if (AppServices.Provider.GetService<IExternalCompareService>() is not { } compare) return;
+        var problem = await compare.OpenAsync(request.Title, request.LeftLabel, request.LeftText, request.RightLabel, request.RightText, request.External);
+        if (problem is not null)
+            await new MessageDialog(ThIDE.Resources.Tr.Get("Git_Compare_External"), problem).ShowAsync(owner);
+    }
+
     private void ShowDiff(ThIDE.ViewModels.CompareRequest request)
     {
         var documents = AppServices.Provider.GetService<IDocumentService>();
@@ -1574,7 +1586,10 @@ public partial class MainWindow : Window
         var gitPrefs = new GitPreferencesViewModel(settings, AppServices.Provider.GetService<IGitPermission>(),
             AppServices.Provider.GetService<Therion.Processing.Abstractions.IExternalToolPathOverrides>(),
             AppServices.Provider.GetService<IGitService>(), AppServices.Provider.GetService<IGitRemoteMemory>(),
-            AppServices.Provider.GetService<IAskpassBridge>(), AppServices.Provider.GetService<IWorkspaceSession>()?.RootPath);
+            AppServices.Provider.GetService<IAskpassBridge>(), AppServices.Provider.GetService<IWorkspaceSession>()?.RootPath)
+        {
+            CompareService = AppServices.Provider.GetService<IExternalCompareService>(),
+        };
         if (AppServices.Provider.GetService<IGitService>()?.Current is { State: GitRepoState.Ready, Repository: { } repository })
             gitPrefs.AttachRepository(repository.TopLevel,
                 AppServices.Provider.GetService<IWorkspaceSession>()?.Candidates.Select(c => c.FullPath).ToList() ?? []);

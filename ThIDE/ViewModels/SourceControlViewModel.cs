@@ -86,7 +86,12 @@ public sealed class SourceControlGroup
 /// <summary>A comparison ready to show: an older text on the left, a newer one on the right.</summary>
 /// <param name="WorkingFile">The right side is this file as the user works on it (full path): the diff
 /// editor lets the user edit it there, through the file's own editor document. Null: both read-only.</param>
-public sealed record CompareRequest(string Title, string LeftLabel, string LeftText, string RightLabel, string RightText, string? WorkingFile = null);
+public sealed record CompareRequest(string Title, string LeftLabel, string LeftText, string RightLabel, string RightText, string? WorkingFile = null)
+{
+    /// <summary>Where the two sides come from in git, so "Open in external compare" hands the program the
+    /// real bytes (null: the texts above are all there is).</summary>
+    public ExternalCompareSource? External { get; init; }
+}
 
 public sealed partial class SourceControlViewModel : ObservableObject
 {
@@ -181,6 +186,9 @@ public sealed partial class SourceControlViewModel : ObservableObject
 
     /// <summary>Raised when a comparison is ready to show (the shell opens the diff window).</summary>
     public event EventHandler<CompareRequest>? CompareRequested;
+
+    /// <summary>Raised to open a comparison in the external compare program (Settings ▸ Git).</summary>
+    public event EventHandler<CompareRequest>? ExternalCompareRequested;
     /// <summary>Raised with a message when a comparison could not be made.</summary>
     public event EventHandler<string>? CompareFailed;
     /// <summary>Raised to show the Source Control panel (from the status bar).</summary>
@@ -476,6 +484,15 @@ public sealed partial class SourceControlViewModel : ObservableObject
     [RelayCommand]
     private Task Compare(SourceControlItem? item) => item is null ? Task.CompletedTask : CompareFile(item.FullPath);
 
+    /// <summary>A file and its last-commit version in the external compare program.</summary>
+    [RelayCommand]
+    private async Task CompareExternal(SourceControlItem? item)
+    {
+        if (item is null || _git is null) return;
+        if (await BuildCompareAsync(item.FullPath).ConfigureAwait(true) is { } request)
+            ExternalCompareRequested?.Invoke(this, request);
+    }
+
     /// <summary>Compares a file (by full path) with its last-commit version: from the panel, the
     /// Explorer and the editor tab.</summary>
     [RelayCommand]
@@ -522,10 +539,15 @@ public sealed partial class SourceControlViewModel : ObservableObject
             rightText = "";
         }
 
+        var working = open is not null || File.Exists(fullPath) ? fullPath : null;
         return new CompareRequest(
             string.Format(Tr.Get("Git_Diff_TitleFmt"), Path.GetFileName(fullPath)),
             Tr.Get(head.Found ? "Git_Diff_Head" : "Git_Diff_HeadMissing"), head.Text,
-            rightLabel, rightText, open is not null || File.Exists(fullPath) ? fullPath : null);
+            rightLabel, rightText, working)
+        {
+            External = new ExternalCompareSource(Path.GetFileName(fullPath), head.Found ? "HEAD" : null, null, null, null,
+                File.Exists(fullPath) ? fullPath : null),
+        };
     }
 
     // ---- helpers ---------------------------------------------------------------------

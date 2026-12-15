@@ -201,6 +201,10 @@ internal static class AppServices
         services.AddSingleton<IGitPermission>(sp => (IGitPermission)sp.GetRequiredService<IWorkspaceTrustService>());
         // Where git's and ssh's questions (sign-in, passphrase, host key) are shown: the askpass bridge.
         services.AddSingleton<IAskpassBridge, AskpassBridge>();
+        // Every git command ThIDE runs, for the Git log panel (memory only, a fixed-size ring).
+        services.AddSingleton(_ => new Therion.Vcs.GitCommandLog());
+        services.AddSingleton<IExternalCompareService>(sp => new ExternalCompareService(
+            sp.GetRequiredService<IAppSettingsService>(), sp.GetRequiredService<IGitService>(), sp.GetService<ILogService>()));
         // Git awareness of the workspace's repository (status, last-commit versions).
         services.AddSingleton<IGitService, GitService>();
         // Sync, commit, fetch, pull, push, clone, put under git; its questions are windows.
@@ -314,6 +318,8 @@ internal static class AppServices
         services.AddSingleton<ViewModels.Docking.HistoryToolViewModel>();
         services.AddSingleton<ChangeReportViewModel>(sp => new ChangeReportViewModel(sp.GetRequiredService<IGitSurveyService>(), sp.GetService<IGitSyncService>()));
         services.AddSingleton<ViewModels.Docking.ChangeReportToolViewModel>();
+        services.AddSingleton(sp => new GitLogViewModel(sp.GetRequiredService<Therion.Vcs.GitCommandLog>()));
+        services.AddSingleton<ViewModels.Docking.GitLogToolViewModel>();
         services.AddSingleton<IGitLineService>(sp => new GitLineService(sp.GetRequiredService<IGitService>(), sp.GetRequiredService<IDocumentService>()));
         services.AddSingleton<ViewModels.Docking.LivePreviewToolViewModel>();
         services.AddSingleton<ViewModels.Docking.MapViewerToolViewModel>();

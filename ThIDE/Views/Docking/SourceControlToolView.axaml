@@ -234,6 +234,12 @@
                                                 ToolTip.Tip="{Binding FullPath}">
                                             <Border.ContextMenu>
                                                 <ContextMenu AutomationProperties.AutomationId="SourceControl.Row.Menu">
+                                                    <MenuItem Header="{l:Loc Git_CompareWithLastCommit}" IsVisible="{Binding CanCompare}"
+                                                              Command="{Binding $parent[UserControl].DataContext.SourceControl.CompareCommand}" CommandParameter="{Binding}"
+                                                              AutomationProperties.AutomationId="SourceControl.Row.CompareMenu" />
+                                                    <MenuItem Header="{l:Loc Git_Compare_External}" IsVisible="{Binding CanCompare}"
+                                                              Command="{Binding $parent[UserControl].DataContext.SourceControl.CompareExternalCommand}" CommandParameter="{Binding}"
+                                                              AutomationProperties.AutomationId="SourceControl.Row.CompareExternal" />
                                                     <MenuItem Header="{l:Loc Git_Ignore_Menu}" AutomationProperties.AutomationId="SourceControl.Row.Ignore">
                                                         <MenuItem Header="{l:Loc Git_Ignore_ThisFile}" IsVisible="{Binding IsFile}"
                                                                   Click="OnIgnoreFile"

@@ -5,7 +5,8 @@
 // report), the open project's rules "never push coordinates publicly" and "commit received files as
 // they arrived" (in its project.json), and the folders where git may run, each with Remove (immediate,
 // like the trusted-folder list). The SSH key helper is in GitPreferencesViewModel.Ssh.cs, the map
-// compile on the server in GitPreferencesViewModel.ServerMaps.cs.
+// compile on the server in GitPreferencesViewModel.ServerMaps.cs, sign-in and the compare program in
+// GitPreferencesViewModel.Credentials.cs.
 
 using System;
 using System.Collections.ObjectModel;
@@ -105,6 +106,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         if (runner is null)
         {
             IdentityNote = Resources.Tr.Get("Pref_Git_IdentityNoGit");
+            await LoadCredentialsAsync().ConfigureAwait(true);
             return;
         }
         _loadedIdentity = await GitGlobalConfig.ReadIdentityAsync(runner).ConfigureAwait(true);
@@ -112,6 +114,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         UserEmail = _loadedIdentity.Email ?? "";
         IdentityLoaded = true;
         IdentityNote = Resources.Tr.Get("Pref_Git_IdentityHelp");
+        await LoadCredentialsAsync().ConfigureAwait(true);
     }
 
     [RelayCommand]
@@ -143,6 +146,11 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
             GitCompileBeforeCommit = CompileBeforeCommit,
             GitMovedStationTolerance = (double)Math.Clamp(MovedStationTolerance, 0m, 100m),
         });
+        if (CompareTools.Count > 0)
+        {
+            var (tool, command) = CompareChoice();
+            _settings.Update(st => st with { GitCompareTool = tool, GitCompareCommand = command });
+        }
         if (_projectRoot is not null && NeverPushCoordinates != _loadedNeverPush)
             ProjectGitRules.SetNeverPushCoordinatesPublicly(_projectRoot, _settings.Current.ProjectConfigLocation, NeverPushCoordinates);
         if (_projectRoot is not null && CommitRawImports != _loadedCommitRawImports)
