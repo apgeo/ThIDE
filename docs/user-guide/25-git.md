@@ -317,6 +317,70 @@ temporary folder, marks them read-only, and opens it in place of your project. A
 **Back to my project**. The copy has no git history and is not a working copy: changes made there
 are not kept. It is deleted when you leave it (or, if ThIDE was closed first, at a later start).
 
+## Work in files: an expedition without a network
+
+At camp there is often no network and no server, but several laptops. Git can still carry the work
+between them in a file (a *git bundle*) on a USB stick or sent by any other means. No remote is
+needed on either side.
+
+**Git → Export New Work to a File…** writes the commits of the current branch that the other laptop
+lacks. It asks what that laptop already has:
+
+- **Everything up to the last file exchanged**: the usual choice once the laptops have swapped a
+  file; ThIDE remembers, for each branch, how far the last file sent and the last file received
+  went;
+- **What the remote already has**: when both laptops last synced with the same server before
+  leaving;
+- **Everything up to a tag or commit**, for example the tag set before the expedition;
+- **Nothing yet: write the whole history**: always works, and makes a bigger file.
+
+Then it suggests a file name made of the project, the branch, the date and the time, and says how
+many commits it wrote. When the other laptop already has everything, it writes nothing and says so.
+
+**Git → Import Work from a File…** on the other laptop checks the file with git first, then brings
+its commits in and merges them exactly as [Sync](#sync) does: the same conflicts flow, the same
+reload of open files and of the index, and the same question when the project's automation changed.
+Nothing is pushed. If the file starts from commits this laptop does not have (it was exported from a
+point too far ahead), nothing is changed and the message lists the missing commits: export again
+from an earlier point, or with the whole history. A file that was not copied completely is refused
+the same way.
+
+Both commands are also in the ⋯ menu of the Source Control panel and in the command palette. Back
+home, a normal **Sync** with the server carries everything on.
+
+## Received files kept as they arrived
+
+When you import a TopoDroid, Survex, Compass or GPX file that is inside the project (from the
+incoming folder, or with an Import command), ThIDE first commits the received file alone and
+unchanged, with a message such as "Raw import: day3.th (TopoDroid)", and then makes the import's own
+edits, which are left for your commit. The original data thus stays in the history even after the
+survey files are edited. It is skipped, with a notice, when other changes are already staged
+(`git add`), when `.gitignore` leaves the file out, or while a merge is not finished; the import goes
+on in every case. A file imported from outside the project is not copied in, so it is not committed.
+The option is on by default and belongs to the project (**Settings → Git**).
+
+## Maps compiled on the server
+
+Most git hostings can run a job on every push (CI). **Settings → Git → Compile the maps on the server
+on every push** (off by default) writes a workflow file that installs Therion, compiles each
+thconfig of the project and keeps the maps and models it exports as results you can download from
+the hosting's page for that run:
+
+1. Turn the option on and pick the **Hosting**: Forgejo (`.forgejo/workflows/thide-maps.yml`), Gitea
+   (`.gitea/workflows/thide-maps.yml`), GitHub (`.github/workflows/thide-maps.yml`) or GitLab
+   (`.gitlab-ci.yml`).
+2. Pick where Therion comes from: the Debian/Ubuntu `therion` package (the default), or a container
+   image that already has Therion; for Forgejo, Gitea and GitHub the image also needs Node.js, on a
+   Debian or Ubuntu base, for the checkout step.
+3. **Preview and write…** shows the file before anything is written. ThIDE never overwrites a file it
+   did not write: if `.gitlab-ci.yml` already exists, for example, add the compile to it by hand.
+4. Commit and push the file like any other change. The compiling starts on the server with that
+   push.
+
+On Forgejo and Gitea, Actions must be enabled for the repository and a runner must be available;
+the runner label (`runs-on`) may need changing for your server. Turning the option off offers to
+remove the files ThIDE wrote; commit the removal to stop the compiling on the server.
+
 ## Files git should not keep
 
 Right-click a file or folder in the Explorer, or a row in the Source Control panel, and choose
@@ -436,6 +500,11 @@ checked even when the public-remote check is off.
 - **A station counts as moved beyond** N m (0.05 m by default), for the *What changed* report.
   Positions are worked out without loop closure, so a very small value can list stations in loops
   that did not really move.
+- **This project: commit received survey files as they arrived, before importing them** (on by
+  default): see [Received files kept as they arrived](#received-files-kept-as-they-arrived); it is
+  written to the project's `.thide/project.json`.
+- **Maps compiled on the server** (off by default): see
+  [Maps compiled on the server](#maps-compiled-on-the-server).
 - **This project: never push coordinates to a public remote**: the project's rule (see
   [Coordinates in a push](#coordinates-in-a-push)); it is written to the project's
   `.thide/project.json`.
