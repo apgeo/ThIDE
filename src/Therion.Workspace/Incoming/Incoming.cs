@@ -17,6 +17,9 @@ public sealed class GitProjectSettings
 {
     /// <summary>Never push fixed points with real coordinates, or the entrances they locate, to a remote anyone can read.</summary>
     public bool NeverPushCoordinatesPublicly { get; set; }
+
+    /// <summary>In a git project, commit a received file as it arrived before an import edits the survey files (on unless turned off).</summary>
+    public bool CommitRawImports { get; set; } = true;
 }
 
 public sealed class ProjectSettingsFile
@@ -72,4 +75,40 @@ public sealed class StableFileTracker(Func<string, (long Size, DateTime Modified
     public void Forget(string path) => _seen.Remove(path);
 
     public void Clear() => _seen.Clear();
+}
+
+/// <summary>The program that made a received survey file, for the raw import commit's message.</summary>
+public static class RawImportTool
+{
+    /// <summary>
+    /// "TopoDroid" for a .th whose first lines say TopoDroid wrote it, else by extension: Survex
+    /// (.svx), Compass (.dat, .mak), GPX (.gpx), Therion (.th, .th2), a shot table (.csv, .tsv: null,
+    /// as it names no program). <paramref name="head"/> is the start of the file, when read.
+    /// </summary>
+    public static string? Detect(string path, string? head)
+    {
+        var ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext is ".th" or ".th2" && head is not null && head.Contains("TopoDroid", StringComparison.OrdinalIgnoreCase)) return "TopoDroid";
+        return ext switch
+        {
+            ".svx" => "Survex",
+            ".dat" or ".mak" => "Compass",
+            ".gpx" => "GPX",
+            ".th" or ".th2" => "Therion",
+            _ => null,
+        };
+    }
+
+    /// <summary>The first <paramref name="bytes"/> of a file as text (enough to see who wrote it); null when unreadable.</summary>
+    public static string? ReadHead(string path, int bytes = 2048)
+    {
+        try
+        {
+            using var f = File.OpenRead(path);
+            var buffer = new byte[bytes];
+            var n = f.Read(buffer, 0, buffer.Length);
+            return System.Text.Encoding.UTF8.GetString(buffer, 0, n);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
 }

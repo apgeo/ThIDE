@@ -56,6 +56,10 @@ public interface IGitOperations
     Task<string?> HeadAsync(CancellationToken ct);
     /// <summary><c>merge --no-edit @{upstream}</c>.</summary>
     Task<GitOpResult> MergeUpstreamAsync(CancellationToken ct);
+    /// <summary>The files <paramref name="revision"/> changed since this branch and it parted (what merging it would touch).</summary>
+    Task<IReadOnlyList<string>> IncomingChangedPathsAsync(string revision, CancellationToken ct);
+    /// <summary><c>merge --no-edit</c> of <paramref name="revision"/> (a full ref name or a commit).</summary>
+    Task<GitOpResult> MergeAsync(string revision, CancellationToken ct);
     Task<GitOpResult> AbortMergeAsync(CancellationToken ct);
     /// <summary><c>revert --abort</c>: a revert that stopped on conflicts is undone.</summary>
     Task<GitOpResult> AbortRevertAsync(CancellationToken ct);
@@ -144,9 +148,11 @@ public sealed class GitOperations : IGitOperations, IGitConflictOperations
         GitOpResult.From(await Run(["fetch", "--progress"], ct,
             new GitRunOptions { Network = true, Interactive = interactive, Progress = progress }).ConfigureAwait(false));
 
-    public async Task<IReadOnlyList<string>> UpstreamChangedPathsAsync(CancellationToken ct)
+    public Task<IReadOnlyList<string>> UpstreamChangedPathsAsync(CancellationToken ct) => IncomingChangedPathsAsync("@{upstream}", ct);
+
+    public async Task<IReadOnlyList<string>> IncomingChangedPathsAsync(string revision, CancellationToken ct)
     {
-        var r = await Run(["diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", "--no-textconv", "HEAD...@{upstream}"], ct).ConfigureAwait(false);
+        var r = await Run(["diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", "--no-textconv", "HEAD..." + revision, "--"], ct).ConfigureAwait(false);
         if (!r.Succeeded) throw new GitCommandException(r);
         return SplitZ(r.Output);
     }
@@ -157,8 +163,13 @@ public sealed class GitOperations : IGitOperations, IGitConflictOperations
         return r.Succeeded ? r.OutputText.Trim() : null;
     }
 
-    public async Task<GitOpResult> MergeUpstreamAsync(CancellationToken ct) =>
-        GitOpResult.From(await Run(["merge", "--no-edit", "@{upstream}"], ct, new GitRunOptions { Timeout = HookTimeout }).ConfigureAwait(false));
+    public Task<GitOpResult> MergeUpstreamAsync(CancellationToken ct) => MergeAsync("@{upstream}", ct);
+
+    public async Task<GitOpResult> MergeAsync(string revision, CancellationToken ct)
+    {
+        if (revision.StartsWith('-')) throw new ArgumentException("Not a revision.", nameof(revision));
+        return GitOpResult.From(await Run(["merge", "--no-edit", revision], ct, new GitRunOptions { Timeout = HookTimeout }).ConfigureAwait(false));
+    }
 
     public async Task<GitOpResult> AbortMergeAsync(CancellationToken ct) =>
         GitOpResult.From(await Run(["merge", "--abort"], ct).ConfigureAwait(false));

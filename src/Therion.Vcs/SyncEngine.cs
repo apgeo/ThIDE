@@ -14,6 +14,8 @@
 //      (hooks, tasks, macros) changed, with the diff, so the app can reload and ask for trust again.
 //      A merge also reports the commit it started from, so the app can show what came in.
 //
+// The same merge brings in a branch read from a bundle file (MergeRevisionAsync), with no remote.
+//
 // Before the first push to a remote, a best-effort check asks whether anyone can read it without
 // signing in; if so, the user is warned once for that remote. Before every push the app is asked
 // once more (ConfirmPushAsync) with what the remote already has, so it can look at what the push
@@ -402,30 +404,10 @@ public sealed class SyncEngine
 
             if (status.Branch.Behind > 0)
             {
-                // Git refuses a merge that would overwrite uncommitted changes (and an untracked file
-                // in the way). Find those files first, so they can be named.
-                var incoming = await _git.UpstreamChangedPathsAsync(ct).ConfigureAwait(false);
-                var dirty = new HashSet<string>(status.Changes.SelectMany(e => e.OriginalPath is { } o ? new[] { e.Path, o } : [e.Path]), PathComparer);
-                var clash = incoming.Where(dirty.Contains).Distinct(PathComparer).OrderBy(p => p, StringComparer.Ordinal).ToList();
-                if (clash.Count > 0) return With(new SyncResult(SyncOutcome.WouldOverwrite) { Files = clash });
-
-                var before = await _git.HeadAsync(ct).ConfigureAwait(false);
-                firstHead ??= before;
-                _ui.ReportStage(SyncStage.Merging);
-                var merge = await _git.MergeUpstreamAsync(ct).ConfigureAwait(false);
-                if (!merge.Succeeded)
-                {
-                    var after = await _git.StatusAsync(ct).ConfigureAwait(false);
-                    if (after.HasConflicts || after.Operation == GitOperation.Merge)
-                    {
-                        if (before is not null) changed.AddRange(await _git.ChangedPathsAsync(before, null, ct).ConfigureAwait(false));
-                        var conflicted = after.Entries.Where(e => e.State == GitFileState.Conflicted).Select(e => e.Path).ToList();
-                        return With(new SyncResult(SyncOutcome.Conflicts) { Files = conflicted, Message = merge.Message });
-                    }
-                    return With(FromFailure(merge, network: false));
-                }
+                var step = await MergeStepAsync(status, null, changed, ct).ConfigureAwait(false);
+                firstHead ??= step.Before;
+                if (step.Stop is { } mergeStop) return With(mergeStop);
                 merged = true;
-                if (before is not null) changed.AddRange(await _git.ChangedPathsAsync(before, "HEAD", ct).ConfigureAwait(false));
                 status = await _git.StatusAsync(ct).ConfigureAwait(false);
             }
 
@@ -449,6 +431,65 @@ public sealed class SyncEngine
 
         var automation = firstHead is null ? null : await AutomationChangeAsync(firstHead, changed, ct).ConfigureAwait(false);
         return With(new SyncResult(SyncOutcome.Done) { Pushed = pushed, Automation = automation });
+    }
+
+    /// <summary>
+    /// Merges <paramref name="revision"/> (a branch read from a bundle file) into the current branch the
+    /// way Sync merges the upstream: files with uncommitted changes the merge would overwrite stop it and
+    /// are named, conflicts stop it, and what changed on disk and in the .thide automation is reported.
+    /// No upstream, remote or network is needed, and nothing is pushed.
+    /// </summary>
+    public async Task<SyncResult> MergeRevisionAsync(string revision, CancellationToken ct = default)
+    {
+        var status = await _git.StatusAsync(ct).ConfigureAwait(false);
+        if (Blocked(status, needUpstream: false) is { } blocked) return blocked;
+        if (await EnsureIdentityAsync(ct).ConfigureAwait(false) is { } noIdentity) return noIdentity;
+        var changed = new List<string>();
+        var step = await MergeStepAsync(status, revision, changed, ct).ConfigureAwait(false);
+        var merged = step.Stop is null;
+        SyncResult With(SyncResult r) => r with { ChangedPaths = Full(changed), Merged = merged, MergedFrom = merged ? step.Before : null };
+        if (step.Stop is { } stop) return With(stop);
+        var automation = step.Before is null ? null : await AutomationChangeAsync(step.Before, changed, ct).ConfigureAwait(false);
+        return With(new SyncResult(SyncOutcome.Done) { Automation = automation });
+    }
+
+    /// <param name="Stop">Why the merge did not happen (would overwrite, conflicts, failed); null when it did.</param>
+    /// <param name="Before">The commit HEAD was at before the merge.</param>
+    private sealed record MergeStep(SyncResult? Stop, string? Before);
+
+    /// <summary>
+    /// One merge of <paramref name="revision"/> (null: the upstream), adding the files it changed on
+    /// disk to <paramref name="changed"/>.
+    /// </summary>
+    private async Task<MergeStep> MergeStepAsync(RepoStatus status, string? revision, List<string> changed, CancellationToken ct)
+    {
+        // Git refuses a merge that would overwrite uncommitted changes (and an untracked file in the
+        // way). Find those files first, so they can be named.
+        var incoming = revision is null
+            ? await _git.UpstreamChangedPathsAsync(ct).ConfigureAwait(false)
+            : await _git.IncomingChangedPathsAsync(revision, ct).ConfigureAwait(false);
+        var dirty = new HashSet<string>(status.Changes.SelectMany(e => e.OriginalPath is { } o ? new[] { e.Path, o } : [e.Path]), PathComparer);
+        var clash = incoming.Where(dirty.Contains).Distinct(PathComparer).OrderBy(p => p, StringComparer.Ordinal).ToList();
+        if (clash.Count > 0) return new MergeStep(new SyncResult(SyncOutcome.WouldOverwrite) { Files = clash }, null);
+
+        var before = await _git.HeadAsync(ct).ConfigureAwait(false);
+        _ui.ReportStage(SyncStage.Merging);
+        var merge = revision is null
+            ? await _git.MergeUpstreamAsync(ct).ConfigureAwait(false)
+            : await _git.MergeAsync(revision, ct).ConfigureAwait(false);
+        if (!merge.Succeeded)
+        {
+            var after = await _git.StatusAsync(ct).ConfigureAwait(false);
+            if (after.HasConflicts || after.Operation == GitOperation.Merge)
+            {
+                if (before is not null) changed.AddRange(await _git.ChangedPathsAsync(before, null, ct).ConfigureAwait(false));
+                var conflicted = after.Entries.Where(e => e.State == GitFileState.Conflicted).Select(e => e.Path).ToList();
+                return new MergeStep(new SyncResult(SyncOutcome.Conflicts) { Files = conflicted, Message = merge.Message }, before);
+            }
+            return new MergeStep(FromFailure(merge, network: false), before);
+        }
+        if (before is not null) changed.AddRange(await _git.ChangedPathsAsync(before, "HEAD", ct).ConfigureAwait(false));
+        return new MergeStep(null, before);
     }
 
     /// <summary>A push to the upstream: the remote has what its remote-tracking branch holds.</summary>
