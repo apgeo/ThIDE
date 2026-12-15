@@ -1,6 +1,7 @@
 // Everything ThIDE does to a repository: Sync and its single steps (Commit, Fetch, Pull, Push,
 // Publish branch, Abort merge, Discard), Clone, Put project under git and Add remote, plus the
-// fetch on open. The steps themselves are Therion.Vcs's SyncEngine; this service gives it git (the
+// fetch on open. Resolving conflicts (keep mine, take theirs, mark resolved, finish the merge) is
+// in GitSyncService.Conflicts.cs. The steps themselves are Therion.Vcs's SyncEngine; this service gives it git (the
 // runner of GitService, with the askpass bridge), the user (IGitDialogs) and the workspace, and acts
 // on what came back:
 //  - files git changed on disk: the project is reindexed, and open editors reload through the
@@ -40,7 +41,7 @@ public interface IGitDialogs
     Task<bool> ConfirmRetrustAsync(string root, AutomationChange change);
     /// <summary>A merge would overwrite these files; true to commit them first.</summary>
     Task<bool> OfferCommitForOverwriteAsync(IReadOnlyList<string> files);
-    /// <summary>A merge stopped with conflicts; true to abort it.</summary>
+    /// <summary>A merge stopped with conflicts; true to abort it, false to resolve them.</summary>
     Task<bool> OfferAbortMergeAsync(IReadOnlyList<string> files, string message);
     Task<bool> ConfirmDiscardAsync(IReadOnlyList<string> fileNames);
     Task<CloneRequest?> AskCloneAsync();
@@ -80,9 +81,22 @@ public interface IGitSyncService
     Task AddRemoteAsync();
     /// <summary>Stops the network step that is running (the git process is ended).</summary>
     void CancelCurrent();
+
+    // ---- conflicts ----
+    /// <summary>Keep mine or take theirs for a whole file in conflict (a side that deleted the file
+    /// deletes it). Asks first when the file has unsaved edits in an editor.</summary>
+    Task TakeSideAsync(GitFileEntry file, ConflictSide side);
+    /// <summary>Marks a file resolved as it is on disk (an open editor is saved first). Asks when
+    /// conflict markers are still in it.</summary>
+    Task MarkResolvedAsync(GitFileEntry file);
+    /// <summary>Commits the merge once no file is in conflict.</summary>
+    Task FinishMergeAsync();
+    /// <summary>The common ancestor's, my and their version of a file in conflict, decoded the way
+    /// the editor decodes it; null when the file is not in conflict.</summary>
+    Task<ConflictTexts?> ReadConflictVersionsAsync(string fullPath);
 }
 
-public sealed class GitSyncService : IGitSyncService
+public sealed partial class GitSyncService : IGitSyncService
 {
     private readonly IGitService _git;
     private readonly IGitPermission _permission;
@@ -200,9 +214,20 @@ public sealed class GitSyncService : IGitSyncService
 
     private enum GitOp { Sync, Commit, Fetch, FetchOnOpen, Pull, Push, Publish, Abort, Discard }
 
-    private async Task RunAsync(GitOp op, Func<SyncEngine, CancellationToken, Task<SyncResult>> step)
+    private Task RunAsync(GitOp op, Func<SyncEngine, CancellationToken, Task<SyncResult>> step)
     {
         var quiet = op == GitOp.FetchOnOpen;
+        return RunCoreAsync(quiet, async engine =>
+        {
+            var result = await step(engine.Engine, Token).ConfigureAwait(true);
+            await HandleAsync(op, engine, result, quiet).ConfigureAwait(true);
+        });
+    }
+
+    /// <summary>One operation at a time: <paramref name="body"/> runs with the repository's engine,
+    /// then the status is read again. Git refusing to run here, or failing outright, is reported.</summary>
+    private async Task RunCoreAsync(bool quiet, Func<EngineContext, Task> body)
+    {
         if (!TryBegin())
         {
             if (!quiet) await _dialogs.ShowMessageAsync(Tr.Get("Git_Title"), Tr.Get("Git_Busy")).ConfigureAwait(true);
@@ -211,8 +236,7 @@ public sealed class GitSyncService : IGitSyncService
         try
         {
             if (await EngineAsync(quiet).ConfigureAwait(true) is not { } engine) return;
-            var result = await step(engine.Engine, Token).ConfigureAwait(true);
-            await HandleAsync(op, engine, result, quiet).ConfigureAwait(true);
+            await body(engine).ConfigureAwait(true);
         }
         catch (GitNotAllowedException)
         {
@@ -231,7 +255,12 @@ public sealed class GitSyncService : IGitSyncService
         }
     }
 
-    private sealed record EngineContext(SyncEngine Engine, string Root, GitRepository Repository);
+    private sealed record EngineContext(SyncEngine Engine, string Root, GitRepository Repository, IGitOperations Ops, GitRunner Runner)
+    {
+        /// <summary>The conflict commands: the same operations (or the real ones, when a test's wrapper has none).</summary>
+        public IGitConflictOperations Conflicts => Ops as IGitConflictOperations ?? new GitOperations(Runner, Repository);
+        public SyncScope Scope => new(Repository.TopLevel, Root);
+    }
 
     private async Task<EngineContext?> EngineAsync(bool quiet)
     {
@@ -246,8 +275,9 @@ public sealed class GitSyncService : IGitSyncService
             if (!quiet) await _dialogs.ShowMessageAsync(Tr.Get("Git_Title"), Tr.Get("Git_Panel_Missing")).ConfigureAwait(true);
             return null;
         }
-        var engine = new SyncEngine(_ops(runner, repo), new Interaction(this), _probe, new SyncScope(repo.TopLevel, root), Words());
-        return new EngineContext(engine, root, repo);
+        var ops = _ops(runner, repo);
+        var engine = new SyncEngine(ops, new Interaction(this), _probe, new SyncScope(repo.TopLevel, root), Words());
+        return new EngineContext(engine, root, repo, ops, runner);
     }
 
     internal static CommitMessageWords Words() => new(
@@ -300,6 +330,7 @@ public sealed class GitSyncService : IGitSyncService
             case SyncOutcome.Conflicts:
                 if (!await _dialogs.OfferAbortMergeAsync(result.Files, result.Message).ConfigureAwait(true))
                 {
+                    // Resolve them: the conflicts view opens itself when the status shows the merge.
                     SetLastMessage(Tr.Get("Git_ConflictsLeft"));
                     break;
                 }

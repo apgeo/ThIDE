@@ -160,7 +160,10 @@ public sealed class ThconfigParser
         Schema.SchemaValidator.Validate(file, Schema.SchemaContext.Thconfig,
             options.EffectiveValidation, Schema.SchemaRegistry.Default, diagnostics, options.Mode);
 
-        return new ParseResult<TherionFile>(file, diagnostics.ToImmutable());
+        // Leftover merge conflict markers: one clear error per conflict instead of the parser's own
+        // complaints about the marker lines.
+        return new ParseResult<TherionFile>(file,
+            ConflictMarkerScanner.WithConflictDiagnostics(diagnostics.ToImmutable(), sourceText, filePath));
     }
 
     /// <summary>The closing keyword for an opaque (unparsed-body) block opener, or null.</summary>

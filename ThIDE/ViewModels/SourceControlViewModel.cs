@@ -1,6 +1,7 @@
 // Source Control: the repository the workspace belongs to, its branch and how it stands against the
-// upstream, and the changed files in three groups (conflicts, changes in the opened folder, other
-// changes in the repository), each with Open, Compare with last commit and Discard. Sync and the
+// upstream, the files in conflict during a merge (ConflictsViewModel: keep mine, take theirs, edit,
+// mark resolved, finish or abort), and the changed files in two groups (changes in the opened folder,
+// other changes in the repository), each with Open, Compare with last commit and Discard. Sync and the
 // single steps (Commit, Fetch, Pull, Push, Publish branch, Abort merge), Clone, Put project under
 // git and Add remote go through IGitSyncService. Also drives the status-bar widget (with
 // "offline") and the git colour of open editor tabs.
@@ -90,6 +91,7 @@ public sealed partial class SourceControlViewModel : ObservableObject
         _documents = documents;
         _sync = sync;
         _confirmAllow = confirmAllow ?? GitAllowPrompt.AskAsync;
+        Conflicts = new ConflictsViewModel(git, sync, documents);
         _git.Changed += (_, _) => OnUi(Apply);
         if (_sync is not null) _sync.StateChanged += (_, _) => OnUi(Apply);
         LocProxy.Instance.PropertyChanged += (_, _) => Apply();   // language switch: rebuild the texts
@@ -146,12 +148,19 @@ public sealed partial class SourceControlViewModel : ObservableObject
 
     public ObservableCollection<SourceControlGroup> Groups { get; } = new();
 
+    /// <summary>The files in conflict and the merge's Finish and Abort (also the Merge Conflicts view's content).</summary>
+    public ConflictsViewModel Conflicts { get; } = new();
+
     /// <summary>Raised when a comparison is ready to show (the shell opens the diff window).</summary>
     public event EventHandler<CompareRequest>? CompareRequested;
     /// <summary>Raised with a message when a comparison could not be made.</summary>
     public event EventHandler<string>? CompareFailed;
     /// <summary>Raised to show the Source Control panel (from the status bar).</summary>
     public event EventHandler? ShowPanelRequested;
+
+    /// <summary>Shows the Merge Conflicts view (the same request a merge found in progress makes).</summary>
+    [RelayCommand]
+    private void OpenConflictsView() => Conflicts.RequestShow();
 
     private void Apply()
     {
@@ -169,7 +178,8 @@ public sealed partial class SourceControlViewModel : ObservableObject
         AheadBehindText = IsReady ? AheadBehind(branch) : "";
         HasConflicts = IsReady && status.HasConflicts;
         ConflictText = HasConflicts ? string.Format(Tr.Get("Git_ConflictsFmt"), status.ConflictCount) : "";
-        HasOperation = IsReady && status.Operation != GitOperation.None;
+        // A merge is ThIDE's to resolve, finish or abort; anything else started elsewhere is only named.
+        HasOperation = IsReady && status.Operation is not (GitOperation.None or GitOperation.Merge);
         OperationText = HasOperation ? string.Format(Tr.Get("Git_Op_InProgressFmt"), OperationName(status.Operation)) : "";
 
         (StatusBarText, StatusBarTooltip, Message) = snap.State switch
@@ -217,13 +227,7 @@ public sealed partial class SourceControlViewModel : ObservableObject
         CanCommit = hasSync && op == GitOperation.None && !snap.Status.HasConflicts && !branch.IsDetached;
         CanPublish = hasSync && op == GitOperation.None && branch.Head is not null && !branch.IsInitial && branch.Upstream is null;
 
-        SyncBlock block = SyncBlock.None;
-        if (op != GitOperation.None) block = SyncBlock.OperationInProgress;
-        else if (snap.Status.HasConflicts) block = SyncBlock.Conflicts;
-        else if (branch.IsDetached) block = SyncBlock.Detached;
-        else if (branch.IsInitial) block = SyncBlock.NoCommit;
-        else if (branch.Upstream is null) block = SyncBlock.NoUpstream;
-        else if (branch.UpstreamGone) block = SyncBlock.UpstreamGone;
+        var block = SyncEngine.BlockOf(snap.Status);
         CanSync = hasSync && block == SyncBlock.None;
         SyncTooltip = !IsReady ? "" : block == SyncBlock.None ? Tr.Get("Git_Sync_Tip") : GitSyncService.BlockText(block);
     }
@@ -231,7 +235,7 @@ public sealed partial class SourceControlViewModel : ObservableObject
     private string StatusText(GitBranchInfo branch, RepoStatus status)
     {
         var text = BranchText;
-        if (HasOperation) text += " · " + OperationName(status.Operation);
+        if (status.Operation != GitOperation.None) text += " · " + OperationName(status.Operation);
         var ab = AheadBehindText;
         return ab.Length > 0 ? text + " " + ab : text;
     }
@@ -246,6 +250,7 @@ public sealed partial class SourceControlViewModel : ObservableObject
         else if (branch.UpstreamGone) lines.Add(string.Format(Tr.Get("Git_Tip_UpstreamGoneFmt"), branch.Upstream));
         else lines.Add(string.Format(Tr.Get("Git_Tip_UpstreamFmt"), branch.Upstream, branch.Ahead, branch.Behind));
         if (HasOperation) lines.Add(OperationText);
+        else if (status.Operation == GitOperation.Merge) lines.Add(Tr.Get("Git_Block_MergeInProgress"));
         lines.Add(Tr.Get("Git_Tip_OpenPanel"));
         return string.Join("\n", lines);
     }
@@ -269,10 +274,10 @@ public sealed partial class SourceControlViewModel : ObservableObject
         {
             if (list.Count > 0) Groups.Add(new SourceControlGroup(id, Tr.Get(key), list.Select(c => new SourceControlItem(c, root))));
         }
-        Add("conflicts", "Git_Group_Conflicts", g.Conflicts);
+        // Conflicts are listed by Conflicts, with their own actions.
         Add("project", "Git_Group_InProject", g.InProject);
         Add("other", "Git_Group_Other", g.Other);
-        HasNoChanges = Groups.Count == 0;
+        HasNoChanges = Groups.Count == 0 && g.Conflicts.Count == 0;
     }
 
     // ---- editor tabs -----------------------------------------------------------------

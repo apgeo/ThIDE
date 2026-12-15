@@ -95,11 +95,12 @@ comenzi (*Afișează Controlul versiunilor*) sau cu un clic pe ramura din bara d
   Deschide dosarul depozitului);
 - ce rulează („Se preia (fetch)…”), cu progresul lui git și **Renunță**;
 - un rând despre ultima operație (*Sincronizat.*, *Autentificare anulată.*);
-- **Renunță la îmbinare** cât timp o îmbinare este oprită pe conflicte;
+- cât timp o îmbinare este oprită pe conflicte, grupul **Conflicte**: fiecare fișier în conflict cu
+  acțiunile lui, apoi **Încheie îmbinarea** și **Renunță la îmbinare** (vedeți
+  [Conflictele](#conflictele));
 - o notă când un rebase sau un cherry-pick pornit în altă parte este încă în desfășurare (încheiați-l
   sau anulați-l într-un terminal);
-- fișierele modificate, în cel mult trei grupuri:
-  - **Conflicte**;
+- fișierele modificate, în cel mult două grupuri:
   - **Modificări în proiect**: fișiere din dosarul deschis;
   - **Alte modificări în acest depozit**: când depozitul cuprinde mai mult decât proiectul (de
     exemplu un depozit pentru o întreagă zonă carstică), modificările din afara dosarului deschis
@@ -128,8 +129,8 @@ Munca dumneavoastră intră în commit înainte ca git să atingă vreun fișier
 întâmpla apoi, versiunea dumneavoastră rămâne în istoric.
 
 Sincronizează este dezactivat, iar indicația lui spune de ce, cât timp nu există o ramură din amonte
-(folosiți **Publică ramura**), nu există încă niciun commit, HEAD este detașat sau o îmbinare ori un
-conflict nu sunt încheiate.
+(folosiți **Publică ramura**), nu există încă niciun commit, HEAD este detașat sau o îmbinare nu este
+încheiată (rezolvați-o și încheiați-o sau renunțați la ea: vedeți [Conflictele](#conflictele)).
 
 ### Foaia de commit
 
@@ -148,10 +149,9 @@ altă parte rămân cum sunt.
   commit (unul debifat, de exemplu). Git nu îl suprascrie, așa că nu se îmbină nimic. ThIDE numește
   fișierele și propune să facă commit cu ele și să continue.
 - **Conflicte.** Și dumneavoastră, și altcineva ați modificat aceleași rânduri dintr-un fișier.
-  Munca dumneavoastră are commit și este în siguranță. ThIDE listează fișierele și oferă **Renunță la
-  îmbinare**, care revine la ultimul dumneavoastră commit. Puteți lăsa și îmbinarea așa cum este,
-  pentru a o rezolva într-un terminal. Rezolvarea conflictelor în ThIDE vine într-o versiune
-  ulterioară.
+  Munca dumneavoastră are commit și este în siguranță. ThIDE listează fișierele și oferă **Rezolvă**
+  sau **Renunță la îmbinare**, care revine la ultimul dumneavoastră commit. **Rezolvă** deschide
+  vizualizarea Conflicte de îmbinare: vedeți [Conflictele](#conflictele).
 
 După o îmbinare, fișierele schimbate de git sunt reîncărcate în editoare, iar proiectul este indexat
 din nou.
@@ -162,6 +162,84 @@ Dacă o aducere (pull) schimbă hook-urile, sarcinile sau macro-urile din `.thid
 rulează comenzi pe calculatorul dumneavoastră), un dosar de încredere încetează să mai fie de
 încredere. ThIDE arată modificările și întreabă dacă îi acordați din nou încrederea; până atunci nu
 rulează nimic definit de proiect.
+
+## Conflictele
+
+Un conflict înseamnă că dumneavoastră și altcineva ați modificat aceleași rânduri dintr-un fișier,
+iar git nu poate ști care versiune este cea bună. Oameni diferiți care lucrează la fișiere de
+topografie diferite se întâlnesc rar; conflictele vin din fișierele index comune (listele de rânduri
+`input`) și de la doi oameni care redesenează același scrap `.th2`. Sincronizați des și preluați la
+deschiderea proiectului (activat implicit), și veți vedea „↓ în urmă” înainte să începeți să editați.
+
+Sincronizarea face commit cu munca dumneavoastră înainte de îmbinare, așa că nimic din ce alegeți aici
+nu o poate pierde: versiunea dumneavoastră rămâne în istoric orice ați păstra.
+
+### Vizualizarea Conflicte de îmbinare
+
+Se deschide singură când o sincronizare se oprește pe conflicte și alegeți **Rezolvă**, și când
+deschideți un proiect aflat încă în mijlocul unei îmbinări (dintr-o sesiune anterioară sau pornită
+într-un terminal). O puteți deschide și cu **Git → Conflicte de îmbinare** sau din grupul
+**Conflicte** al panoului Control versiuni, care oferă aceleași acțiuni.
+
+Fiecare fișier în conflict apare cu ce a făcut fiecare parte (*Modificat de ambele părți*, *Șters de
+ceilalți*, *Șters de dumneavoastră* …) și câte blocuri de conflict au mai rămas în el. Pentru fiecare
+fișier:
+
+- **Păstrează-l pe al meu**: versiunea dumneavoastră a întregului fișier, ca în ultimul commit.
+- **Ia-l pe al lor**: versiunea primită a întregului fișier.
+- **Deschide și editează**: deschideți fișierul și combinați de mână cele două versiuni (mai jos).
+- **Compară**: versiunea dumneavoastră, strămoșul comun și versiunea lor, una lângă alta, cu
+  rândurile schimbate de fiecare parte evidențiate. Doar pentru citire.
+- **Marchează ca rezolvat**: fișierul este acum cum trebuie. Un editor deschis este salvat mai întâi.
+  Cât timp fișierul mai are marcaje de conflict, ThIDE întreabă înainte să-l marcheze, pentru că
+  marcajele ar intra în commit.
+
+Păstrează-l pe al meu și Ia-l pe al lor înlocuiesc fișierul pe disc. Dacă editorul lui are
+modificări nesalvate, ThIDE întreabă mai întâi. În ambele cazuri fișierul este marcat ca rezolvat.
+
+Când una dintre părți a șters fișierul, alegerea este spusă clar: *Păstrează fișierul* sau *Acceptă
+ștergerea* când l-au șters ceilalți, *Acceptă ștergerea* sau *Readu fișierul* când l-ați șters
+dumneavoastră.
+
+Un fișier binar, precum o scanare sau o fotografie, nu poate fi combinat rând cu rând: oferă doar
+Păstrează-l pe al meu și Ia-l pe al lor.
+
+Când nu mai rămâne niciun fișier în conflict, **Încheie îmbinarea** face commit pentru îmbinare. Apoi
+**Sincronizează** o trimite la depozitul la distanță. **Renunță la îmbinare** revine oricând la
+ultimul dumneavoastră commit, ca și cum sincronizarea nu ar fi îmbinat nimic.
+
+### Blocurile de conflict din editor
+
+Git scrie ambele versiuni într-un fișier text aflat în conflict, între rânduri de marcaj:
+
+```
+<<<<<<< HEAD
+    1 2 5.50 90 0
+=======
+    1 2 5.70 90 0
+>>>>>>> origin/main
+```
+
+Rândurile de după `<<<<<<<` sunt ale dumneavoastră, cele de după `=======` sunt ale lor. Cu stilul de
+conflict `diff3` al lui git există și o a treia parte, după `|||||||`: strămoșul comun.
+
+În editor fiecare bloc este colorat (ale dumneavoastră verde, ale lor albastru, strămoșul portocaliu,
+rândurile de marcaj gri), iar rândul `<<<<<<<` poartă patru acțiuni:
+
+- **Păstrează-l pe al meu** și **Ia-l pe al lor**: doar acest bloc;
+- **Păstrează-le pe amândouă**: rândurile dumneavoastră, apoi ale lor (de exemplu pentru două rânduri
+  `input` care trebuie să rămână amândouă);
+- **Compară**: cele trei versiuni ale întregului fișier, una lângă alta.
+
+Fiecare este un singur pas pentru **Editare → Anulează**. Puteți edita blocul și de mână: ștergeți
+rândurile de marcaj și păstrați ce este corect. Apoi salvați și **Marchează ca rezolvat**.
+
+### Marcaje rămase
+
+Un fișier Therion cu un rând de marcaj (unul care începe chiar la începutul rândului cu `<<<<<<<`,
+`|||||||`, `=======` sau `>>>>>>>`) primește o eroare în panoul Diagnostice: *Conflict de îmbinare
+nerezolvat*. **Compilarea** refuză să pornească cât timp un fișier al proiectului are unul și numește
+fișierul și rândul, în loc să lase Therion să se oprească cu un mesaj care nu spune ce este greșit.
 
 ## Commit, preluare, aducere și trimitere separat
 

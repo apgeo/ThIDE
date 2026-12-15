@@ -94,12 +94,66 @@
                    Text="{Binding SourceControl.SyncMessage}" IsVisible="{Binding SourceControl.HasSyncMessage}"
                    AutomationProperties.AutomationId="SourceControl.SyncMessage" />
 
-        <!-- A merge ThIDE stopped on conflicts (or one started elsewhere): Abort merge. -->
-        <Button DockPanel.Dock="Top" Margin="10,6,10,0" HorizontalAlignment="Left"
-                Content="{l:Loc Git_AbortMerge}" IsVisible="{Binding SourceControl.IsMerging}"
-                Command="{Binding SourceControl.AbortMergeCommand}"
-                ToolTip.Tip="{l:Loc Git_AbortMergeTip}"
-                AutomationProperties.AutomationId="SourceControl.AbortMerge" />
+        <!-- A merge in progress: the files in conflict, each with its actions, then Finish or Abort.
+             The Merge Conflicts view shows the same with more room. -->
+        <Border DockPanel.Dock="Top" Margin="0,6,0,0" Padding="0,0,0,4" BorderBrush="Gray" BorderThickness="0,0,0,1"
+                IsVisible="{Binding SourceControl.IsMerging}">
+            <StackPanel Spacing="4">
+                <DockPanel Margin="8,0">
+                    <Button DockPanel.Dock="Right" Classes="scAction" Command="{Binding SourceControl.OpenConflictsViewCommand}"
+                            ToolTip.Tip="{l:Loc Tool_Conflicts}" AutomationProperties.Name="{l:Loc Tool_Conflicts}"
+                            AutomationProperties.AutomationId="SourceControl.Conflicts.OpenView">
+                        <PathIcon Data="{DynamicResource Icon.External}" Width="12" Height="12" />
+                    </Button>
+                    <TextBlock Text="{l:Loc Git_Group_Conflicts}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center"
+                               AutomationProperties.AutomationId="SourceControl.Group.conflicts" />
+                </DockPanel>
+                <TextBlock Margin="10,0" FontSize="11" TextWrapping="Wrap" Foreground="Gray"
+                           Text="{Binding SourceControl.Conflicts.GuidanceText}"
+                           AutomationProperties.AutomationId="SourceControl.Conflicts.Guidance" />
+                <ItemsControl ItemsSource="{Binding SourceControl.Conflicts.Items}" AutomationProperties.AutomationId="SourceControl.Conflicts.Items">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Classes="scRow" Padding="14,2,6,3" Background="Transparent" ToolTip.Tip="{Binding FullPath}">
+                                <StackPanel Spacing="2">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Classes="gitBadge gitConflicted" Text="!" Margin="6,0,0,0"
+                                                   ToolTip.Tip="{Binding KindText}" AutomationProperties.Name="{Binding KindText}" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6" ClipToBounds="True">
+                                            <TextBlock Text="{Binding Name}" Classes="gitConflicted" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding KindText}" Foreground="Gray" FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <WrapPanel>
+                                        <Button Classes="scConflict" Content="{Binding KeepMineLabel}" ToolTip.Tip="{Binding KeepMineTip}"
+                                                Command="{Binding $parent[UserControl].DataContext.SourceControl.Conflicts.KeepMineCommand}" CommandParameter="{Binding}"
+                                                AutomationProperties.AutomationId="SourceControl.Conflict.KeepMine" />
+                                        <Button Classes="scConflict" Content="{Binding TakeTheirsLabel}" ToolTip.Tip="{Binding TakeTheirsTip}" IsVisible="{Binding CanTakeTheirs}"
+                                                Command="{Binding $parent[UserControl].DataContext.SourceControl.Conflicts.TakeTheirsCommand}" CommandParameter="{Binding}"
+                                                AutomationProperties.AutomationId="SourceControl.Conflict.TakeTheirs" />
+                                        <Button Classes="scConflict" Content="{l:Loc Git_Conflict_Open}" ToolTip.Tip="{l:Loc Git_Conflict_OpenTip}" IsVisible="{Binding CanEdit}"
+                                                Command="{Binding $parent[UserControl].DataContext.SourceControl.Conflicts.OpenCommand}" CommandParameter="{Binding}"
+                                                AutomationProperties.AutomationId="SourceControl.Conflict.Open" />
+                                        <Button Classes="scConflict" Content="{l:Loc Git_Conflict_MarkResolved}" ToolTip.Tip="{l:Loc Git_Conflict_MarkResolvedTip}" IsVisible="{Binding CanMarkResolved}"
+                                                Command="{Binding $parent[UserControl].DataContext.SourceControl.Conflicts.MarkResolvedCommand}" CommandParameter="{Binding}"
+                                                AutomationProperties.AutomationId="SourceControl.Conflict.MarkResolved" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Orientation="Horizontal" Spacing="6" Margin="10,2,10,0">
+                    <Button Content="{l:Loc Git_FinishMerge}" Command="{Binding SourceControl.Conflicts.FinishCommand}"
+                            IsEnabled="{Binding SourceControl.Conflicts.CanFinish}"
+                            ToolTip.Tip="{l:Loc Git_FinishMergeTip}" ToolTip.ShowOnDisabled="True"
+                            AutomationProperties.AutomationId="SourceControl.FinishMerge" />
+                    <Button Content="{l:Loc Git_AbortMerge}" Command="{Binding SourceControl.AbortMergeCommand}"
+                            ToolTip.Tip="{l:Loc Git_AbortMergeTip}"
+                            AutomationProperties.AutomationId="SourceControl.AbortMerge" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
 
         <!-- A merge, rebase or cherry-pick started elsewhere: shown, not handled here. -->
         <Border DockPanel.Dock="Top" Background="#33E6A100" Padding="8,4" IsVisible="{Binding SourceControl.HasOperation}">
@@ -192,6 +246,11 @@
     <UserControl.Styles>
         <Style Selector="Border.scRow:pointerover">
             <Setter Property="Background" Value="#22808080" />
+        </Style>
+        <Style Selector="Button.scConflict">
+            <Setter Property="Padding" Value="6,1" />
+            <Setter Property="Margin" Value="0,0,4,2" />
+            <Setter Property="FontSize" Value="11" />
         </Style>
         <Style Selector="Button.scAction">
             <Setter Property="Padding" Value="4,2" />

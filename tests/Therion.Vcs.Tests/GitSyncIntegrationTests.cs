@@ -213,7 +213,7 @@ public sealed class GitSyncIntegrationTests : IDisposable
         Assert.Contains(Path.GetFullPath(Path.Combine(c[1], "north.th")), result.ChangedPaths);
 
         // Sync is blocked until the merge is finished or aborted.
-        Assert.Equal(SyncBlock.OperationInProgress, (await engine.SyncAsync()).Block);
+        Assert.Equal(SyncBlock.MergeInProgress, (await engine.SyncAsync()).Block);
 
         var abort = await engine.AbortMergeAsync();
         Assert.Equal(SyncOutcome.Done, abort.Outcome);

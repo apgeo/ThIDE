@@ -13,7 +13,7 @@ public sealed class SourceControlViewModelTests
     private static readonly string Top = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "thide-scvm", "area"));
     private static readonly string Root = Path.Combine(Top, "cave");
 
-    private sealed class FakeGit : IGitService
+    internal sealed class FakeGit : IGitService
     {
         public GitSnapshot Current { get; set; } = GitSnapshot.Nothing;
         public event EventHandler? Changed;
@@ -98,10 +98,12 @@ public sealed class SourceControlViewModelTests
         Assert.StartsWith("main", vm.StatusBarText);
         Assert.Contains("↑2 ↓1", vm.StatusBarText);
         Assert.True(vm.HasConflicts);
-        Assert.Equal(["conflicts", "project", "other"], vm.Groups.Select(g => g.Id));
-        Assert.Equal(["b.th", "new name.th"], vm.Groups[1].Items.Select(i => i.Name));
-        Assert.Contains("old name.th", vm.Groups[1].Items[1].Folder);
-        Assert.Equal("x.th", Assert.Single(vm.Groups[2].Items).Name);
+        // Conflicts are listed by the conflicts section, with their own actions.
+        Assert.Equal(["project", "other"], vm.Groups.Select(g => g.Id));
+        Assert.Equal("index.th", Assert.Single(vm.Conflicts.Items).Name);
+        Assert.Equal(["b.th", "new name.th"], vm.Groups[0].Items.Select(i => i.Name));
+        Assert.Contains("old name.th", vm.Groups[0].Items[1].Folder);
+        Assert.Equal("x.th", Assert.Single(vm.Groups[1].Items).Name);
         Assert.False(vm.HasNoChanges);
     });
 
@@ -118,14 +120,28 @@ public sealed class SourceControlViewModelTests
     });
 
     [Fact]
-    public void A_merge_in_progress_is_named_and_left_to_the_terminal() => UiThread.Run(() =>
+    public void A_rebase_in_progress_is_named_and_left_to_the_terminal() => UiThread.Run(() =>
+    {
+        var git = new FakeGit { Current = Ready(Main) };
+        git.Current = git.Current with { Status = git.Current.Status with { Operation = GitOperation.Rebase } };
+        var vm = new SourceControlViewModel(git, null, _ => Task.FromResult(true));
+
+        Assert.True(vm.HasOperation);
+        Assert.Contains(ThIDE.Resources.Tr.Get("Git_Op_Rebase"), vm.OperationText);
+        Assert.Contains(ThIDE.Resources.Tr.Get("Git_Op_Rebase"), vm.StatusBarText);
+    });
+
+    [Fact]
+    public void A_merge_in_progress_is_ThIDE_s_to_resolve_not_left_to_the_terminal() => UiThread.Run(() =>
     {
         var git = new FakeGit { Current = Ready(Main) };
         git.Current = git.Current with { Status = git.Current.Status with { Operation = GitOperation.Merge } };
         var vm = new SourceControlViewModel(git, null, _ => Task.FromResult(true));
 
-        Assert.True(vm.HasOperation);
-        Assert.Contains(ThIDE.Resources.Tr.Get("Git_Op_Merge"), vm.OperationText);
+        Assert.False(vm.HasOperation);
+        Assert.True(vm.IsMerging);
+        Assert.Contains(ThIDE.Resources.Tr.Get("Git_Op_Merge"), vm.StatusBarText);
+        Assert.Contains(ThIDE.Resources.Tr.Get("Git_Block_MergeInProgress"), vm.StatusBarTooltip);
     });
 
     [Fact]
@@ -208,7 +224,7 @@ public sealed class SourceControlViewModelTests
 
     // ---- sync state ------------------------------------------------------------------------
 
-    private sealed class FakeSync : IGitSyncService
+    internal sealed class FakeSync : IGitSyncService
     {
         public bool IsBusy { get; set; }
         public string StageText { get; set; } = "";
@@ -234,6 +250,11 @@ public sealed class SourceControlViewModelTests
         public Task PutUnderGitAsync() => Call("init");
         public Task AddRemoteAsync() => Call("add-remote");
         public void CancelCurrent() => Calls.Add("cancel");
+        public Task TakeSideAsync(GitFileEntry file, ConflictSide side) => Call($"take-{side}:{file.Path}");
+        public Task MarkResolvedAsync(GitFileEntry file) => Call("resolved:" + file.Path);
+        public Task FinishMergeAsync() => Call("finish");
+        public ConflictTexts? Versions;
+        public Task<ConflictTexts?> ReadConflictVersionsAsync(string fullPath) { Calls.Add("versions:" + fullPath); return Task.FromResult(Versions); }
     }
 
     [Fact]
@@ -265,7 +286,7 @@ public sealed class SourceControlViewModelTests
         Assert.True(vm.IsMerging);
         Assert.False(vm.CanSync);
         Assert.False(vm.CanCommit);
-        Assert.Equal(ThIDE.Resources.Tr.Get("Git_Block_OperationInProgress"), vm.SyncTooltip);
+        Assert.Equal(ThIDE.Resources.Tr.Get("Git_Block_MergeInProgress"), vm.SyncTooltip);
     });
 
     [Fact]

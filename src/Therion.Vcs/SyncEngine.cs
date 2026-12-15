@@ -2,7 +2,8 @@
 // Fetch, Pull, Push, Publish branch), which are parts of the same sequence.
 //
 //   0. Nothing in the way: a branch (not a detached HEAD), no merge or rebase in progress, no
-//      conflicts, an upstream branch; the identity is set (asked once if not).
+//      conflicts, an upstream branch; the identity is set (asked once if not). A merge that stopped
+//      on conflicts is resolved and finished (ConflictResolver) or aborted first.
 //   1. Every editor with unsaved changes is saved (Save or Cancel: what is unsaved would be missing).
 //   2. If anything in the opened folder changed: the commit sheet (files ticked, message suggested,
 //      large files flagged), then commit. Local work is committed before git touches any file.
@@ -45,8 +46,10 @@ public enum SyncBlock
     None,
     /// <summary>No branch is checked out.</summary>
     Detached,
-    /// <summary>A merge, rebase, cherry-pick or revert is not finished.</summary>
+    /// <summary>A rebase, cherry-pick or revert started elsewhere is not finished.</summary>
     OperationInProgress,
+    /// <summary>A merge is not finished: resolve its conflicts and finish it, or abort it.</summary>
+    MergeInProgress,
     /// <summary>Files are in conflict.</summary>
     Conflicts,
     /// <summary>The branch has no upstream: Publish branch first.</summary>
@@ -226,7 +229,8 @@ public sealed class SyncEngine
         var status = await _git.StatusAsync(ct).ConfigureAwait(false);
         if (status.Branch.IsInitial) return new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.NoCommit };
         if (status.Branch.Head is not { } branch) return new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.Detached };
-        if (status.Operation != GitOperation.None) return new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.OperationInProgress };
+        if (status.Operation != GitOperation.None)
+            return new SyncResult(SyncOutcome.Blocked) { Block = status.Operation == GitOperation.Merge ? SyncBlock.MergeInProgress : SyncBlock.OperationInProgress };
         var remotes = await _git.RemotesAsync(ct).ConfigureAwait(false);
         var name = remote ?? (remotes.Contains("origin") ? "origin" : remotes.Count == 1 ? remotes[0] : null);
         if (name is null || !remotes.Contains(name)) return new SyncResult(SyncOutcome.Blocked) { Block = SyncBlock.NoRemote };
@@ -271,17 +275,29 @@ public sealed class SyncEngine
 
     private static SyncResult? Blocked(RepoStatus status, bool needUpstream, bool allowNoCommit = false)
     {
-        SyncBlock block = SyncBlock.None;
-        if (status.Operation != GitOperation.None) block = SyncBlock.OperationInProgress;
-        else if (status.HasConflicts) block = SyncBlock.Conflicts;
-        else if (status.Branch.IsDetached) block = SyncBlock.Detached;
-        else if (status.Branch.IsInitial && !allowNoCommit) block = SyncBlock.NoCommit;
-        else if (needUpstream && status.Branch.Upstream is null) block = SyncBlock.NoUpstream;
-        else if (needUpstream && status.Branch.UpstreamGone) block = SyncBlock.UpstreamGone;
+        var block = BlockOf(status, needUpstream, allowNoCommit);
         return block == SyncBlock.None ? null : new SyncResult(SyncOutcome.Blocked) { Block = block };
     }
 
-    private async Task<SyncResult?> EnsureIdentityAsync(CancellationToken ct)
+    /// <summary>What stops a step in <paramref name="status"/> (<see cref="SyncBlock.None"/>: nothing).
+    /// With the defaults, what stops Sync.</summary>
+    public static SyncBlock BlockOf(RepoStatus status, bool needUpstream = true, bool allowNoCommit = false)
+    {
+        if (status.Operation == GitOperation.Merge) return SyncBlock.MergeInProgress;
+        if (status.Operation != GitOperation.None) return SyncBlock.OperationInProgress;
+        if (status.HasConflicts) return SyncBlock.Conflicts;
+        if (status.Branch.IsDetached) return SyncBlock.Detached;
+        if (status.Branch.IsInitial && !allowNoCommit) return SyncBlock.NoCommit;
+        if (needUpstream && status.Branch.Upstream is null) return SyncBlock.NoUpstream;
+        if (needUpstream && status.Branch.UpstreamGone) return SyncBlock.UpstreamGone;
+        return SyncBlock.None;
+    }
+
+    /// <summary>
+    /// The identity commits need: read, and asked once when incomplete (then written). Null when it is
+    /// set; otherwise why the step stops (cancelled, or git could not write it).
+    /// </summary>
+    public async Task<SyncResult?> EnsureIdentityAsync(CancellationToken ct = default)
     {
         var current = await _git.ReadIdentityAsync(ct).ConfigureAwait(false);
         if (current.IsComplete) return null;

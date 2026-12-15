@@ -1,5 +1,13 @@
 # Therion.Build — changes for consumers
 
+## 2026-12 — no build with merge conflict markers
+
+### Additive API
+- `CompileGate.FindUnresolvedConflicts(files, readBytes)`: the files a build would read that still
+  hold merge conflict markers (`<<<<<<<`, `|||||||`, `=======`, `>>>>>>>` at column 0), each with its
+  first marker line; `CompileGate.RefusalMessage` says so in English. ThIDE and the MCP `run_build`
+  tool refuse to start Therion while there are any. Migration: none.
+
 ## 2026-12 — git as an external tool, raw process output
 
 ### Additive API

@@ -90,11 +90,11 @@ Open it with **View → Source Control**, **Git → Source Control**, from the c
   Fetch, Pull, Push, Publish Branch, Add Remote…, Open Repository Folder);
 - what is running ("Fetching…"), with git's progress and **Cancel**;
 - a line about the last operation (*Synced.*, *Sign-in canceled.*);
-- **Abort Merge** while a merge is stopped on conflicts;
+- while a merge is stopped on conflicts, the **Conflicts** group: each file in conflict with its
+  actions, then **Finish Merge** and **Abort Merge** (see [Conflicts](#conflicts));
 - a note when a rebase or cherry-pick started elsewhere is still in progress (finish or abort it in
   a terminal);
-- the changed files, in up to three groups:
-  - **Conflicts**;
+- the changed files, in up to two groups:
   - **Changes in project**: files inside the folder you opened;
   - **Other changes in this repository**: when the repository holds more than your project (one
     repository for a whole karst area, say), changes outside the opened folder are listed here.
@@ -121,7 +121,8 @@ Your work is committed before git touches any file, so whatever happens next, yo
 in the history.
 
 Sync is greyed out, and its tooltip says why, while there is no upstream branch (use **Publish
-Branch**), no commit yet, a detached HEAD, or a merge or conflict that is not finished.
+Branch**), no commit yet, a detached HEAD, or a merge that is not finished (resolve and finish it, or
+abort it: see [Conflicts](#conflicts)).
 
 ### The commit sheet
 
@@ -139,9 +140,8 @@ elsewhere stay as they are.
   unticked, say). Git does not overwrite it, so nothing is merged. ThIDE names the files and offers
   to commit them and carry on.
 - **Conflicts.** You and someone else changed the same lines of a file. Your work is committed and
-  safe. ThIDE lists the files and offers **Abort Merge**, which goes back to your last commit. You
-  can also leave the merge as it is and resolve it in a terminal. Resolving conflicts inside ThIDE
-  comes in a later version.
+  safe. ThIDE lists the files and offers **Resolve** or **Abort Merge**, which goes back to your
+  last commit. **Resolve** opens the Merge Conflicts view: see [Conflicts](#conflicts).
 
 After a merge, the files git changed are reloaded in their editors and the project is indexed
 again.
@@ -151,6 +151,79 @@ again.
 If a pull brings changes to the project's `.thide` hooks, tasks or macros (they run commands on
 your computer), a trusted folder stops being trusted. ThIDE shows the changes and asks whether to
 trust it again; until you do, nothing the project defines runs.
+
+## Conflicts
+
+A conflict means that you and someone else changed the same lines of a file, and git cannot tell
+which version is right. Different people working on different survey files rarely meet; conflicts
+come from shared index files (the lists of `input` lines) and from two people redrawing the same
+`.th2` scrap. Sync often, and fetch when you open the project (on by default), and you will see
+"↓ behind" before you start editing.
+
+Sync commits your work before it merges, so nothing you choose here can lose it: your own version
+stays in the history whatever you keep.
+
+### The Merge Conflicts view
+
+It opens by itself when a Sync stops on conflicts and you choose **Resolve**, and when you open a
+project that is still in the middle of a merge (from an earlier session, or one started in a
+terminal). You can also open it with **Git → Merge Conflicts**, or from the **Conflicts** group of
+the Source Control panel, which offers the same actions.
+
+Each file in conflict is listed with what each side did (*Both changed*, *Deleted by them*,
+*Deleted by you* …) and how many conflict blocks are left in it. For each file:
+
+- **Keep Mine**: your version of the whole file, as in your last commit.
+- **Take Theirs**: the incoming version of the whole file.
+- **Open and Edit**: open the file and combine the two versions by hand (below).
+- **Compare**: your version, the common ancestor and theirs side by side, with the lines each side
+  changed highlighted. Read-only.
+- **Mark Resolved**: the file is as it should be now. An open editor is saved first. While the file
+  still has conflict markers, ThIDE asks before marking it, because the markers would be committed.
+
+Keep Mine and Take Theirs replace the file on disk. If its editor has unsaved edits, ThIDE asks
+first. Either way the file is marked resolved.
+
+When one side deleted the file, the choice is spelt out: *Keep the File* or *Accept Deletion* when
+they deleted it, *Accept Deletion* or *Restore the File* when you did.
+
+A binary file, such as a scan or a photo, cannot be combined line by line: it offers only Keep
+Mine and Take Theirs.
+
+When no file is left in conflict, **Finish Merge** commits the merge. Then **Sync** sends it to the
+remote. **Abort Merge** at any point goes back to your last commit, as if the Sync had not merged.
+
+### Conflict blocks in the editor
+
+Git writes both versions into a conflicted text file, between marker lines:
+
+```
+<<<<<<< HEAD
+    1 2 5.50 90 0
+=======
+    1 2 5.70 90 0
+>>>>>>> origin/main
+```
+
+The lines after `<<<<<<<` are yours, the lines after `=======` are theirs. With git's `diff3`
+conflict style there is a third part, after `|||||||`: the common ancestor.
+
+In the editor each block is tinted (yours green, theirs blue, the ancestor orange, the marker lines
+grey), and the `<<<<<<<` line carries four actions:
+
+- **Keep Mine** and **Take Theirs**: this block only;
+- **Keep Both**: your lines, then theirs (for two `input` lines that should both stay, say);
+- **Compare**: the three versions of the whole file, side by side.
+
+Each is one step of **Edit → Undo**. You can also edit the block by hand: delete the marker lines
+and keep what is right. Then save, and **Mark Resolved**.
+
+### Leftover markers
+
+A Therion file with a marker line (one that starts at the beginning of the line with `<<<<<<<`,
+`|||||||`, `=======` or `>>>>>>>`) gets an error in the Diagnostics panel: *Unresolved merge
+conflict*. **Compile** refuses to start while any file of the project has one and names the file and
+line, instead of letting Therion stop with a message that does not say what is wrong.
 
 ## Commit, Fetch, Pull and Push on their own
 

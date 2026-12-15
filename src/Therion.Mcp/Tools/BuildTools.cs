@@ -81,6 +81,12 @@ public sealed class BuildTools(IWorkspaceHost host, ITherionCompiler compiler, I
         if (await CheckSystemCommandsAsync(approval, snapshot.Root, target, ct) is { } declined)
             return ToolResult<BuildResult>.Failure(declined);
 
+        // Leftover merge conflict markers would stop Therion with a message that does not say why.
+        var reads = string.Equals(target, snapshot.EntryPointPath, StringComparison.Ordinal)
+            ? snapshot.LoadedFiles.Append(target) : [target];
+        if (CompileGate.FindUnresolvedConflicts(reads) is { Count: > 0 } conflicts)
+            return Fail(ToolErrorCodes.BuildFailed, CompileGate.RefusalMessage(conflicts));
+
         var lines = new List<CompilerOutputLine>();
         int reported = 0;
 

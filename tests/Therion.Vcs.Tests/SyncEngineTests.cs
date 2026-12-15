@@ -19,7 +19,8 @@ public class SyncEngineTests
     public static TheoryData<string, SyncBlock> Blocks => new()
     {
         { "detached", SyncBlock.Detached },
-        { "merging", SyncBlock.OperationInProgress },
+        { "merging", SyncBlock.MergeInProgress },
+        { "rebasing", SyncBlock.OperationInProgress },
         { "conflict", SyncBlock.Conflicts },
         { "no-upstream", SyncBlock.NoUpstream },
         { "gone", SyncBlock.UpstreamGone },
@@ -34,6 +35,7 @@ public class SyncEngineTests
         {
             "detached" => new RepoStatus(new GitBranchInfo(null, "abc1234def", null, 0, 0), []),
             "merging" => FakeGit.Ready() with { Operation = GitOperation.Merge },
+            "rebasing" => FakeGit.Ready() with { Operation = GitOperation.Rebase },
             "conflict" => FakeGit.Ready(0, 0, FakeGit.Conflicted("cave/a.th")),
             "no-upstream" => new RepoStatus(new GitBranchInfo("main", "abc1234def", null, 0, 0), []),
             "gone" => new RepoStatus(new GitBranchInfo("main", "abc1234def", "origin/main", 0, 0, UpstreamGone: true), []),

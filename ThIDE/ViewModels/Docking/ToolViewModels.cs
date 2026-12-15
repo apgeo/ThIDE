@@ -298,3 +298,12 @@ public sealed class SourceControlToolViewModel : ToolViewModelBase
     public SourceControlToolViewModel(SourceControlViewModel sourceControl, ILanguageService? lang = null)
         : base("SourceControl", "Tool_SourceControl", lang) => SourceControl = sourceControl;
 }
+
+/// <summary>Merge Conflicts: the files a merge left in conflict, with their actions, Finish and Abort.</summary>
+public sealed class ConflictsToolViewModel : ToolViewModelBase
+{
+    [JsonIgnore] public ConflictsViewModel Conflicts { get; }
+    public ConflictsToolViewModel() : base("Conflicts", "Tool_Conflicts") => Conflicts = new ConflictsViewModel();
+    public ConflictsToolViewModel(SourceControlViewModel sourceControl, ILanguageService? lang = null)
+        : base("Conflicts", "Tool_Conflicts", lang) => Conflicts = sourceControl.Conflicts;
+}
