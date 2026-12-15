@@ -1,0 +1,3 @@
+# The vendored LochViewer library (dankez-caveview) is kept byte-exact: its lib.SHA256SUMS must
+# pass on every checkout. Two of its files have CRLF line endings, so no end-of-line conversion.
+ThIDE/Vendor/lochviewer/** -text -diff linguist-vendored

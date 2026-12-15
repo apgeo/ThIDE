@@ -30,6 +30,9 @@ public partial class PreferencesWindow : Window
                 git.ConfirmRemoveServerMaps = question => new ConfirmDialog(ThIDE.Resources.Tr.Get("Pref_Git_ServerMaps_Title"), question,
                     ThIDE.Resources.Tr.Get("Pref_Git_ServerMaps_RemoveOk")).ShowAsync(this);
             }
+            // Installing an untested Mapiah warns first, over this window.
+            if (DataContext is PreferencesViewModel { ExternalTools.MapiahUpdates: { } mu })
+                mu.Confirm = (title, message, ok) => new ConfirmDialog(title, message, ok).ShowAsync(this);
         };
         Closed += (_, _) =>
         {
@@ -40,6 +43,7 @@ public partial class PreferencesWindow : Window
                 git.PreviewServerMaps = null;
                 git.ConfirmRemoveServerMaps = null;
             }
+            if (DataContext is PreferencesViewModel { ExternalTools.MapiahUpdates: { } mu }) mu.Confirm = null;
         };
     }
 

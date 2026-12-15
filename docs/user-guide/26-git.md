@@ -1,4 +1,4 @@
-# 25. Projects kept in git
+# 26. Projects kept in git
 
 > [← Back to the User Guide home](README.md) · [ThIDE project home](../../README.md)
 

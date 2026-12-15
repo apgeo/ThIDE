@@ -122,6 +122,7 @@ public sealed class ViewModelLifetimeTheory : IAsyncLifetime
         "MeasurementsViewModel", "NewProjectViewModel", "PasteShotsViewModel", "QuickPickViewModel",
         "CaptionRowViewModel", "StoryboardShotViewModel", "QueueRowViewModel", "TourBranchRowViewModel",
         "CommitSheetViewModel",
+        "MeshSurveyViewModel",
     ];
 
     // One per app; MainWindowMruLifetimeTests covers what it keeps of closed documents.

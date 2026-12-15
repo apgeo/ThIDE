@@ -1,4 +1,4 @@
-# 25. Proiecte ținute în git
+# 26. Proiecte ținute în git
 
 > [← Înapoi la pagina principală a Ghidului utilizatorului](README.md) · [Pagina principală a proiectului ThIDE](../../../README.md)
 
