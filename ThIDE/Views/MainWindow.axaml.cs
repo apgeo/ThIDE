@@ -925,6 +925,8 @@ public partial class MainWindow : Window
         switch (Therion.Workspace.Incoming.IncomingFiles.Route(path))
         {
             case Therion.Workspace.Incoming.IncomingRoute.LinkSurvey:
+                // The survey file as it arrived first; linking it then edits the project's files.
+                await vm.CommitRawImportAsync(path);
                 await ShowLinkSurveyAsync(null, 0, m => m.LoadAsync(path));
                 break;
             case Therion.Workspace.Incoming.IncomingRoute.ImportSurvey:
@@ -1569,10 +1571,14 @@ public partial class MainWindow : Window
 
         var vm = new PreferencesViewModel(settings, keyboard, language, externalTools, associations);
         if (AppServices.Provider.GetService<IWorkspaceTrustService>() is { } trustStore) vm.AttachTrust(trustStore);
-        vm.AttachGit(new GitPreferencesViewModel(settings, AppServices.Provider.GetService<IGitPermission>(),
+        var gitPrefs = new GitPreferencesViewModel(settings, AppServices.Provider.GetService<IGitPermission>(),
             AppServices.Provider.GetService<Therion.Processing.Abstractions.IExternalToolPathOverrides>(),
             AppServices.Provider.GetService<IGitService>(), AppServices.Provider.GetService<IGitRemoteMemory>(),
-            AppServices.Provider.GetService<IAskpassBridge>(), AppServices.Provider.GetService<IWorkspaceSession>()?.RootPath));
+            AppServices.Provider.GetService<IAskpassBridge>(), AppServices.Provider.GetService<IWorkspaceSession>()?.RootPath);
+        if (AppServices.Provider.GetService<IGitService>()?.Current is { State: GitRepoState.Ready, Repository: { } repository })
+            gitPrefs.AttachRepository(repository.TopLevel,
+                AppServices.Provider.GetService<IWorkspaceSession>()?.Candidates.Select(c => c.FullPath).ToList() ?? []);
+        vm.AttachGit(gitPrefs);
         if (!string.IsNullOrEmpty(section)) vm.SelectSectionById(section!);
         await new PreferencesWindow { DataContext = vm }.ShowDialog(this);
     }

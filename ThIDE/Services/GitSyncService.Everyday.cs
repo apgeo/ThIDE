@@ -119,8 +119,7 @@ public sealed partial class GitSyncService
         if (saved.ChangedPaths.Count > 0) await ReloadOpenAsync(saved.ChangedPaths, includingUnsaved: false).ConfigureAwait(true);
         var entry = (await stash.ListAsync(Token).ConfigureAwait(true)).FirstOrDefault();
 
-        var again = op == GitOp.Sync ? await ctx.Engine.ContinueSyncAsync(Token).ConfigureAwait(true)
-                                     : await ctx.Engine.PullAsync(Token).ConfigureAwait(true);
+        var again = await RepeatMergeAsync(op, ctx).ConfigureAwait(true);
         await HandleAsync(op, ctx, again, quiet, retried: true).ConfigureAwait(true);
         if (entry is null) return;
         await OfferBringBackAsync(stash, entry, again.Outcome == SyncOutcome.Done).ConfigureAwait(true);

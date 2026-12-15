@@ -68,6 +68,13 @@
                                 <MenuItem Header="{l:Loc Git_Tag_ShowMenu}" Command="{Binding SourceControl.ShowTagsCommand}" IsEnabled="{Binding SourceControl.CanTag}"
                                           AutomationProperties.AutomationId="SourceControl.More.Tags" />
                                 <Separator />
+                                <MenuItem Header="{l:Loc Git_Bundle_ExportMenu}" Command="{Binding SourceControl.ExportBundleCommand}" IsEnabled="{Binding SourceControl.CanTag}"
+                                          ToolTip.Tip="{l:Loc Git_Bundle_ExportTip}"
+                                          AutomationProperties.AutomationId="SourceControl.More.ExportBundle" />
+                                <MenuItem Header="{l:Loc Git_Bundle_ImportMenu}" Command="{Binding SourceControl.ImportBundleCommand}"
+                                          ToolTip.Tip="{l:Loc Git_Bundle_ImportTip}"
+                                          AutomationProperties.AutomationId="SourceControl.More.ImportBundle" />
+                                <Separator />
                                 <MenuItem Header="{l:Loc Git_AddRemote}" Command="{Binding SourceControl.AddRemoteCommand}"
                                           AutomationProperties.AutomationId="SourceControl.More.AddRemote" />
                                 <MenuItem Header="{l:Loc Git_OpenRepositoryFolder}" Command="{Binding SourceControl.OpenRepositoryFolderCommand}"

@@ -273,6 +273,9 @@ public sealed class SourceControlViewModelTests
         public event EventHandler<ChangeRange>? WhatChangedRequested;
 #pragma warning restore CS0067
         public void ShowLastIncoming() => Calls.Add("last-incoming");
+        public Task ExportBundleAsync() => Call("export-bundle");
+        public Task ImportBundleAsync() => Call("import-bundle");
+        public Task CommitRawImportAsync(IReadOnlyList<string> fullPaths) => Call("raw:" + string.Join(",", fullPaths));
         public ConflictTexts? Versions;
         public Task<ConflictTexts?> ReadConflictVersionsAsync(string fullPath) { Calls.Add("versions:" + fullPath); return Task.FromResult(Versions); }
     }

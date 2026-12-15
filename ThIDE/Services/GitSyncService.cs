@@ -1,6 +1,6 @@
 // Everything ThIDE does to a repository: Sync and its single steps (Commit, Fetch, Pull, Push,
 // Publish branch, Abort merge, Discard), Clone, Put project under git and Add remote, plus the
-// fetch on open. Resolving conflicts (keep mine, take theirs, mark resolved, finish the merge) is
+// fetch on open. Work carried in bundle files and raw import commits are in GitSyncService.Bundles.cs. Resolving conflicts (keep mine, take theirs, mark resolved, finish the merge) is
 // in GitSyncService.Conflicts.cs. The steps themselves are Therion.Vcs's SyncEngine; this service gives it git (the
 // runner of GitService, with the askpass bridge), the user (IGitDialogs) and the workspace, and acts
 // on what came back:
@@ -77,6 +77,14 @@ public interface IGitDialogs
     /// <summary>A push to a public remote would publish where caves are: push anyway, stop, or stop and
     /// turn on the project's rule. When the rule already forbids it, only stopping is offered.</summary>
     Task<PushGuardAnswer> ConfirmPushGuardAsync(PushGuardInfo info);
+
+    // ---- work carried in files ----
+    /// <summary>What an exported file starts from; null when cancelled.</summary>
+    Task<BundleExportAnswer?> AskBundleExportAsync(BundleExportQuestion question);
+    /// <summary>Where to write a bundle file (suggested name given); null when cancelled.</summary>
+    Task<string?> PickBundleToSaveAsync(string suggestedFileName);
+    /// <summary>The bundle file to bring in; null when cancelled.</summary>
+    Task<string?> PickBundleToOpenAsync();
 }
 
 /// <summary>What to do with uncommitted files a merge would overwrite.</summary>
@@ -177,6 +185,15 @@ public interface IGitSyncService
     event EventHandler<ChangeRange>? WhatChangedRequested;
     /// <summary>Shows the report of what the last Sync or Pull brought in.</summary>
     void ShowLastIncoming();
+
+    // ---- work carried in files, raw imports ----
+    /// <summary>Writes the commits another laptop lacks to a bundle file (no network).</summary>
+    Task ExportBundleAsync();
+    /// <summary>Checks a bundle file and merges its branch like Sync's merge (no network).</summary>
+    Task ImportBundleAsync();
+    /// <summary>In a git project with raw import commits on: commits the received files as they arrived,
+    /// alone, before an import edits the survey files. Skipped (with a notice when it matters) otherwise.</summary>
+    Task CommitRawImportAsync(IReadOnlyList<string> fullPaths);
 }
 
 /// <summary>A range of commits for the "what changed" report.</summary>
@@ -312,7 +329,7 @@ public sealed partial class GitSyncService : IGitSyncService
         await RunAsync(GitOp.Discard, (e, ct) => e.DiscardAsync(discardable, ct)).ConfigureAwait(true);
     }
 
-    private enum GitOp { Sync, Commit, Fetch, FetchOnOpen, Pull, Push, Publish, Abort, AbortRevert, Discard }
+    private enum GitOp { Sync, Commit, Fetch, FetchOnOpen, Pull, Push, Publish, Abort, AbortRevert, Discard, ImportBundle }
 
     private Task RunAsync(GitOp op, Func<SyncEngine, CancellationToken, Task<SyncResult>> step)
     {
@@ -401,7 +418,8 @@ public sealed partial class GitSyncService : IGitSyncService
         SignInNeeded = result.SignInNeeded;
         Changed();
 
-        if (result.Merged && result.MergedFrom is { } mergedFrom) await OnIncomingAsync(ctx, mergedFrom).ConfigureAwait(true);
+        if (result.Merged && result.MergedFrom is { } mergedFrom)
+            await OnIncomingAsync(ctx, mergedFrom, Tr.Get(op == GitOp.ImportBundle ? "Git_Report_FromBundle" : "Git_Report_FromSync")).ConfigureAwait(true);
 
         var title = Tr.Get("Git_Title_" + op);
         switch (result.Outcome)
@@ -439,8 +457,7 @@ public sealed partial class GitSyncService : IGitSyncService
                     await HandleAsync(GitOp.Commit, ctx, commit, quiet, retried: true).ConfigureAwait(true);
                     break;
                 }
-                var again = op == GitOp.Sync ? await ctx.Engine.ContinueSyncAsync(Token).ConfigureAwait(true)
-                                             : await ctx.Engine.PullAsync(Token).ConfigureAwait(true);
+                var again = await RepeatMergeAsync(op, ctx).ConfigureAwait(true);
                 await HandleAsync(op, ctx, again, quiet, retried: true).ConfigureAwait(true);
                 break;
             case SyncOutcome.Conflicts:
@@ -455,6 +472,14 @@ public sealed partial class GitSyncService : IGitSyncService
                 break;
         }
     }
+
+    /// <summary>The merge of <paramref name="op"/> once more, after the files in its way were committed or put aside.</summary>
+    private Task<SyncResult> RepeatMergeAsync(GitOp op, EngineContext ctx) => op switch
+    {
+        GitOp.Sync => ctx.Engine.ContinueSyncAsync(Token),
+        GitOp.ImportBundle when _importRevision is { } revision => ctx.Engine.MergeRevisionAsync(revision, Token),
+        _ => ctx.Engine.PullAsync(Token),
+    };
 
     private void SetLastMessage(string text)
     {
@@ -478,6 +503,7 @@ public sealed partial class GitSyncService : IGitSyncService
         GitOp.Abort => Tr.Get("Git_Done_Aborted"),
         GitOp.AbortRevert => Tr.Get("Git_Done_RevertAborted"),
         GitOp.Discard => Tr.Get("Git_Done_Discarded"),
+        GitOp.ImportBundle => Tr.Get("Git_Done_BundleImported"),
         _ => Tr.Get("Git_Done_Synced"),
     };
 

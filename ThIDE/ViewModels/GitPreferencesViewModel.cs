@@ -2,9 +2,10 @@
 // the user's global git configuration, fetch on open, periodic fetch, the large-file warning, the
 // public-remote check, the survey features (the language of suggested commit messages, the check
 // before a commit and its optional Therion compile, the moved-station tolerance of the "what changed"
-// report), the open project's rule "never push coordinates publicly" (in its project.json), and the
-// folders where git may run, each with Remove (immediate, like the trusted-folder list). The SSH key
-// helper is in GitPreferencesViewModel.Ssh.cs.
+// report), the open project's rules "never push coordinates publicly" and "commit received files as
+// they arrived" (in its project.json), and the folders where git may run, each with Remove (immediate,
+// like the trusted-folder list). The SSH key helper is in GitPreferencesViewModel.Ssh.cs, the map
+// compile on the server in GitPreferencesViewModel.ServerMaps.cs.
 
 using System;
 using System.Collections.ObjectModel;
@@ -53,6 +54,9 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
     [ObservableProperty] private bool _neverPushCoordinates;
     private readonly string? _projectRoot;
     private readonly bool _loadedNeverPush;
+    /// <summary>The open project commits a received survey file as it arrived before importing it (its project.json; on by default).</summary>
+    [ObservableProperty] private bool _commitRawImports;
+    private readonly bool _loadedCommitRawImports;
 
     /// <summary>The setting values of <see cref="CommitMessageLanguageIndex"/>.</summary>
     internal static readonly string[] MessageLanguages = ["en", "ro", "ui"];
@@ -83,6 +87,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         _movedStationTolerance = (decimal)Math.Clamp(s.GitMovedStationTolerance, 0, 100);
         _projectRoot = string.IsNullOrEmpty(projectRoot) ? null : projectRoot;
         _loadedNeverPush = _neverPushCoordinates = ProjectGitRules.NeverPushCoordinatesPublicly(_projectRoot, s.ProjectConfigLocation);
+        _loadedCommitRawImports = _commitRawImports = ProjectGitRules.CommitRawImports(_projectRoot, s.ProjectConfigLocation);
         _sshKeyPath = SshKeys.DefaultKeyPath;
         _gitPath = overrides?.Overrides.TryGetValue(ExternalToolLocator.Git, out var p) == true ? p : "";
         if (permission is not null) foreach (var f in permission.GitAllowedFolders) AllowedFolders.Add(f);
@@ -140,6 +145,8 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         });
         if (_projectRoot is not null && NeverPushCoordinates != _loadedNeverPush)
             ProjectGitRules.SetNeverPushCoordinatesPublicly(_projectRoot, _settings.Current.ProjectConfigLocation, NeverPushCoordinates);
+        if (_projectRoot is not null && CommitRawImports != _loadedCommitRawImports)
+            ProjectGitRules.SetCommitRawImports(_projectRoot, _settings.Current.ProjectConfigLocation, CommitRawImports);
         if (_overrides is not null)
         {
             var current = _overrides.Overrides.TryGetValue(ExternalToolLocator.Git, out var p) ? p : "";

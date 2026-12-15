@@ -1465,12 +1465,25 @@ public partial class MainWindowViewModel : ViewModelBase
             var suggested = System.IO.Path.GetFileNameWithoutExtension(src) + ".th";
             var outPath = await _picker.PickSaveFileAsync("Save imported Therion file", suggested).ConfigureAwait(true);
             if (string.IsNullOrEmpty(outPath)) return null;
+            await CommitRawImportAsync(src).ConfigureAwait(true);
             System.IO.File.WriteAllText(outPath, th);
             await _documents.OpenFileAsync(outPath).ConfigureAwait(true);
             StatusText = $"Imported {System.IO.Path.GetFileName(src)} → {System.IO.Path.GetFileName(outPath)}";
             return outPath;
         }
         catch (Exception ex) { StatusText = ex.Message; _log?.Warning($"Import failed: {ex.Message}"); _notifications.Error(Tr.Get("Notif_ImportFailed"), ex.Message); return null; }
+    }
+
+    /// <summary>
+    /// In a git project (with raw import commits on, the default): the received file is committed as it
+    /// arrived before the import writes survey files. A file outside the repository is left alone.
+    /// </summary>
+    public Task CommitRawImportAsync(string src)
+    {
+        IGitSyncService? sync;
+        try { sync = AppServices.Provider.GetService(typeof(IGitSyncService)) as IGitSyncService; }
+        catch (InvalidOperationException) { return Task.CompletedTask; }   // no services (tests, design time)
+        return sync?.CommitRawImportAsync([src]) ?? Task.CompletedTask;
     }
 
     /// <summary>export entrances / fixed points in the project CRS. Format via CommandParameter.</summary>
@@ -1553,6 +1566,7 @@ public partial class MainWindowViewModel : ViewModelBase
             var th = Therion.Workspace.Import.GpxImporter.ToTherion(System.IO.File.ReadAllText(src), name);
             var outPath = await _picker.PickSaveFileAsync("Save fixed-stations Therion file", name + "_gps.th").ConfigureAwait(true);
             if (string.IsNullOrEmpty(outPath)) return;
+            await CommitRawImportAsync(src).ConfigureAwait(true);
             System.IO.File.WriteAllText(outPath, th);
             await _documents.OpenFileAsync(outPath).ConfigureAwait(true);
             StatusText = $"Imported GPX → {System.IO.Path.GetFileName(outPath)}";
