@@ -75,6 +75,22 @@ public class GitPolishUiTests
         await File.WriteAllBytesAsync(Path.Combine(ThideApp.ArtifactsDir, name), await app.ScreenshotAsync(selector));
     }
 
+    /// <summary>Runs <paramref name="steps"/>; when one fails, the app's screen, element tree and log go
+    /// to the artifacts (<paramref name="name"/>-failed.*) before the failure is passed on.</summary>
+    private static async Task WithDiagnosticsAsync(ThideApp app, string name, Func<Task> steps)
+    {
+        try { await steps(); }
+        catch (Exception)
+        {
+            Directory.CreateDirectory(ThideApp.ArtifactsDir);
+            try { await SaveShotAsync(app, name + "-failed.png"); } catch (Exception) { /* best effort */ }
+            try { await File.WriteAllTextAsync(Path.Combine(ThideApp.ArtifactsDir, name + "-failed-tree.txt"), await app.TreeAsync()); }
+            catch (Exception) { /* best effort */ }
+            await File.WriteAllTextAsync(Path.Combine(ThideApp.ArtifactsDir, name + "-failed-log.txt"), app.Output);
+            throw;
+        }
+    }
+
     [UiFact]
     public async Task The_check_before_a_commit_goes_to_the_line_and_the_git_log_names_the_commit()
     {
@@ -87,34 +103,37 @@ public class GitPolishUiTests
         await app.WaitAsync("role:TabItem;name:demo.thconfig;state:selected");
         await AllowGitAsync(app);
 
-        await app.MenuAsync("#Menu.Git > #Menu.Git.Commit");
-        await app.WaitAsync("#Git.Commit");
-        await app.WaitAsync("#Git.Commit.CheckItem.GoTo", timeoutMs: 60_000);
-        await SaveShotAsync(app, "git-commit-check.png");
-        await app.InvokeAsync("#Git.Commit.CheckItem.GoTo");
-        // The file opens behind the sheet, which stays open.
-        await app.WaitAsync("role:TabItem;name:demo.th;state:selected");
-        Assert.True(await app.ExistsAsync("#Git.Commit"));
-        await app.InvokeAsync("#Git.Commit.Cancel");
-        await app.WaitAsync("#Git.Commit", gone: true);
+        await WithDiagnosticsAsync(app, "git-commit-check", async () =>
+        {
+            await app.MenuAsync("#Menu.Git > #Menu.Git.Commit");
+            await app.WaitAsync("#Git.Commit");
+            await app.WaitAsync("#Git.Commit.CheckItem.GoTo", timeoutMs: 60_000);
+            await SaveShotAsync(app, "git-commit-check.png");
+            await app.InvokeAsync("#Git.Commit.CheckItem.GoTo");
+            // The file opens behind the sheet, which stays open.
+            await app.WaitAsync("role:TabItem;name:demo.th;state:selected");
+            Assert.True(await app.ExistsAsync("#Git.Commit"));
+            await app.InvokeAsync("#Git.Commit.Cancel");
+            await app.WaitAsync("#Git.Commit", gone: true);
 
-        // Put right on disk, then commit through the sheet.
-        File.WriteAllText(Th(dir), File.ReadAllText(Th(dir)).Replace("=======\n", "    5 6 4.0 270 -5\n"));
-        await app.MenuAsync("#Menu.Git > #Menu.Git.Commit");
-        await app.WaitAsync("#Git.Commit");
-        await app.WaitAsync("#Git.Commit.Ok;state:enabled", timeoutMs: 60_000);
-        await app.SetTextAsync("#Git.Commit.Message", "Survey trip: one more shot");
-        await app.InvokeAsync("#Git.Commit.Ok");
-        await app.WaitAsync("#Git.Commit", gone: true);
-        for (var i = 0; i < 100 && !Git(dir, "log", "-1", "--format=%s").Contains("one more shot", StringComparison.Ordinal); i++)
-            await Task.Delay(200);
-        Assert.Contains("one more shot", Git(dir, "log", "-1", "--format=%s"));
+            // Put right on disk, then commit through the sheet.
+            File.WriteAllText(Th(dir), File.ReadAllText(Th(dir)).Replace("=======\n", "    5 6 4.0 270 -5\n"));
+            await app.MenuAsync("#Menu.Git > #Menu.Git.Commit");
+            await app.WaitAsync("#Git.Commit");
+            await app.WaitAsync("#Git.Commit.Ok;state:enabled", timeoutMs: 60_000);
+            await app.SetTextAsync("#Git.Commit.Message", "Survey trip: one more shot");
+            await app.InvokeAsync("#Git.Commit.Ok");
+            await app.WaitAsync("#Git.Commit", gone: true);
+            for (var i = 0; i < 100 && !Git(dir, "log", "-1", "--format=%s").Contains("one more shot", StringComparison.Ordinal); i++)
+                await Task.Delay(200);
+            Assert.Contains("one more shot", Git(dir, "log", "-1", "--format=%s"));
 
-        // The Git log names the operation, not "-".
-        await app.MenuAsync("#Menu.Git > #Menu.Git.GitLog");
-        await app.WaitAsync("#GitLog.Rows");
-        await app.WaitAsync("#GitLog.Row.Operation;name:Commit");
-        await SaveShotAsync(app, "git-log-named.png");
+            // The Git log names the operation, not "-".
+            await app.MenuAsync("#Menu.Git > #Menu.Git.GitLog");
+            await app.WaitAsync("#GitLog.Rows");
+            await app.WaitAsync("#GitLog.Row.Operation;name:Commit");
+            await SaveShotAsync(app, "git-log-named.png");
+        });
     }
 
     [UiFact]
@@ -143,14 +162,17 @@ public class GitPolishUiTests
         await app.WaitAsync("role:TabItem;name:demo.thconfig;state:selected");
         await AllowGitAsync(app);
 
-        await app.MenuAsync("#Menu.Git > #Menu.Git.Push");
-        await app.WaitAsync("#Git.Guard", timeoutMs: 60_000);
-        await app.WaitAsync("#Git.Guard.Items");
-        await SaveShotAsync(app, "git-push-guard.png");
-        await app.InvokeAsync("#Git.Guard.Cancel");
-        await app.WaitAsync("#Git.Guard", gone: true);
-        await Task.Delay(1000);
-        Assert.Equal(before, Git(remote, "rev-parse", "main").Trim());
+        await WithDiagnosticsAsync(app, "git-push-guard", async () =>
+        {
+            await app.MenuAsync("#Menu.Git > #Menu.Git.Push");
+            await app.WaitAsync("#Git.Guard", timeoutMs: 60_000);
+            await app.WaitAsync("#Git.Guard.Items");
+            await SaveShotAsync(app, "git-push-guard.png");
+            await app.InvokeAsync("#Git.Guard.Cancel");
+            await app.WaitAsync("#Git.Guard", gone: true);
+            await Task.Delay(1000);
+            Assert.Equal(before, Git(remote, "rev-parse", "main").Trim());
+        });
     }
 
     [UiFact]
