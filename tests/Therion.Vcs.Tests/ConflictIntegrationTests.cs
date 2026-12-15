@@ -318,4 +318,28 @@ public sealed class ConflictIntegrationTests : IDisposable
         Assert.NotNull(versions.Mine);
         Assert.Null(versions.Theirs);
     }
+
+    [GitFact]
+    public async Task A_conflict_marker_size_attribute_is_honoured()
+    {
+        var (_, mine, ops) = await ConflictAsync(
+            a => { Write(a, ".gitattributes", "*.th conflict-marker-size=12\n"); Write(a, Survey, Centreline("6.0")); },
+            b => { Write(b, ".gitattributes", "*.th conflict-marker-size=12\n"); Write(b, Survey, Centreline("7.0")); });
+        var text = Read(mine, Survey);
+        Assert.Contains(new string('<', 12) + " ", text);   // git wrote markers of that size
+
+        var sizes = await ops.ConflictMarkerSizesAsync([Survey, "scan.png"], CancellationToken.None);
+        Assert.Equal(12, sizes[Survey]);
+        Assert.Equal(ConflictMarkerScanner.MarkerSize, sizes["scan.png"]);
+
+        var resolver = Resolver(ops, mine);
+        var file = await OnlyConflictAsync(resolver);
+        Assert.Equal(1, file.MarkerBlocks);
+        Assert.Equal(ConflictOutcome.MarkersRemain, (await resolver.MarkResolvedAsync(file.Entry)).Outcome);
+
+        var block = Assert.Single(ConflictMarkerScanner.Scan(text, 12).Blocks);
+        Write(mine, Survey, ConflictMarkerScanner.Apply(text, ConflictMarkerScanner.Resolve(text, block, ConflictChoice.Mine)));
+        Assert.Equal(ConflictOutcome.Done, (await resolver.MarkResolvedAsync(file.Entry)).Outcome);
+    }
 }
+

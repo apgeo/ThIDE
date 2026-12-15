@@ -259,6 +259,16 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     }
     private System.Collections.Generic.IReadOnlyList<Therion.Vcs.BlameCommit?>? _blameLines;
 
+    /// <summary>How many characters git's conflict markers have in this file (its
+    /// <c>conflict-marker-size</c> attribute while it is in conflict; git's default otherwise).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int ConflictMarkerSize
+    {
+        get => _conflictMarkerSize;
+        set => SetProperty(ref _conflictMarkerSize, value);
+    }
+    private int _conflictMarkerSize = Therion.Core.ConflictMarkerScanner.MarkerSize;
+
     /// <summary>The last commit has a version of this file to compare with.</summary>
     public bool CanCompareWithLastCommit => ThIDE.ViewModels.SourceControlViewModel.HasHeadVersion(_gitState);
 

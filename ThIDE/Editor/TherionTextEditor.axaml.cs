@@ -72,6 +72,16 @@ public partial class TherionTextEditor : UserControl
         set => SetValue(GitLineChangesProperty, value);
     }
 
+    /// <summary>How many characters the file's conflict markers have (its <c>conflict-marker-size</c> attribute).</summary>
+    public static readonly StyledProperty<int> ConflictMarkerSizeProperty =
+        AvaloniaProperty.Register<TherionTextEditor, int>(nameof(ConflictMarkerSize), Therion.Core.ConflictMarkerScanner.MarkerSize);
+
+    public int ConflictMarkerSize
+    {
+        get => GetValue(ConflictMarkerSizeProperty);
+        set => SetValue(ConflictMarkerSizeProperty, value);
+    }
+
     public IReadOnlyList<Therion.Vcs.BlameCommit?>? BlameLines
     {
         get => GetValue(BlameLinesProperty);
@@ -983,6 +993,11 @@ public partial class TherionTextEditor : UserControl
         else if (change.Property == BlameLinesProperty && _blameMargin is not null)
         {
             _blameMargin.Lines = change.GetNewValue<IReadOnlyList<Therion.Vcs.BlameCommit?>?>();
+        }
+        else if (change.Property == ConflictMarkerSizeProperty)
+        {
+            _conflictBlocks.MarkerSize = change.GetNewValue<int>();
+            _editor?.TextArea.TextView.Redraw();
         }
     }
 

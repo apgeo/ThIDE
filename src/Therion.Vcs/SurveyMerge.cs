@@ -73,11 +73,12 @@ public static class SurveyMerge
     /// <summary>Survey files the helper works on (<c>.th</c>).</summary>
     public static bool IsSurveyFile(string path) => path.EndsWith(".th", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>As <see cref="CombineFile(string, string?, string, string)"/> for the bytes of the four versions.</summary>
-    public static (CombineResult Result, byte[]? Bytes) CombineFile(byte[] working, byte[]? ancestor, byte[] mine, byte[] theirs)
+    /// <summary>As <see cref="CombineFile(string, string?, string, string, int)"/> for the bytes of the four versions.</summary>
+    public static (CombineResult Result, byte[]? Bytes) CombineFile(byte[] working, byte[]? ancestor, byte[] mine, byte[] theirs,
+        int markerSize = ConflictMarkerScanner.MarkerSize)
     {
         static string T(byte[] b) => Encoding.Latin1.GetString(b);
-        var result = CombineFile(T(working), ancestor is null ? null : T(ancestor), T(mine), T(theirs));
+        var result = CombineFile(T(working), ancestor is null ? null : T(ancestor), T(mine), T(theirs), markerSize);
         return (result, result.Text is { } text ? Encoding.Latin1.GetBytes(text) : null);
     }
 
@@ -85,9 +86,11 @@ public static class SurveyMerge
     /// The working file <paramref name="working"/> (with git's conflict blocks) with every block replaced
     /// by both sides' additions, or why not. All blocks must be combinable, or none is.
     /// </summary>
-    public static CombineResult CombineFile(string working, string? ancestor, string mine, string theirs)
+    /// <param name="markerSize">The file's conflict marker size (its <c>conflict-marker-size</c> attribute).</param>
+    public static CombineResult CombineFile(string working, string? ancestor, string mine, string theirs,
+        int markerSize = ConflictMarkerScanner.MarkerSize)
     {
-        var scan = ConflictMarkerScanner.Scan(working);
+        var scan = ConflictMarkerScanner.Scan(working, markerSize);
         if (scan.Blocks.Count == 0 && scan.Stray.Count == 0) return CombineResult.Refused(CombineRefusal.NoConflict);
         if (scan.Stray.Count > 0) return CombineResult.Refused(CombineRefusal.BlockNotFound, scan.Stray[0].Line + 1);
         if (ancestor is null) return CombineResult.Refused(CombineRefusal.NoAncestor, scan.Blocks[0].Start.Line + 1);
