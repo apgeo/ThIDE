@@ -106,24 +106,24 @@ public class GitPolishUiTests
         await WithDiagnosticsAsync(app, "git-commit-check", async () =>
         {
             await app.MenuAsync("#Menu.Git > #Menu.Git.Commit");
-            await app.WaitAsync("#Git.Commit");
+            await app.WaitAsync("#Git.Commit.Window");
             await app.WaitAsync("#Git.Commit.CheckItem.GoTo", timeoutMs: 60_000);
             await SaveShotAsync(app, "git-commit-check.png");
             await app.InvokeAsync("#Git.Commit.CheckItem.GoTo");
             // The file opens behind the sheet, which stays open.
             await app.WaitAsync("role:TabItem;name:demo.th;state:selected");
-            Assert.True(await app.ExistsAsync("#Git.Commit"));
+            Assert.True(await app.ExistsAsync("#Git.Commit.Window"));
             await app.InvokeAsync("#Git.Commit.Cancel");
-            await app.WaitAsync("#Git.Commit", gone: true);
+            await app.WaitAsync("#Git.Commit.Window", gone: true);
 
             // Put right on disk, then commit through the sheet.
             File.WriteAllText(Th(dir), File.ReadAllText(Th(dir)).Replace("=======\n", "    5 6 4.0 270 -5\n"));
             await app.MenuAsync("#Menu.Git > #Menu.Git.Commit");
-            await app.WaitAsync("#Git.Commit");
+            await app.WaitAsync("#Git.Commit.Window");
             await app.WaitAsync("#Git.Commit.Ok;state:enabled", timeoutMs: 60_000);
             await app.SetTextAsync("#Git.Commit.Message", "Survey trip: one more shot");
             await app.InvokeAsync("#Git.Commit.Ok");
-            await app.WaitAsync("#Git.Commit", gone: true);
+            await app.WaitAsync("#Git.Commit.Window", gone: true);
             for (var i = 0; i < 100 && !Git(dir, "log", "-1", "--format=%s").Contains("one more shot", StringComparison.Ordinal); i++)
                 await Task.Delay(200);
             Assert.Contains("one more shot", Git(dir, "log", "-1", "--format=%s"));
@@ -165,11 +165,11 @@ public class GitPolishUiTests
         await WithDiagnosticsAsync(app, "git-push-guard", async () =>
         {
             await app.MenuAsync("#Menu.Git > #Menu.Git.Push");
-            await app.WaitAsync("#Git.Guard", timeoutMs: 60_000);
+            await app.WaitAsync("#Git.Guard.Window", timeoutMs: 60_000);
             await app.WaitAsync("#Git.Guard.Items");
             await SaveShotAsync(app, "git-push-guard.png");
             await app.InvokeAsync("#Git.Guard.Cancel");
-            await app.WaitAsync("#Git.Guard", gone: true);
+            await app.WaitAsync("#Git.Guard.Window", gone: true);
             await Task.Delay(1000);
             Assert.Equal(before, Git(remote, "rev-parse", "main").Trim());
         });
