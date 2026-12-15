@@ -2,8 +2,8 @@
 // the user's global git configuration, fetch on open, periodic fetch, the large-file warning, the
 // public-remote check, the survey features (the language of suggested commit messages, the check
 // before a commit and its optional Therion compile, the moved-station tolerance of the "what changed"
-// report), the open project's rules "never push coordinates publicly" and "commit received files as
-// they arrived" (in its project.json), and the folders where git may run, each with Remove (immediate,
+// report), the open project's rules "never push coordinates publicly", "commit received files as
+// they arrived" and "copy a file imported from outside the project first" (in its project.json), and the folders where git may run, each with Remove (immediate,
 // like the trusted-folder list). The SSH key helper is in GitPreferencesViewModel.Ssh.cs, the map
 // compile on the server in GitPreferencesViewModel.ServerMaps.cs, sign-in and the compare program in
 // GitPreferencesViewModel.Credentials.cs.
@@ -61,6 +61,12 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
     /// <summary>The open project commits a received survey file as it arrived before importing it (its project.json; on by default).</summary>
     [ObservableProperty] private bool _commitRawImports;
     private readonly bool _loadedCommitRawImports;
+    /// <summary>The open project copies a file imported from outside it into its incoming folder first, so it can be committed (off by default).</summary>
+    [ObservableProperty] private bool _copyOutsideImports;
+    private readonly bool _loadedCopyOutsideImports;
+    /// <summary>The copy matters only while raw imports are committed.</summary>
+    public bool CanCopyOutsideImports => HasProject && CommitRawImports;
+    partial void OnCommitRawImportsChanged(bool value) => OnPropertyChanged(nameof(CanCopyOutsideImports));
 
     /// <summary>The setting values of <see cref="CommitMessageLanguageIndex"/>.</summary>
     internal static readonly string[] MessageLanguages = ["ui", "en", "ro"];
@@ -94,6 +100,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         _projectRoot = string.IsNullOrEmpty(projectRoot) ? null : projectRoot;
         _loadedNeverPush = _neverPushCoordinates = ProjectGitRules.NeverPushCoordinatesPublicly(_projectRoot, s.ProjectConfigLocation);
         _loadedCommitRawImports = _commitRawImports = ProjectGitRules.CommitRawImports(_projectRoot, s.ProjectConfigLocation);
+        _loadedCopyOutsideImports = _copyOutsideImports = ProjectGitRules.CopyOutsideImports(_projectRoot, s.ProjectConfigLocation);
         _sshKeyPath = SshKeys.DefaultKeyPath;
         _gitPath = overrides?.Overrides.TryGetValue(ExternalToolLocator.Git, out var p) == true ? p : "";
         if (permission is not null) foreach (var f in permission.GitAllowedFolders) AllowedFolders.Add(f);
@@ -163,6 +170,8 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
             ProjectGitRules.SetNeverPushCoordinatesPublicly(_projectRoot, _settings.Current.ProjectConfigLocation, NeverPushCoordinates);
         if (_projectRoot is not null && CommitRawImports != _loadedCommitRawImports)
             ProjectGitRules.SetCommitRawImports(_projectRoot, _settings.Current.ProjectConfigLocation, CommitRawImports);
+        if (_projectRoot is not null && CopyOutsideImports != _loadedCopyOutsideImports)
+            ProjectGitRules.SetCopyOutsideImports(_projectRoot, _settings.Current.ProjectConfigLocation, CopyOutsideImports);
         if (_overrides is not null)
         {
             var current = _overrides.Overrides.TryGetValue(ExternalToolLocator.Git, out var p) ? p : "";

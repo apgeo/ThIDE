@@ -391,8 +391,14 @@ unchanged, with a message such as "Raw import: day3.th (TopoDroid)", and then ma
 edits, which are left for your commit. The original data thus stays in the history even after the
 survey files are edited. It is skipped, with a notice, when other changes are already staged
 (`git add`), when `.gitignore` leaves the file out, or while a merge is not finished; the import goes
-on in every case. A file imported from outside the project is not copied in, so it is not committed.
-The option is on by default and belongs to the project (**Settings → Git**).
+on in every case. The option is on by default and belongs to the project (**Settings → Git**).
+
+git can only keep files that are inside the project's repository. By default a file imported from
+elsewhere on the disk stays where it is and is not committed. If you turn on **This project: first
+copy a file imported from outside the project into the incoming folder** (**Settings → Git**, saved
+in the project's `.thide/project.json`), ThIDE puts a copy in the incoming folder and commits that
+copy as it arrived. A file of the same name with the same contents is reused; a different one is
+kept, and the copy gets a name such as `day3-2.th`.
 
 ## Maps compiled on the server
 

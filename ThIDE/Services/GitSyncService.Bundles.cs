@@ -8,7 +8,9 @@
 //    automation trusted again, "what changed".
 //  - Raw imports: in a git project (and unless the project turned it off in its project.json), a
 //    received survey file is committed as it arrived before an import edits the survey files; with
-//    other changes staged, or for an ignored file, it is skipped with a notice.
+//    other changes staged, or for an ignored file, it is skipped with a notice. A file from outside the
+//    repository is left where it is, unless the project asks for a copy in its incoming folder first
+//    (that copy is then committed).
 // The git work is Therion.Vcs's GitBundles, SyncEngine.MergeRevisionAsync and GitRawImport.
 
 using System;
@@ -137,13 +139,42 @@ public sealed partial class GitSyncService
         if (fullPaths.Count == 0) return;
         var snap = _git.Current;
         if (snap.State != GitRepoState.Ready || snap.Root is not { } root) return;   // not a git project
-        if (!ProjectGitRules.CommitRawImports(root, _settings.Current.ProjectConfigLocation)) return;
+        var location = _settings.Current.ProjectConfigLocation;
+        if (!ProjectGitRules.CommitRawImports(root, location)) return;
         var title = Tr.Get("Git_Raw_Title");
         var names = fullPaths.Select(p => Path.GetFileName(p)).ToList();
         if (IsBusy)
         {
             _notifications?.Warning(title, string.Format(Tr.Get("Git_Raw_BusyFmt"), string.Join(", ", names)));
             return;
+        }
+        // A file from outside the repository cannot be committed where it is: the project may ask for a
+        // copy in its incoming folder first (by default it is left alone, as git cannot keep it).
+        List<string>? copied = null;
+        if (snap.Repository is { } outsideRepo && ProjectGitRules.CopyOutsideImports(root, location)
+            && fullPaths.Any(p => GitStatusIndex.RelativePath(outsideRepo.TopLevel, Path.GetFullPath(p)) is null))
+        {
+            if (ProjectGitRules.IncomingFolder(root, location) is not { } folder) return;
+            var paths = new List<string>();
+            copied = [];
+            foreach (var p in fullPaths)
+            {
+                if (GitStatusIndex.RelativePath(outsideRepo.TopLevel, Path.GetFullPath(p)) is not null) { paths.Add(p); continue; }
+                try
+                {
+                    var copy = CopyInto(folder, p);
+                    _incoming?.Acknowledge(copy);
+                    paths.Add(copy);
+                    copied.Add(Path.GetRelativePath(root, copy).Replace('\\', '/'));
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    _notifications?.Warning(title, string.Format(Tr.Get("Git_Raw_CopyFailedFmt"), Path.GetFileName(p), ex.Message));
+                    return;
+                }
+            }
+            fullPaths = paths;
+            names = paths.Select(p => Path.GetFileName(p)).ToList();
         }
         // Quiet: where git may not run, or git is missing, the import goes on without a commit.
         await RunCoreAsync(GitOperationNames.RawImport, quiet: true, async ctx =>
@@ -162,8 +193,11 @@ public sealed partial class GitSyncService
             switch (result.Outcome)
             {
                 case RawImportOutcome.Committed:
-                    SetLastMessage(string.Format(Tr.Get("Git_Raw_CommittedFmt"), string.Join(", ", names)));
-                    _notifications?.Info(title, string.Format(Tr.Get("Git_Raw_CommittedFmt"), string.Join(", ", names)));
+                    var done = copied is { Count: > 0 }
+                        ? string.Format(Tr.Get("Git_Raw_CopiedFmt"), string.Join(", ", copied))
+                        : string.Format(Tr.Get("Git_Raw_CommittedFmt"), string.Join(", ", names));
+                    SetLastMessage(done);
+                    _notifications?.Info(title, done);
                     break;
                 case RawImportOutcome.StagedChanges:
                     _notifications?.Warning(title, string.Format(Tr.Get("Git_Raw_StagedFmt"), string.Join(", ", names), files));
@@ -182,5 +216,29 @@ public sealed partial class GitSyncService
                     break;
             }
         }).ConfigureAwait(true);
+    }
+
+    /// <summary>
+    /// Copies <paramref name="source"/> into <paramref name="folder"/> under its own name, or reuses a file
+    /// of that name with the same bytes; another file of that name is kept and the copy is "name-2.ext".
+    /// </summary>
+    internal static string CopyInto(string folder, string source)
+    {
+        Directory.CreateDirectory(folder);
+        var bytes = File.ReadAllBytes(source);
+        var stem = Path.GetFileNameWithoutExtension(source);
+        var ext = Path.GetExtension(source);
+        for (int n = 1; ; n++)
+        {
+            var target = Path.Combine(folder, n == 1 ? stem + ext : stem + "-" + n.ToString(System.Globalization.CultureInfo.InvariantCulture) + ext);
+            if (File.Exists(target))
+            {
+                if (File.ReadAllBytes(target).AsSpan().SequenceEqual(bytes)) return target;
+                continue;
+            }
+            using (var stream = new FileStream(target, FileMode.CreateNew, FileAccess.Write))
+                stream.Write(bytes);
+            return target;
+        }
     }
 }

@@ -28,6 +28,10 @@ public interface IIncomingFolderService
 
     /// <summary>Raised when the user chooses Import… on an arrived file (any thread).</summary>
     event EventHandler<string>? ImportRequested;
+
+    /// <summary>A file ThIDE itself put in the folder (a copy of an import from outside the project): it is
+    /// not offered for import.</summary>
+    void Acknowledge(string path);
 }
 
 public sealed class IncomingFolderService : IIncomingFolderService, IDisposable
@@ -143,6 +147,17 @@ public sealed class IncomingFolderService : IIncomingFolderService, IDisposable
             if (Probe(path) is not { } now) { _offered.Remove(path); _stable.Forget(path); return; }
             if (_offered.TryGetValue(path, out var then) && then == now) return;   // the same file, offered already
             _waiting.Add(path);
+        }
+    }
+
+    public void Acknowledge(string path)
+    {
+        var full = Path.GetFullPath(path);
+        lock (_gate)
+        {
+            _waiting.Remove(full);
+            _stable.Forget(full);
+            if (Probe(full) is { } now) _offered[full] = now;
         }
     }
 

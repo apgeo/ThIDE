@@ -20,6 +20,10 @@ public sealed class GitProjectSettings
 
     /// <summary>In a git project, commit a received file as it arrived before an import edits the survey files (on unless turned off).</summary>
     public bool CommitRawImports { get; set; } = true;
+
+    /// <summary>A file imported from outside the project is first copied into the incoming folder, so it can be
+    /// committed as it arrived (off unless turned on: by default it is left where it is).</summary>
+    public bool CopyOutsideImports { get; set; }
 }
 
 public sealed class ProjectSettingsFile
@@ -40,6 +44,11 @@ public static class IncomingFiles
         ".gpx" => IncomingRoute.ImportGpx,
         _ => IncomingRoute.Ignore,
     };
+
+    /// <summary>Where the project's incoming folder is (full path), watched or not; null without a project.</summary>
+    public static string? FolderPath(string? root, ProjectSettingsFile? settings) =>
+        root is null ? null
+        : Path.GetFullPath(Path.Combine(root, string.IsNullOrWhiteSpace(settings?.Incoming?.Folder) ? "incoming" : settings!.Incoming.Folder));
 
     /// <summary>The incoming folder of a project, or null when it is not turned on.</summary>
     public static string? FolderFor(string? root, ProjectSettingsFile? settings) =>

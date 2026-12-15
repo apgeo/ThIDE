@@ -3723,6 +3723,8 @@ Nothing was changed. Import the earlier file first, or ask for a file exported f
   <data name="Git_Raw_Title" xml:space="preserve"><value>Received file</value></data>
   <data name="Git_Stage_RawImport" xml:space="preserve"><value>Committing the received file…</value></data>
   <data name="Git_Raw_CommittedFmt" xml:space="preserve"><value>Committed {0} as it arrived. The import's changes are left for your own commit.</value></data>
+  <data name="Git_Raw_CopiedFmt" xml:space="preserve"><value>The file came from outside the project: a copy, {0}, was put in the project and committed as it arrived. The import's changes are left for your own commit.</value></data>
+  <data name="Git_Raw_CopyFailedFmt" xml:space="preserve"><value>{0} came from outside the project and could not be copied into its incoming folder, so it was not committed: {1}</value></data>
   <data name="Git_Raw_StagedFmt" xml:space="preserve"><value>{0} was not committed as it arrived: other changes are staged (git add): {1}. Commit them or take them out of the index first. The import goes on.</value></data>
   <data name="Git_Raw_IgnoredFmt" xml:space="preserve"><value>.gitignore leaves out {0}, so it was not committed as it arrived. The import goes on.</value></data>
   <data name="Git_Raw_BlockedFmt" xml:space="preserve"><value>{0} was not committed as it arrived: a merge or revert is not finished. The import goes on.</value></data>
@@ -3730,6 +3732,8 @@ Nothing was changed. Import the earlier file first, or ask for a file exported f
   <data name="Git_Raw_NoIdentityFmt" xml:space="preserve"><value>{0} was not committed as it arrived: commits need your name and email (Settings ▸ Git). The import goes on.</value></data>
   <data name="Pref_Git_CommitRawImports" xml:space="preserve"><value>This project: commit received survey files as they arrived, before importing them</value></data>
   <data name="Pref_Git_CommitRawImportsHelp" xml:space="preserve"><value>A TopoDroid, Survex, Compass or GPX file imported from the incoming folder (or with an Import command, when the file is inside the project) is first committed alone and unchanged, so the original data stays in the history; the import's own edits are left for your commit. Skipped when other changes are staged. Saved in the project's .thide/project.json.</value></data>
+  <data name="Pref_Git_CopyOutsideImports" xml:space="preserve"><value>This project: copy a file imported from outside the project into its incoming folder first</value></data>
+  <data name="Pref_Git_CopyOutsideImportsHelp" xml:space="preserve"><value>git can only keep files inside the project's repository. Off (the default), a file imported from elsewhere on the disk is left where it is and not committed. On, a copy goes into the incoming folder and that copy is committed as it arrived. Saved in the project's .thide/project.json.</value></data>
   <data name="Pref_Git_ServerMaps_Title" xml:space="preserve"><value>Maps compiled on the server</value></data>
   <data name="Pref_Git_ServerMaps" xml:space="preserve"><value>Compile the maps on the server on every push</value></data>
   <data name="Pref_Git_ServerMapsHelp" xml:space="preserve"><value>Writes a workflow file for your git hosting (CI) that installs Therion, compiles each thconfig of the project and keeps the maps and models it exports as downloadable results. Off unless you turn it on. You see the file before it is written; commit and push it to start.</value></data>

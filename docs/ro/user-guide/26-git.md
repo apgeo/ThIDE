@@ -418,9 +418,15 @@ mesaj ca „Import brut: ziua3.th (TopoDroid)”, apoi face modificările import
 commitul dumneavoastră. Astfel datele originale rămân în istoric chiar după ce fișierele topografice
 sunt editate. Nu se face, cu o notificare, când alte modificări sunt deja adăugate în index
 (`git add`), când `.gitignore` lasă fișierul deoparte sau cât timp o îmbinare nu este terminată;
-importul continuă în toate cazurile. Un fișier importat din afara proiectului nu este copiat în
-proiect, deci nu primește commit. Opțiunea este activă implicit și aparține proiectului
+importul continuă în toate cazurile. Opțiunea este activă implicit și aparține proiectului
 (**Setări → Git**).
+
+git poate păstra doar fișiere aflate în depozitul proiectului. Implicit, un fișier importat din altă
+parte a discului rămâne unde este și nu primește commit. Dacă activați **Acest proiect: copiază întâi
+în dosarul de intrare un fișier importat din afara proiectului** (**Setări → Git**, salvat în
+`.thide/project.json` al proiectului), ThIDE pune o copie în dosarul de intrare și face commit pentru
+acea copie așa cum a sosit. Un fișier cu același nume și același conținut este refolosit; unul diferit
+este păstrat, iar copia primește un nume ca `ziua3-2.th`.
 
 ## Hărți compilate pe server
 

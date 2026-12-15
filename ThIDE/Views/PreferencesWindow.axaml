@@ -587,6 +587,10 @@
                               IsEnabled="{Binding Git.HasProject}"
                               AutomationProperties.AutomationId="Preferences.Git.CommitRawImports" />
                     <TextBlock Text="{l:Loc Pref_Git_CommitRawImportsHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
+                    <CheckBox Content="{l:Loc Pref_Git_CopyOutsideImports}" IsChecked="{Binding Git.CopyOutsideImports}"
+                              IsEnabled="{Binding Git.CanCopyOutsideImports}" Margin="24,0,0,0"
+                              AutomationProperties.AutomationId="Preferences.Git.CopyOutsideImports" />
+                    <TextBlock Text="{l:Loc Pref_Git_CopyOutsideImportsHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="48,0,0,0" />
 
                     <!-- Compile the maps on the server: a CI workflow for the project's git hosting (off unless turned on). -->
                     <TextBlock Text="{l:Loc Pref_Git_ServerMaps_Title}" FontWeight="SemiBold" Margin="0,6,0,0" />

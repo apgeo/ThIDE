@@ -221,6 +221,7 @@ public sealed partial class GitSyncService : IGitSyncService
     private readonly Func<GitRunner, GitRepository, IGitOperations> _ops;
     private readonly Func<Func<Task>, Task> _onUi;
     private readonly IGitSurveyService? _survey;
+    private readonly IIncomingFolderService? _incoming;
     private readonly HashSet<string> _fetchedOnOpen = new(FilePaths.Comparer);
     private readonly object _gate = new();
     private CancellationTokenSource? _cts;
@@ -229,8 +230,9 @@ public sealed partial class GitSyncService : IGitSyncService
 
     public GitSyncService(IGitService git, IGitPermission permission, IWorkspaceTrustService trust, IAppSettingsService settings,
         IGitDialogs dialogs, IGitRemoteMemory remotes, IWorkspaceSession? session = null, IDocumentService? documents = null,
-        ILogService? log = null, INotificationService? notifications = null, IGitSurveyService? survey = null)
-        : this(git, permission, trust, settings, dialogs, remotes, session, documents, log, probe: null, ops: null, onUi: null, notifications, survey)
+        ILogService? log = null, INotificationService? notifications = null, IGitSurveyService? survey = null,
+        IIncomingFolderService? incoming = null)
+        : this(git, permission, trust, settings, dialogs, remotes, session, documents, log, probe: null, ops: null, onUi: null, notifications, survey, incoming)
     {
         StartPeriodicFetch();
         // Read-only copies of a project at a tag left by a run that ended without removing them.
@@ -243,8 +245,9 @@ public sealed partial class GitSyncService : IGitSyncService
     internal GitSyncService(IGitService git, IGitPermission permission, IWorkspaceTrustService trust, IAppSettingsService settings,
         IGitDialogs dialogs, IGitRemoteMemory remotes, IWorkspaceSession? session, IDocumentService? documents,
         ILogService? log, IPublicRemoteProbe? probe, Func<GitRunner, GitRepository, IGitOperations>? ops, Func<Func<Task>, Task>? onUi,
-        INotificationService? notifications = null, IGitSurveyService? survey = null)
+        INotificationService? notifications = null, IGitSurveyService? survey = null, IIncomingFolderService? incoming = null)
     {
+        _incoming = incoming;
         _notifications = notifications;
         _survey = survey;
         _git = git;
