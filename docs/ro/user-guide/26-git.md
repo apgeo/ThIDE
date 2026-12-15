@@ -711,8 +711,10 @@ Programul se alege în **Setări → Git → Program de comparare**:
   printr-un shell, deci numele cu spații nu sunt o problemă.
 
 O versiune dintr-un commit se scrie într-un dosar temporar privat, doar pentru citire, și se șterge
-când se închide ThIDE (un dosar rămas după o oprire neașteptată se șterge la o pornire ulterioară).
-Fișierul din proiect este transmis ca atare. Un program nu este luat niciodată din dosarul
+când închideți programul de comparare. Dacă ThIDE se închide primul, fișierele rămân cât timp
+programul este deschis, iar o pornire ulterioară a ThIDE le șterge după ce acesta a fost închis. Unele
+programe predau o comparație nouă unei ferestre proprii deja deschise și se opresc imediat; fișierele
+lor sunt șterse tot la o pornire ulterioară. Fișierul din proiect este transmis ca atare. Un program nu este luat niciodată din dosarul
 proiectului, astfel încât un fișier dintr-un proiect primit nu se poate da drept programul de
 comparare.
 

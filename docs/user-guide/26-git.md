@@ -656,8 +656,10 @@ Choose the program in **Settings → Git → Compare program**:
   files, `{leftTitle}` and `{rightTitle}` their names. The program is started directly, not through
   a shell, so names with spaces are safe.
 
-A version from a commit is written to a private temporary folder, read-only, and deleted when ThIDE
-closes (a folder left behind by a crash is removed at a later start). The file in your project is passed
+A version from a commit is written to a private temporary folder, read-only, and deleted when you close
+the compare program. If ThIDE closes first, the files stay for as long as the program is open, and a
+later start of ThIDE removes them after it was closed. Some programs hand a new comparison to a window
+of theirs that is already open and end at once; their files are removed by a later start too. The file in your project is passed
 as it is. A program is never taken from the project folder, so a file in a received project cannot
 pose as your compare program.
 

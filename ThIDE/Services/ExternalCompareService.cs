@@ -1,9 +1,12 @@
 // "Open in external compare": hands the two versions of a file to the compare program chosen in
 // Settings ▸ Git (a known tool found on this computer, git's own configured diff tool, or a custom
 // command line). Older versions are written, byte for byte as git has them, to private read-only
-// temporary files that are removed when ThIDE closes (and, if it did not close cleanly, at the next
-// start). The working file itself is handed over by its path, so edits made in the tool are saved to
-// it. Finding tools and building their arguments is Therion.Vcs's ExternalCompare.
+// temporary files, one folder per comparison, kept as long as the compare program runs and removed
+// when it ends. A program still open when ThIDE closes keeps its files; a later start removes them once
+// that program has ended (and they are old enough). A program that ends at once has most likely handed
+// the files to a copy of itself that was already open: its files are kept too, for that later clean-up.
+// The working file itself is handed over by its path, so edits made in the tool are saved to it.
+// Finding tools and building their arguments is Therion.Vcs's ExternalCompare.
 
 using System;
 using System.Collections.Generic;
@@ -29,6 +32,9 @@ namespace ThIDE.Services;
 public sealed record ExternalCompareSource(string FileName, string? LeftRevision, string? LeftRepoPath,
     string? RightRevision, string? RightRepoPath, string? RightWorkingFile = null);
 
+/// <summary>A compare program that started: its process (id and start time, when known) and its end.</summary>
+internal sealed record StartedCompare(int? ProcessId, DateTime? StartTimeUtc, Task Exited);
+
 /// <summary>One choice in Settings ▸ Git ▸ Compare program.</summary>
 public sealed record CompareToolOption(string Id, string Name, string? Path);
 
@@ -48,9 +54,10 @@ public sealed class ExternalCompareService : IExternalCompareService, IDisposabl
     private readonly IGitService _git;
     private readonly Func<string?>? _root;
     private readonly ILogService? _log;
-    private readonly Func<ProcessStartInfo, IDisposable?> _start;
+    private readonly Func<ProcessStartInfo, StartedCompare?> _start;
     private readonly object _gate = new();
-    private CompareTempFiles? _temp;
+    /// <summary>The comparisons whose files are still there, with when their program started.</summary>
+    private readonly List<(CompareTempFiles Files, DateTime Started)> _open = new();
 
     public ExternalCompareService(IAppSettingsService settings, IGitService git, ILogService? log = null)
         : this(settings, git, null, log, null) { }
@@ -58,19 +65,41 @@ public sealed class ExternalCompareService : IExternalCompareService, IDisposabl
     /// <param name="root">The project folder (no program is taken from it); default: the git snapshot's root.</param>
     /// <param name="start">Starts a process (tests record instead).</param>
     internal ExternalCompareService(IAppSettingsService settings, IGitService git, Func<string?>? root, ILogService? log,
-        Func<ProcessStartInfo, IDisposable?>? start, string? tempRoot = null)
+        Func<ProcessStartInfo, StartedCompare?>? start, string? tempRoot = null)
     {
         _settings = settings;
         _git = git;
         _root = root;
         _log = log;
-        _start = start ?? (psi => Process.Start(psi));
+        _start = start ?? StartProcess;
         TempRoot = tempRoot;
         // Folders a run that did not close cleanly left behind.
         _ = Task.Run(() => { try { CompareTempFiles.RemoveOld(TimeSpan.FromHours(12), tempRoot); } catch { /* next start */ } });
     }
 
     internal string? TempRoot { get; }
+
+    /// <summary>A program that ends sooner than this after it started is taken to have handed the files
+    /// to a copy of itself already open (TortoiseMerge, Beyond Compare, WinMerge and VS Code can): its
+    /// files are kept for the clean-up of a later start.</summary>
+    internal TimeSpan HandOffTime { get; set; } = TimeSpan.FromSeconds(3);
+
+    private static StartedCompare? StartProcess(ProcessStartInfo psi)
+    {
+        var p = Process.Start(psi);
+        if (p is null) return null;
+        int? id = null;
+        DateTime? started = null;
+        try
+        {
+            id = p.Id;
+            started = p.StartTime.ToUniversalTime();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException) { }
+        var exited = p.WaitForExitAsync().ContinueWith(_ => p.Dispose(), CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        return new StartedCompare(id, started, exited);
+    }
 
     private string? ProjectFolder => _root?.Invoke() ?? _git.Current.Root;
 
@@ -124,32 +153,29 @@ public sealed class ExternalCompareService : IExternalCompareService, IDisposabl
         return null;
     }
 
-    private CompareTempFiles Temp
-    {
-        get { lock (_gate) return _temp ??= new CompareTempFiles(TempRoot); }
-    }
-
     public async Task<string?> OpenAsync(string title, string leftTitle, string leftText, string rightTitle, string rightText,
         ExternalCompareSource? source, CancellationToken ct = default)
     {
         var s = _settings.Current;
         var id = s.GitCompareTool ?? "";
+        CompareTempFiles? temp = null;
         try
         {
             if (id == ExternalCompare.GitDifftoolId) return await OpenDifftoolAsync(source, ct).ConfigureAwait(false);
 
+            temp = new CompareTempFiles(TempRoot);
             var name = source?.FileName ?? "file.txt";
-            var left = await WriteSideAsync(name, source?.LeftRevision, source?.LeftRepoPath, source?.RightWorkingFile, leftText, "old", ct).ConfigureAwait(false);
+            var left = await WriteSideAsync(temp, name, source?.LeftRevision, source?.LeftRepoPath, source?.RightWorkingFile, leftText, "old", ct).ConfigureAwait(false);
             string right;
             if (source?.RightWorkingFile is { } working && File.Exists(working)) right = working;
-            else right = await WriteSideAsync(name, source?.RightRevision, source?.RightRepoPath, null, rightText, "new", ct).ConfigureAwait(false);
+            else right = await WriteSideAsync(temp, name, source?.RightRevision, source?.RightRepoPath, null, rightText, "new", ct).ConfigureAwait(false);
             var files = new CompareFiles(left, right, leftTitle, rightTitle);
 
             ProcessSpec spec;
             if (id == ExternalCompare.CustomId)
             {
                 if (ExternalCompare.CheckCustom(s.GitCompareCommand) is not null) return Tr.Get("Git_Compare_CustomInvalid");
-                spec = ExternalCompare.BuildCustom(s.GitCompareCommand, files, Temp.Folder);
+                spec = ExternalCompare.BuildCustom(s.GitCompareCommand, files, temp.Folder);
                 var program = ExternalCompare.ResolveProgram(spec.FileName, PathDirectories(), ProjectFolder, File.Exists, OperatingSystem.IsWindows());
                 if (program is null) return string.Format(Tr.Get("Git_Compare_ProgramMissingFmt"), spec.FileName);
                 spec = spec with { FileName = program };
@@ -159,18 +185,25 @@ public sealed class ExternalCompareService : IExternalCompareService, IDisposabl
                 var found = Detect();
                 var tool = id.Length == 0 ? found.FirstOrDefault() : found.FirstOrDefault(t => t.Tool.Id == id);
                 if (tool is null) return Tr.Get(id.Length == 0 ? "Git_Compare_NoneFound" : "Git_Compare_ChosenMissing");
-                spec = ExternalCompare.Build(tool, files, Temp.Folder);
+                spec = ExternalCompare.Build(tool, files, temp.Folder);
             }
-            return Start(spec, title);
+            var error = Start(spec, title, temp);
+            if (error is null) temp = null;   // the program has the files now: they go when it ends
+            return error;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or FormatException or GitNotAllowedException or GitCommandException or ArgumentException)
         {
             return ex.Message;
         }
+        finally
+        {
+            temp?.Dispose();   // nothing was started: no program needs them
+        }
     }
 
     /// <summary>One side as a temporary file: the bytes git has for it, else the text shown (UTF-8).</summary>
-    private async Task<string> WriteSideAsync(string name, string? revision, string? repoPath, string? workingFile, string text, string label, CancellationToken ct)
+    private async Task<string> WriteSideAsync(CompareTempFiles temp, string name, string? revision, string? repoPath, string? workingFile,
+        string text, string label, CancellationToken ct)
     {
         byte[]? bytes = null;
         if (revision is not null && await _git.GetRunnerAsync().ConfigureAwait(false) is { } runner
@@ -185,7 +218,7 @@ public sealed class ExternalCompareService : IExternalCompareService, IDisposabl
         }
         bytes ??= new UTF8Encoding(false).GetBytes(text);
         var shortRev = revision is null ? label : revision.Length > 10 ? revision[..10] : revision;
-        return Temp.Write(name, shortRev, bytes);
+        return temp.Write(name, shortRev, bytes);
     }
 
     /// <summary>The working file's path in the last commit (its old path when it was renamed).</summary>
@@ -218,31 +251,58 @@ public sealed class ExternalCompareService : IExternalCompareService, IDisposabl
         return null;
     }
 
-    private string? Start(ProcessSpec spec, string title)
+    private string? Start(ProcessSpec spec, string title, CompareTempFiles temp)
     {
         var psi = new ProcessStartInfo(spec.FileName)
         {
             UseShellExecute = false,
             CreateNoWindow = false,
-            WorkingDirectory = spec.WorkingDirectory ?? Temp.Folder,
+            WorkingDirectory = spec.WorkingDirectory ?? temp.Folder,
         };
         foreach (var a in spec.Args) psi.ArgumentList.Add(a);
+        StartedCompare? started;
         try
         {
-            var p = _start(psi);
-            if (p is null) return string.Format(Tr.Get("Git_Compare_ProgramMissingFmt"), spec.FileName);
-            _log?.Info($"Compare: {Path.GetFileName(spec.FileName)} for {title}");
-            p.Dispose();
-            return null;
+            started = _start(psi);
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
         {
             return ex.Message;
         }
+        if (started is null) return string.Format(Tr.Get("Git_Compare_ProgramMissingFmt"), spec.FileName);
+        _log?.Info($"Compare: {Path.GetFileName(spec.FileName)} for {title}");
+        var at = DateTime.UtcNow;
+        // A later start leaves the folder alone while this program runs, should ThIDE close first.
+        if (started is { ProcessId: { } pid, StartTimeUtc: { } since })
+        {
+            try { temp.SetOwner(pid, since); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the age rule still holds */ }
+        }
+        lock (_gate) _open.Add((temp, at));
+        _ = started.Exited.ContinueWith(_ => Ended(temp, at), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+        return null;
     }
 
-    public void Dispose()
+    /// <summary>The compare program ended: its files go, unless it ended so soon that it most likely
+    /// handed them to a copy of itself that is still open.</summary>
+    private void Ended(CompareTempFiles temp, DateTime started)
     {
-        lock (_gate) { _temp?.Dispose(); _temp = null; }
+        lock (_gate) _open.RemoveAll(o => ReferenceEquals(o.Files, temp));
+        if (DateTime.UtcNow - started < HandOffTime)
+        {
+            _log?.Info("Compare: the program ended at once; its files are kept until a later start removes them.");
+            return;
+        }
+        temp.Dispose();
     }
+
+    /// <summary>The folders of comparisons whose program has not ended yet.</summary>
+    internal IReadOnlyList<string> OpenFolders()
+    {
+        lock (_gate) return _open.Select(o => o.Files.Folder).ToList();
+    }
+
+    /// <summary>ThIDE closes: the files of compare programs still open stay (a later start removes them
+    /// once those programs have ended).</summary>
+    public void Dispose() { }
 }

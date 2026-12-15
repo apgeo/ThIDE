@@ -22,7 +22,7 @@ public sealed class ExternalCompareTests : IDisposable
     [Theory]
     [InlineData("meld", "--label=abc123 north.th|--label=Working file|/tmp/a b/north.abc123.th|/home/ana/cave/north.th")]
     [InlineData("kdiff3", "/tmp/a b/north.abc123.th|/home/ana/cave/north.th|--L1|abc123 north.th|--L2|Working file")]
-    [InlineData("vscode", "--new-window|--diff|/tmp/a b/north.abc123.th|/home/ana/cave/north.th")]
+    [InlineData("vscode", "--new-window|--wait|--diff|/tmp/a b/north.abc123.th|/home/ana/cave/north.th")]
     [InlineData("tortoisegitmerge", "/base:/tmp/a b/north.abc123.th|/mine:/home/ana/cave/north.th|/basename:abc123 north.th|/minename:Working file|/readonly:base")]
     [InlineData("winmerge", "/e|/u|/wl|/dl|abc123 north.th|/dr|Working file|/tmp/a b/north.abc123.th|/home/ana/cave/north.th")]
     public void Known_tools_get_one_argument_per_item_whatever_spaces_the_names_hold(string id, string expected)
@@ -162,4 +162,32 @@ public sealed class ExternalCompareTests : IDisposable
         Assert.True(Directory.Exists(Path.Combine(_root, "unrelated")));
         fresh.Dispose();
     }
+
+    [Fact]
+    public void A_folder_whose_compare_program_still_runs_is_kept_however_old()
+    {
+        var open = new CompareTempFiles(_root);
+        open.Write("a.th", "x", [1]);
+        open.SetOwner(4242, new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc));
+        var ended = new CompareTempFiles(_root);
+        ended.SetOwner(4343, new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc));
+        foreach (var f in new[] { open.Folder, ended.Folder }) Directory.SetLastWriteTimeUtc(f, DateTime.UtcNow.AddDays(-2));
+
+        var asked = new List<(int, DateTime)>();
+        Assert.Equal(1, CompareTempFiles.RemoveOld(TimeSpan.FromHours(12), _root, (pid, at) => { asked.Add((pid, at)); return pid == 4242; }));
+        Assert.True(Directory.Exists(open.Folder));
+        Assert.False(Directory.Exists(ended.Folder));
+        Assert.Contains((4242, new DateTime(2026, 1, 2, 3, 4, 5, DateTimeKind.Utc)), asked);
+        open.Dispose();
+    }
+
+    [Fact]
+    public void A_process_is_running_only_with_its_own_start_time()
+    {
+        using var me = System.Diagnostics.Process.GetCurrentProcess();
+        Assert.True(CompareTempFiles.IsRunning(me.Id, me.StartTime.ToUniversalTime()));
+        Assert.False(CompareTempFiles.IsRunning(me.Id, me.StartTime.ToUniversalTime().AddHours(-3)));   // the id was reused
+        Assert.Null(CompareTempFiles.ReadOwner(_root));
+    }
 }
+
