@@ -96,8 +96,13 @@ public class CommandVocabularyTableTests
 
     // ---- flags, marks, extend, export -----------------------------------------------------------
     [Fact]
-    public void ShotFlags_are_surface_duplicate_splay_and_approx_in_both_spellings() =>
-        AssertTable(new[] { "surface", "duplicate", "splay", "approx", "approximate" }, CommandVocabulary.ShotFlags);
+    public void ShotFlags_are_surface_duplicate_splay_approx_in_both_spellings_and_artificial() =>
+        AssertTable(new[] { "surface", "duplicate", "splay", "approx", "approximate", "artificial" }, CommandVocabulary.ShotFlags);
+
+    // Therion 6.4.1 thdataleg.h thtt_datalflag[] added {"artificial", TT_DATALFLAG_ARTIFICIAL}.
+    [Fact]
+    public void Artificial_shot_flag_is_new_in_6_4_1() =>
+        Assert.Equal(new System.Version(6, 4, 1), CommandVocabulary.ShotFlagSince["artificial"]);
 
     [Fact]
     public void MarkTypes_are_the_book_types_plus_natural_and_temp() =>

@@ -11,6 +11,36 @@
   copied byte for byte into a stream (for NUL-separated records or bytes in an unknown encoding).
   Standard error is still reported line by line. Migration: none.
 
+## 2026-12 — live link with Mapiah, git line changes
+
+### Additive API
+- `Therion.Build.Mapiah.Bridge`: the ThIDE end of the Mapiah live link (protocol v1). `MapiahBridgeServer`
+  listens on 127.0.0.1 (port chosen by the OS), accepts one client at a time after an `initialize`
+  carrying the session token (`BridgeToken`, constant-time check; a wrong token closes the socket
+  without an answer), raises `SelectionChanged` / `DocumentOpened|Closed|Saved|DirtyChanged`, and sends
+  `document/open` (request), `reveal`, `overlay/set|clear`, `document/reload`, `window/focus`.
+  `BridgeFraming` reads and writes LSP-style `Content-Length` frames; `BridgeProtocol` holds the method
+  names, the launch argument (`--ide_bridge=127.0.0.1:<port>`) and the token's environment variable.
+- `Therion.Build.Git`: `GitDiffParser` (hunk headers of `git diff -U0` → added / modified / removed line
+  ranges) and `GitLineChangeReader` (runs git; null when git, the repository or the base is missing;
+  base `HEAD` or the merge base with the default branch).
+
+## 2026-12 — Therion 6.4.1
+
+### Behaviour changes
+- `TherionCompiler.CompileAsync` adds one `TH_BUILD_004` warning (no source span) to a run that
+  **failed** when the located Therion reports a version older than `TherionSyntaxVersion.Default`
+  (now 6.4.1): the failure may come from syntax only 6.4.1 knows (`flags artificial`), and the text
+  advises installing 6.4.1. A run that succeeds gets nothing, and neither does an unknown version.
+  A consumer that compiles with an older Therion on purpose (SilexGIS's container ships Ubuntu's
+  6.3.4) can drop the code: `TherionCompiler.OlderTherionCode`.
+- It adds one `TH_BUILD_005` warning when Therion stopped on `convert-path` or `identify-path` in
+  its initialization file (6.4.1 removed both: ImageMagick is now a library). Migration: none.
+
+### Additive API
+- `TherionCompiler.OlderThanTarget(string? installedVersion)`: the installed version when it is older
+  than the targeted release, else null. `OlderTherionCode`, `RemovedInitCommandCode`.
+
 ## 2026-12 — tool probes in a folder of the user's own
 
 ### Behaviour changes

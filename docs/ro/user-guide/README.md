@@ -4,7 +4,7 @@
      ghid, NU data la care a fost generat PDF-ul. Actualizați-o ori de câte ori actualizați ghidul (vezi
      about-this-guide.md) și păstrați forma „**For ThIDE <version>**”: build/build-user-guide.* citește
      această linie pentru a pune versiunea pe pagina de titlu a PDF-ului/HTML-ului. -->
-> **For ThIDE 0.4.0-alpha.1** — conținutul ghidului actualizat ultima dată la 2026-12-06.
+> **For ThIDE 0.4.0-alpha.1** — conținutul ghidului actualizat ultima dată la 2026-12-10.
 > Verificați în **Ajutor → Despre ThIDE** ce versiune rulați; dacă a dumneavoastră este mai nouă,
 > unele ecrane s-ar putea să se fi mutat.
 
@@ -47,8 +47,10 @@ alături de acest ghid (**Ajutor → Cartea Therion**, inclusă în aplicație).
   la sfârșitul acestui ghid)
 - [Legarea unui fișier de topografie în proiect](24-linking-surveys.md) — liniile `input` și `equate`
   generate (pagina 24)
-- [Proiecte ținute în git](25-git.md) — ramura, fișierele modificate, sincronizarea, clonarea, punerea în git
-  (pagina 25)
+- [O topografie derivată dintr-un model 3D](25-survey-from-3d-model.md) — o drumuire și radieri
+  așezate într-o scanare sau rețea 3D care nu are topografie (pagina 25)
+- [Proiecte ținute în git](26-git.md) — ramura, fișierele modificate, sincronizarea, clonarea, punerea în git
+  (pagina 26)
 
 ### Analizați-vă topografia
 12. [Navigator obiecte și Structura documentului](12-object-browser-and-outline.md)

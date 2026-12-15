@@ -13,7 +13,7 @@ public class ServerInfoToolTests
 
         Assert.True(result.Ok);
         Assert.Equal("therion-mcp", result.Data!.Name);
-        Assert.Equal("6.4.0", result.Data.SyntaxVersion);
+        Assert.Equal("6.4.1", result.Data.SyntaxVersion);
         Assert.False(result.Data.UiBridge);
         Assert.False(result.Data.WorkspaceLoaded);
         Assert.Null(result.Data.WorkspaceRoot);

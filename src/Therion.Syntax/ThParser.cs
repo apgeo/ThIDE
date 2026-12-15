@@ -1016,7 +1016,7 @@ public sealed class ThParser
             if (!CommandVocabulary.IsShotFlag(t))
                 diagnostics.Add(Diagnostic.Create(DiagnosticCodes.InvalidFlag, Warn(options),
                     $"Unknown shot flag '{t}'.", line.Tokens[i].Span,
-                    hint: "Expected surface, duplicate, splay or approximate (optionally prefixed with 'not')."));
+                    hint: "Expected surface, duplicate, splay, approximate or artificial (optionally prefixed with 'not')."));
         }
         return new FlagsCommand(line.Span, b.ToImmutable());
     }
