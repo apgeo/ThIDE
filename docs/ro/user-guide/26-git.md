@@ -364,7 +364,8 @@ descriere (etichetă adnotată). **Git → Etichete…** arată etichetele, cele
 - **Deschide doar pentru citire**: deschide proiectul cum era la acea etichetă, într-o copie doar
   pentru citire (mai jos);
 - **Trimite** trimite eticheta aleasă în depozitul la distanță, iar **Trimite toate** le trimite pe
-  toate; amândouă merg la depozitul la distanță al ramurii din amonte;
+  toate; amândouă merg la depozitul la distanță al ramurii din amonte, după aceleași verificări ca o
+  trimitere (vedeți [Coordonatele dintr-o trimitere](#coordonatele-dintr-o-trimitere));
 - **Șterge** șterge eticheta de pe acest calculator, după ce întreabă. O copie deja trimisă rămâne în
   depozitul la distanță; ThIDE nu șterge etichete acolo.
 
@@ -571,6 +572,17 @@ călătorește cu proiectul și o respectă tot clubul: de atunci o asemenea tri
 notă care spune de ce. Regula se pornește sau se oprește în **Setări → Git** (*Acest proiect: nu
 trimite niciodată coordonate într-un depozit la distanță public*). Regula este verificată chiar și
 când verificarea depozitelor publice este oprită.
+
+Trimiterea etichetelor este verificată la fel: o etichetă pe un commit pe care depozitul la distanță
+nu îl are încă poate publica și ea coordonate. O etichetă pe un commit pe care depozitul îl are deja
+nu adaugă nimic și nu este listată.
+
+Când proiectul are regula pornită și ThIDE **nu a putut afla dacă depozitul la distanță este public
+sau privat** (serverul poate cere autentificare înainte să răspundă sau nu a putut fi contactat),
+listează totuși ce ar publica trimiterea și spune clar că nu a putut afla. Trimiteți doar dacă știți
+că depozitul este privat (**Trimite, este privat**); bifați *Acest depozit la distanță este privat:
+nu mai întreba pentru el* ca să nu mai fiți întrebat (**Verifică-le pe toate din nou** din **Setări →
+Git** uită acest lucru). Fără regulă, un asemenea depozit primește trimiterea ca înainte.
 
 ## Setări → Git
 

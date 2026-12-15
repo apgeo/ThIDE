@@ -337,7 +337,8 @@ tag). **Git → Tags…** lists the tags, newest first, with:
 - **New…**;
 - **Open read-only**: opens the project as it was at that tag, in a read-only copy (below);
 - **Push** sends the selected tag to the remote, and **Push all** sends every tag; both go to the
-  remote of your upstream branch;
+  remote of your upstream branch, after the same checks as a push (see
+  [Coordinates in a push](#coordinates-in-a-push));
 - **Delete** deletes the tag on this computer, after asking. A copy already pushed stays on the
   remote; ThIDE does not delete tags there.
 
@@ -530,6 +531,16 @@ The rule is kept in the project's `.thide/project.json`, so it travels with the 
 whole club follows it: from then on such a push stops, with a note saying why. Turn the rule on or
 off in **Settings → Git** (*This project: never push coordinates to a public remote*). The rule is
 checked even when the public-remote check is off.
+
+Pushing tags is checked the same way: a tag on a commit the remote does not have yet can publish
+coordinates too. A tag on a commit the remote already has adds nothing and is not listed.
+
+When the project has the rule on and ThIDE **could not tell whether the remote is public or
+private** (the server may want a sign-in before it answers, or it could not be reached), it still
+lists what the push would publish, and says plainly that it could not tell. Push only if you know
+the remote is private (**Push, it is private**); tick *This remote is private: do not ask again for
+it* so it is not asked again (**Check them all again** in **Settings → Git** forgets that). Without
+the rule, such a remote is pushed to as before.
 
 ## Settings → Git
 

@@ -317,6 +317,108 @@ public sealed partial class GitSyncServiceTests
         Assert.Contains("neverPushCoordinatesPublicly", File.ReadAllText(Path.Combine(b, ".thide", "project.json")));
     }
 
+    private const string RuleOn = "{ \"git\": { \"neverPushCoordinatesPublicly\": true } }\n";
+
+    [GitFactHere]
+    public async Task With_the_rule_on_a_remote_that_cannot_be_told_gets_a_warning_that_says_so()
+    {
+        var (bare, _, b) = SurveyTeam();
+        Write(b, ".thide/project.json", RuleOn);
+        CommitCoordinates(b);
+        _dialogs.Guard = new PushGuardAnswer(true, false, RemoteIsPrivate: true);
+        var git = await GitAt(b);
+
+        await SurveySync(git, b, isPublic: null).PushAsync();
+
+        var guard = Assert.Single(_dialogs.Guards);
+        Assert.True(guard.RemoteUnknown);
+        Assert.False(guard.RuleForbids);   // the user decides: only they know
+        Assert.Equal("Coordinates", RemoteSubject(bare));
+        Assert.False(_remotes.IsPublic(bare));   // "it is private" is remembered
+    }
+
+    [GitFactHere]
+    public async Task Cancel_on_the_unknown_remote_warning_pushes_nothing()
+    {
+        var (bare, _, b) = SurveyTeam();
+        Write(b, ".thide/project.json", RuleOn);
+        CommitCoordinates(b);
+        _dialogs.Guard = new PushGuardAnswer(false, false);
+        var git = await GitAt(b);
+
+        await SurveySync(git, b, isPublic: null).PushAsync();
+
+        Assert.True(Assert.Single(_dialogs.Guards).RemoteUnknown);
+        Assert.Equal("Start", RemoteSubject(bare));
+        Assert.Null(_remotes.IsPublic(bare));
+    }
+
+    [GitFactHere]
+    public async Task Without_the_rule_a_remote_that_cannot_be_told_gets_no_warning()
+    {
+        var (bare, _, b) = SurveyTeam();
+        CommitCoordinates(b);
+        _settings.Save(_settings.Current with { GitCheckPublicRemotes = true });
+        var git = await GitAt(b);
+
+        await SurveySync(git, b, isPublic: null).PushAsync();
+
+        Assert.Empty(_dialogs.Guards);
+        Assert.Equal("Coordinates", RemoteSubject(bare));
+    }
+
+    private string RemoteTags(string bare) => Git(bare, "tag", "--list").Trim();
+
+    [GitFactHere]
+    public async Task Pushing_a_tag_that_carries_coordinates_shows_the_guard()
+    {
+        var (bare, _, b) = SurveyTeam();
+        CommitCoordinates(b);   // not pushed: only the tag would carry it
+        Git(b, "tag", "-a", "-m", "Edition", "edition-2026");
+        _settings.Save(_settings.Current with { GitCheckPublicRemotes = true });
+        _dialogs.Guard = new PushGuardAnswer(false, false);
+        _dialogs.Tag = tags => new TagChoice(TagAction.Push, tags.Single(t => t.Name == "edition-2026"));
+        var git = await GitAt(b);
+
+        await SurveySync(git, b, isPublic: true).ShowTagsAsync();
+
+        var guard = Assert.Single(_dialogs.Guards);
+        Assert.True(guard.Tags);
+        Assert.Contains(guard.Scan.Located, i => i is { Kind: SensitiveKind.FixedPoint, Cs: "UTM34N" });
+        Assert.Equal("", RemoteTags(bare));   // cancelled
+    }
+
+    [GitFactHere]
+    public async Task The_projects_rule_stops_a_push_of_every_tag()
+    {
+        var (bare, _, b) = SurveyTeam();
+        Write(b, ".thide/project.json", RuleOn);
+        CommitCoordinates(b);
+        Git(b, "tag", "edition-2026");
+        _dialogs.Tag = _ => new TagChoice(TagAction.PushAll);
+        var git = await GitAt(b);
+
+        await SurveySync(git, b, isPublic: true).ShowTagsAsync();
+
+        Assert.True(Assert.Single(_dialogs.Guards).RuleForbids);
+        Assert.Equal("", RemoteTags(bare));
+    }
+
+    [GitFactHere]
+    public async Task A_tag_on_a_commit_the_remote_has_gets_no_guard()
+    {
+        var (bare, _, b) = SurveyTeam(EntranceTh(Coordinates));
+        Git(b, "tag", "-a", "-m", "Start", "start");
+        _settings.Save(_settings.Current with { GitCheckPublicRemotes = true });
+        _dialogs.Tag = _ => new TagChoice(TagAction.PushAll);
+        var git = await GitAt(b);
+
+        await SurveySync(git, b, isPublic: true).ShowTagsAsync();
+
+        Assert.Empty(_dialogs.Guards);
+        Assert.Equal("start", RemoteTags(bare));
+    }
+
     // ---- what changed --------------------------------------------------------------------------
 
     [GitFactHere]

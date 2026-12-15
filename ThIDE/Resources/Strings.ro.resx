@@ -3567,6 +3567,12 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_Guard_NeverAgain" xml:space="preserve"><value>Nu trimite niciodată coordonatele acestui proiect într-un depozit la distanță public (se salvează în setările proiectului, deci toți cei care au proiectul respectă regula)</value></data>
   <data name="Git_Guard_PushAnyway" xml:space="preserve"><value>Trimite oricum</value></data>
   <data name="Git_Guard_RuleForbids" xml:space="preserve"><value>Regula acestui proiect este să nu trimită niciodată coordonate într-un depozit la distanță public, deci nu s-a trimis nimic. Scoateți punctele fixe din commituri sau trimiteți într-un depozit la distanță privat. Regula este în Setări ▸ Git.</value></data>
+  <data name="Git_Guard_TagsMessageFmt" xml:space="preserve"><value>Oricine poate citi {0} fără autentificare. Aceste etichete ar publica acolo, pentru prima dată, unde se află aceste peșteri:</value></data>
+  <data name="Git_Guard_UnknownFmt" xml:space="preserve"><value>ThIDE nu a putut afla dacă {0} este public sau privat (poate cere autentificare ca să răspundă sau nu a putut fi contactat). Regula acestui proiect este să nu trimită niciodată coordonate într-un depozit la distanță public, iar această trimitere ar duce acolo, pentru prima dată, locul acestor peșteri:</value></data>
+  <data name="Git_Guard_UnknownTagsFmt" xml:space="preserve"><value>ThIDE nu a putut afla dacă {0} este public sau privat (poate cere autentificare ca să răspundă sau nu a putut fi contactat). Regula acestui proiect este să nu trimită niciodată coordonate într-un depozit la distanță public, iar aceste etichete ar duce acolo, pentru prima dată, locul acestor peșteri:</value></data>
+  <data name="Git_Guard_UnknownAdvice" xml:space="preserve"><value>Trimiteți doar dacă știți că numai clubul dumneavoastră poate citi acest depozit la distanță. Altfel renunțați și scoateți întâi punctele fixe din commituri.</value></data>
+  <data name="Git_Guard_RememberPrivate" xml:space="preserve"><value>Acest depozit la distanță este privat: nu mai întreba pentru el (Setări ▸ Git ▸ Verifică-le pe toate din nou întreabă iar)</value></data>
+  <data name="Git_Guard_PushPrivate" xml:space="preserve"><value>Trimite, este privat</value></data>
   <data name="Tool_ChangeReport" xml:space="preserve"><value>Ce s-a schimbat</value></data>
   <data name="Git_Report_Menu" xml:space="preserve"><value>Ce s-a schimbat</value></data>
   <data name="Git_Report_FromSync" xml:space="preserve"><value>Adus de ultima sincronizare</value></data>

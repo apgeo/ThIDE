@@ -59,10 +59,11 @@ public interface IGitSurveyService
     Task<CommitCheck> CheckBeforeCommitAsync(IReadOnlyList<string> fullPaths, CancellationToken ct);
 
     /// <summary>
-    /// What pushing the last commit publishes that <paramref name="before"/> (what the remote has; null or
-    /// unknown: nothing) did not: fixed points in real coordinates and entrances.
+    /// What pushing <paramref name="after"/> (the last commit, or a tag's) publishes that
+    /// <paramref name="before"/> (what the remote has; null or unknown: nothing) did not: fixed points in
+    /// real coordinates and entrances.
     /// </summary>
-    Task<SensitiveScan> ScanPushAsync(GitSurveyContext ctx, string? before, CancellationToken ct);
+    Task<SensitiveScan> ScanPushAsync(GitSurveyContext ctx, string? before, string after, CancellationToken ct);
 
     /// <summary>What changed from <paramref name="from"/> to <paramref name="to"/>, per survey, team member and commit.</summary>
     Task<ChangeReport> BuildReportAsync(GitSurveyContext ctx, string from, string to, CancellationToken ct);
@@ -262,15 +263,15 @@ public sealed class GitSurveyService : IGitSurveyService
 
     // ---- what a push publishes -----------------------------------------------------------------
 
-    public async Task<SensitiveScan> ScanPushAsync(GitSurveyContext ctx, string? before, CancellationToken ct)
+    public async Task<SensitiveScan> ScanPushAsync(GitSurveyContext ctx, string? before, string after, CancellationToken ct)
     {
-        var after = await ReadAsync(ctx, "HEAD", ct).ConfigureAwait(false);
+        var pushed = await ReadAsync(ctx, after, ct).ConfigureAwait(false);
         var old = await ReadAsync(ctx, before, ct).ConfigureAwait(false);
         var entry = Entry(ctx);
         var top = ctx.Repository.TopLevel;
         return await Task.Run(() => SensitiveDataScan.ScanNew(
             SurveySnapshotReader.Read(ProjectFiles.FromMemory(top, old), entry),
-            SurveySnapshotReader.Read(ProjectFiles.FromMemory(top, after), entry)), ct).ConfigureAwait(false);
+            SurveySnapshotReader.Read(ProjectFiles.FromMemory(top, pushed), entry)), ct).ConfigureAwait(false);
     }
 
     // ---- the report ----------------------------------------------------------------------------

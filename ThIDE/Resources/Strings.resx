@@ -3567,6 +3567,12 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Git_Guard_NeverAgain" xml:space="preserve"><value>Never push this project's coordinates to a public remote (saved in the project's settings, so everyone who has the project follows the rule)</value></data>
   <data name="Git_Guard_PushAnyway" xml:space="preserve"><value>Push anyway</value></data>
   <data name="Git_Guard_RuleForbids" xml:space="preserve"><value>This project's rule is never to push coordinates to a public remote, so nothing was pushed. Take the fixed points out of the commits, or push to a private remote. The rule is in Settings ▸ Git.</value></data>
+  <data name="Git_Guard_TagsMessageFmt" xml:space="preserve"><value>Anyone can read {0} without signing in. These tags would publish there, for the first time, where these caves are:</value></data>
+  <data name="Git_Guard_UnknownFmt" xml:space="preserve"><value>ThIDE could not tell whether {0} is public or private (it may need a sign-in to answer, or it could not be reached). This project's rule is never to push coordinates to a public remote, and this push would send there, for the first time, where these caves are:</value></data>
+  <data name="Git_Guard_UnknownTagsFmt" xml:space="preserve"><value>ThIDE could not tell whether {0} is public or private (it may need a sign-in to answer, or it could not be reached). This project's rule is never to push coordinates to a public remote, and these tags would send there, for the first time, where these caves are:</value></data>
+  <data name="Git_Guard_UnknownAdvice" xml:space="preserve"><value>Push only if you know that only your club can read this remote. Otherwise cancel, and take the fixed points out of the commits first.</value></data>
+  <data name="Git_Guard_RememberPrivate" xml:space="preserve"><value>This remote is private: do not ask again for it (Settings ▸ Git ▸ Check them all again asks again)</value></data>
+  <data name="Git_Guard_PushPrivate" xml:space="preserve"><value>Push, it is private</value></data>
   <data name="Tool_ChangeReport" xml:space="preserve"><value>What Changed</value></data>
   <data name="Git_Report_Menu" xml:space="preserve"><value>What Changed</value></data>
   <data name="Git_Report_FromSync" xml:space="preserve"><value>Brought in by the last sync</value></data>
