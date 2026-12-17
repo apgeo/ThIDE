@@ -78,7 +78,11 @@ public sealed record MapiahLinkOptions
     public TimeSpan ModelRefreshDelay { get; init; } = TimeSpan.FromMilliseconds(500);
     /// <summary>How long a Mapiah started with the link has to connect before the status bar says it did not.</summary>
     public TimeSpan LinkWait { get; init; } = TimeSpan.FromSeconds(30);
+    /// <summary>Reads the git layer's changed lines (tests). Default: through the git service, so git
+    /// runs only where the user allowed it; without a git service, no git layer.</summary>
     public GitLineChangeReader? Git { get; init; }
+    /// <summary>How long after HEAD or a branch moved the git layer is read again.</summary>
+    public TimeSpan GitRefreshDelay { get; init; } = TimeSpan.FromMilliseconds(500);
 }
 
 public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
@@ -91,6 +95,9 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     private readonly Action<Action> _post;
     private readonly MapiahLinkOptions _options;
     private readonly GitLineChangeReader _git;
+    private readonly IGitService? _gitService;
+    private string? _gitKey;
+    private CancellationTokenSource? _gitCts;
 
     private MapiahBridgeServer? _server;
     private readonly HashSet<string> _open = new(FilePaths.Comparer);
@@ -107,7 +114,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     private object? _overlayModel;
 
     public MapiahLinkService(IAppSettingsService settings, IMapiahService mapiah, IDocumentService documents,
-        IWorkspaceSession session, ILogService? log = null, MapiahLinkOptions? options = null)
+        IWorkspaceSession session, ILogService? log = null, MapiahLinkOptions? options = null, IGitService? git = null)
     {
         _settings = settings;
         _mapiah = mapiah;
@@ -116,7 +123,8 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         _log = log;
         _options = options ?? new MapiahLinkOptions();
         _post = _options.Post ?? (a => Avalonia.Threading.Dispatcher.UIThread.Post(a));
-        _git = _options.Git ?? new GitLineChangeReader();
+        _gitService = git;
+        _git = _options.Git ?? new GitLineChangeReader(git is null ? GitServiceCommands.None : GitServiceCommands.Runner(git));
         _last = LinkSettings.Of(settings.Current);
 
         _session.WriteGuard = this;
@@ -124,6 +132,11 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         _session.Changed += (_, _) => _post(ScheduleModelRefresh);
         _documents.CaretMoved += (_, span) => OnCaretMoved(span);
         _settings.Changed += (_, _) => _post(OnSettingsChanged);
+        if (git is not null)
+        {
+            _gitKey = GitKey(git.Current);
+            git.Changed += (_, _) => _post(OnGitChanged);
+        }
     }
 
     public bool IsLinked => _server?.IsConnected == true;
@@ -440,6 +453,29 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// A commit, pull, branch switch or fetch (in ThIDE or outside it) changes what the git layer compares
+    /// with while the sketch itself stays as it is: read the layer again for every sketch Mapiah has open.
+    /// </summary>
+    private void OnGitChanged()
+    {
+        var key = GitKey(_gitService!.Current);
+        if (key == _gitKey) return;
+        _gitKey = key;
+        if (!IsLinked || !Settings.MapiahShowGitChanges || _open.Count == 0) return;
+        _gitCts?.Cancel();
+        var cts = _gitCts = new CancellationTokenSource();
+        _ = Task.Delay(_options.GitRefreshDelay, cts.Token).ContinueWith(t =>
+        {
+            if (!t.IsCanceled) _post(() => { if (!cts.IsCancellationRequested) _ = RefreshAllAsync(MapiahOverlayLayers.Git); });
+        }, TaskScheduler.Default);
+    }
+
+    /// <summary>What the git layer depends on besides the file: the repository's state, HEAD, the branch,
+    /// and where it stands against its upstream (a fetch can move the branch point).</summary>
+    internal static string GitKey(GitSnapshot s) =>
+        $"{s.State}|{s.Repository?.TopLevel}|{s.Status.Branch.Head}|{s.Status.Branch.Oid}|{s.Status.Branch.Upstream}|{s.Status.Branch.Ahead}|{s.Status.Branch.Behind}";
+
     private async Task RefreshAllAsync(MapiahOverlayLayers layers)
     {
         foreach (var file in _open.ToList()) await RefreshOverlaysAsync(file, layers).ConfigureAwait(true);
@@ -635,6 +671,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     {
         _followCts?.Cancel();
         _modelCts?.Cancel();
+        _gitCts?.Cancel();
         if (_server is not null) await _server.DisposeAsync().ConfigureAwait(false);
     }
 

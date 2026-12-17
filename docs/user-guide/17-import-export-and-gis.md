@@ -190,7 +190,9 @@ When Mapiah is started from ThIDE, the two programs stay linked while you work:
   every sketch of the project.
 - **Highlights in Mapiah.** Mapiah marks:
   - **git changes**: lines added, changed or removed since the last commit, or since the point where
-    your branch left the default branch;
+    your branch left the default branch. They follow a commit, pull or branch switch, made in ThIDE or
+    outside it. Shown only once git is allowed for the project (**Allow git here**, see
+    [Git](26-git.md));
   - **station checks**: a station point whose station the project does not define (an error), one
     joined to other stations by `equate` (the tooltip names them), a fixed station, and a name that
     matches several stations without saying which;

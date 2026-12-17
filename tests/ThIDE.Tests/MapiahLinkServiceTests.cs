@@ -56,7 +56,7 @@ public sealed class MapiahLinkServiceTests
         public string Cave { get; }
         public List<string> GitCalls { get; } = new();
 
-        public Harness(TimeSpan? linkWait = null)
+        public Harness(TimeSpan? linkWait = null, IGitService? gitService = null)
         {
             Dir.Write("cave.thconfig", Thconfig);
             Cave = Dir.Write("cave.th", CaveTh);
@@ -82,7 +82,8 @@ public sealed class MapiahLinkServiceTests
                 ModelRefreshDelay = TimeSpan.FromMilliseconds(20),
                 LinkWait = linkWait ?? TimeSpan.FromSeconds(30),
                 Git = new GitLineChangeReader(git),
-            });
+                GitRefreshDelay = TimeSpan.FromMilliseconds(20),
+            }, git: gitService);
         }
 
         public async Task<FakeLinkedMapiah> LaunchAndLinkAsync()
@@ -205,6 +206,29 @@ public sealed class MapiahLinkServiceTests
         h.Settings.Save(h.Settings.Current with { MapiahGitBase = GitDiffBase.MergeBase });
         var git = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git" && h.GitCalls.Any(c => c.StartsWith("merge-base")));
         Assert.NotNull(git);
+    }
+
+    [Fact]
+    public async Task A_commit_or_branch_switch_resends_the_git_layer_but_a_plain_status_refresh_does_not()
+    {
+        var repo = new SourceControlViewModelTests.FakeGit { Current = GitSnapshot.Nothing with { State = GitRepoState.Ready } };
+        await using var h = new Harness(gitService: repo);
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        int Diffs() { lock (h.GitCalls) return h.GitCalls.Count(c => c.Contains(" diff ")); }
+        var before = Diffs();
+
+        // Same HEAD and branch (a status refresh after an edit): nothing is read again.
+        repo.Raise();
+        await Task.Delay(150);
+        Assert.Equal(before, Diffs());
+
+        // A commit moves HEAD: the git layer is read and sent again.
+        repo.Current = repo.Current with { Status = new Therion.Vcs.RepoStatus(new Therion.Vcs.GitBranchInfo("main", "abc123", null, 0, 0), []) };
+        repo.Raise();
+        await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        await h.WaitFor(() => Diffs() > before);
     }
 
     [Fact]
