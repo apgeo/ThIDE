@@ -107,6 +107,69 @@ public sealed class CredentialHelperTests : IDisposable
         Assert.False(GitCredentialHelpers.InstalledIn("libsecret", ["bin"]));   // relative entries are never searched
     }
 
+    private static string Exe(string name) => name + (OperatingSystem.IsWindows() ? ".exe" : "");
+
+    /// <summary>A Git for Windows install under a fake folder: git.exe in cmd, git's programs in
+    /// <c>&lt;layout&gt;\libexec\git-core</c>, and (when <paramref name="gcmIn"/> is set) GCM in that folder.</summary>
+    private (string GitPath, string ExecPath) FakeGitForWindows(string layout, string? gcmIn)
+    {
+        var git = Path.Combine(_root, "Git " + layout);
+        var execPath = Path.Combine(git, layout, "libexec", "git-core");
+        Directory.CreateDirectory(execPath);
+        Directory.CreateDirectory(Path.Combine(git, "cmd"));
+        File.WriteAllText(Path.Combine(git, "cmd", "git.exe"), "");
+        File.WriteAllText(Path.Combine(execPath, Exe("git-credential-wincred")), "");
+        if (gcmIn is not null)
+        {
+            var dir = Path.Combine(git, gcmIn);
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, Exe("git-credential-manager")), "");
+        }
+        return (Path.Combine(git, "cmd", "git.exe"), execPath);
+    }
+
+    [Theory]
+    [InlineData("ucrt64", "ucrt64/bin")]                   // Git for Windows 2.50 and later
+    [InlineData("mingw64", "mingw64/bin")]                 // earlier Git for Windows
+    [InlineData("clangarm64", "clangarm64/bin")]           // Windows on Arm
+    [InlineData("ucrt64", "ucrt64/libexec/git-core")]      // GCM beside git's own programs
+    [InlineData("mingw64", "mingw64/libexec/git-core")]
+    public void Credential_manager_is_found_in_the_bin_folder_beside_gits_exec_path(string layout, string gcmIn)
+    {
+        var (gitPath, execPath) = FakeGitForWindows(layout, gcmIn.Replace('/', Path.DirectorySeparatorChar));
+
+        var folders = GitCredentialHelpers.HelperFolders(execPath, "", gitPath, windows: true);
+
+        Assert.True(GitCredentialHelpers.InstalledIn("manager", folders));
+        Assert.Equal("manager", GitCredentialHelpers.Suggest(n => GitCredentialHelpers.InstalledIn(n, folders), windows: true, mac: false));
+    }
+
+    [Fact]
+    public void Without_credential_manager_Windows_gets_wincred()
+    {
+        var (gitPath, execPath) = FakeGitForWindows("ucrt64", gcmIn: null);
+
+        var folders = GitCredentialHelpers.HelperFolders(execPath, "", gitPath, windows: true);
+
+        Assert.False(GitCredentialHelpers.InstalledIn("manager", folders));
+        Assert.Equal("wincred", GitCredentialHelpers.Suggest(n => GitCredentialHelpers.InstalledIn(n, folders), windows: true, mac: false));
+    }
+
+    [Fact]
+    public void Helper_folders_keep_PATH_and_the_mingw64_probes_and_ignore_a_missing_exec_path()
+    {
+        var gitPath = Path.Combine(_root, "Git", "cmd", "git.exe");
+        var onPath = Path.Combine(_root, "tools");
+
+        var folders = GitCredentialHelpers.HelperFolders(null, onPath, gitPath, windows: true);
+
+        Assert.Contains(onPath, folders);
+        Assert.Contains(Path.Combine(_root, "Git", "mingw64", "bin"), folders);
+        Assert.Contains(Path.Combine(_root, "Git", "mingw64", "libexec", "git-core"), folders);
+        Assert.DoesNotContain(Path.Combine(_root, "Git", "mingw64", "bin"),
+            GitCredentialHelpers.HelperFolders(null, onPath, gitPath, windows: false));
+    }
+
     [Fact]
     public void The_credential_description_carries_scheme_host_path_and_user()
     {
