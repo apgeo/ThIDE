@@ -134,7 +134,8 @@ public interface IGitConflictOperations
     /// <summary><c>revert --quit</c>: forget a revert whose resolution changed nothing (the files stay as they are).</summary>
     Task<GitOpResult> QuitRevertAsync(CancellationToken ct);
     /// <summary>The bytes of index stage <paramref name="stage"/> (1 ancestor, 2 mine, 3 theirs) of
-    /// <paramref name="path"/>, or null when that stage has no such file.</summary>
+    /// <paramref name="path"/> as checkout would write them (line endings as in the working tree), or
+    /// null when that stage has no such file.</summary>
     Task<byte[]?> ShowStageAsync(string path, int stage, CancellationToken ct);
     /// <summary>The conflict marker size git uses for each of <paramref name="paths"/> (repository paths):
     /// their <c>conflict-marker-size</c> attribute, else the default.</summary>

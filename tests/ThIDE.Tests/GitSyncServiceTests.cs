@@ -407,6 +407,29 @@ public sealed partial class GitSyncServiceTests : IDisposable
     }
 
     [GitFactHere]
+    public async Task A_clone_whose_checkout_left_files_out_is_reported_and_not_opened()
+    {
+        var seed = Path.Combine(_dir, "seed");
+        Directory.CreateDirectory(seed);
+        Git(seed, "init", "-q");
+        Write(seed, "index.th", "survey cave\nendsurvey\n");
+        Git(seed, "add", "-A");
+        // A file name no file system takes (over 255 characters in one part), the way a path over 260
+        // characters fails on Windows.
+        var blob = Git(seed, "hash-object", "-w", "index.th").Trim();
+        Git(seed, "update-index", "--add", "--cacheinfo", "100644," + blob + "," + new string('n', 300) + ".th");
+        Git(seed, "commit", "-q", "-m", "Start");
+        var dest = Path.Combine(_dir, "cloned");
+        _dialogs.Clone = new CloneRequest(seed, dest);
+
+        await Service(new FakeGitService(RealRunner())).CloneAsync();
+
+        var message = Assert.Single(_dialogs.Shown, s => s.StartsWith("message:", StringComparison.Ordinal));
+        Assert.Contains(new string('n', 300) + ".th", message);
+        Assert.False(_trust.IsGitAllowed(dest));
+    }
+
+    [GitFactHere]
     public async Task Put_under_git_writes_the_reviewed_files_and_offers_the_first_commit()
     {
         var root = Path.Combine(_dir, "new-cave");

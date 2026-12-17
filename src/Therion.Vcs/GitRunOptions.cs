@@ -55,12 +55,27 @@ public sealed record GitProgress(string Stage, int Percent)
         return new GitProgress(m.Groups["stage"].Value.Trim(), Math.Clamp(pct, 0, 100));
     }
 
-    /// <summary>Git's error text without its progress lines, so what is left reads as a message.</summary>
+    /// <summary>The first line of the notice OpenSSH 10 prints when the server offers no post-quantum key
+    /// exchange; the two lines after it start with "**" too.</summary>
+    internal const string PostQuantumWarning = "** WARNING: connection is not using a post-quantum key exchange";
+
+    /// <summary>
+    /// Git's error text without its progress lines and without ssh's post-quantum key exchange notice
+    /// (a warning about the server, not about what failed), so what is left reads as a message. For
+    /// display only: nothing decides anything from this text.
+    /// </summary>
     public static string StripProgress(string error)
     {
         var sb = new StringBuilder();
+        int noticeLines = 0;
         foreach (var line in error.Replace("\r\n", "\n").Split('\n', '\r'))
-            if (line.Trim().Length > 0 && TryParse(line) is null) sb.AppendLine(line);
+        {
+            if (line.StartsWith(PostQuantumWarning, StringComparison.Ordinal)) { noticeLines = 2; continue; }
+            if (noticeLines > 0 && line.StartsWith("**", StringComparison.Ordinal)) { noticeLines--; continue; }
+            if (line.Trim().Length == 0) continue;
+            noticeLines = 0;
+            if (TryParse(line) is null) sb.AppendLine(line);
+        }
         return sb.ToString();
     }
 }

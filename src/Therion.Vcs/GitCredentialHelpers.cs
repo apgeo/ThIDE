@@ -227,6 +227,32 @@ public static class GitCredentialHelpers
         return false;
     }
 
+    /// <summary>
+    /// The folders a credential helper program may be in: git's exec path; the <c>bin</c> folder of the
+    /// prefix it belongs to (<c>&lt;exec-path&gt;/../../bin</c>: where Git for Windows keeps Git Credential
+    /// Manager, whatever its layout is called — mingw64, ucrt64, clangarm64); the folders of
+    /// <paramref name="pathVariable"/>; and on Windows the mingw64 folders beside the git program (older
+    /// Git for Windows and MinGit).
+    /// </summary>
+    public static IReadOnlyList<string> HelperFolders(string? execPath, string? pathVariable, string gitPath, bool windows)
+    {
+        var folders = new List<string>();
+        if (!string.IsNullOrWhiteSpace(execPath) && Path.IsPathFullyQualified(execPath))
+        {
+            folders.Add(execPath);
+            try { folders.Add(Path.GetFullPath(Path.Combine(execPath, "..", "..", "bin"))); }
+            catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException) { }
+        }
+        folders.AddRange((pathVariable ?? "").Split(Path.PathSeparator));
+        if (windows && Path.GetDirectoryName(Path.GetDirectoryName(gitPath)) is { } gitRoot)
+        {
+            // Git for Windows: GCM lives in mingw64\bin (newer) or mingw64\libexec\git-core.
+            folders.Add(Path.Combine(gitRoot, "mingw64", "bin"));
+            folders.Add(Path.Combine(gitRoot, "mingw64", "libexec", "git-core"));
+        }
+        return folders;
+    }
+
     // ---- running git ----------------------------------------------------------------------------
 
     internal static readonly string[] ReadArgs = ["config", "--show-origin", "-z", "--get-regexp", @"^credential\..*helper$"];
@@ -242,15 +268,8 @@ public static class GitCredentialHelpers
             : await runner.RunAsync(repo.Folder, ReadArgs, background: true, ct).ConfigureAwait(false);
         var entries = read.Succeeded ? Parse(read.Output) : [];   // exit 1: none set
         var execPath = await runner.RunOutsideRepositoryAsync(["--exec-path"], GitRunOptions.Local, ct).ConfigureAwait(false);
-        var folders = new List<string>();
-        if (execPath.Succeeded) folders.Add(execPath.OutputText.Trim());
-        folders.AddRange((Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator));
-        if (OperatingSystem.IsWindows() && Path.GetDirectoryName(Path.GetDirectoryName(runner.GitPath)) is { } gitRoot)
-        {
-            // Git for Windows: GCM lives in mingw64\bin (newer) or mingw64\libexec\git-core.
-            folders.Add(Path.Combine(gitRoot, "mingw64", "bin"));
-            folders.Add(Path.Combine(gitRoot, "mingw64", "libexec", "git-core"));
-        }
+        var folders = HelperFolders(execPath.Succeeded ? execPath.OutputText.Trim() : null,
+            Environment.GetEnvironmentVariable("PATH"), runner.GitPath, OperatingSystem.IsWindows());
         var suggested = Suggest(name => InstalledIn(name, folders), OperatingSystem.IsWindows(), OperatingSystem.IsMacOS());
         return new CredentialSetup(entries, suggested);
     }

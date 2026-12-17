@@ -740,6 +740,14 @@ public sealed partial class GitSyncService : IGitSyncService
         {
             if (result.Cancelled) return;
             if (result.SignInCancelled) { SetLastMessage(Tr.Get("Git_SignInCancelled")); return; }
+            if (result.CheckoutIncomplete)
+            {
+                const int shown = 10;
+                var files = string.Join("\n", result.MissingFiles.Take(shown)) + (result.MissingFiles.Count > shown ? "\n…" : "");
+                await _dialogs.ShowMessageAsync(Tr.Get("Git_Title_Clone"), string.Format(Tr.Get("Git_Clone_CheckoutIncompleteFmt"),
+                    Path.GetFullPath(request.Destination), result.MissingFiles.Count, files)).ConfigureAwait(true);
+                return;
+            }
             await _dialogs.ShowMessageAsync(Tr.Get("Git_Title_Clone"), string.Format(Tr.Get("Git_FailedFmt"), result.Message.Trim())).ConfigureAwait(true);
             return;
         }

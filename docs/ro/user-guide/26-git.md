@@ -506,6 +506,11 @@ Fără un asistent de credențiale, git uită autentificarea imediat ce se termi
 că înainte fiecare sincronizare întreba de două ori, de fiecare dată întâi numele și apoi parola.
 Dacă autentificarea este refuzată, următoarea operație întreabă din nou.
 
+Pe Windows, cu Git Credential Manager instalat (implicit în Git for Windows), o autentificare HTTPS
+arată fereastra proprie a lui Git Credential Manager în locul celei din ThIDE, adesea o autentificare
+în browser. Este normal: Git Credential Manager reține apoi autentificarea, iar operațiile următoare
+nu mai întreabă.
+
 Între operații, o autentificare este păstrată doar de un asistent de credențiale:
 
 - Când git are unul, fereastra de autentificare îl numește și spune unde păstrează autentificările.

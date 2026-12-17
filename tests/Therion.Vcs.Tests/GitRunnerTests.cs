@@ -78,7 +78,7 @@ public class GitRunnerTests
     public async Task Runs_the_located_git_with_an_argument_array_in_the_folder()
     {
         var spy = new Spy();
-        var runner = new GitRunner(Git, _ => true, spy);
+        var runner = new GitRunner(Git, _ => true, spy) { LongPaths = false };
 
         await runner.RunAsync(Folder, ["show", "HEAD:a b.th"]);
 
@@ -88,6 +88,46 @@ public class GitRunnerTests
         Assert.Equal(["-C", Folder, "show", "HEAD:a b.th"], spec.Args);
         Assert.Equal(Folder, spec.WorkingDirectory);
         Assert.Equal(GitRunner.LocalTimeout, spec.Timeout);
+    }
+
+    [Fact]
+    public async Task On_Windows_every_run_lets_git_handle_long_paths()
+    {
+        var spy = new Spy();
+        var runner = new GitRunner(Git, _ => true, spy);
+
+        await runner.RunAsync(Folder, ["status"], background: true);
+        await runner.RunOutsideRepositoryAsync(["clone", "--", "https://example.invalid/c.git", Folder], GitRunOptions.NetworkInteractive);
+        await runner.RunWithInputAsync(null, ["credential", "reject"], "protocol=https\nhost=example.invalid\n\n");
+        await runner.RunWithInputAsync(Folder, ["credential", "reject"], "protocol=https\nhost=example.invalid\n\n");
+
+        Assert.Equal(OperatingSystem.IsWindows(), runner.LongPaths);
+        Assert.Equal(4, spy.Started.Count);
+        foreach (var spec in spy.Started)
+        {
+            var at = spec.Args.ToList().IndexOf("core.longpaths=true");
+            if (!OperatingSystem.IsWindows()) { Assert.Equal(-1, at); continue; }
+            Assert.True(at > 0 && spec.Args[at - 1] == "-c", string.Join(' ', spec.Args));
+            // Before the command: git reads -c only there.
+            Assert.True(at < spec.Args.ToList().FindIndex(a => a is "status" or "clone" or "credential"));
+        }
+    }
+
+    [Fact]
+    public async Task The_long_path_setting_goes_before_the_command_and_stays_out_of_the_log()
+    {
+        var spy = new Spy();
+        var log = new GitCommandLog();
+        var runner = new GitRunner(Git, _ => true, spy) { LongPaths = true, Log = log };
+
+        await runner.RunAsync(Folder, ["status"], background: true);
+        await runner.RunOutsideRepositoryAsync(["--exec-path"], GitRunOptions.Local);
+
+        Assert.Equal(["-C", Folder, "-c", "core.longpaths=true", "--no-optional-locks", "status"], spy.Started[0].Args);
+        Assert.Equal(["-c", "core.longpaths=true", "--exec-path"], spy.Started[1].Args);
+        var records = log.Snapshot();
+        Assert.Equal(2, records.Count);
+        Assert.All(records, e => Assert.DoesNotContain("longpaths", e.CommandLine, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -108,7 +148,7 @@ public class GitRunnerTests
     public async Task Background_status_takes_no_optional_locks()
     {
         var spy = new Spy();
-        var runner = new GitRunner(Git, _ => true, spy);
+        var runner = new GitRunner(Git, _ => true, spy) { LongPaths = false };
 
         await runner.StatusAsync(Repo());
 
