@@ -3152,6 +3152,10 @@ Trimiteți totuși? Întrebarea apare o singură dată pentru fiecare depozit la
   <data name="Git_Clone_Name" xml:space="preserve"><value>Numele dosarului</value></data>
   <data name="Git_Clone_TargetFmt" xml:space="preserve"><value>Proiectul va fi în {0}</value></data>
   <data name="Git_Clone_BadSource" xml:space="preserve"><value>Această adresă nu poate fi folosită (ThIDE nu permite adrese care rulează comenzi).</value></data>
+  <data name="Git_Clone_CheckoutIncompleteFmt" xml:space="preserve"><value>Depozitul a fost descărcat în {0}, dar {1} dintre fișierele lui nu au putut fi scrise acolo, așa că ThIDE nu l-a deschis. Pe Windows, de obicei cauza este o cale mai lungă de 260 de caractere: clonați într-un dosar cu o cale mai scurtă și încercați din nou.
+
+Fișiere lipsă:
+{2}</value></data>
   <data name="Git_Clone_PlainHttp" xml:space="preserve"><value>http simplu: parolele și tokenurile circulă necriptate. Preferați https.</value></data>
   <data name="Git_Clone_NotEmpty" xml:space="preserve"><value>Dosarul există și nu este gol. Alegeți alt nume.</value></data>
   <data name="Git_Clone_Confirm" xml:space="preserve"><value>Clonează</value></data>

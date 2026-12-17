@@ -16,6 +16,28 @@ public sealed class SurveyDiffTests
     }
 
     [Fact]
+    public void A_checkout_with_CRLF_against_the_LF_commit_is_no_change()
+    {
+        // core.autocrlf=true: the commit has LF, the working tree CRLF. Neither the data nor the files changed.
+        var crlf = Project().ToDictionary(kv => kv.Key, kv => kv.Value.Replace("\n", "\r\n"));
+
+        var d = Diff(Project(), crlf);
+
+        Assert.True(d.IsEmpty);
+        Assert.Empty(d.Files);
+    }
+
+    [Theory]
+    [InlineData("a\nb\n", "a\r\nb\r\n", true)]
+    [InlineData("a\r\nb", "a\nb", true)]
+    [InlineData("a\nb\n", "a\nc\n", false)]
+    [InlineData("a\rb", "a\nb", false)]          // a lone CR is a different byte, not a line ending pair
+    [InlineData("a\r\n", "a", false)]
+    [InlineData("a\r", "a", false)]
+    public void Content_is_the_same_when_only_CRLF_and_LF_differ(string a, string b, bool same) =>
+        Assert.Equal(same, SurveyDiff.SameContent(Encoding.UTF8.GetBytes(a), Encoding.UTF8.GetBytes(b)));
+
+    [Fact]
     public void Added_shots_count_their_length_splays_apart()
     {
         var after = Project();

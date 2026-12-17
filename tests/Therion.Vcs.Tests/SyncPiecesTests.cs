@@ -241,6 +241,20 @@ public class PushAndProgressTests
         var text = GitProgress.StripProgress("Receiving objects:  45% (9/20)\rReceiving objects: 100% (20/20), done.\nfatal: unable to access 'x': timeout\n");
         Assert.Equal("fatal: unable to access 'x': timeout" + Environment.NewLine, text);
     }
+
+    [Fact]
+    public void Sshs_post_quantum_notice_is_kept_out_of_the_message()
+    {
+        var text = GitProgress.StripProgress(
+            "** WARNING: connection is not using a post-quantum key exchange algorithm.\r\n" +
+            "** This session may be vulnerable to \"store now, decrypt later\" attacks.\r\n" +
+            "** The server may need to be upgraded. See https://openssh.com/pq.html\r\n" +
+            "To example.invalid:club/cave.git\n" +
+            " ! [rejected]        main -> main (fetch first)\n" +
+            "** a line of the server's own that only looks alike\n");
+        Assert.Equal(string.Join(Environment.NewLine, "To example.invalid:club/cave.git", " ! [rejected]        main -> main (fetch first)",
+            "** a line of the server's own that only looks alike", ""), text);
+    }
 }
 
 public class GitRunnerSyncTests
@@ -323,7 +337,7 @@ public class GitRunnerSyncTests
     public async Task Clone_refuses_command_transports_and_option_lookalikes_before_starting_git()
     {
         var spy = new Spy();
-        var runner = new GitRunner(Git, _ => true, spy);
+        var runner = new GitRunner(Git, _ => true, spy) { LongPaths = false };
         var dest = Path.Combine(Folder, "x");
 
         await Assert.ThrowsAsync<ArgumentException>(() => GitRepositorySetup.CloneAsync(runner, "ext::sh -c 'touch /tmp/x'", dest, null));

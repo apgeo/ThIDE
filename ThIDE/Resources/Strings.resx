@@ -3152,6 +3152,10 @@ Push anyway? You are asked once for each remote.</value></data>
   <data name="Git_Clone_Name" xml:space="preserve"><value>Folder name</value></data>
   <data name="Git_Clone_TargetFmt" xml:space="preserve"><value>The project goes to {0}</value></data>
   <data name="Git_Clone_BadSource" xml:space="preserve"><value>This address cannot be used (ThIDE does not allow addresses that run commands).</value></data>
+  <data name="Git_Clone_CheckoutIncompleteFmt" xml:space="preserve"><value>The repository was downloaded into {0}, but {1} of its files could not be written there, so ThIDE did not open it. On Windows this usually means a path longer than 260 characters: clone into a folder with a shorter path and try again.
+
+Files left out:
+{2}</value></data>
   <data name="Git_Clone_PlainHttp" xml:space="preserve"><value>Plain http: passwords and tokens travel unencrypted. Prefer https.</value></data>
   <data name="Git_Clone_NotEmpty" xml:space="preserve"><value>That folder exists and is not empty. Choose another name.</value></data>
   <data name="Git_Clone_Confirm" xml:space="preserve"><value>Clone</value></data>

@@ -8,6 +8,8 @@
 //    index.lock;
 //  - one command per folder at a time, and status requests that arrive while one runs are folded
 //    into a single next run;
+//  - on Windows, `-c core.longpaths=true`: without it git skips files whose path is longer than 260
+//    characters (status and add -A leave them out without failing, a clone's checkout fails);
 //  - machine-readable output only; git's stderr is passed on to the user as it is, never parsed.
 
 using System.Collections.Concurrent;
@@ -19,13 +21,20 @@ namespace Therion.Vcs;
 /// <summary>The result of one git run.</summary>
 public sealed record GitResult(int ExitCode, byte[] Output, string Error, bool TimedOut = false, bool Cancelled = false, string? StartError = null)
 {
-    public bool Succeeded => ExitCode == 0 && !TimedOut && !Cancelled && StartError is null;
+    public bool Succeeded => ExitCode == 0 && !TimedOut && !Cancelled && StartError is null && !CheckoutIncomplete;
 
     /// <summary>The user cancelled a sign-in question (askpass) during this run.</summary>
     public bool SignInCancelled { get; init; }
 
     /// <summary>A run that may not ask (fetch on open) stopped where git or ssh wanted to ask.</summary>
     public bool SignInNeeded { get; init; }
+
+    /// <summary>A clone that git reported as done left tracked files out of the working tree (on Windows,
+    /// typically paths too long to write). The run counts as failed.</summary>
+    public bool CheckoutIncomplete { get; init; }
+
+    /// <summary>With <see cref="CheckoutIncomplete"/>: the tracked files the checkout left out (repository paths).</summary>
+    public IReadOnlyList<string> MissingFiles { get; init; } = [];
 
     /// <summary>Git ran and said no (as opposed to not starting, timing out or being cancelled).</summary>
     public bool Refused => ExitCode != 0 && !TimedOut && !Cancelled && StartError is null;
@@ -110,6 +119,12 @@ public sealed class GitRunner
     /// <summary>Where every run is recorded (the Git log panel); null: nowhere.</summary>
     public GitCommandLog? Log { get; set; }
 
+    /// <summary>The arguments that let git work with paths longer than 260 characters on Windows.</summary>
+    internal static readonly string[] LongPathArgs = ["-c", "core.longpaths=true"];
+
+    /// <summary>Every run gets <see cref="LongPathArgs"/> (default: on Windows, where git needs them).</summary>
+    public bool LongPaths { get; init; } = OperatingSystem.IsWindows();
+
     /// <summary>Variables added to every run (tests point git at an empty global configuration).</summary>
     public IReadOnlyDictionary<string, string>? ExtraEnvironment { get; init; }
 
@@ -146,7 +161,8 @@ public sealed class GitRunner
 
     internal ProcessSpec BuildSpec(string folder, IReadOnlyList<string> args, GitRunOptions options)
     {
-        var all = new List<string>(args.Count + 3) { "-C", folder };
+        var all = new List<string>(args.Count + 5) { "-C", folder };
+        if (LongPaths) all.AddRange(LongPathArgs);
         if (options.Background) all.Add("--no-optional-locks");
         all.AddRange(args);
         return new ProcessSpec(GitPath, all, WorkingDirectory: folder, Environment: EnvironmentFor(options),
@@ -184,7 +200,7 @@ public sealed class GitRunner
     public Task<GitResult> RunOutsideRepositoryAsync(IReadOnlyList<string> args, GitRunOptions options, CancellationToken ct = default)
     {
         var neutral = NeutralDirectory();
-        var spec = new ProcessSpec(GitPath, args, WorkingDirectory: neutral, Environment: OutsideEnvironment(options, neutral),
+        var spec = new ProcessSpec(GitPath, OutsideArgs(args), WorkingDirectory: neutral, Environment: OutsideEnvironment(options, neutral),
             Timeout: options.Timeout ?? (options.Network ? null : LocalTimeout));
         return StartAsync(spec, options, ct);
     }
@@ -200,7 +216,7 @@ public sealed class GitRunner
         if (folder is null)
         {
             var neutral = NeutralDirectory();
-            var spec = new ProcessSpec(GitPath, args, WorkingDirectory: neutral, Environment: OutsideEnvironment(options, neutral),
+            var spec = new ProcessSpec(GitPath, OutsideArgs(args), WorkingDirectory: neutral, Environment: OutsideEnvironment(options, neutral),
                 Timeout: LocalTimeout) { StandardInput = input };
             return await StartAsync(spec, options, ct).ConfigureAwait(false);
         }
@@ -215,6 +231,8 @@ public sealed class GitRunner
         }
         finally { gate.Release(); }
     }
+
+    private IReadOnlyList<string> OutsideArgs(IReadOnlyList<string> args) => LongPaths ? [.. LongPathArgs, .. args] : args;
 
     private Dictionary<string, string> OutsideEnvironment(GitRunOptions options, string neutral)
     {
@@ -262,6 +280,8 @@ public sealed class GitRunner
         var args = spec.Args;
         var folder = spec.WorkingDirectory ?? "";
         if (args.Count >= 2 && args[0] == "-C") { folder = args[1]; args = args.Skip(2).ToList(); }
+        // The long-path setting is on every run: the log shows the command as the user would type it.
+        if (args.Count >= 2 && args[0] == LongPathArgs[0] && args[1] == LongPathArgs[1]) args = args.Skip(2).ToList();
         var secrets = new List<string>();
         if (Askpass is { } a) { secrets.Add(a.Server.Token); secrets.Add(a.Server.QuietToken); }
         if ((session ?? Askpass?.Session) is { } s) secrets.AddRange(s.KnownSecrets());
@@ -363,11 +383,14 @@ public sealed class GitRunner
 
     /// <summary>
     /// The bytes of <paramref name="gitPath"/> (repository-relative, <c>/</c>-separated) as of the last
-    /// commit, without text conversion. A <see cref="GitResult.Refused"/> result means the last commit
-    /// has no such file (or there is no commit yet).
+    /// commit, as checkout would write them (line endings converted the way git converts them; see
+    /// <see cref="GitCheckoutContent"/>), for comparing with the working tree. A
+    /// <see cref="GitResult.Refused"/> result means the last commit has no such file (or there is no
+    /// commit yet).
     /// </summary>
     public Task<GitResult> ShowHeadAsync(GitRepository repo, string gitPath, CancellationToken ct = default) =>
-        RunAsync(repo.Folder, ["show", "--no-textconv", "HEAD:" + gitPath], background: true, ct);
+        GitCheckoutContent.ReadAsync((args, c) => RunAsync(repo.Folder, args, background: true, c),
+            repo.TopLevel, "HEAD:" + gitPath, gitPath, ["show", "--no-textconv", "HEAD:" + gitPath], ct);
 }
 
 /// <summary>A git command failed; <see cref="Result"/> holds what git said.</summary>

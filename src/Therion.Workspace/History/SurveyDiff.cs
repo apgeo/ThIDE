@@ -89,7 +89,7 @@ public static class SurveyDiff
         {
             var bytes = before.Read(r);
             if (bytes is null) continue;
-            var match = added.FirstOrDefault(a => after.Read(a) is { } b && b.AsSpan().SequenceEqual(bytes));
+            var match = added.FirstOrDefault(a => after.Read(a) is { } b && SameContent(b, bytes));
             if (match is null) continue;
             removed.Remove(r);
             added.Remove(match);
@@ -102,9 +102,28 @@ public static class SurveyDiff
             if (!old.Contains(p)) continue;
             var a = before.Read(p);
             var b = after.Read(p);
-            if (a is null || b is null || !a.AsSpan().SequenceEqual(b)) changes.Add(new FileChange(FileChangeKind.Modified, p));
+            if (a is null || b is null || !SameContent(a, b)) changes.Add(new FileChange(FileChangeKind.Modified, p));
         }
         return [.. changes.OrderBy(c => c.Path, StringComparer.Ordinal)];
+    }
+
+    /// <summary>
+    /// The same bytes, or the same once CRLF is read as LF: a file as committed (LF) and as checked out on
+    /// Windows with core.autocrlf (CRLF) is not a change.
+    /// </summary>
+    internal static bool SameContent(byte[] a, byte[] b)
+    {
+        if (a.AsSpan().SequenceEqual(b)) return true;
+        int i = 0, j = 0;
+        while (true)
+        {
+            if (i < a.Length && a[i] == (byte)'\r' && i + 1 < a.Length && a[i + 1] == (byte)'\n') i++;
+            if (j < b.Length && b[j] == (byte)'\r' && j + 1 < b.Length && b[j + 1] == (byte)'\n') j++;
+            if (i == a.Length || j == b.Length) return i == a.Length && j == b.Length;
+            if (a[i] != b[j]) return false;
+            i++;
+            j++;
+        }
     }
 
     // ---- surveys ----------------------------------------------------------------------------------

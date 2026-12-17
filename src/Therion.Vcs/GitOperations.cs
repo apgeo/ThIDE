@@ -295,10 +295,13 @@ public sealed class GitOperations : IGitOperations, IGitConflictOperations
     public async Task<byte[]?> ShowStageAsync(string path, int stage, CancellationToken ct)
     {
         if (stage is < 1 or > 3) throw new ArgumentOutOfRangeException(nameof(stage));
-        // ":<stage>:<path>" names a path from the top of the repository. The "--" after it makes git
-        // read it as a revision only: without it, a stage that is missing is taken for a pathspec and
-        // git shows nothing, successfully.
-        var r = await Run(["show", "--no-textconv", ":" + stage.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + path.TrimEnd('/'), "--"], ct).ConfigureAwait(false);
+        // ":<stage>:<path>" names a path from the top of the repository. Read as checkout writes it (the
+        // file is compared and combined with the one in the working tree). The "--" after the raw form
+        // makes git read it as a revision only: without it, a stage that is missing is taken for a
+        // pathspec and git shows nothing, successfully.
+        var name = ":" + stage.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + path.TrimEnd('/');
+        var r = await GitCheckoutContent.ReadAsync((args, c) => Run(args, c), _repo.TopLevel, name, path,
+            ["show", "--no-textconv", name, "--"], ct).ConfigureAwait(false);
         if (r.Refused) return null;
         if (!r.Succeeded) throw new GitCommandException(r);
         return r.Output;
@@ -394,8 +397,32 @@ public static class GitRepositorySetup
         // A folder is passed by full path: the clone runs in a folder of its own.
         if (GitUrl.Classify(src) == GitUrlKind.Local && !src.StartsWith("file://", StringComparison.OrdinalIgnoreCase))
             src = Path.GetFullPath(src);
-        return await runner.RunOutsideRepositoryAsync(["clone", "--progress", "--", src, Path.GetFullPath(destination)],
+        var dest = Path.GetFullPath(destination);
+        var result = await runner.RunOutsideRepositoryAsync(["clone", "--progress", "--", src, dest],
             new GitRunOptions { Network = true, Progress = progress }, ct).ConfigureAwait(false);
+        // A clone whose checkout left files out (a path too long for Windows) is a failure, whether git
+        // said so or not: every tracked file must be in the working tree. Git keeps the repository it
+        // downloaded when only the checkout failed; that is what is looked at then.
+        bool downloaded = result.Succeeded
+            || (result.Refused && (Directory.Exists(Path.Combine(dest, ".git")) || File.Exists(Path.Combine(dest, ".git"))));
+        if (downloaded && await MissingAfterCheckoutAsync(runner, dest, ct).ConfigureAwait(false) is { Count: > 0 } missing)
+            return result with { CheckoutIncomplete = true, MissingFiles = missing };
+        return result;
+    }
+
+    /// <summary>The files of the fresh clone in <paramref name="folder"/> that its checkout did not write:
+    /// not on disk, and listed by git as deleted from the working tree (or from the index, when git gave
+    /// up before writing it). Null when git could not say. Runs in the clone, whose configuration is
+    /// ThIDE's own.</summary>
+    internal static async Task<IReadOnlyList<string>?> MissingAfterCheckoutAsync(GitRunner runner, string folder, CancellationToken ct)
+    {
+        var r = await runner.RunOutsideRepositoryAsync(
+            ["-C", folder, "status", "--porcelain=v2", "-z", "--untracked-files=no", "--ignore-submodules=all"],
+            GitRunOptions.Local, ct).ConfigureAwait(false);
+        if (!r.Succeeded) return null;
+        return GitStatusParser.Parse(r.Output).Entries
+            .Where(e => (e.WorktreeCode == 'D' || e.IndexCode == 'D') && !File.Exists(GitChangeGroups.FullPath(folder, e.Path)))
+            .Select(e => e.Path).ToList();
     }
 
     /// <summary><c>git init</c> in <paramref name="folder"/> (git must already be allowed there).</summary>
