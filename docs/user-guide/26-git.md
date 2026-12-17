@@ -473,6 +473,10 @@ they all reuse what you typed. Without a credential helper git forgets a sign-in
 command ends, so before this every Sync asked twice, and each time for the user name and then the
 password. If the sign-in is refused, the next operation asks again.
 
+On Windows with Git Credential Manager installed (the Git for Windows default), an HTTPS sign-in
+shows Git Credential Manager's own window instead of ThIDE's, often a sign-in in your browser. That
+is expected: Git Credential Manager then remembers the sign-in, and the next operations do not ask.
+
 Between operations a sign-in is remembered only by a credential helper:
 
 - When git has one, the Sign in window names it and says where it keeps sign-ins.
