@@ -194,7 +194,7 @@ internal static class AppServices
         services.AddSingleton<IMapiahLinkService>(sp => new MapiahLinkService(
             sp.GetRequiredService<IAppSettingsService>(), sp.GetRequiredService<IMapiahService>(),
             sp.GetRequiredService<IDocumentService>(), sp.GetRequiredService<IWorkspaceSession>(),
-            sp.GetService<ILogService>(), git: sp.GetService<IGitService>()));
+            sp.GetService<ILogService>(), git: sp.GetService<IGitService>(), survey: sp.GetService<IGitSurveyService>()));
         services.AddSingleton(sp => new Therion.Build.Mapiah.MapiahUpdater(
             MapiahHttp.Value, sp.GetRequiredService<IExternalToolLocator>(),
             sp.GetRequiredService<Therion.Build.Mapiah.MapiahManagedStore>(), new Therion.Build.Mapiah.ProcessMapiahCommandRunner())

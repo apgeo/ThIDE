@@ -46,6 +46,8 @@ public sealed class SourceControlItem
     public string? ProjectRoot { get; }
     /// <summary>The last commit has a version to compare with.</summary>
     public bool CanCompare => SourceControlViewModel.HasHeadVersion(State);
+    /// <summary>"Show Changes in Mapiah" is offered: a sketch (.th2) that is on disk.</summary>
+    public bool CanShowInMapiah => IsFile && CanOpen && FullPath.EndsWith(".th2", StringComparison.OrdinalIgnoreCase);
     /// <summary>The file is on disk to open.</summary>
     public bool CanOpen => State != GitFileState.Deleted;
     /// <summary>Discard changes is offered: a tracked file the last commit has, changed or deleted.</summary>
@@ -99,18 +101,21 @@ public sealed partial class SourceControlViewModel : ObservableObject
     private readonly IDocumentService? _documents;
     private readonly IGitSyncService? _sync;
     private readonly IGitLineService? _lines;
+    private readonly IMapiahLinkService? _mapiah;
     private readonly Func<string, Task<bool>> _confirmAllow;
 
     public SourceControlViewModel() { } // design-time
 
     /// <param name="confirmAllow">Asks the user whether to allow git in a folder (default: the dialog).</param>
-    public SourceControlViewModel(IGitService git, IDocumentService? documents = null, IGitSyncService? sync = null, IGitLineService? lines = null)
-        : this(git, documents, confirmAllow: null, sync, lines) { }
+    public SourceControlViewModel(IGitService git, IDocumentService? documents = null, IGitSyncService? sync = null, IGitLineService? lines = null,
+        IMapiahLinkService? mapiah = null)
+        : this(git, documents, confirmAllow: null, sync, lines, mapiah) { }
 
     internal SourceControlViewModel(IGitService git, IDocumentService? documents, Func<string, Task<bool>>? confirmAllow, IGitSyncService? sync = null,
-        IGitLineService? lines = null)
+        IGitLineService? lines = null, IMapiahLinkService? mapiah = null)
     {
         _git = git;
+        _mapiah = mapiah;
         _documents = documents;
         _sync = sync;
         _lines = lines;
@@ -191,6 +196,8 @@ public sealed partial class SourceControlViewModel : ObservableObject
     public event EventHandler<CompareRequest>? ExternalCompareRequested;
     /// <summary>Raised with a message when a comparison could not be made.</summary>
     public event EventHandler<string>? CompareFailed;
+    /// <summary>"Show Changes in Mapiah" could not show the sketch (Mapiah missing or did not open it); the argument is the message.</summary>
+    public event EventHandler<string>? ShowInMapiahFailed;
     /// <summary>Raised to show the Source Control panel (from the status bar).</summary>
     public event EventHandler? ShowPanelRequested;
     /// <summary>Raised to show History: the repository's (null), or a file's or folder's (full path).</summary>
@@ -479,6 +486,15 @@ public sealed partial class SourceControlViewModel : ObservableObject
     {
         if (item is null || !item.CanOpen || _documents is null) return;
         await _documents.OpenFileAsync(item.FullPath).ConfigureAwait(true);
+    }
+
+    /// <summary>"Show Changes in Mapiah": the sketch in the linked Mapiah with its git changes on, at the first one.</summary>
+    [RelayCommand]
+    private async Task ShowChangesInMapiah(SourceControlItem? item)
+    {
+        if (item is not { CanShowInMapiah: true } || _mapiah is null) return;
+        if (!await _mapiah.ShowGitChangesAsync(item.FullPath).ConfigureAwait(true))
+            ShowInMapiahFailed?.Invoke(this, Tr.Get("MapiahLink_ShowChangesFailed"));
     }
 
     [RelayCommand]

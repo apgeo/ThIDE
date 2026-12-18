@@ -191,8 +191,20 @@ When Mapiah is started from ThIDE, the two programs stay linked while you work:
 - **Highlights in Mapiah.** Mapiah marks:
   - **git changes**: lines added, changed or removed since the last commit, or since the point where
     your branch left the default branch. They follow a commit, pull or branch switch, made in ThIDE or
-    outside it. Shown only once git is allowed for the project (**Allow git here**, see
-    [Git](26-git.md));
+    outside it. Each tooltip also says what changed: the options that changed (for example
+    `-subtype presumed` → `-subtype pit`), "Shape changed" when only the points of a line moved, the
+    first line of what was removed, or else the first old and new lines. ThIDE compares the sketch
+    element by element, so a point, line or area that only moved to another place in the file (Mapiah
+    rewrites the file when the drawing order changes) is not shown as removed and added: it gets a
+    neutral highlight that says "Drawing order changed". Shown only once git is
+    allowed for the project (**Allow git here**, see [Git](26-git.md));
+  - **stations the survey data moved**: when the centreline data changed against the same base (a
+    shot measured again, a new `fix` or `equate`), the station points whose station now lies elsewhere
+    get a warning, for example "1.12 moved 0.42 m since the last commit — this scrap will morph":
+    Therion fits each scrap to its stations, so the drawing around that point will be stretched. The
+    distances are those of the [*What changed* report](26-git.md#what-changed), with its tolerance
+    ([Settings → Git](26-git.md#settings--git), 0.05 m by default); nothing is shown while the survey
+    has syntax errors. They come and go with **Show Git Changes**;
   - **station checks**: a station point whose station the project does not define (an error), one
     joined to other stations by `equate` (the tooltip names them), a fixed station, and a name that
     matches several stations without saying which;
@@ -204,8 +216,20 @@ When Mapiah is started from ThIDE, the two programs stay linked while you work:
 The status bar shows **Mapiah: linked** or **Mapiah: not linked**. Click it, or open
 **Tools → Mapiah Link**, to turn **Follow Selection**, **Show Git Changes**, **Show Station Checks**
 and **Show Diagnostics** on or off, to choose what git changes are compared with (**Last Commit
-(HEAD)** or **Branch Point (Default Branch)**), to **Bring Mapiah to Front** or to **Disconnect**.
+(HEAD)**, **Branch Point (Default Branch)** or **Branch or Commit…**), to **Bring Mapiah to Front** or to **Disconnect**.
+**Branch or Commit…** opens a list of the local and remote branches and a field for any branch, tag or
+commit id; git must know what you type, or the dialog says so. The tooltips then say "since" that ref,
+and the highlights follow the ref when it moves. If the ref is deleted, the git highlights go away and
+the status bar says the git base is missing; the next time you choose, the field starts from `HEAD`.
 While linked, **Edit with Mapiah** opens the file in the linked Mapiah instead of starting another.
+
+To go through the git changes of the sketch Mapiah shows, use **Tools → Mapiah Link → Next Change in
+Mapiah** and **Previous Change in Mapiah** (also in the command palette), or press **Alt+F5** and
+**Shift+Alt+F5**. Each shows the next or previous change in Mapiah, starting from the line you last
+selected or ThIDE last showed, and goes round to the other end after the last one. The status bar says
+which one it is, for example "Git change 3 / 11"; the keys can be changed in Settings → Keyboard Shortcuts.
+In [Source Control](26-git.md), **Show Changes in Mapiah** on a changed `.th2` file opens it in Mapiah,
+turns **Show Git Changes** on if it was off, and shows the first change.
 
 The link is on by default; turn it off with **Link ThIDE and Mapiah (live selection and
 highlights)** in [Settings → External Tools](19-settings-and-preferences.md#live-link-with-mapiah).

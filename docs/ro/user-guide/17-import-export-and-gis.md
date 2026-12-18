@@ -200,8 +200,22 @@ Când Mapiah este pornit din ThIDE, cele două programe rămân legate cât timp
 - **Evidențieri în Mapiah.** Mapiah marchează:
   - **modificările git**: liniile adăugate, modificate sau șterse față de ultimul commit ori față de
     punctul în care ramura dumneavoastră s-a desprins din ramura implicită. Se actualizează după un
-    commit, un pull sau o schimbare de ramură, făcute în ThIDE sau în afara lui. Apar numai după ce git
-    este permis pentru proiect (**Permite git aici**, vedeți [Git](26-git.md));
+    commit, un pull sau o schimbare de ramură, făcute în ThIDE sau în afara lui. Fiecare indicație spune
+    și ce s-a schimbat: opțiunile modificate (de exemplu `-subtype presumed` → `-subtype pit`), „Formă
+    modificată” când s-au mutat doar punctele unei linii, prima linie a ce s-a șters sau, altfel, primele
+    linii vechi și noi. ThIDE compară schița element cu element, așa că un punct, o linie sau o arie
+    care doar și-a schimbat locul în fișier (Mapiah rescrie fișierul când se schimbă ordinea de desenare)
+    nu apare ca șters și adăugat: primește o evidențiere neutră care spune „Ordinea de desenare s-a
+    schimbat”. Apar numai după ce git este permis pentru proiect (**Permite git aici**, vedeți
+    [Git](26-git.md));
+  - **stațiile mutate de datele topografice**: când datele centreline s-au schimbat față de aceeași bază
+    (o viză măsurată din nou, un `fix` sau un `equate` nou), punctele de stație a căror stație se află
+    acum în alt loc primesc un avertisment, de exemplu „1.12 s-a mutat cu 0.42 m față de ultimul commit
+    — acest scrap se va deforma”: Therion potrivește fiecare scrap pe stațiile lui, așa că desenul din
+    jurul acelui punct va fi întins. Distanțele sunt cele din [raportul *Ce s-a
+    schimbat*](26-git.md#ce-s-a-schimbat), cu pragul lui ([Setări → Git](26-git.md#setări--git),
+    implicit 0,05 m); cât timp topografia are erori de sintaxă nu apare nimic. Apar și dispar odată cu
+    **Arată modificările git**;
   - **verificările stațiilor**: un punct de stație a cărui stație nu este definită în proiect (o
     eroare), unul echivalat cu alte stații prin `equate` (indicația le numește), o stație fixă și un
     nume care corespunde la mai multe stații fără să precizeze care;
@@ -214,9 +228,24 @@ Când Mapiah este pornit din ThIDE, cele două programe rămân legate cât timp
 Bara de stare arată **Mapiah: legat** sau **Mapiah: nelegat**. Faceți clic pe ea sau deschideți
 **Unelte → Legătura cu Mapiah** ca să porniți sau să opriți **Urmărește selecția**, **Arată
 modificările git**, **Arată verificările stațiilor** și **Arată diagnosticele**, ca să alegeți față de
-ce se compară modificările git (**Ultimul commit (HEAD)** sau **Punctul de ramificare (ramura
-implicită)**), ca să **Aduceți Mapiah în față** sau ca să **Deconectați**. Cât timp este legat,
+ce se compară modificările git (**Ultimul commit (HEAD)**, **Punctul de ramificare (ramura
+implicită)** sau **Ramură sau commit…**), ca să **Aduceți Mapiah în față** sau ca să **Deconectați**. Cât timp este legat,
 **Editează cu Mapiah** deschide fișierul în Mapiah-ul legat în loc să pornească altul.
+
+Ca să parcurgeți modificările git ale schiței afișate de Mapiah, folosiți **Unelte → Legătura cu
+Mapiah → Modificarea următoare în Mapiah** și **Modificarea anterioară în Mapiah** (și în paleta de
+comenzi) sau apăsați **Alt+F5** și **Shift+Alt+F5**. Fiecare arată în Mapiah modificarea următoare sau
+anterioară, pornind de la linia selectată ultima dată sau arătată ultima dată de ThIDE, și după ultima
+trece la capătul celălalt. Bara de stare spune care este, de exemplu „Modificarea git 3 / 11”; tastele se
+pot schimba în Setări → Scurtături tastatură. În [Git](26-git.md), **Arată modificările în
+Mapiah** pe un fișier `.th2` modificat îl deschide în Mapiah, pornește **Arată modificările git** dacă era
+oprit și arată prima modificare.
+
+**Ramură sau commit…** deschide lista ramurilor locale și la distanță și un câmp pentru orice ramură,
+etichetă sau id de commit; git trebuie să recunoască ce scrieți, altfel dialogul spune că nu e valid.
+Descrierile din Mapiah spun apoi „față de” acea referință, iar evidențierile o urmăresc când se mută.
+Dacă referința este ștearsă, evidențierile git dispar, iar bara de stare spune că baza git lipsește;
+la următoarea alegere, câmpul pornește de la `HEAD`.
 
 Legătura este pornită implicit; o puteți opri cu **Leagă ThIDE și Mapiah (selecție și evidențieri în
 timp real)** din [Setări → Unelte externe](19-settings-and-preferences.md#legătura-directă-cu-mapiah).
