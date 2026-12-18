@@ -470,7 +470,8 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
                 SetGitNote(null);
                 changes = await _git.ReadAsync(file, s.MapiahGitBase).ConfigureAwait(true);
             }
-            if (IsLinked) await _server.SetOverlayAsync(file, BridgeProtocol.LayerGit, GitItems(changes, s.MapiahGitBase, s.MapiahGitBaseRef)).ConfigureAwait(true);
+            var text = changes is { Count: > 0 } ? await ReadTextAsync(file).ConfigureAwait(true) : null;
+            if (IsLinked) await _server.SetOverlayAsync(file, BridgeProtocol.LayerGit, GitItems(changes, s.MapiahGitBase, s.MapiahGitBaseRef, text)).ConfigureAwait(true);
         }
     }
 
@@ -530,17 +531,47 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         foreach (var file in _open.ToList()) await RefreshOverlaysAsync(file, layers).ConfigureAwait(true);
     }
 
-    internal static IReadOnlyList<OverlayItem> GitItems(IReadOnlyList<GitLineChange>? changes, GitDiffBase diffBase, string? baseRef = null)
+    /// <summary>
+    /// The git layer's items. Each tooltip says what kind of change it is and since when, then — when
+    /// the diff came with its text — what changed (<paramref name="currentText"/> is the file on disk the
+    /// diff was taken of, for the element a hunk lies in).
+    /// </summary>
+    internal static IReadOnlyList<OverlayItem> GitItems(IReadOnlyList<GitLineChange>? changes, GitDiffBase diffBase, string? baseRef = null, string? currentText = null)
     {
         if (changes is null) return [];
         var since = diffBase == GitDiffBase.Ref && !string.IsNullOrEmpty(baseRef) ? baseRef
             : Tr.Get(diffBase == GitDiffBase.MergeBase ? "MapiahLink_GitSinceBranch" : "MapiahLink_GitSinceCommit");
-        return changes.Select(c => c.Kind switch
+        var describer = changes.Any(c => c.OldText is not null || c.NewText is not null) ? new GitHunkDescriber(currentText) : null;
+        return changes.Select(c =>
         {
-            GitLineChangeKind.Added => new OverlayItem(c.FirstLine, c.LastLine, OverlayStyle.Added, string.Format(Tr.Get("MapiahLink_GitAdded"), since)),
-            GitLineChangeKind.Modified => new OverlayItem(c.FirstLine, c.LastLine, OverlayStyle.Modified, string.Format(Tr.Get("MapiahLink_GitModified"), since)),
-            _ => new OverlayItem(c.FirstLine, c.LastLine, OverlayStyle.Removed, string.Format(Tr.Get("MapiahLink_GitRemoved"), c.RemovedLines, since)),
+            var (style, text) = c.Kind switch
+            {
+                GitLineChangeKind.Added => (OverlayStyle.Added, string.Format(Tr.Get("MapiahLink_GitAdded"), since)),
+                GitLineChangeKind.Modified => (OverlayStyle.Modified, string.Format(Tr.Get("MapiahLink_GitModified"), since)),
+                _ => (OverlayStyle.Removed, string.Format(Tr.Get("MapiahLink_GitRemoved"), c.RemovedLines, since)),
+            };
+            if (describer?.Describe(c) is { } d) text += "\n" + GitDescription(d);
+            return new OverlayItem(c.FirstLine, c.LastLine, style, text);
         }).ToList();
+    }
+
+    /// <summary>A hunk's description in words: changed options, a changed shape, a removed line, or the first removed (-) and added (+) lines.</summary>
+    internal static string GitDescription(GitHunkDescription d) => d.Kind switch
+    {
+        GitHunkDescriptionKind.Options => string.Format(Tr.Get("MapiahLink_GitOptions"), Quoted(d.OldOptions), Quoted(d.NewOptions)),
+        GitHunkDescriptionKind.Shape => string.Format(Tr.Get(d.Points == 1 ? "MapiahLink_GitShapeOne" : "MapiahLink_GitShape"), d.Points),
+        GitHunkDescriptionKind.Removed when d.Points > 0 =>
+            string.Format(Tr.Get(d.Points == 1 ? "MapiahLink_GitRemovedLineOne" : "MapiahLink_GitRemovedLine"), d.OldLines[0], d.Points),
+        GitHunkDescriptionKind.Removed => string.Format(Tr.Get("MapiahLink_GitRemovedText"), d.OldLines[0]),
+        _ => string.Join("\n", d.OldLines.Select(l => "- " + l).Concat(d.NewLines.Select(l => "+ " + l))),
+    };
+
+    private static string Quoted(string options) => options.Length == 0 ? "—" : "`" + options + "`";
+
+    private static async Task<string?> ReadTextAsync(string file)
+    {
+        try { return await File.ReadAllTextAsync(file).ConfigureAwait(true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
     internal IReadOnlyList<OverlayItem> StationItems(string file)

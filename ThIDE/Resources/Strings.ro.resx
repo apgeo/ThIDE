@@ -4004,6 +4004,12 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="MapiahLink_GitAdded" xml:space="preserve"><value>Adăugat față de {0}</value></data>
   <data name="MapiahLink_GitModified" xml:space="preserve"><value>Modificat față de {0}</value></data>
   <data name="MapiahLink_GitRemoved" xml:space="preserve"><value>Linii șterse aici față de {1}: {0}</value></data>
+  <data name="MapiahLink_GitOptions" xml:space="preserve"><value>Opțiuni: {0} → {1}</value></data>
+  <data name="MapiahLink_GitShape" xml:space="preserve"><value>Formă modificată (puncte: {0})</value></data>
+  <data name="MapiahLink_GitShapeOne" xml:space="preserve"><value>Formă modificată (un punct)</value></data>
+  <data name="MapiahLink_GitRemovedLine" xml:space="preserve"><value>Șters: {0} … (puncte: {1})</value></data>
+  <data name="MapiahLink_GitRemovedLineOne" xml:space="preserve"><value>Șters: {0} … (un punct)</value></data>
+  <data name="MapiahLink_GitRemovedText" xml:space="preserve"><value>Șters: {0}</value></data>
   <data name="MapiahLink_StationUnresolved" xml:space="preserve"><value>Stația „{0}” nu este definită în proiect</value></data>
   <data name="MapiahLink_StationAmbiguous" xml:space="preserve"><value>„{0}” corespunde la {1} stații; ridicarea care include această schiță nu precizează care</value></data>
   <data name="MapiahLink_StationFixed" xml:space="preserve"><value>Stație fixă {0}</value></data>

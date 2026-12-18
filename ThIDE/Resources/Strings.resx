@@ -4004,6 +4004,12 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="MapiahLink_GitAdded" xml:space="preserve"><value>Added since {0}</value></data>
   <data name="MapiahLink_GitModified" xml:space="preserve"><value>Changed since {0}</value></data>
   <data name="MapiahLink_GitRemoved" xml:space="preserve"><value>Lines removed here since {1}: {0}</value></data>
+  <data name="MapiahLink_GitOptions" xml:space="preserve"><value>Options: {0} → {1}</value></data>
+  <data name="MapiahLink_GitShape" xml:space="preserve"><value>Shape changed ({0} points)</value></data>
+  <data name="MapiahLink_GitShapeOne" xml:space="preserve"><value>Shape changed (1 point)</value></data>
+  <data name="MapiahLink_GitRemovedLine" xml:space="preserve"><value>Removed: {0} … ({1} points)</value></data>
+  <data name="MapiahLink_GitRemovedLineOne" xml:space="preserve"><value>Removed: {0} … (1 point)</value></data>
+  <data name="MapiahLink_GitRemovedText" xml:space="preserve"><value>Removed: {0}</value></data>
   <data name="MapiahLink_StationUnresolved" xml:space="preserve"><value>Station “{0}” is not defined in the project</value></data>
   <data name="MapiahLink_StationAmbiguous" xml:space="preserve"><value>“{0}” matches {1} stations; the survey that inputs this sketch does not say which</value></data>
   <data name="MapiahLink_StationFixed" xml:space="preserve"><value>Fixed station {0}</value></data>

@@ -27,11 +27,26 @@ public sealed class GitLineChangesTests
         """;
 
     [Fact]
-    public void Hunk_headers_are_parsed_with_missing_counts_as_one()
+    public void Hunk_headers_are_parsed_with_missing_counts_as_one_and_keep_their_text()
     {
         Assert.Equal(
-            [new GitHunk(3, 0, 4, 2), new GitHunk(10, 1, 12, 1), new GitHunk(20, 3, 21, 0), new GitHunk(0, 0, 1, 1)],
+            [
+                new GitHunk(3, 0, 4, 2, null, "point 1 2 station -name 4\npoint 3 4 station -name 5"),
+                new GitHunk(10, 1, 12, 1, "line wall", "line wall -id w1"),
+                new GitHunk(20, 3, 21, 0, "a\nb\nc"),
+                new GitHunk(0, 0, 1, 1, null, "encoding utf-8"),
+            ],
             GitDiffParser.ParseHunks(Diff));
+    }
+
+    [Fact]
+    public void Hunk_text_drops_carriage_returns_and_the_no_newline_note_and_stops_at_the_header_counts()
+    {
+        const string diff = "@@ -1 +1 @@\r\n-line wall\r\n\\ No newline at end of file\r\n+line wall -id w1\r\n"
+            + "diff --git a/b.th2 b/b.th2\n--- a/b.th2\n+++ b/b.th2\n@@ -2,0 +3 @@\n+point 1 2 station\n";
+        Assert.Equal(
+            [new GitHunk(1, 1, 1, 1, "line wall", "line wall -id w1"), new GitHunk(2, 0, 3, 1, null, "point 1 2 station")],
+            GitDiffParser.ParseHunks(diff));
     }
 
     [Fact]
@@ -40,10 +55,10 @@ public sealed class GitLineChangesTests
         var changes = GitDiffParser.ToLineChanges(GitDiffParser.ParseHunks(Diff), newLineCount: 40);
         Assert.Equal(
             [
-                new GitLineChange(4, 5, GitLineChangeKind.Added),
-                new GitLineChange(12, 12, GitLineChangeKind.Modified),
-                new GitLineChange(22, 22, GitLineChangeKind.Removed, 3),   // the line after the deletion
-                new GitLineChange(1, 1, GitLineChangeKind.Added),
+                new GitLineChange(4, 5, GitLineChangeKind.Added, NewText: "point 1 2 station -name 4\npoint 3 4 station -name 5"),
+                new GitLineChange(12, 12, GitLineChangeKind.Modified, OldText: "line wall", NewText: "line wall -id w1"),
+                new GitLineChange(22, 22, GitLineChangeKind.Removed, 3, "a\nb\nc"),   // the line after the deletion
+                new GitLineChange(1, 1, GitLineChangeKind.Added, NewText: "encoding utf-8"),
             ],
             changes);
     }
@@ -76,7 +91,7 @@ public sealed class GitLineChangesTests
 
         var changes = await reader.ReadAsync(file.Path, GitDiffBase.Head);
 
-        Assert.Equal([new GitLineChange(2, 2, GitLineChangeKind.Modified)], changes);
+        Assert.Equal([new GitLineChange(2, 2, GitLineChangeKind.Modified, 0, "a", "b")], changes);
         var diff = calls.Single(c => c.Contains(" diff "));
         Assert.Contains("-U0 HEAD -- ", diff);
     }
@@ -127,7 +142,7 @@ public sealed class GitLineChangesTests
             : Script(calls, ("rev-parse", 0, "true\n"), ("ls-files", 0, "x\n"), ("diff", 0, "@@ -2 +2 @@\n-a\n+b\n"))(dir, args, ct);
         var reader = new GitLineChangeReader(git);
 
-        Assert.Equal([new GitLineChange(2, 2, GitLineChangeKind.Modified)], await reader.ReadAsync(file.Path, GitDiffBase.Ref, "release/1"));
+        Assert.Equal([new GitLineChange(2, 2, GitLineChangeKind.Modified, 0, "a", "b")], await reader.ReadAsync(file.Path, GitDiffBase.Ref, "release/1"));
         Assert.Contains(calls, c => c.Contains("-U0 c0ffee -- "));
         Assert.Null(await reader.ReadAsync(file.Path, GitDiffBase.Ref, "gone"));   // a ref that is not there: no information
         Assert.Null(await reader.ReadAsync(file.Path, GitDiffBase.Ref, null));
@@ -173,7 +188,7 @@ public sealed class GitLineChangesTests
             Assert.Equal(first, await reader.ResolveCommitAsync(dir, first[..8]));
             Assert.Null(await reader.ResolveCommitAsync(dir, "nope"));
             Assert.Equal(
-                [new GitLineChange(2, 2, GitLineChangeKind.Modified), new GitLineChange(4, 4, GitLineChangeKind.Added)],
+                [new GitLineChange(2, 2, GitLineChangeKind.Modified, 0, "b", "B"), new GitLineChange(4, 4, GitLineChangeKind.Added, 0, null, "d")],
                 await reader.ReadAsync(file, GitDiffBase.Ref, "base-branch"));
 
             await Git("branch", "-D", "base-branch");

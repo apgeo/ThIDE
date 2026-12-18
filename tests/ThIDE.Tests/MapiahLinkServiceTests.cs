@@ -227,6 +227,18 @@ public sealed class MapiahLinkServiceTests
     }
 
     [Fact]
+    public async Task A_git_tooltip_says_what_changed_under_the_since_line()
+    {
+        await using var h = new Harness();
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        var git = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        // The scripted diff turns "line wall" (line 6) into "line wall -id w1".
+        var item = Assert.Single(git["params"]!["items"]!.AsArray());
+        Assert.Equal("Changed since the last commit\nOptions: — → `-id w1`", (string?)item!["tooltip"]);
+    }
+
+    [Fact]
     public async Task The_git_layer_is_read_again_when_the_named_branch_moves()
     {
         var repo = new SourceControlViewModelTests.FakeGit { Current = GitSnapshot.Nothing with { State = GitRepoState.Ready } };
