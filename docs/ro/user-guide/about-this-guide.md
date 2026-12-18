@@ -80,7 +80,7 @@ Prima pagină ([`README.md`](README.md)) poartă o ștampilă care numește **ve
 fost verificat ultima dată conținutul acestui ghid**:
 
 ```markdown
-> **For ThIDE 0.4.0-alpha.1** — guide content last updated 2026-11-04.
+> **For ThIDE 0.5.0-alpha.1** — guide content last updated 2026-11-04.
 ```
 
 **Ștampila ține de conținut, nu de build.** Intenționat *nu* este versiunea care se întâmpla să

@@ -25,7 +25,7 @@
   <PropertyGroup>
     <!-- SemVer MAJOR.MINOR.PATCH — bump these deliberately for a release. -->
     <TherionVersionMajor>0</TherionVersionMajor>
-    <TherionVersionMinor>4</TherionVersionMinor>
+    <TherionVersionMinor>5</TherionVersionMinor>
     <TherionVersionPatch>0</TherionVersionPatch>
     <!-- Pre-release label per SemVer: alpha, beta, beta.1, rc.1 … empty ⇒ a stable release. -->
     <TherionPrerelease>alpha.1</TherionPrerelease>
