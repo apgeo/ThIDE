@@ -29,13 +29,15 @@
              its FileDocumentViewModel. Dock renders document tabs as DocumentTabStripItem (a
              TabStripItem subclass), and an Avalonia bare type selector is exact-match only, so
              we use :is() to also match the subclass — otherwise neither setter applies (B1/#2).
-             Tool tabs (no TabBrush/TabTooltip) simply resolve to null → default appearance. -->
-        <Style Selector=":is(TabStripItem)" x:DataType="docking:FileDocumentViewModel">
-            <Setter Property="ToolTip.Tip" Value="{Binding TabTooltip}" />
+             Tool tabs (no TabBrush/TabTooltip) simply resolve to null → default appearance.
+             Reflection bindings on purpose: a compiled binding would hard-cast every tab's
+             tool view model to FileDocumentViewModel and throw InvalidCastException. -->
+        <Style Selector=":is(TabStripItem)">
+            <Setter Property="ToolTip.Tip" Value="{ReflectionBinding TabTooltip}" />
             <!-- Fade tint by file type (.th/.th2/.thconfig), task 2. -->
-            <Setter Property="Background" Value="{Binding TabBrush}" />
+            <Setter Property="Background" Value="{ReflectionBinding TabBrush}" />
             <!-- Title in the file's git colour (as in the Explorer); unset when unchanged. -->
-            <Setter Property="Foreground" Value="{Binding GitState, Converter={x:Static conv:GitStateConverters.Brush}}" />
+            <Setter Property="Foreground" Value="{ReflectionBinding GitState, Converter={x:Static conv:GitStateConverters.Brush}}" />
         </Style>
         <!-- tab-management context menu on document tabs (pin / close others / close right /
              reopen). Reflection-bound (the tab item's DataContext is the FileDocumentViewModel,
