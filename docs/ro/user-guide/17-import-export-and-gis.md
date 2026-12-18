@@ -203,7 +203,10 @@ Când Mapiah este pornit din ThIDE, cele două programe rămân legate cât timp
     commit, un pull sau o schimbare de ramură, făcute în ThIDE sau în afara lui. Fiecare indicație spune
     și ce s-a schimbat: opțiunile modificate (de exemplu `-subtype presumed` → `-subtype pit`), „Formă
     modificată” când s-au mutat doar punctele unei linii, prima linie a ce s-a șters sau, altfel, primele
-    linii vechi și noi. Apar numai după ce git este permis pentru proiect (**Permite git aici**, vedeți
+    linii vechi și noi. ThIDE compară schița element cu element, așa că un punct, o linie sau o arie
+    care doar și-a schimbat locul în fișier (Mapiah rescrie fișierul când se schimbă ordinea de desenare)
+    nu apare ca șters și adăugat: primește o evidențiere neutră care spune „Ordinea de desenare s-a
+    schimbat”. Apar numai după ce git este permis pentru proiect (**Permite git aici**, vedeți
     [Git](26-git.md));
   - **verificările stațiilor**: un punct de stație a cărui stație nu este definită în proiect (o
     eroare), unul echivalat cu alte stații prin `equate` (indicația le numește), o stație fixă și un

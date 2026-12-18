@@ -563,12 +563,12 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
                 _gitRefOid = oid;
                 if (_gitService is not null) _gitKey = GitKey(_gitService.Current, oid);
                 SetGitNote(oid is null ? string.Format(Tr.Get("MapiahLink_GitRefGone"), s.MapiahGitBaseRef) : null);
-                changes = oid is null ? null : await _git.ReadAsync(file, s.MapiahGitBase, s.MapiahGitBaseRef).ConfigureAwait(true);
+                changes = oid is null ? null : await _git.ReadSketchAsync(file, s.MapiahGitBase, s.MapiahGitBaseRef).ConfigureAwait(true);
             }
             else
             {
                 SetGitNote(null);
-                changes = await _git.ReadAsync(file, s.MapiahGitBase).ConfigureAwait(true);
+                changes = await _git.ReadSketchAsync(file, s.MapiahGitBase).ConfigureAwait(true);
             }
             var text = changes is { Count: > 0 } ? await ReadTextAsync(file).ConfigureAwait(true) : null;
             if (!IsLinked) return;
@@ -657,6 +657,8 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
             {
                 GitLineChangeKind.Added => (OverlayStyle.Added, string.Format(Tr.Get("MapiahLink_GitAdded"), since)),
                 GitLineChangeKind.Modified => (OverlayStyle.Modified, string.Format(Tr.Get("MapiahLink_GitModified"), since)),
+                // Mapiah has no colour of its own for a moved element: "info".
+                GitLineChangeKind.Reordered => (OverlayStyle.Info, string.Format(Tr.Get("MapiahLink_GitReordered"), since)),
                 _ => (OverlayStyle.Removed, string.Format(Tr.Get("MapiahLink_GitRemoved"), c.RemovedLines, since)),
             };
             if (describer?.Describe(c) is { } d) text += "\n" + GitDescription(d);

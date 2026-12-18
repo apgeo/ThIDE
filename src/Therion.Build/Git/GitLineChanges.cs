@@ -16,10 +16,20 @@ namespace Therion.Build.Git;
 /// </summary>
 public readonly record struct GitHunk(int OldStart, int OldCount, int NewStart, int NewCount, string? OldText = null, string? NewText = null);
 
-public enum GitLineChangeKind { Added, Modified, Removed }
+public enum GitLineChangeKind
+{
+    Added,
+    Modified,
+    Removed,
+    /// <summary>
+    /// Elements whose text is unchanged but which moved to another place in the file (the drawing order
+    /// changed); only the element-aware diff of a sketch (<see cref="Th2ElementDiff"/>) gives it.
+    /// </summary>
+    Reordered,
+}
 
 /// <summary>
-/// Lines of the working file (1-based, inclusive) that were added or modified, or — for
+/// Lines of the working file (1-based, inclusive) that were added, modified or reordered, or — for
 /// <see cref="GitLineChangeKind.Removed"/> — the line just after text that was deleted.
 /// <see cref="OldText"/> and <see cref="NewText"/> are the hunk's removed and added lines (see
 /// <see cref="GitHunk"/>), when the diff was read with its text.

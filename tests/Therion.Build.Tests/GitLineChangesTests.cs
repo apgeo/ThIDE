@@ -198,6 +198,62 @@ public sealed class GitLineChangesTests
         finally { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
     }
 
+    private const string Moved = "scrap s1\n  point 1 1 station\n  point 2 2 station\nendscrap\n";
+    private const string MovedBase = "scrap s1\n  point 2 2 station\n  point 1 1 station\nendscrap\n";
+
+    [Fact]
+    public async Task A_sketch_is_compared_element_by_element_with_the_base_version_git_shows()
+    {
+        using var file = new TempSketch(Moved);
+        var calls = new List<string>();
+        var reader = new GitLineChangeReader(Script(calls, ("rev-parse", 0, "true\n"), ("ls-files", 0, "cave/plan.th2\0"),
+            ("show", 0, MovedBase), ("diff", 0, "@@ -2 +2 @@\n-a\n+b\n")));
+
+        Assert.Equal([new GitLineChange(2, 2, GitLineChangeKind.Reordered)], await reader.ReadSketchAsync(file.Path, GitDiffBase.Head));
+        Assert.Contains(calls, c => c.EndsWith(" show --no-textconv HEAD:cave/plan.th2"));
+        Assert.DoesNotContain(calls, c => c.Contains(" diff "));
+    }
+
+    [Fact]
+    public async Task A_sketch_falls_back_to_the_line_diff_when_git_cannot_show_the_base_or_it_does_not_parse()
+    {
+        using var file = new TempSketch(Moved);
+        var lineDiff = new[] { new GitLineChange(2, 2, GitLineChangeKind.Modified, 0, "a", "b") };
+        foreach (var show in new[] { ("show", 128, ""), ("show", 0, "scrap s1\n  line wall\n") })
+        {
+            var reader = new GitLineChangeReader(Script([], ("rev-parse", 0, "true\n"), ("ls-files", 0, "plan.th2\0"), show,
+                ("diff", 0, "@@ -2 +2 @@\n-a\n+b\n")));
+            Assert.Equal(lineDiff, await reader.ReadSketchAsync(file.Path, GitDiffBase.Head));
+        }
+        // A file git does not track is all added, as with the line diff.
+        Assert.Equal([new GitLineChange(1, 4, GitLineChangeKind.Added)],
+            await new GitLineChangeReader(Script([], ("rev-parse", 0, "true\n"), ("ls-files", 1, ""))).ReadSketchAsync(file.Path, GitDiffBase.Head));
+    }
+
+    [Fact]
+    public async Task With_a_real_repository_a_reordered_sketch_in_a_subfolder_is_reordered_against_a_branch()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "thide-th2-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(dir, "cave"));
+        try
+        {
+            string[] ident = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"];
+            async Task Git(params string[] args) => await GitLineChangeReader.RunGitAsync(dir, [.. ident, .. args], default);
+            if (await GitLineChangeReader.RunGitAsync(dir, ["--version"], default) is not { ExitCode: 0 }) return;   // no git here
+            await Git("init", "-q");
+            var file = Path.Combine(dir, "cave", "plan.th2");
+            await File.WriteAllTextAsync(file, MovedBase);
+            await Git("add", "."); await Git("commit", "-q", "-m", "one");
+            await Git("branch", "base-branch");
+            await File.WriteAllTextAsync(file, Moved.Replace("\n", "\r\n"));
+            await Git("commit", "-q", "-a", "-m", "two");
+
+            Assert.Equal([new GitLineChange(2, 2, GitLineChangeKind.Reordered)],
+                await new GitLineChangeReader().ReadSketchAsync(file, GitDiffBase.Ref, "base-branch"));
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+    }
+
     // Answers by the first git subcommand word (after any -c options); unknown commands fail.
     private static GitCommandRunner Script(List<string> calls, params (string Command, int Exit, string Output)[] answers) =>
         (dir, args, _) =>
@@ -212,10 +268,11 @@ public sealed class GitLineChangesTests
     private sealed class TempSketch : IDisposable
     {
         public string Path { get; }
-        public TempSketch(int lines)
+        public TempSketch(int lines) : this(string.Concat(Enumerable.Range(1, lines).Select(i => $"line {i}\n"))) { }
+        public TempSketch(string text)
         {
             Path = System.IO.Path.Combine(Directory.CreateTempSubdirectory("thide-git-").FullName, "plan.th2");
-            File.WriteAllText(Path, string.Concat(Enumerable.Range(1, lines).Select(i => $"line {i}\n")));
+            File.WriteAllText(Path, text);
         }
         public void Dispose() { try { Directory.Delete(System.IO.Path.GetDirectoryName(Path)!, true); } catch { } }
     }

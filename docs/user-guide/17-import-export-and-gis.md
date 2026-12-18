@@ -193,7 +193,10 @@ When Mapiah is started from ThIDE, the two programs stay linked while you work:
     your branch left the default branch. They follow a commit, pull or branch switch, made in ThIDE or
     outside it. Each tooltip also says what changed: the options that changed (for example
     `-subtype presumed` → `-subtype pit`), "Shape changed" when only the points of a line moved, the
-    first line of what was removed, or else the first old and new lines. Shown only once git is
+    first line of what was removed, or else the first old and new lines. ThIDE compares the sketch
+    element by element, so a point, line or area that only moved to another place in the file (Mapiah
+    rewrites the file when the drawing order changes) is not shown as removed and added: it gets a
+    neutral highlight that says "Drawing order changed". Shown only once git is
     allowed for the project (**Allow git here**, see [Git](26-git.md));
   - **station checks**: a station point whose station the project does not define (an error), one
     joined to other stations by `equate` (the tooltip names them), a fixed station, and a name that

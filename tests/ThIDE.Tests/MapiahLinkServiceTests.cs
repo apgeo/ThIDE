@@ -57,6 +57,8 @@ public sealed class MapiahLinkServiceTests
         public List<string> GitCalls { get; } = new();
         /// <summary>What the scripted <c>git diff</c> answers: by default one changed line, 6.</summary>
         public string Diff { get; set; } = "@@ -6 +6 @@\n-line wall\n+line wall -id w1\n";
+        /// <summary>What the scripted <c>git show &lt;rev&gt;:&lt;path&gt;</c> answers (the sketch as it was); null: it fails.</summary>
+        public string? Show { get; set; }
         /// <summary>The commits git knows by name (for <c>rev-parse --verify name^{commit}</c>); a name not in here does not exist.</summary>
         public Dictionary<string, string> Refs { get; } = new();
 
@@ -76,6 +78,7 @@ public sealed class MapiahLinkServiceTests
                         Refs.TryGetValue(args[^1].Replace("^{commit}", ""), out var oid) ? (0, oid + "\n") : (1, ""),
                     "rev-parse" => (0, "true\n"),
                     "ls-files" => (0, "plan.th2\n"),
+                    "show" => Show is null ? (1, "") : (0, Show),
                     _ => args.Contains("diff") ? (0, Diff) : (1, ""),
                 };
                 return Task.FromResult<(int, string)?>(answer);
@@ -238,6 +241,46 @@ public sealed class MapiahLinkServiceTests
         // The scripted diff turns "line wall" (line 6) into "line wall -id w1".
         var item = Assert.Single(git["params"]!["items"]!.AsArray());
         Assert.Equal("Changed since the last commit\nOptions: — → `-id w1`", (string?)item!["tooltip"]);
+    }
+
+    [Fact]
+    public async Task A_point_that_only_moved_in_the_file_is_an_info_item_saying_the_drawing_order_changed()
+    {
+        await using var h = new Harness();
+        // The last commit had stations 3 and 1 the other way round; the file on disk has 1 (line 3) before 3 (line 4).
+        h.Show = PlanTh2.Replace("point 10 20 station -name 1\n  point 30 40 station -name 3", "point 30 40 station -name 3\n  point 10 20 station -name 1");
+        Assert.NotEqual(PlanTh2, h.Show);
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        var git = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+
+        var item = Assert.Single(git["params"]!["items"]!.AsArray());
+        Assert.Equal(3, (int)item!["firstLine"]!);
+        Assert.Equal(3, (int)item["lastLine"]!);
+        Assert.Equal("info", (string?)item["style"]);
+        Assert.Equal("Drawing order changed since the last commit", (string?)item["tooltip"]);
+        Assert.Contains(h.GitCalls, c => c == "show --no-textconv HEAD:plan.th2");
+        Assert.DoesNotContain(h.GitCalls, c => c.Contains(" diff "));
+
+        // Moving between changes works on the element-aware items.
+        Assert.Equal("Git change 1 / 1", await h.Link.GoToGitChangeAsync(forward: true));
+        Assert.Equal((3, 3), Lines(await NextRevealAsync(mapiah)));
+    }
+
+    [Fact]
+    public async Task A_base_version_that_does_not_parse_falls_back_to_the_line_diff()
+    {
+        await using var h = new Harness();
+        h.Show = "scrap s1\n  line wall\n    0 0\n";   // no endline, no endscrap
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        var git = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+
+        var item = Assert.Single(git["params"]!["items"]!.AsArray());
+        Assert.Equal(6, (int)item!["firstLine"]!);
+        Assert.Equal("modified", (string?)item["style"]);
+        Assert.Contains(h.GitCalls, c => c.StartsWith("show "));
+        Assert.Contains(h.GitCalls, c => c.Contains(" diff "));
     }
 
     [Fact]

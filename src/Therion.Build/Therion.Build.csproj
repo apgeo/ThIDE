@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Therion.Core\Therion.Core.csproj" />
+    <ProjectReference Include="..\Therion.Syntax\Therion.Syntax.csproj" />
     <ProjectReference Include="..\Therion.Processing.Abstractions\Therion.Processing.Abstractions.csproj" />
   </ItemGroup>
 

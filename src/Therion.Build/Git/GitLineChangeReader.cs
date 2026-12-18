@@ -38,7 +38,19 @@ public sealed class GitLineChangeReader
     /// git cannot say (not installed, not in a repository, no commit yet, the base cannot be found).
     /// A file git does not track counts as entirely added.
     /// </summary>
-    public async Task<IReadOnlyList<GitLineChange>?> ReadAsync(string filePath, GitDiffBase diffBase, string? baseRef = null, CancellationToken ct = default)
+    public Task<IReadOnlyList<GitLineChange>?> ReadAsync(string filePath, GitDiffBase diffBase, string? baseRef = null, CancellationToken ct = default) =>
+        ReadAsync(filePath, diffBase, baseRef, elements: false, ct);
+
+    /// <summary>
+    /// Like <see cref="ReadAsync(string, GitDiffBase, string?, CancellationToken)"/>, for a .th2 sketch:
+    /// element by element (<see cref="Th2ElementDiff"/>), so an element that only moved within the file is
+    /// <see cref="GitLineChangeKind.Reordered"/> instead of removed and added. Falls back to the line diff
+    /// when the base version cannot be read or either version does not parse.
+    /// </summary>
+    public Task<IReadOnlyList<GitLineChange>?> ReadSketchAsync(string filePath, GitDiffBase diffBase, string? baseRef = null, CancellationToken ct = default) =>
+        ReadAsync(filePath, diffBase, baseRef, elements: true, ct);
+
+    private async Task<IReadOnlyList<GitLineChange>?> ReadAsync(string filePath, GitDiffBase diffBase, string? baseRef, bool elements, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return null;
         var dir = Path.GetDirectoryName(Path.GetFullPath(filePath));
@@ -47,7 +59,8 @@ public sealed class GitLineChangeReader
         var inside = await _git(dir, ["rev-parse", "--is-inside-work-tree"], ct).ConfigureAwait(false);
         if (inside is not { ExitCode: 0 } || !inside.Value.Output.Trim().Equals("true", StringComparison.Ordinal)) return null;
 
-        var tracked = await _git(dir, ["ls-files", "--error-unmatch", "--", filePath], ct).ConfigureAwait(false);
+        // -z --full-name: the path from the repository's top, unquoted, for `git show <rev>:<path>`.
+        var tracked = await _git(dir, ["ls-files", "-z", "--full-name", "--error-unmatch", "--", filePath], ct).ConfigureAwait(false);
         if (tracked is null) return null;
         if (tracked.Value.ExitCode != 0) return GitDiffParser.Untracked(await CountLinesAsync(filePath, ct).ConfigureAwait(false));
 
@@ -58,6 +71,14 @@ public sealed class GitLineChangeReader
             _ => "HEAD",
         };
         if (revision is null) return null;
+
+        if (elements && tracked.Value.Output.Split('\0')[0].Trim('\r', '\n') is { Length: > 0 } gitPath)
+        {
+            var shown = await _git(dir, ["show", "--no-textconv", revision + ":" + gitPath], ct).ConfigureAwait(false);
+            if (shown is { ExitCode: 0 } && await ReadTextAsync(filePath, ct).ConfigureAwait(false) is { } current
+                && Th2ElementDiff.Compute(shown.Value.Output, current) is { } byElement)
+                return byElement;
+        }
 
         var diff = await _git(dir,
             ["-c", "core.quotepath=off", "diff", "--no-color", "--no-ext-diff", "--no-renames", "-U0", revision, "--", filePath],
@@ -103,6 +124,12 @@ public sealed class GitLineChangeReader
         foreach (var name in new[] { "refs/remotes/origin/main", "refs/remotes/origin/master", "refs/heads/main", "refs/heads/master" })
             if (!list.Contains(name)) list.Add(name);
         return list;
+    }
+
+    private static async Task<string?> ReadTextAsync(string path, CancellationToken ct)
+    {
+        try { return await File.ReadAllTextAsync(path, ct).ConfigureAwait(false); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
     }
 
     private static async Task<int> CountLinesAsync(string path, CancellationToken ct)
