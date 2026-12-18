@@ -221,6 +221,15 @@ ce se compară modificările git (**Ultimul commit (HEAD)**, **Punctul de ramifi
 implicită)** sau **Ramură sau commit…**), ca să **Aduceți Mapiah în față** sau ca să **Deconectați**. Cât timp este legat,
 **Editează cu Mapiah** deschide fișierul în Mapiah-ul legat în loc să pornească altul.
 
+Ca să parcurgeți modificările git ale schiței afișate de Mapiah, folosiți **Unelte → Legătura cu
+Mapiah → Modificarea următoare în Mapiah** și **Modificarea anterioară în Mapiah** (și în paleta de
+comenzi) sau apăsați **Alt+F5** și **Shift+Alt+F5**. Fiecare arată în Mapiah modificarea următoare sau
+anterioară, pornind de la linia selectată ultima dată sau arătată ultima dată de ThIDE, și după ultima
+trece la capătul celălalt. Bara de stare spune care este, de exemplu „Modificarea git 3 / 11”; tastele se
+pot schimba în Setări → Scurtături tastatură. În [Git](26-git.md), **Arată modificările în
+Mapiah** pe un fișier `.th2` modificat îl deschide în Mapiah, pornește **Arată modificările git** dacă era
+oprit și arată prima modificare.
+
 **Ramură sau commit…** deschide lista ramurilor locale și la distanță și un câmp pentru orice ramură,
 etichetă sau id de commit; git trebuie să recunoască ce scrieți, altfel dialogul spune că nu e valid.
 Descrierile din Mapiah spun apoi „față de” acea referință, iar evidențierile o urmăresc când se mută.

@@ -213,6 +213,14 @@ and the highlights follow the ref when it moves. If the ref is deleted, the git 
 the status bar says the git base is missing; the next time you choose, the field starts from `HEAD`.
 While linked, **Edit with Mapiah** opens the file in the linked Mapiah instead of starting another.
 
+To go through the git changes of the sketch Mapiah shows, use **Tools → Mapiah Link → Next Change in
+Mapiah** and **Previous Change in Mapiah** (also in the command palette), or press **Alt+F5** and
+**Shift+Alt+F5**. Each shows the next or previous change in Mapiah, starting from the line you last
+selected or ThIDE last showed, and goes round to the other end after the last one. The status bar says
+which one it is, for example "Git change 3 / 11"; the keys can be changed in Settings → Keyboard Shortcuts.
+In [Source Control](26-git.md), **Show Changes in Mapiah** on a changed `.th2` file opens it in Mapiah,
+turns **Show Git Changes** on if it was off, and shows the first change.
+
 The link is on by default; turn it off with **Link ThIDE and Mapiah (live selection and
 highlights)** in [Settings → External Tools](19-settings-and-preferences.md#live-link-with-mapiah).
 It runs only on your own computer (`127.0.0.1`), and only the Mapiah that ThIDE started can join it.

@@ -315,6 +315,13 @@ public sealed class CommandPaletteProvider
         foreach (var (id, titleKey) in SettingsSections)
             list.Add(Action(L("Cmd_Cat_Settings"), string.Format(L("Cmd_SettingsFmt"), L(titleKey)), () => { _vm.RaiseShowPreferences(id); return Task.CompletedTask; }, "Icon.Config"));
 
+        // ---- Mapiah link: only while a Mapiah is linked ----
+        if (_vm.MapiahLink is { IsLinked: true } mapiah)
+        {
+            list.Add(VmCmd(L("Cmd_Cat_Tools"), L("MapiahLink_NextChange"), mapiah.NextChangeCommand, "Icon.Map", ShellCommandIds.NextMapiahChange));
+            list.Add(VmCmd(L("Cmd_Cat_Tools"), L("MapiahLink_PreviousChange"), mapiah.PreviousChangeCommand, "Icon.Map", ShellCommandIds.PreviousMapiahChange));
+        }
+
         // ---- Documentation ----
         list.Add(Action(L("Cmd_Cat_Docs"), L("Cmd_UserGuide"), () => { _vm.OpenUserGuideCommand.Execute(null); return Task.CompletedTask; }, "Icon.File"));
         // a parameterized command that pushes a focused term-search sub-step

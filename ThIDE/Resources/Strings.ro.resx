@@ -4048,4 +4048,13 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="MapiahLink_Enable" xml:space="preserve"><value>Leagă ThIDE și Mapiah (selecție și evidențieri în timp real)</value></data>
   <data name="MapiahLink_StationClickLabel" xml:space="preserve"><value>Un punct de stație ales în Mapiah:</value></data>
   <data name="MapiahLink_Help" xml:space="preserve"><value>Selecția dintr-o aplicație arată același loc în cealaltă, iar Mapiah evidențiază modificările git, verificările stațiilor și problemele găsite de ThIDE. Necesită Mapiah 1.5.0 sau mai nou; versiunile mai vechi se deschid ca înainte. Legătura este o conexiune locală, doar pe acest calculator (127.0.0.1).</value></data>
+  <data name="MapiahLink_NextChange" xml:space="preserve"><value>Modificarea următoare în Mapiah</value></data>
+  <data name="MapiahLink_PreviousChange" xml:space="preserve"><value>Modificarea anterioară în Mapiah</value></data>
+  <data name="Kb_Cmd_NextMapiahChange" xml:space="preserve"><value>Modificarea următoare în Mapiah</value></data>
+  <data name="Kb_Cmd_PreviousMapiahChange" xml:space="preserve"><value>Modificarea anterioară în Mapiah</value></data>
+  <data name="MapiahLink_ChangeAt" xml:space="preserve"><value>Modificarea git {0}</value></data>
+  <data name="MapiahLink_NoChanges" xml:space="preserve"><value>Nicio modificare git în această schiță</value></data>
+  <data name="MapiahLink_ChangesOff" xml:space="preserve"><value>„Arată modificările git” este oprit, deci nu sunt modificări de parcurs</value></data>
+  <data name="Git_ShowChangesInMapiah" xml:space="preserve"><value>Arată modificările în Mapiah</value></data>
+  <data name="MapiahLink_ShowChangesFailed" xml:space="preserve"><value>Mapiah nu a putut afișa schița. Verifică dacă este instalat (Setări → Unelte externe).</value></data>
 </root>

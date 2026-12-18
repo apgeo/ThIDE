@@ -46,6 +46,7 @@ public sealed partial class MapiahLinkViewModel : ObservableObject
         _settings = settings;
         Load();
         link.StateChanged += (_, _) => RefreshState();
+        link.ChangeNavigated += (_, message) => OnUi(() => Flash(message));
         settings.Changed += (_, _) => OnUi(Load);
         RefreshState();
     }
@@ -91,6 +92,7 @@ public sealed partial class MapiahLinkViewModel : ObservableObject
             : unlinked is not null
                 ? string.Format(Tr.Get("MapiahLink_StatusDidNotLinkTip"), unlinked.Length > 0 ? unlinked : "Mapiah")
                 : Tr.Get("MapiahLink_StatusNotLinkedTip");
+        if (IsLinked && _flash is not null) StatusText += " · " + _flash;
         if (IsLinked && _link.GitNote is { } note)
         {
             StatusText += " · " + Tr.Get("MapiahLink_GitRefGoneShort");
@@ -98,7 +100,35 @@ public sealed partial class MapiahLinkViewModel : ObservableObject
         }
         FocusMapiahCommand.NotifyCanExecuteChanged();
         DisconnectCommand.NotifyCanExecuteChanged();
+        NextChangeCommand.NotifyCanExecuteChanged();
+        PreviousChangeCommand.NotifyCanExecuteChanged();
     }
+
+    // A short message in the status-bar item ("Mapiah: linked · Git change 3 / 11") that goes away by itself.
+    private string? _flash;
+    private int _flashes;
+
+    /// <summary>How long a message from moving between changes stays in the status bar.</summary>
+    public TimeSpan FlashTime { get; set; } = TimeSpan.FromSeconds(5);
+
+    private void Flash(string message)
+    {
+        _flash = message;
+        RefreshState();
+        int mine = ++_flashes;
+        _ = Task.Delay(FlashTime).ContinueWith(_ => OnUi(() =>
+        {
+            if (mine != _flashes) return;
+            _flash = null;
+            RefreshState();
+        }), TaskScheduler.Default);
+    }
+
+    [RelayCommand(CanExecute = nameof(IsLinked))]
+    private Task NextChangeAsync() => _link.GoToGitChangeAsync(forward: true);
+
+    [RelayCommand(CanExecute = nameof(IsLinked))]
+    private Task PreviousChangeAsync() => _link.GoToGitChangeAsync(forward: false);
 
     partial void OnLinkEnabledChanged(bool value) => Save(s => s with { MapiahLinkEnabled = value });
     partial void OnFollowSelectionChanged(bool value) => Save(s => s with { MapiahFollowSelection = value });

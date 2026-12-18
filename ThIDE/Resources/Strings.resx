@@ -4048,4 +4048,13 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="MapiahLink_Enable" xml:space="preserve"><value>Link ThIDE and Mapiah (live selection and highlights)</value></data>
   <data name="MapiahLink_StationClickLabel" xml:space="preserve"><value>A station point picked in Mapiah:</value></data>
   <data name="MapiahLink_Help" xml:space="preserve"><value>Selecting in one application shows the same place in the other, and Mapiah highlights git changes, station checks and problems ThIDE found. Needs Mapiah 1.5.0 or later; older versions open as before. The link is a local connection on this computer (127.0.0.1) only.</value></data>
+  <data name="MapiahLink_NextChange" xml:space="preserve"><value>Next Change in Mapiah</value></data>
+  <data name="MapiahLink_PreviousChange" xml:space="preserve"><value>Previous Change in Mapiah</value></data>
+  <data name="Kb_Cmd_NextMapiahChange" xml:space="preserve"><value>Next Change in Mapiah</value></data>
+  <data name="Kb_Cmd_PreviousMapiahChange" xml:space="preserve"><value>Previous Change in Mapiah</value></data>
+  <data name="MapiahLink_ChangeAt" xml:space="preserve"><value>Git change {0}</value></data>
+  <data name="MapiahLink_NoChanges" xml:space="preserve"><value>No git changes in this sketch</value></data>
+  <data name="MapiahLink_ChangesOff" xml:space="preserve"><value>Show Git Changes is off, so there are no changes to go through</value></data>
+  <data name="Git_ShowChangesInMapiah" xml:space="preserve"><value>Show Changes in Mapiah</value></data>
+  <data name="MapiahLink_ShowChangesFailed" xml:space="preserve"><value>Mapiah could not show the sketch. Check that it is installed (Settings → External Tools).</value></data>
 </root>

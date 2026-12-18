@@ -65,6 +65,22 @@ public interface IMapiahLinkService : ISelfWriteGuard
     Task FocusMapiahAsync();
     Task DisconnectAsync();
 
+    /// <summary>
+    /// Shows the next (or previous) git change of the sketch Mapiah shows, wrapping around, from the
+    /// git layer last sent. Returns the message for the status bar ("Git change 3 / 11", "No git changes
+    /// in this sketch"), or null when no Mapiah is linked.
+    /// </summary>
+    Task<string?> GoToGitChangeAsync(bool forward);
+
+    /// <summary>
+    /// Source Control's "Show Changes in Mapiah": opens the sketch in the linked Mapiah (or starts Mapiah on
+    /// it), turns on the git layer, and shows its first change once the layer has been sent.
+    /// </summary>
+    Task<bool> ShowGitChangesAsync(string th2Path);
+
+    /// <summary>Raised with the status-bar message after every <see cref="GoToGitChangeAsync"/> and "Show Changes in Mapiah".</summary>
+    event EventHandler<string>? ChangeNavigated;
+
     /// <summary>The commit a branch, tag or commit id names (its full object id), or null when it names none.</summary>
     Task<string?> ResolveGitRefAsync(string? gitRef, string? nearFile = null);
 
@@ -117,6 +133,13 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     private CancellationTokenSource? _modelCts;
     private IReadOnlyList<RevealTarget>? _lastReveal;
     private Echo? _echo;
+    // The git layer's change spans last sent per sketch, so moving between changes needs no git call.
+    private readonly Dictionary<string, IReadOnlyList<ChangeSpan>> _gitSpans = new(FilePaths.Comparer);
+    // Where Mapiah is: the sketch it shows and the last line revealed or selected in each.
+    private readonly Dictionary<string, int> _lastLine = new(FilePaths.Comparer);
+    private string? _shownFile;
+    // "Show Changes in Mapiah" waits here for the git layer of this sketch to be sent.
+    private string? _revealFirstOf;
     private object? _overlayModel;
 
     public MapiahLinkService(IAppSettingsService settings, IMapiahService mapiah, IDocumentService documents,
@@ -268,6 +291,10 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
             _dirty.Clear();
             _overwriteAllowed.Clear();
             _lastReveal = null;
+            _gitSpans.Clear();
+            _lastLine.Clear();
+            _shownFile = null;
+            _revealFirstOf = null;
         }
         RaiseStateChanged();
     }
@@ -279,6 +306,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     private void OnDocumentOpened(string file)
     {
         var path = Norm(file);
+        _shownFile = path;
         if (!_open.Add(path)) return;
         RaiseStateChanged();
         _ = RefreshOverlaysAsync(path, MapiahOverlayLayers.All);
@@ -290,6 +318,9 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         _open.Remove(path);
         _dirty.Remove(path);
         _overwriteAllowed.Remove(path);
+        _gitSpans.Remove(path);
+        _lastLine.Remove(path);
+        if (FilePaths.Comparer.Equals(_shownFile, path)) _shownFile = null;
         RaiseStateChanged();
     }
 
@@ -320,6 +351,13 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     /// <summary>A selection made in Mapiah: show it in the text editor without taking focus from Mapiah.</summary>
     internal async Task OnSelectionChangedAsync(SelectionChangedParams e)
     {
+        if (!string.IsNullOrEmpty(e.File) && e.Elements.Count > 0)
+        {
+            // Where Mapiah is, for moving between git changes. A reveal's echo says where ThIDE sent it, not
+            // where the user is.
+            _shownFile = Norm(e.File);
+            if (!e.IsEcho) _lastLine[_shownFile] = e.Elements[0].FirstLine;
+        }
         if (!Settings.MapiahFollowSelection || e.IsEcho || e.Elements.Count == 0 || string.IsNullOrEmpty(e.File)) return;
         var file = Norm(e.File);
         var el = e.Elements[0];
@@ -368,6 +406,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         if (targets.Count == 0) return;
         if (_lastReveal is { } last && last.SequenceEqual(targets)) return;
         _lastReveal = targets;
+        NoteRevealed(targets);
         await _server!.RevealAsync(targets).ConfigureAwait(true);
     }
 
@@ -394,7 +433,68 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
             return false;
         }
         _lastReveal = targets;
+        NoteRevealed(targets);
         return await _server!.RevealAsync(targets, open: true, focus: true).ConfigureAwait(true) is not null;
+    }
+
+    private void NoteRevealed(IReadOnlyList<RevealTarget> targets)
+    {
+        _shownFile = Norm(targets[0].File);
+        _lastLine[_shownFile] = targets[0].FirstLine;
+    }
+
+    // ------------------------------------------------------------------ moving between git changes
+
+    public event EventHandler<string>? ChangeNavigated;
+
+    public Task<string?> GoToGitChangeAsync(bool forward) => GoToGitChangeAsync(CurrentSketch(), forward);
+
+    /// <summary>The sketch Mapiah shows: the last one opened, revealed or selected in, else one it has open.</summary>
+    private string? CurrentSketch() => _shownFile is { } f && _open.Contains(f) ? f : _open.FirstOrDefault();
+
+    private async Task<string?> GoToGitChangeAsync(string? file, bool forward)
+    {
+        if (!IsLinked) return null;
+        string message;
+        if (!Settings.MapiahShowGitChanges) message = Tr.Get("MapiahLink_ChangesOff");
+        else if (file is null || !_gitSpans.TryGetValue(file, out var spans)
+                 || GitChangeNavigator.Step(spans, _lastLine.TryGetValue(file, out var line) ? line : null, forward) is not { } step)
+            message = Tr.Get("MapiahLink_NoChanges");
+        else
+        {
+            var targets = new[] { new RevealTarget(file, step.Span.First, step.Span.Last) };
+            _lastReveal = targets;
+            NoteRevealed(targets);
+            // Opens the sketch if Mapiah shows another one; ThIDE keeps the focus so the key can be pressed again.
+            await _server!.RevealAsync(targets, open: true).ConfigureAwait(true);
+            message = string.Format(Tr.Get("MapiahLink_ChangeAt"), step.Position);
+        }
+        ChangeNavigated?.Invoke(this, message);
+        return message;
+    }
+
+    public async Task<bool> ShowGitChangesAsync(string th2Path)
+    {
+        var file = Norm(th2Path);
+        if (Kind(file) != ".th2") return false;
+        bool linked = IsLinked;
+        // Turning the layer on makes the link send it for the sketches Mapiah has open; the first change is
+        // shown only after the sketch was opened (below), not by that earlier send.
+        if (!Settings.MapiahShowGitChanges) _settings.Update(s => s with { MapiahShowGitChanges = true });
+        if (!linked) _revealFirstOf = file;   // a Mapiah that is only starting sends the layer once it opens the sketch
+        var result = await EditAsync(file).ConfigureAwait(true);
+        if (result.Outcome is not (MapiahEditOutcome.Launched or MapiahEditOutcome.OpenedInLinkedMapiah))
+        {
+            _revealFirstOf = null;
+            return false;
+        }
+        // A linked Mapiah that already had the sketch open does not send its layers again: send the git layer now.
+        if (result.Outcome == MapiahEditOutcome.OpenedInLinkedMapiah)
+        {
+            _revealFirstOf = file;
+            await RefreshOverlaysAsync(file, MapiahOverlayLayers.Git).ConfigureAwait(true);
+        }
+        return true;
     }
 
     /// <summary>
@@ -471,7 +571,16 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
                 changes = await _git.ReadAsync(file, s.MapiahGitBase).ConfigureAwait(true);
             }
             var text = changes is { Count: > 0 } ? await ReadTextAsync(file).ConfigureAwait(true) : null;
-            if (IsLinked) await _server.SetOverlayAsync(file, BridgeProtocol.LayerGit, GitItems(changes, s.MapiahGitBase, s.MapiahGitBaseRef, text)).ConfigureAwait(true);
+            if (!IsLinked) return;
+            var items = GitItems(changes, s.MapiahGitBase, s.MapiahGitBaseRef, text);
+            _gitSpans[file] = items.Select(i => new ChangeSpan(i.FirstLine, i.LastLine)).ToList();
+            await _server.SetOverlayAsync(file, BridgeProtocol.LayerGit, items).ConfigureAwait(true);
+            if (FilePaths.Comparer.Equals(_revealFirstOf, file))
+            {
+                _revealFirstOf = null;
+                _lastLine.Remove(file);
+                await GoToGitChangeAsync(file, forward: true).ConfigureAwait(true);
+            }
         }
     }
 
@@ -653,7 +762,11 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         {
             if (was == isOn) return;
             if (isOn) refresh |= flag;
-            else await _server!.ClearOverlayAsync(layer).ConfigureAwait(true);
+            else
+            {
+                if (layer == BridgeProtocol.LayerGit) _gitSpans.Clear();
+                await _server!.ClearOverlayAsync(layer).ConfigureAwait(true);
+            }
         }
         await Toggle(before.Git, now.Git, BridgeProtocol.LayerGit, MapiahOverlayLayers.Git).ConfigureAwait(true);
         await Toggle(before.Stations, now.Stations, BridgeProtocol.LayerStations, MapiahOverlayLayers.Stations).ConfigureAwait(true);

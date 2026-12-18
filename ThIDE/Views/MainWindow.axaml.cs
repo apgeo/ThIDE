@@ -148,6 +148,8 @@ public partial class MainWindow : Window
                 if (AppServices.Provider.GetService<IGitLineService>() is { } gitLines)
                     gitLines.BlameFailed += (_, message) => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
                         _ = new MessageDialog(ThIDE.Resources.Tr.Get("Git_Blame_Menu"), message).ShowAsync(this));
+                vm.SourceControl.ShowInMapiahFailed += (_, message) =>
+                    _ = new MessageDialog(ThIDE.Resources.Tr.Get("Git_ShowChangesInMapiah"), message).ShowAsync(this);
                 vm.SourceControl.CompareFailed += (_, message) =>
                     _ = new MessageDialog(ThIDE.Resources.Tr.Get("Git_CompareWithLastCommit"), message).ShowAsync(this);
                 // Mine, the common ancestor and theirs of a file in conflict (Merge Conflicts, or an editor's conflict block).
@@ -1893,6 +1895,8 @@ public partial class MainWindow : Window
             [ShellCommandIds.CloseTab]                 = vm.CloseActiveTabCommand,
             [ShellCommandIds.OpenPreferences]          = vm.OpenPreferencesCommand,
             [ShellCommandIds.OpenKeyboardShortcuts]    = vm.OpenKeyboardShortcutsCommand,
+            [ShellCommandIds.NextMapiahChange]         = vm.MapiahLink?.NextChangeCommand,
+            [ShellCommandIds.PreviousMapiahChange]     = vm.MapiahLink?.PreviousChangeCommand,
         };
     }
 

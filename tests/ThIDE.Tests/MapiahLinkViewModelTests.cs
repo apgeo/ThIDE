@@ -11,7 +11,7 @@ namespace ThIDE.Tests;
 [Collection(UiLanguageCollection.Name)]
 public sealed class MapiahLinkViewModelTests
 {
-    private sealed class FakeLink : IMapiahLinkService
+    internal sealed class FakeLink : IMapiahLinkService
     {
         public bool IsLinked { get; set; }
         public string? PeerDescription { get; set; }
@@ -30,6 +30,13 @@ public sealed class MapiahLinkViewModelTests
         public Func<IReadOnlyList<string>, Task<bool>>? AskOverwrite { get; set; }
         public string? GitNote { get; set; }
         public Task<string?> ResolveGitRefAsync(string? gitRef, string? nearFile = null) => Task.FromResult(gitRef == "gone" ? null : (string?)"abc");
+        public List<bool> Steps { get; } = new();
+        public Task<string?> GoToGitChangeAsync(bool forward) { Steps.Add(forward); return Task.FromResult<string?>("Git change 1 / 2"); }
+        public bool ShowResult { get; set; } = true;
+        public List<string> Shown { get; } = new();
+        public Task<bool> ShowGitChangesAsync(string th2Path) { Shown.Add(th2Path); return Task.FromResult(ShowResult); }
+        public event EventHandler<string>? ChangeNavigated;
+        public void Navigated(string message) => ChangeNavigated?.Invoke(this, message);
         public Task<bool> ConfirmWriteAsync(IReadOnlyCollection<string> paths) => Task.FromResult(true);
     }
 
@@ -190,6 +197,36 @@ public sealed class MapiahLinkViewModelTests
             var vm = new MapiahLinkViewModel(link, new FakeSettings());
             Assert.Contains("git base missing", vm.StatusText);
             Assert.Contains("base x is gone", vm.StatusTip);
+        });
+    }
+
+    [Fact]
+    public void The_change_commands_need_a_link_and_ask_it_for_the_next_and_previous_change()
+    {
+        var link = new FakeLink();
+        var vm = new MapiahLinkViewModel(link, new FakeSettings());
+        Assert.False(vm.NextChangeCommand.CanExecute(null));
+        Assert.False(vm.PreviousChangeCommand.CanExecute(null));
+
+        link.IsLinked = true;
+        link.Raise();
+        Assert.True(vm.NextChangeCommand.CanExecute(null));
+        vm.NextChangeCommand.Execute(null);
+        vm.PreviousChangeCommand.Execute(null);
+        Assert.Equal([true, false], link.Steps);
+    }
+
+    [Fact]
+    public void A_change_message_shows_in_the_status_for_a_moment()
+    {
+        UiLanguageCollection.In(new CultureInfo("en"), () =>
+        {
+            var link = new FakeLink { IsLinked = true, HasLaunchedLinked = true };
+            var vm = new MapiahLinkViewModel(link, new FakeSettings()) { FlashTime = TimeSpan.FromMilliseconds(50) };
+            link.Navigated("Git change 3 / 11");
+            Assert.Equal("Mapiah: linked · Git change 3 / 11", vm.StatusText);
+            SpinWait.SpinUntil(() => vm.StatusText == "Mapiah: linked", TimeSpan.FromSeconds(5));
+            Assert.Equal("Mapiah: linked", vm.StatusText);
         });
     }
 }
