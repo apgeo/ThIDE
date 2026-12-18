@@ -19,6 +19,7 @@
 // best-effort and must never throw into the UI.
 
 using System;
+using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
@@ -90,6 +91,12 @@ public static class WebViewSupport
             args.EnableDevTools = s_settings.EnableWebDeveloperTools;
             if (args is GtkWebViewEnvironmentRequestedEventArgs gtk)
                 gtk.ExperimentalOffscreen = s_settings.WebViewExperimentalOffscreen;
+            // WebView2 otherwise puts its profile next to the host exe ("<exe>.WebView2"). That is
+            // unwritable when the host is dotnet.exe (`dotnet ThIDE.dll`, e.g. the VS Code launcher)
+            // or the app is installed under Program Files, and environment creation then throws
+            // E_ACCESSDENIED, unhandled on the UI thread → crash. Pin it to a per-user folder.
+            if (args is WindowsWebView2EnvironmentRequestedEventArgs wv2)
+                wv2.UserDataFolder = WebView2UserDataFolder;
         };
         // The engine adapter (and the native host child that shows it) is created asynchronously, after
         // the control's own layout pass. Nothing measures that late child, so on Linux/X11 its holder
@@ -101,6 +108,9 @@ public static class WebViewSupport
                 Dispatcher.UIThread.Post(() => RelayoutNativeHost(w), DispatcherPriority.Loaded);
         };
     }
+
+    private static string WebView2UserDataFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ThIDE", "WebView2");
 
     private static void RelayoutNativeHost(NativeWebView web)
     {
