@@ -576,7 +576,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         if ((layers & (MapiahOverlayLayers.Stations | MapiahOverlayLayers.Diagnostics)) != 0) _overlayModel = _session.Model;
         if ((layers & MapiahOverlayLayers.Git) != 0 && s.MapiahShowGitChanges)
         {
-            IReadOnlyList<GitLineChange>? changes;
+            Th2SketchChanges? changes;
             if (s.MapiahGitBase == GitDiffBase.Ref)
             {
                 // The named ref may have moved or be gone: remember where it points (the layer's refresh key)
@@ -585,17 +585,19 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
                 _gitRefOid = oid;
                 if (_gitService is not null) _gitKey = GitKey(_gitService.Current, oid);
                 SetGitNote(oid is null ? string.Format(Tr.Get("MapiahLink_GitRefGone"), s.MapiahGitBaseRef) : null);
-                changes = oid is null ? null : await _git.ReadSketchAsync(file, s.MapiahGitBase, s.MapiahGitBaseRef).ConfigureAwait(true);
+                changes = oid is null ? null : await _git.ReadSketchChangesAsync(file, s.MapiahGitBase, s.MapiahGitBaseRef).ConfigureAwait(true);
             }
             else
             {
                 SetGitNote(null);
-                changes = await _git.ReadSketchAsync(file, s.MapiahGitBase).ConfigureAwait(true);
+                changes = await _git.ReadSketchChangesAsync(file, s.MapiahGitBase).ConfigureAwait(true);
             }
-            var text = changes is { Count: > 0 } ? await ReadTextAsync(file).ConfigureAwait(true) : null;
+            var text = changes is { Changes.Count: > 0 } ? await ReadTextAsync(file).ConfigureAwait(true) : null;
             if (!IsLinked) return;
-            var items = GitItems(changes, s.MapiahGitBase, s.MapiahGitBaseRef, text);
-            _gitSpans[file] = items.Select(i => new ChangeSpan(i.FirstLine, i.LastLine)).ToList();
+            var items = GitItems(changes, s.MapiahGitBase, s.MapiahGitBaseRef, text, PeerHasShapes);
+            // Moving between changes goes over the changes as a Mapiah without ghosts shows them: a ghost has
+            // no lines to reveal, so its step reveals the line its removed element is anchored at instead.
+            _gitSpans[file] = (changes?.Changes ?? []).Select(c => new ChangeSpan(c.FirstLine, c.LastLine)).ToList();
             await _server.SetOverlayAsync(file, BridgeProtocol.LayerGit, items).ConfigureAwait(true);
             if (FilePaths.Comparer.Equals(_revealFirstOf, file))
             {
@@ -626,8 +628,12 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         if (moved is null) return null;
         if (moved.Count == 0 || _session.Model is not { } ws) return [];
         var since = GitSince(s.MapiahGitBase, s.MapiahGitBaseRef);
-        return SketchStationMoves.Points(ws, file, Sketch(file).Objects, moved).Select(p => GitStationItem(p, since)).ToList();
+        bool shapes = PeerHasShapes;
+        return SketchStationMoves.Points(ws, file, Sketch(file).Objects, moved).Select(p => GitStationItem(p, since, shapes)).ToList();
     }
+
+    /// <summary>The linked Mapiah draws ghost outlines and knows the styles <c>moved</c> and <c>reordered</c>.</summary>
+    private bool PeerHasShapes => _server?.Peer?.SupportsOverlayShapes == true;
 
     /// <summary>The moved stations for <paramref name="baseOid"/> and the workspace model now, computed once and shared.</summary>
     private async Task<IReadOnlyDictionary<string, double>?> MovedStationsAsync(string baseOid, double tolerance)
@@ -660,9 +666,9 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         }
     }
 
-    /// <summary>"1.12 moved 0.42 m since the last commit — this scrap will morph".</summary>
-    internal static OverlayItem GitStationItem(MovedStationPoint p, string since) =>
-        new(p.Lines.First, p.Lines.Last, OverlayStyle.Warning, string.Format(Tr.Get("MapiahLink_GitStationMoved"),
+    /// <summary>"1.12 moved 0.42 m since the last commit — this scrap will morph"; <c>moved</c> for a Mapiah that knows it, else <c>warning</c>.</summary>
+    internal static OverlayItem GitStationItem(MovedStationPoint p, string since, bool shapes = false) =>
+        new(p.Lines.First, p.Lines.Last, shapes ? OverlayStyle.Moved : OverlayStyle.Warning, string.Format(Tr.Get("MapiahLink_GitStationMoved"),
             p.Name, p.Distance.ToString("0.00", CultureInfo.InvariantCulture), since));
 
     /// <summary>What the git layer's tooltips say the changes are since: the named ref, the last commit or the branch point.</summary>
@@ -731,24 +737,40 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     /// the diff came with its text — what changed (<paramref name="currentText"/> is the file on disk the
     /// diff was taken of, for the element a hunk lies in).
     /// </summary>
-    internal static IReadOnlyList<OverlayItem> GitItems(IReadOnlyList<GitLineChange>? changes, GitDiffBase diffBase, string? baseRef = null, string? currentText = null)
+    internal static IReadOnlyList<OverlayItem> GitItems(IReadOnlyList<GitLineChange>? changes, GitDiffBase diffBase, string? baseRef = null, string? currentText = null) =>
+        GitItems(changes is null ? null : Th2SketchChanges.Lines(changes), diffBase, baseRef, currentText, shapes: false);
+
+    /// <summary>
+    /// The git layer's items for a sketch. With <paramref name="shapes"/> (a Mapiah that draws ghosts) a
+    /// removed element that has an outline is a ghost — its old outline, no lines, the tooltip it would
+    /// have alone — instead of a marker at its anchor, and a reordered element has its own style;
+    /// without, the items are those of the changes alone.
+    /// </summary>
+    internal static IReadOnlyList<OverlayItem> GitItems(Th2SketchChanges? changes, GitDiffBase diffBase, string? baseRef, string? currentText, bool shapes)
     {
         if (changes is null) return [];
         var since = GitSince(diffBase, baseRef);
-        var describer = changes.Any(c => c.OldText is not null || c.NewText is not null) ? new GitHunkDescriber(currentText) : null;
-        return changes.Select(c =>
+        var lines = shapes ? changes.ChangesBesideGhosts : changes.Changes;
+        var ghosts = shapes ? changes.Ghosts : [];
+        var describer = lines.Concat(ghosts.Select(g => g.Change)).Any(c => c.OldText is not null || c.NewText is not null)
+            ? new GitHunkDescriber(currentText) : null;
+        string Tooltip(GitLineChange c, string text) => describer?.Describe(c) is { } d ? text + "\n" + GitDescription(d) : text;
+        var items = lines.Select(c =>
         {
             var (style, text) = c.Kind switch
             {
                 GitLineChangeKind.Added => (OverlayStyle.Added, string.Format(Tr.Get("MapiahLink_GitAdded"), since)),
                 GitLineChangeKind.Modified => (OverlayStyle.Modified, string.Format(Tr.Get("MapiahLink_GitModified"), since)),
-                // Mapiah has no colour of its own for a moved element: "info".
-                GitLineChangeKind.Reordered => (OverlayStyle.Info, string.Format(Tr.Get("MapiahLink_GitReordered"), since)),
+                // A Mapiah without ghosts has no colour of its own for a moved element: "info".
+                GitLineChangeKind.Reordered => (shapes ? OverlayStyle.Reordered : OverlayStyle.Info, string.Format(Tr.Get("MapiahLink_GitReordered"), since)),
                 _ => (OverlayStyle.Removed, string.Format(Tr.Get("MapiahLink_GitRemoved"), c.RemovedLines, since)),
             };
-            if (describer?.Describe(c) is { } d) text += "\n" + GitDescription(d);
-            return new OverlayItem(c.FirstLine, c.LastLine, style, text);
-        }).ToList();
+            return (Line: c.FirstLine, Item: new OverlayItem(c.FirstLine, c.LastLine, style, Tooltip(c, text)));
+        }).Concat(ghosts.Select(g => (Line: g.Change.FirstLine, Item: new OverlayItem(0, 0, OverlayStyle.Removed,
+            Tooltip(g.Change, string.Format(Tr.Get("MapiahLink_GitRemovedGhost"), since)),
+            new OverlayShape(g.Shape.Points.Select(p => new[] { p.X, p.Y }).ToList(), g.Shape.Closed)))));
+        // A ghost comes where its marker would have been, among the changes in line order.
+        return (ghosts.Count == 0 ? items : items.OrderBy(i => i.Line)).Select(i => i.Item).ToList();
     }
 
     /// <summary>A hunk's description in words: changed options, a changed shape, a removed line, or the first removed (-) and added (+) lines.</summary>

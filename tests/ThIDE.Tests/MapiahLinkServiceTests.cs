@@ -95,7 +95,8 @@ public sealed class MapiahLinkServiceTests
             }, git: gitService, survey: survey);
         }
 
-        public async Task<FakeLinkedMapiah> LaunchAndLinkAsync()
+        /// <param name="capabilities">Capabilities the fake Mapiah lists besides those of Mapiah 1.5.0.</param>
+        public async Task<FakeLinkedMapiah> LaunchAndLinkAsync(params string[] capabilities)
         {
             await Session.SetRootAsync(Dir.Path);
             var result = await Link.EditAsync(Plan);
@@ -103,7 +104,7 @@ public sealed class MapiahLinkServiceTests
             var launch = Assert.Single(Mapiah.Launches);
             Assert.NotNull(launch.Bridge);
             var linked = WaitFor(() => Link.IsLinked);
-            var mapiah = await FakeLinkedMapiah.ConnectAsync(launch.Bridge!.Port, launch.Bridge.Token);
+            var mapiah = await FakeLinkedMapiah.ConnectAsync(launch.Bridge!.Port, launch.Bridge.Token, capabilities);
             await linked;
             return mapiah;
         }
@@ -265,6 +266,72 @@ public sealed class MapiahLinkServiceTests
         // Moving between changes works on the element-aware items.
         Assert.Equal("Git change 1 / 1", await h.Link.GoToGitChangeAsync(forward: true));
         Assert.Equal((3, 3), Lines(await NextRevealAsync(mapiah)));
+    }
+
+    /// <summary>
+    /// The last commit had stations 1 and 3 the other way round and a border line before the wall, which
+    /// the file on disk no longer has; the survey data moved station 3 (line 4).
+    /// </summary>
+    private static async Task<(JsonNode Git, JsonNode Stations)> GhostScenarioAsync(Harness h, FakeLinkedMapiah mapiah)
+    {
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        var git = await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git"));
+        var stations = await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+        return (git["params"]!["items"]!, stations["params"]!["items"]!);
+    }
+
+    private static Harness GhostHarness(FakeSurvey survey)
+    {
+        survey.Moved["3@cave"] = 0.5;
+        var h = new Harness(survey: survey);
+        h.Refs["HEAD"] = "head01";
+        h.Show = PlanTh2
+            .Replace("point 10 20 station -name 1\n  point 30 40 station -name 3", "point 30 40 station -name 3\n  point 10 20 station -name 1")
+            .Replace("  line wall -id w1\n", "  line border -id gone\n    0 0\n    5 5\n  endline\n  line wall -id w1\n");
+        return h;
+    }
+
+    private const string GhostTooltip = "Removed since the last commit\nRemoved: line border -id gone … (2 points)";
+
+    [Fact]
+    public async Task A_Mapiah_without_ghosts_gets_the_git_layers_as_before()
+    {
+        await using var h = GhostHarness(new FakeSurvey());
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        var (git, stations) = await GhostScenarioAsync(h, mapiah);
+
+        Assert.Equal(
+            """[{"firstLine":3,"lastLine":3,"style":"info","tooltip":"Drawing order changed since the last commit"},"""
+            + """{"firstLine":6,"lastLine":6,"style":"removed","tooltip":"Lines removed here since the last commit: 4\nRemoved: line border -id gone … (2 points)"}]""",
+            git.ToJsonString(new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+        Assert.Equal("warning", (string?)Assert.Single(stations.AsArray())!["style"]);
+    }
+
+    [Fact]
+    public async Task A_Mapiah_with_ghosts_gets_removed_elements_as_outlines_without_lines_and_the_newer_styles()
+    {
+        await using var h = GhostHarness(new FakeSurvey());
+        await using var mapiah = await h.LaunchAndLinkAsync(BridgeProtocol.CapabilityOverlayShapes);
+        var (git, stations) = await GhostScenarioAsync(h, mapiah);
+
+        var items = git.AsArray();
+        Assert.Equal(2, items.Count);
+        Assert.Equal((3, "reordered"), ((int)items[0]!["firstLine"]!, (string?)items[0]!["style"]));
+        var ghost = items[1]!.AsObject();
+        Assert.False(ghost.ContainsKey("firstLine"));
+        Assert.False(ghost.ContainsKey("lastLine"));
+        Assert.Equal("removed", (string?)ghost["style"]);
+        Assert.Equal(GhostTooltip, (string?)ghost["tooltip"]);
+        Assert.Equal("""{"points":[[0,0],[5,5]],"closed":false}""", ghost["shape"]!.ToJsonString());
+
+        var moved = Assert.Single(stations.AsArray())!;
+        Assert.Equal((4, "moved"), ((int)moved["firstLine"]!, (string?)moved["style"]));
+
+        // Next/previous change: the ghost's step reveals the line its element is anchored at (the wall, line 6).
+        Assert.Equal("Git change 1 / 2", await h.Link.GoToGitChangeAsync(forward: true));
+        Assert.Equal((3, 3), Lines(await NextRevealAsync(mapiah)));
+        Assert.Equal("Git change 2 / 2", await h.Link.GoToGitChangeAsync(forward: true));
+        Assert.Equal((6, 6), Lines(await NextRevealAsync(mapiah)));
     }
 
     [Fact]
@@ -741,7 +808,7 @@ internal sealed class FakeLinkedMapiah : IAsyncDisposable
         });
     }
 
-    public static async Task<FakeLinkedMapiah> ConnectAsync(int port, string token)
+    public static async Task<FakeLinkedMapiah> ConnectAsync(int port, string token, params string[] capabilities)
     {
         var client = new TcpClient();
         await client.ConnectAsync(System.Net.IPAddress.Loopback, port);
@@ -753,7 +820,8 @@ internal sealed class FakeLinkedMapiah : IAsyncDisposable
             {
                 ["protocolVersion"] = 1, ["token"] = token,
                 ["client"] = new JsonObject { ["name"] = "Mapiah", ["version"] = "1.4.0" },
-                ["capabilities"] = new JsonArray("reveal", "selection", "overlay", "documentEvents", "open", "reload"),
+                ["capabilities"] = new JsonArray(new[] { "reveal", "selection", "overlay", "documentEvents", "open", "reload" }
+                    .Concat(capabilities).Select(c => (JsonNode?)c).ToArray()),
             },
         });
         var answer = await m.ReadUntilAsync(null, n => n["id"] is not null && n["result"] is not null);

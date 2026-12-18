@@ -38,8 +38,8 @@ public sealed class GitLineChangeReader
     /// git cannot say (not installed, not in a repository, no commit yet, the base cannot be found).
     /// A file git does not track counts as entirely added.
     /// </summary>
-    public Task<IReadOnlyList<GitLineChange>?> ReadAsync(string filePath, GitDiffBase diffBase, string? baseRef = null, CancellationToken ct = default) =>
-        ReadAsync(filePath, diffBase, baseRef, elements: false, ct);
+    public async Task<IReadOnlyList<GitLineChange>?> ReadAsync(string filePath, GitDiffBase diffBase, string? baseRef = null, CancellationToken ct = default) =>
+        (await ReadAsync(filePath, diffBase, baseRef, elements: false, ct).ConfigureAwait(false))?.Changes;
 
     /// <summary>
     /// Like <see cref="ReadAsync(string, GitDiffBase, string?, CancellationToken)"/>, for a .th2 sketch:
@@ -47,10 +47,17 @@ public sealed class GitLineChangeReader
     /// <see cref="GitLineChangeKind.Reordered"/> instead of removed and added. Falls back to the line diff
     /// when the base version cannot be read or either version does not parse.
     /// </summary>
-    public Task<IReadOnlyList<GitLineChange>?> ReadSketchAsync(string filePath, GitDiffBase diffBase, string? baseRef = null, CancellationToken ct = default) =>
+    public async Task<IReadOnlyList<GitLineChange>?> ReadSketchAsync(string filePath, GitDiffBase diffBase, string? baseRef = null, CancellationToken ct = default) =>
+        (await ReadAsync(filePath, diffBase, baseRef, elements: true, ct).ConfigureAwait(false))?.Changes;
+
+    /// <summary>
+    /// Like <see cref="ReadSketchAsync"/>, with the outlines of the removed elements
+    /// (<see cref="Th2ElementDiff.ComputeWithGhosts"/>); the line diff it falls back to has none.
+    /// </summary>
+    public Task<Th2SketchChanges?> ReadSketchChangesAsync(string filePath, GitDiffBase diffBase, string? baseRef = null, CancellationToken ct = default) =>
         ReadAsync(filePath, diffBase, baseRef, elements: true, ct);
 
-    private async Task<IReadOnlyList<GitLineChange>?> ReadAsync(string filePath, GitDiffBase diffBase, string? baseRef, bool elements, CancellationToken ct)
+    private async Task<Th2SketchChanges?> ReadAsync(string filePath, GitDiffBase diffBase, string? baseRef, bool elements, CancellationToken ct)
     {
         if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return null;
         var dir = Path.GetDirectoryName(Path.GetFullPath(filePath));
@@ -62,7 +69,7 @@ public sealed class GitLineChangeReader
         // -z --full-name: the path from the repository's top, unquoted, for `git show <rev>:<path>`.
         var tracked = await _git(dir, ["ls-files", "-z", "--full-name", "--error-unmatch", "--", filePath], ct).ConfigureAwait(false);
         if (tracked is null) return null;
-        if (tracked.Value.ExitCode != 0) return GitDiffParser.Untracked(await CountLinesAsync(filePath, ct).ConfigureAwait(false));
+        if (tracked.Value.ExitCode != 0) return Th2SketchChanges.Lines(GitDiffParser.Untracked(await CountLinesAsync(filePath, ct).ConfigureAwait(false)));
 
         string? revision = diffBase switch
         {
@@ -76,7 +83,7 @@ public sealed class GitLineChangeReader
         {
             var shown = await _git(dir, ["show", "--no-textconv", revision + ":" + gitPath], ct).ConfigureAwait(false);
             if (shown is { ExitCode: 0 } && await ReadTextAsync(filePath, ct).ConfigureAwait(false) is { } current
-                && Th2ElementDiff.Compute(shown.Value.Output, current) is { } byElement)
+                && Th2ElementDiff.ComputeWithGhosts(shown.Value.Output, current) is { } byElement)
                 return byElement;
         }
 
@@ -85,7 +92,7 @@ public sealed class GitLineChangeReader
             ct).ConfigureAwait(false);
         if (diff is not { ExitCode: 0 }) return null;
         var hunks = GitDiffParser.ParseHunks(diff.Value.Output);
-        return GitDiffParser.ToLineChanges(hunks, await CountLinesAsync(filePath, ct).ConfigureAwait(false));
+        return Th2SketchChanges.Lines(GitDiffParser.ToLineChanges(hunks, await CountLinesAsync(filePath, ct).ConfigureAwait(false)));
     }
 
     /// <summary>

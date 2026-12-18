@@ -4007,6 +4007,7 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="MapiahLink_GitRemoved" xml:space="preserve"><value>Linii șterse aici față de {1}: {0}</value></data>
   <data name="MapiahLink_GitStationMoved" xml:space="preserve"><value>{0} s-a mutat cu {1} m față de {2} — acest scrap se va deforma</value></data>
   <data name="MapiahLink_GitOptions" xml:space="preserve"><value>Opțiuni: {0} → {1}</value></data>
+  <data name="MapiahLink_GitRemovedGhost" xml:space="preserve"><value>Șters față de {0}</value></data>
   <data name="MapiahLink_GitShape" xml:space="preserve"><value>Formă modificată (puncte: {0})</value></data>
   <data name="MapiahLink_GitShapeOne" xml:space="preserve"><value>Formă modificată (un punct)</value></data>
   <data name="MapiahLink_GitRemovedLine" xml:space="preserve"><value>Șters: {0} … (puncte: {1})</value></data>

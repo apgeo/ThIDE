@@ -25,6 +25,13 @@ public sealed record BridgePeer(string Name, string? Version, IReadOnlyList<stri
     /// <summary>True when the peer listed <paramref name="capability"/>, or listed nothing at all.</summary>
     public bool Supports(string capability) =>
         Capabilities is null || Capabilities.Contains(capability, StringComparer.Ordinal);
+
+    /// <summary>
+    /// True only when the peer listed <see cref="BridgeProtocol.CapabilityOverlayShapes"/>: a peer without it
+    /// ignores ghost-only items and the newer styles, so a peer that listed nothing does not count.
+    /// </summary>
+    public bool SupportsOverlayShapes =>
+        Capabilities?.Contains(BridgeProtocol.CapabilityOverlayShapes, StringComparer.Ordinal) == true;
 }
 
 public sealed class MapiahBridgeServer : IAsyncDisposable

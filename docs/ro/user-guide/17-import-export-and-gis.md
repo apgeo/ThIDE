@@ -206,7 +206,9 @@ Când Mapiah este pornit din ThIDE, cele două programe rămân legate cât timp
     linii vechi și noi. ThIDE compară schița element cu element, așa că un punct, o linie sau o arie
     care doar și-a schimbat locul în fișier (Mapiah rescrie fișierul când se schimbă ordinea de desenare)
     nu apare ca șters și adăugat: primește o evidențiere neutră care spune „Ordinea de desenare s-a
-    schimbat”. Apar numai după ce git este permis pentru proiect (**Permite git aici**, vedeți
+    schimbat”. Cu o versiune de Mapiah care acceptă acest lucru, punctele, liniile și ariile șterse sunt
+    desenate acolo unde erau, ca contururi gri întrerupte, iar elementele reordonate și stațiile mutate au
+    culori proprii. Apar numai după ce git este permis pentru proiect (**Permite git aici**, vedeți
     [Git](26-git.md));
   - **stațiile mutate de datele topografice**: când datele centreline s-au schimbat față de aceeași bază
     (o viză măsurată din nou, un `fix` sau un `equate` nou), punctele de stație a căror stație se află

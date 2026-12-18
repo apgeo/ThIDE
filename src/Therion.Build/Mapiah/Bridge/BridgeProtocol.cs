@@ -68,6 +68,13 @@ public static class BridgeProtocol
     public const string LayerStations = "stations";
     public const string LayerDiagnostics = "diagnostics";
 
+    /// <summary>
+    /// The capability of a Mapiah that draws an <see cref="OverlayItem.Shape"/> as a ghost outline, takes
+    /// an item with a shape and no lines, and knows the styles <see cref="OverlayStyle.Moved"/> and
+    /// <see cref="OverlayStyle.Reordered"/>. One without it ignores all three.
+    /// </summary>
+    public const string CapabilityOverlayShapes = "overlayShapes";
+
     /// <summary>What ThIDE answers to <c>initialize</c> in <c>capabilities</c>.</summary>
     public static readonly IReadOnlyList<string> ServerCapabilities =
         ["selection", "documentEvents", "reveal", "overlay", "open", "reload", "focus"];
@@ -182,10 +189,28 @@ public static class OverlayStyle
     public const string Warning = "warning";
     public const string Info = "info";
     public const string Equated = "equated";
+    /// <summary>Something whose position changed (a station point whose station moved); needs <see cref="BridgeProtocol.CapabilityOverlayShapes"/>.</summary>
+    public const string Moved = "moved";
+    /// <summary>An element whose drawing order changed; needs <see cref="BridgeProtocol.CapabilityOverlayShapes"/>.</summary>
+    public const string Reordered = "reordered";
 }
 
-/// <summary>One highlighted line range. <see cref="Style"/> is one of <see cref="OverlayStyle"/>.</summary>
-public sealed record OverlayItem(int FirstLine, int LastLine, string Style, string? Tooltip = null);
+/// <summary>
+/// One highlighted line range. <see cref="Style"/> is one of <see cref="OverlayStyle"/>. An item with a
+/// <see cref="Shape"/> may have no lines (0, left out of the message): only the ghost outline is drawn,
+/// and only by a peer with <see cref="BridgeProtocol.CapabilityOverlayShapes"/>.
+/// </summary>
+public sealed record OverlayItem(
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int FirstLine,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] int LastLine,
+    string Style, string? Tooltip = null, OverlayShape? Shape = null);
+
+/// <summary>
+/// A ghost outline in the file's own coordinates (Y up): <c>{"points": [[x, y], …], "closed": bool}</c>.
+/// The protocol takes 2 to 10,000 points, at most 100,000 per layer, each coordinate finite and at most 10⁹
+/// in absolute value.
+/// </summary>
+public sealed record OverlayShape(IReadOnlyList<double[]> Points, bool Closed);
 
 /// <summary><c>overlay/set</c> params: replaces one layer of one file.</summary>
 public sealed record OverlaySetParams(string File, string Layer, IReadOnlyList<OverlayItem> Items);

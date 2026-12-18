@@ -196,7 +196,9 @@ When Mapiah is started from ThIDE, the two programs stay linked while you work:
     first line of what was removed, or else the first old and new lines. ThIDE compares the sketch
     element by element, so a point, line or area that only moved to another place in the file (Mapiah
     rewrites the file when the drawing order changes) is not shown as removed and added: it gets a
-    neutral highlight that says "Drawing order changed". Shown only once git is
+    neutral highlight that says "Drawing order changed". With a Mapiah version that supports it,
+    removed points, lines and areas are drawn where they were as grey dashed outlines, and reordered
+    elements and moved stations get colours of their own. Shown only once git is
     allowed for the project (**Allow git here**, see [Git](26-git.md));
   - **stations the survey data moved**: when the centreline data changed against the same base (a
     shot measured again, a new `fix` or `equate`), the station points whose station now lies elsewhere

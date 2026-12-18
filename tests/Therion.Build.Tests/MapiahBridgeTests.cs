@@ -120,6 +120,34 @@ public sealed class MapiahBridgeServerTests : IAsyncLifetime
         Assert.Equal("1.4.0", _server.Peer.Version);
         Assert.True(_server.Peer.Supports("overlay"));
         Assert.False(_server.Peer.Supports("teleport"));
+        Assert.False(_server.Peer.SupportsOverlayShapes);
+    }
+
+    [Fact]
+    public void Only_a_peer_that_lists_overlayShapes_supports_ghosts()
+    {
+        Assert.True(new BridgePeer("Mapiah", "x", ["overlay", BridgeProtocol.CapabilityOverlayShapes]).SupportsOverlayShapes);
+        Assert.False(new BridgePeer("Mapiah", "1.5.0", ["overlay"]).SupportsOverlayShapes);
+        // A peer that lists nothing "supports" every group of methods, but not items it would drop.
+        Assert.True(new BridgePeer("Mapiah", null, null).Supports("overlay"));
+        Assert.False(new BridgePeer("Mapiah", null, null).SupportsOverlayShapes);
+    }
+
+    [Fact]
+    public async Task An_overlay_item_with_a_shape_and_no_lines_sends_the_shape_without_lines()
+    {
+        await using var mapiah = await FakeMapiah.ConnectLinkedAsync(_server, Secret);
+        Assert.True(await _server.SetOverlayAsync("/c/plan.th2", "git",
+        [
+            new OverlayItem(3, 3, OverlayStyle.Reordered),
+            new OverlayItem(0, 0, OverlayStyle.Removed, "gone", new OverlayShape([[1, 2], [3.5, -4]], Closed: true)),
+            new OverlayItem(5, 6, OverlayStyle.Moved, Shape: new OverlayShape([[0, 0], [1, 1]], Closed: false)),
+        ]));
+        var set = await mapiah.ReadAsync();
+        Assert.Equal("""{"file":"/c/plan.th2","layer":"git","items":[{"firstLine":3,"lastLine":3,"style":"reordered"},"""
+            + """{"style":"removed","tooltip":"gone","shape":{"points":[[1,2],[3.5,-4]],"closed":true}},"""
+            + """{"firstLine":5,"lastLine":6,"style":"moved","shape":{"points":[[0,0],[1,1]],"closed":false}}]}""",
+            set!["params"]!.ToJsonString());
     }
 
     [Fact]

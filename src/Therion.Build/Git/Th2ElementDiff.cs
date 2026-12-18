@@ -39,13 +39,25 @@ public static class Th2ElementDiff
     /// </list>
     /// Lines that belong to no element (comments, blank lines, <c>endscrap</c>) are ignored.
     /// </summary>
-    public static IReadOnlyList<GitLineChange>? Compute(string? baseText, string? currentText)
+    public static IReadOnlyList<GitLineChange>? Compute(string? baseText, string? currentText) =>
+        Compute(baseText, currentText, ghosts: false)?.Changes;
+
+    /// <summary>
+    /// Like <see cref="Compute(string?, string?)"/>, with the outlines of the removed points, lines and
+    /// areas as they were in <paramref name="baseText"/> (<see cref="Th2GhostShapes"/>): an area's border
+    /// lines are looked up by <c>-id</c> in its old scrap, a scrap has none. The ghosts together stay
+    /// within <see cref="Th2GhostShapes.MaxPointsPerLayer"/> points, in file order; one past it has no ghost.
+    /// </summary>
+    public static Th2SketchChanges? ComputeWithGhosts(string? baseText, string? currentText) =>
+        Compute(baseText, currentText, ghosts: true);
+
+    private static Th2SketchChanges? Compute(string? baseText, string? currentText, bool ghosts)
     {
         var old = Th2DiffSketch.Read(baseText ?? "");
         if (old is null) return null;
         var now = Th2DiffSketch.Read(currentText ?? "");
         if (now is null) return null;
-        return new Matcher(old, now).Changes();
+        return new Matcher(old, now).Changes(ghosts);
     }
 
     private sealed class Matcher(Th2DiffSketch old, Th2DiffSketch now)
@@ -66,7 +78,7 @@ public static class Th2ElementDiff
             _baseToCur[bas] = cur;
         }
 
-        public List<GitLineChange> Changes()
+        public Th2SketchChanges Changes(bool ghosts)
         {
             foreach (var (b, c) in PairGroups())
             {
@@ -83,9 +95,18 @@ public static class Th2ElementDiff
                 else if (old.Elements[b].Body != e.Body) changes.Add(Narrow(old.Elements[b], e));
                 else if (!stable[e.Index]) Append(changes, new GitLineChange(e.FirstLine, e.LastLine, GitLineChangeKind.Reordered));
             }
-            changes.AddRange(Removed(stable));
-            changes.Sort((x, y) => x.FirstLine != y.FirstLine ? x.FirstLine.CompareTo(y.FirstLine) : x.LastLine.CompareTo(y.LastLine));
-            return changes;
+            var removed = Removed(stable, ghosts);
+            var all = Sorted(changes.Concat(removed.All));
+            return removed.Ghosts.Count == 0
+                ? new Th2SketchChanges(all, all, [])
+                : new Th2SketchChanges(all, Sorted(changes.Concat(removed.Beside)), removed.Ghosts);
+        }
+
+        private static List<GitLineChange> Sorted(IEnumerable<GitLineChange> changes)
+        {
+            var list = changes.ToList();
+            list.Sort((x, y) => x.FirstLine != y.FirstLine ? x.FirstLine.CompareTo(y.FirstLine) : x.LastLine.CompareTo(y.LastLine));
+            return list;
         }
 
         /// <summary>The top level with itself, scraps by id (in order for repeated ids), then the leftovers in order.</summary>
@@ -238,12 +259,15 @@ public static class Th2ElementDiff
                 : new GitLineChange(first, last, GitLineChangeKind.Modified, 0, Join(oldPart), Join(newPart));
         }
 
-        /// <summary>The unmatched old elements, one change per place they would have been.</summary>
-        private IEnumerable<GitLineChange> Removed(bool[] stable)
+        /// <summary>
+        /// The unmatched old elements, one change per place they would have been (<c>All</c>); with
+        /// <paramref name="ghosts"/>, also those that have an outline and the changes of the rest (<c>Beside</c>).
+        /// </summary>
+        private (List<GitLineChange> All, List<GitLineChange> Beside, List<Th2Ghost> Ghosts) Removed(bool[] stable, bool ghosts)
         {
             int count = old.Elements.Count;
             bool Kept(int b) => _baseToCur[b] >= 0 && stable[_baseToCur[b]];
-            if (Enumerable.Range(0, count).All(b => _baseToCur[b] >= 0)) return [];
+            if (Enumerable.Range(0, count).All(b => _baseToCur[b] >= 0)) return ([], [], []);
 
             // The nearest kept element after and before each old element, in its group and in the file.
             var nextInGroup = Filled(count);
@@ -276,8 +300,15 @@ public static class Th2ElementDiff
                 if (Kept(b)) prev = b;
             }
 
-            var byAnchor = new Dictionary<int, (int Lines, List<string> Text)>();
+            var groupOf = new int[count];
+            for (int g = 0; g < old.Groups.Count; g++)
+                foreach (var b in old.Groups[g].Members) groupOf[b] = g;
+
+            var byAnchor = new Dictionary<int, List<int>>();
             var order = new List<int>();
+            var ghostList = new List<Th2Ghost>();
+            var ghosted = new HashSet<int>();
+            int budget = Th2GhostShapes.MaxPointsPerLayer;
             int maxLine = Math.Max(1, now.LineCount);
             for (int b = 0; b < count; b++)
             {
@@ -290,16 +321,42 @@ public static class Th2ElementDiff
                     : 1;
                 line = Math.Clamp(line, 1, maxLine);
                 var e = old.Elements[b];
-                if (!byAnchor.TryGetValue(line, out var acc))
+                if (!byAnchor.TryGetValue(line, out var at))
                 {
-                    acc = (0, new List<string>());
+                    byAnchor[line] = at = new List<int>();
                     order.Add(line);
                 }
-                acc.Text.Add(old.Text(e.FirstLine, e.LastLine));
-                byAnchor[line] = (acc.Lines + e.LastLine - e.FirstLine + 1, acc.Text);
+                at.Add(b);
+                if (ghosts && Ghost(e, groupOf[b]) is { } shape && shape.Points.Count <= budget)
+                {
+                    budget -= shape.Points.Count;
+                    ghosted.Add(b);
+                    ghostList.Add(new Th2Ghost(e.Kind, e.Type, e.Id, Change(line, [b]), shape));
+                }
             }
-            return order.Select(l => new GitLineChange(l, l, GitLineChangeKind.Removed, byAnchor[l].Lines, string.Join('\n', byAnchor[l].Text)));
+
+            GitLineChange Change(int line, List<int> elements) => new(line, line, GitLineChangeKind.Removed,
+                elements.Sum(b => old.Elements[b].LastLine - old.Elements[b].FirstLine + 1),
+                string.Join('\n', elements.Select(b => old.Text(old.Elements[b].FirstLine, old.Elements[b].LastLine))));
+
+            var all = order.Select(l => Change(l, byAnchor[l])).ToList();
+            if (ghostList.Count == 0) return (all, all, ghostList);
+            var beside = new List<GitLineChange>();
+            foreach (var l in order)
+                if (byAnchor[l].Where(b => !ghosted.Contains(b)).ToList() is { Count: > 0 } rest) beside.Add(Change(l, rest));
+            return (all, beside, ghostList);
         }
+
+        /// <summary>The outline of an old element (<paramref name="group"/> is its scrap), or null.</summary>
+        private Th2GhostShape? Ghost(Th2DiffElement e, int group) => e.Node switch
+        {
+            PointObject p => Th2GhostShapes.Point(p),
+            LineObject l => Th2GhostShapes.Line(l),
+            AreaObject a => Th2GhostShapes.Area(a, id =>
+                old.Groups[group].Members.Select(m => old.Elements[m])
+                    .FirstOrDefault(m => m.Kind == "line" && string.Equals(m.Id, id, StringComparison.Ordinal))?.Node as LineObject),
+            _ => null,
+        };
 
         /// <summary>Adds an Added or Reordered change, joined to the previous one of the same kind when only blank or comment lines lie between.</summary>
         private void Append(List<GitLineChange> changes, GitLineChange change)
@@ -325,7 +382,11 @@ public static class Th2ElementDiff
 /// (first point, or an area's border lines; empty when it has none).
 /// </summary>
 internal sealed record Th2DiffElement(int Index, string Kind, string Type, string? Id, string Body, int FirstLine, int LastLine,
-    bool HasPoint, double X, double Y, string Head, string Place);
+    bool HasPoint, double X, double Y, string Head, string Place)
+{
+    /// <summary>The parsed element (a point, line or area for its outline); null for a scrap header.</summary>
+    public TherionNode? Node { get; init; }
+}
 
 /// <summary>The top level (group 0, with the scrap headers) or one scrap: its element indexes in file order.</summary>
 internal sealed record Th2DiffGroup(string ScrapId, int? Header, List<int> Members);
@@ -396,15 +457,15 @@ internal sealed class Th2DiffSketch
         switch (node)
         {
             case PointObject p:
-                Add(group, "point", p.BaseType, p.Id, first, last, (p.X, p.Y), NormalizeRow(p.PointType + " " + p.OptionsRaw));
+                Add(group, "point", p.BaseType, p.Id, first, last, (p.X, p.Y), NormalizeRow(p.PointType + " " + p.OptionsRaw), node: node);
                 return true;
             case LineObject l:
                 if (!l.IsTerminated || Terminator(last, "endline") is not { } lineEnd) return false;
-                Add(group, "line", l.BaseType, l.Id, first, lineEnd, l.Vertices.Length > 0 ? (l.Vertices[0].X, l.Vertices[0].Y) : null);
+                Add(group, "line", l.BaseType, l.Id, first, lineEnd, l.Vertices.Length > 0 ? (l.Vertices[0].X, l.Vertices[0].Y) : null, node: node);
                 return true;
             case AreaObject a:
                 if (!a.IsTerminated || Terminator(last, "endarea") is not { } areaEnd) return false;
-                Add(group, "area", a.BaseType, a.Id, first, areaEnd, null, borders: true);
+                Add(group, "area", a.BaseType, a.Id, first, areaEnd, null, borders: true, node: node);
                 return true;
             case TherionCommand cmd:
                 Add(group, cmd.Keyword.ToLowerInvariant(), "", null, first, last, null);
@@ -417,8 +478,9 @@ internal sealed class Th2DiffSketch
 
     /// <param name="head">The element without its place; by default its first row.</param>
     /// <param name="borders">The place is the body after the first row (an area's border lines).</param>
+    /// <param name="node">The parsed element, kept for its outline.</param>
     private int Add(int group, string kind, string type, string? id, int first, int last, (double X, double Y)? point,
-        string? head = null, bool borders = false)
+        string? head = null, bool borders = false, TherionNode? node = null)
     {
         var body = new StringBuilder();
         for (int line = first; line <= last; line++)
@@ -434,7 +496,7 @@ internal sealed class Th2DiffSketch
             : borders && cut >= 0 ? text[(cut + 1)..] : "";
         int index = Elements.Count;
         Elements.Add(new Th2DiffElement(index, kind, type.ToLowerInvariant(), string.IsNullOrEmpty(id) ? null : id, text,
-            first, last, point is not null, point?.X ?? 0, point?.Y ?? 0, head ?? (cut >= 0 ? text[..cut] : text), place));
+            first, last, point is not null, point?.X ?? 0, point?.Y ?? 0, head ?? (cut >= 0 ? text[..cut] : text), place) { Node = node });
         Groups[group].Members.Add(index);
         return index;
     }
