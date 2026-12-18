@@ -88,6 +88,19 @@ public sealed class GitLineChangeReader
         return GitDiffParser.ToLineChanges(hunks, await CountLinesAsync(filePath, ct).ConfigureAwait(false));
     }
 
+    /// <summary>
+    /// The commit the changes are measured against, as a full object id: HEAD's, the merge base's or the
+    /// named ref's; null when there is none (no commit yet, no default branch, a ref that is gone) or git
+    /// cannot say.
+    /// </summary>
+    public async Task<string?> ResolveBaseAsync(string workingDirectory, GitDiffBase diffBase, string? baseRef = null, CancellationToken ct = default) =>
+        diffBase switch
+        {
+            GitDiffBase.MergeBase => await MergeBaseAsync(workingDirectory, ct).ConfigureAwait(false),
+            GitDiffBase.Ref => await ResolveCommitAsync(workingDirectory, baseRef, ct).ConfigureAwait(false),
+            _ => await ResolveCommitAsync(workingDirectory, "HEAD", ct).ConfigureAwait(false),
+        };
+
     /// <summary>A ref that cannot be taken for a command-line option or carries whitespace or control characters.</summary>
     public static bool IsPlausibleRef(string? gitRef) =>
         !string.IsNullOrWhiteSpace(gitRef) && gitRef[0] != '-' && !gitRef.Any(c => char.IsWhiteSpace(c) || char.IsControl(c));

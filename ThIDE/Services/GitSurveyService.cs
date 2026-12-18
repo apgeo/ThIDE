@@ -1,7 +1,8 @@
 // What the git screens say about the survey data, from Therion.Workspace.History over the files git
 // holds: the commit message suggested from the survey content, the check before a commit (ThIDE's
 // diagnostics, and a Therion compile when the setting asks for one), what a push would publish about
-// where caves are, and the "what changed" report over a commit range. Commits are read once per blob
+// where caves are, the "what changed" report over a commit range, and the stations the working tree
+// moved against a commit (drawn in Mapiah). Commits are read once per blob
 // (GitRevisionFiles keeps them), only the opened project's survey files, and the work runs off the UI
 // thread. The project's entry is the active thconfig; without one every survey file is read on its own.
 
@@ -81,6 +82,13 @@ public interface IGitSurveyService
     /// <summary>What changed from <paramref name="from"/> to <paramref name="to"/>, per survey, team member and commit.</summary>
     Task<ChangeReport> BuildReportAsync(GitSurveyContext ctx, string from, string to, CancellationToken ct);
 
+    /// <summary>
+    /// The stations whose computed position the working tree moved against <paramref name="revision"/> by
+    /// more than the report's tolerance (the setting), with the report's numbers: full name → metres.
+    /// Empty when either version does not read cleanly; null when git is not ready here.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, double>?> MovedStationsAsync(string revision, CancellationToken ct);
+
     /// <summary>The culture suggested commit messages are written in (the setting).</summary>
     CultureInfo MessageCulture { get; }
 }
@@ -97,6 +105,10 @@ public sealed class GitSurveyService : IGitSurveyService
     private readonly ITherionCompiler? _compiler;
     private readonly object _gate = new();
     private (string Top, GitRevisionFiles Files)? _reader;
+    // The moved stations have a reader of their own, one run at a time: a superseded run may still be
+    // reading when the next starts, and a reader's blob cache is not for two at once.
+    private (string Top, GitRevisionFiles Files)? _movedReader;
+    private readonly SemaphoreSlim _movedGate = new(1, 1);
 
     public GitSurveyService(IGitService git, IAppSettingsService settings, IWorkspaceSession session, ITherionCompiler? compiler = null)
         : this(git, settings, () => session.ActiveThconfig?.FullPath, () => session.Model, compiler) { }
@@ -307,6 +319,31 @@ public sealed class GitSurveyService : IGitSurveyService
         return await Task.Run(() => SensitiveDataScan.ScanNew(
             SurveySnapshotReader.Read(ProjectFiles.FromMemory(top, old), entry),
             SurveySnapshotReader.Read(ProjectFiles.FromMemory(top, pushed), entry)), ct).ConfigureAwait(false);
+    }
+
+    // ---- stations the working tree moved ----------------------------------------------------------
+
+    public async Task<IReadOnlyDictionary<string, double>?> MovedStationsAsync(string revision, CancellationToken ct)
+    {
+        if (await ContextAsync().ConfigureAwait(false) is not { } ctx) return null;
+        await _movedGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            GitRevisionFiles reader;
+            lock (_gate)
+            {
+                if (_movedReader is not { } r || !FilePaths.Comparer.Equals(r.Top, ctx.Repository.TopLevel))
+                    _movedReader = r = (ctx.Repository.TopLevel, new GitRevisionFiles(ctx.Runner, ctx.Repository));
+                reader = r.Files;
+            }
+            var committed = await reader.ReadAsync(revision, InProject(ctx), ct).ConfigureAwait(false) ?? new Dictionary<string, byte[]>();
+            var entry = Entry(ctx);
+            var top = ctx.Repository.TopLevel;
+            var tolerance = Options().MovedTolerance;
+            return await Task.Run(() => SketchStationMoves.Compute(ProjectFiles.FromMemory(top, committed),
+                ProjectFiles.FromDiskUnder(top, ctx.ProjectFolder), entry, tolerance, ct), ct).ConfigureAwait(false);
+        }
+        finally { _movedGate.Release(); }
     }
 
     // ---- the report ----------------------------------------------------------------------------

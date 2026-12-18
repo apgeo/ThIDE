@@ -208,6 +208,14 @@ Când Mapiah este pornit din ThIDE, cele două programe rămân legate cât timp
     nu apare ca șters și adăugat: primește o evidențiere neutră care spune „Ordinea de desenare s-a
     schimbat”. Apar numai după ce git este permis pentru proiect (**Permite git aici**, vedeți
     [Git](26-git.md));
+  - **stațiile mutate de datele topografice**: când datele centreline s-au schimbat față de aceeași bază
+    (o viză măsurată din nou, un `fix` sau un `equate` nou), punctele de stație a căror stație se află
+    acum în alt loc primesc un avertisment, de exemplu „1.12 s-a mutat cu 0.42 m față de ultimul commit
+    — acest scrap se va deforma”: Therion potrivește fiecare scrap pe stațiile lui, așa că desenul din
+    jurul acelui punct va fi întins. Distanțele sunt cele din [raportul *Ce s-a
+    schimbat*](26-git.md#ce-s-a-schimbat), cu pragul lui ([Setări → Git](26-git.md#setări--git),
+    implicit 0,05 m); cât timp topografia are erori de sintaxă nu apare nimic. Apar și dispar odată cu
+    **Arată modificările git**;
   - **verificările stațiilor**: un punct de stație a cărui stație nu este definită în proiect (o
     eroare), unul echivalat cu alte stații prin `equate` (indicația le numește), o stație fixă și un
     nume care corespunde la mai multe stații fără să precizeze care;

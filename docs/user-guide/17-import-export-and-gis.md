@@ -198,6 +198,13 @@ When Mapiah is started from ThIDE, the two programs stay linked while you work:
     rewrites the file when the drawing order changes) is not shown as removed and added: it gets a
     neutral highlight that says "Drawing order changed". Shown only once git is
     allowed for the project (**Allow git here**, see [Git](26-git.md));
+  - **stations the survey data moved**: when the centreline data changed against the same base (a
+    shot measured again, a new `fix` or `equate`), the station points whose station now lies elsewhere
+    get a warning, for example "1.12 moved 0.42 m since the last commit — this scrap will morph":
+    Therion fits each scrap to its stations, so the drawing around that point will be stretched. The
+    distances are those of the [*What changed* report](26-git.md#what-changed), with its tolerance
+    ([Settings → Git](26-git.md#settings--git), 0.05 m by default); nothing is shown while the survey
+    has syntax errors. They come and go with **Show Git Changes**;
   - **station checks**: a station point whose station the project does not define (an error), one
     joined to other stations by `equate` (the tooltip names them), a fixed station, and a name that
     matches several stations without saying which;

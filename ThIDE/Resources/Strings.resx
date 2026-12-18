@@ -4005,6 +4005,7 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="MapiahLink_GitModified" xml:space="preserve"><value>Changed since {0}</value></data>
   <data name="MapiahLink_GitReordered" xml:space="preserve"><value>Drawing order changed since {0}</value></data>
   <data name="MapiahLink_GitRemoved" xml:space="preserve"><value>Lines removed here since {1}: {0}</value></data>
+  <data name="MapiahLink_GitStationMoved" xml:space="preserve"><value>{0} moved {1} m since {2} — this scrap will morph</value></data>
   <data name="MapiahLink_GitOptions" xml:space="preserve"><value>Options: {0} → {1}</value></data>
   <data name="MapiahLink_GitShape" xml:space="preserve"><value>Shape changed ({0} points)</value></data>
   <data name="MapiahLink_GitShapeOne" xml:space="preserve"><value>Shape changed (1 point)</value></data>

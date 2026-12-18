@@ -148,6 +148,27 @@ public sealed class GitLineChangesTests
         Assert.Null(await reader.ReadAsync(file.Path, GitDiffBase.Ref, null));
     }
 
+    [Fact]
+    public async Task The_base_resolves_to_a_commit_id_for_HEAD_the_merge_base_and_a_named_ref()
+    {
+        var oids = new Dictionary<string, string> { ["HEAD^{commit}"] = "head01", ["topic^{commit}"] = "topic01" };
+        GitCommandRunner git = (_, args, _) => Task.FromResult<(int, string)?>(args[0] switch
+        {
+            "rev-parse" => oids.TryGetValue(args[^1], out var oid) ? (0, oid + "\n") : (1, ""),
+            "symbolic-ref" => (1, ""),
+            "merge-base" when args[^1] == "refs/remotes/origin/main" => (0, "base01\n"),
+            _ => (1, ""),
+        });
+        var reader = new GitLineChangeReader(git);
+
+        Assert.Equal("head01", await reader.ResolveBaseAsync("/repo", GitDiffBase.Head));
+        Assert.Equal("base01", await reader.ResolveBaseAsync("/repo", GitDiffBase.MergeBase));
+        Assert.Equal("topic01", await reader.ResolveBaseAsync("/repo", GitDiffBase.Ref, "topic"));
+        Assert.Null(await reader.ResolveBaseAsync("/repo", GitDiffBase.Ref, "gone"));
+        oids.Clear();   // no commit yet
+        Assert.Null(await reader.ResolveBaseAsync("/repo", GitDiffBase.Head));
+    }
+
     [Theory]
     [InlineData("main", true)]
     [InlineData("origin/feature-1", true)]

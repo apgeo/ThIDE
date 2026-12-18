@@ -62,7 +62,7 @@ public sealed class MapiahLinkServiceTests
         /// <summary>The commits git knows by name (for <c>rev-parse --verify name^{commit}</c>); a name not in here does not exist.</summary>
         public Dictionary<string, string> Refs { get; } = new();
 
-        public Harness(TimeSpan? linkWait = null, IGitService? gitService = null)
+        public Harness(TimeSpan? linkWait = null, IGitService? gitService = null, IGitSurveyService? survey = null)
         {
             Dir.Write("cave.thconfig", Thconfig);
             Cave = Dir.Write("cave.th", CaveTh);
@@ -92,7 +92,7 @@ public sealed class MapiahLinkServiceTests
                 LinkWait = linkWait ?? TimeSpan.FromSeconds(30),
                 Git = new GitLineChangeReader(git),
                 GitRefreshDelay = TimeSpan.FromMilliseconds(20),
-            }, git: gitService);
+            }, git: gitService, survey: survey);
         }
 
         public async Task<FakeLinkedMapiah> LaunchAndLinkAsync()
@@ -345,6 +345,101 @@ public sealed class MapiahLinkServiceTests
         repo.Raise();
         await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
         await h.WaitFor(() => Diffs() > before);
+    }
+
+    /// <summary>The moved stations the survey comparison gives, the same for every base; counts the computations.</summary>
+    private sealed class FakeSurvey : IGitSurveyService
+    {
+        private readonly List<string> _calls = new();
+        public Dictionary<string, double> Moved { get; } = new();
+        public string[] Calls { get { lock (_calls) return [.. _calls]; } }
+
+        public Task<IReadOnlyDictionary<string, double>?> MovedStationsAsync(string revision, CancellationToken ct)
+        {
+            lock (_calls) _calls.Add(revision);
+            return Task.FromResult<IReadOnlyDictionary<string, double>?>(new Dictionary<string, double>(Moved));
+        }
+
+        public Task<GitSurveyContext?> ContextAsync() => throw new NotSupportedException();
+        public Task<string?> SuggestCommitMessageAsync(GitSurveyContext ctx, IReadOnlyList<Therion.Vcs.CommitCandidate> files, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task<CommitCheck> CheckBeforeCommitAsync(IReadOnlyList<string> fullPaths, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Therion.Workspace.History.SensitiveScan> ScanPushAsync(GitSurveyContext ctx, string? before, string after, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task<Therion.Workspace.History.ChangeReport> BuildReportAsync(GitSurveyContext ctx, string from, string to, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public System.Globalization.CultureInfo MessageCulture => System.Globalization.CultureInfo.InvariantCulture;
+    }
+
+    private static bool IsLayer(JsonNode m, string layer) => (string?)m["params"]!["layer"] == layer;
+
+    [Fact]
+    public async Task Stations_the_survey_data_moved_are_warnings_in_the_git_stations_layer()
+    {
+        var survey = new FakeSurvey();
+        survey.Moved["3@cave"] = 0.4243;
+        survey.Moved["9@cave"] = 1.5;   // not drawn in this sketch
+        await using var h = new Harness(survey: survey);
+        h.Refs["HEAD"] = "head01";
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+
+        var layer = await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+        Assert.Equal(h.Plan, (string?)layer["params"]!["file"]);
+        var item = Assert.Single(layer["params"]!["items"]!.AsArray());
+        Assert.Equal(4, (int)item!["firstLine"]!);
+        Assert.Equal("warning", (string?)item["style"]);
+        Assert.Equal("3 moved 0.42 m since the last commit — this scrap will morph", (string?)item["tooltip"]);
+        Assert.Equal(["head01"], survey.Calls);
+    }
+
+    [Fact]
+    public async Task Moved_stations_are_computed_once_per_base_and_model_and_again_when_either_changes()
+    {
+        var survey = new FakeSurvey();
+        survey.Moved["3@cave"] = 0.5;
+        await using var h = new Harness(survey: survey);
+        h.Refs["HEAD"] = "head01";
+        h.Refs["topic"] = "topic01";
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+
+        // Sending the layers again (a save, another sketch) uses what was computed.
+        await h.Link.RefreshOverlaysAsync(h.Plan, MapiahOverlayLayers.All);
+        await h.Link.RefreshOverlaysAsync(h.Plan, MapiahOverlayLayers.GitStations);
+        await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+        await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+        Assert.Equal(["head01"], survey.Calls);
+
+        // Another base: computed for its commit, and the tooltip says since when.
+        h.Settings.Save(h.Settings.Current with { MapiahGitBase = GitDiffBase.Ref, MapiahGitBaseRef = "topic" });
+        var layer = await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+        Assert.Equal("3 moved 0.50 m since topic — this scrap will morph", (string?)Assert.Single(layer["params"]!["items"]!.AsArray())!["tooltip"]);
+        Assert.Equal(["head01", "topic01"], survey.Calls);
+
+        // The survey data changed (a .th file re-read): computed again for the new model.
+        await h.Session.ReloadFilesFromDiskAsync([h.Cave]);
+        await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations") && survey.Calls.Length == 3);
+        Assert.Equal(["head01", "topic01", "topic01"], survey.Calls);
+    }
+
+    [Fact]
+    public async Task Turning_git_changes_off_clears_the_git_stations_layer_and_without_a_base_it_is_empty()
+    {
+        var survey = new FakeSurvey();
+        survey.Moved["3@cave"] = 0.5;
+        await using var h = new Harness(survey: survey);   // no commit: HEAD names nothing
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+
+        var empty = await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+        Assert.Empty(empty["params"]!["items"]!.AsArray());
+        Assert.Empty(survey.Calls);
+
+        h.Settings.Save(h.Settings.Current with { MapiahShowGitChanges = false });
+        var clear = await mapiah.ReadUntilAsync("overlay/clear", m => IsLayer(m, "git-stations"));
+        Assert.Equal("""{"layer":"git-stations"}""", clear["params"]!.ToJsonString());
     }
 
     // Three changes in plan.th2: line 3 modified, line 6 modified, lines 8-9 added.
