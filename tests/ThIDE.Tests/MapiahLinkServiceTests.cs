@@ -20,7 +20,7 @@ public sealed class MapiahLinkServiceTests
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
 
     private const string Thconfig = "encoding utf-8\nsource cave.th\n";
-    private const string CaveTh = """
+    private static readonly string CaveTh = """
         encoding utf-8
         survey cave
           centreline
@@ -31,9 +31,9 @@ public sealed class MapiahLinkServiceTests
           endcentreline
           input plan.th2
         endsurvey
-        """;
+        """.ReplaceLineEndings("\n");
     // Lines: 1 encoding, 2 scrap, 3 station 1 (fixed), 4 station 3, 5 station 77 (unknown), 6 wall, 7 endline, 8 endscrap.
-    private const string PlanTh2 = """
+    private static readonly string PlanTh2 = """
         encoding utf-8
         scrap s1 -projection plan
           point 10 20 station -name 1
@@ -42,7 +42,7 @@ public sealed class MapiahLinkServiceTests
           line wall -id w1
           endline
         endscrap
-        """;
+        """.ReplaceLineEndings("\n");
 
     private sealed class Harness : IAsyncDisposable
     {

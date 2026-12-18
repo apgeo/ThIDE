@@ -13,7 +13,7 @@ namespace Therion.Build.Tests;
 public sealed class Th2ElementDiffTests(ITestOutputHelper output)
 {
     // Lines 1–10.
-    private const string Base = """
+    private static readonly string Base = """
         encoding utf-8
         scrap s1 -projection plan
           point 10 20 station -name 1
@@ -25,7 +25,7 @@ public sealed class Th2ElementDiffTests(ITestOutputHelper output)
           point 50 60 label -text "A  b"
         endscrap
 
-        """;
+        """.ReplaceLineEndings("\n");
 
     private static IReadOnlyList<GitLineChange> Diff(string old, string now) =>
         Assert.IsAssignableFrom<IReadOnlyList<GitLineChange>>(Th2ElementDiff.Compute(old, now));
