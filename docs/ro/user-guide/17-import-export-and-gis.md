@@ -214,9 +214,15 @@ Când Mapiah este pornit din ThIDE, cele două programe rămân legate cât timp
 Bara de stare arată **Mapiah: legat** sau **Mapiah: nelegat**. Faceți clic pe ea sau deschideți
 **Unelte → Legătura cu Mapiah** ca să porniți sau să opriți **Urmărește selecția**, **Arată
 modificările git**, **Arată verificările stațiilor** și **Arată diagnosticele**, ca să alegeți față de
-ce se compară modificările git (**Ultimul commit (HEAD)** sau **Punctul de ramificare (ramura
-implicită)**), ca să **Aduceți Mapiah în față** sau ca să **Deconectați**. Cât timp este legat,
+ce se compară modificările git (**Ultimul commit (HEAD)**, **Punctul de ramificare (ramura
+implicită)** sau **Ramură sau commit…**), ca să **Aduceți Mapiah în față** sau ca să **Deconectați**. Cât timp este legat,
 **Editează cu Mapiah** deschide fișierul în Mapiah-ul legat în loc să pornească altul.
+
+**Ramură sau commit…** deschide lista ramurilor locale și la distanță și un câmp pentru orice ramură,
+etichetă sau id de commit; git trebuie să recunoască ce scrieți, altfel dialogul spune că nu e valid.
+Descrierile din Mapiah spun apoi „față de” acea referință, iar evidențierile o urmăresc când se mută.
+Dacă referința este ștearsă, evidențierile git dispar, iar bara de stare spune că baza git lipsește;
+la următoarea alegere, câmpul pornește de la `HEAD`.
 
 Legătura este pornită implicit; o puteți opri cu **Leagă ThIDE și Mapiah (selecție și evidențieri în
 timp real)** din [Setări → Unelte externe](19-settings-and-preferences.md#legătura-directă-cu-mapiah).

@@ -55,6 +55,8 @@ public sealed class MapiahLinkServiceTests
         public string Plan { get; }
         public string Cave { get; }
         public List<string> GitCalls { get; } = new();
+        /// <summary>The commits git knows by name (for <c>rev-parse --verify name^{commit}</c>); a name not in here does not exist.</summary>
+        public Dictionary<string, string> Refs { get; } = new();
 
         public Harness(TimeSpan? linkWait = null, IGitService? gitService = null)
         {
@@ -68,6 +70,8 @@ public sealed class MapiahLinkServiceTests
                 lock (GitCalls) GitCalls.Add(string.Join(' ', args));
                 var answer = args[0] switch
                 {
+                    "rev-parse" when args.Contains("--verify") =>
+                        Refs.TryGetValue(args[^1].Replace("^{commit}", ""), out var oid) ? (0, oid + "\n") : (1, ""),
                     "rev-parse" => (0, "true\n"),
                     "ls-files" => (0, "plan.th2\n"),
                     _ => args.Contains("diff") ? (0, "@@ -6 +6 @@\n-line wall\n+line wall -id w1\n") : (1, ""),
@@ -206,6 +210,61 @@ public sealed class MapiahLinkServiceTests
         h.Settings.Save(h.Settings.Current with { MapiahGitBase = GitDiffBase.MergeBase });
         var git = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git" && h.GitCalls.Any(c => c.StartsWith("merge-base")));
         Assert.NotNull(git);
+    }
+
+    [Fact]
+    public async Task A_named_ref_is_the_diff_base_and_its_tooltips_say_since_that_ref()
+    {
+        await using var h = new Harness();
+        h.Refs["release/1"] = "aaa111";
+        h.Settings.Save(h.Settings.Current with { MapiahGitBase = GitDiffBase.Ref, MapiahGitBaseRef = "release/1" });
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        var git = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        Assert.Contains("-U0 aaa111 --", string.Join('\n', h.GitCalls));
+        Assert.Contains("since release/1", git["params"]!.ToJsonString());
+        Assert.Null(h.Link.GitNote);
+    }
+
+    [Fact]
+    public async Task The_git_layer_is_read_again_when_the_named_branch_moves()
+    {
+        var repo = new SourceControlViewModelTests.FakeGit { Current = GitSnapshot.Nothing with { State = GitRepoState.Ready } };
+        await using var h = new Harness(gitService: repo);
+        h.Refs["topic"] = "aaa111";
+        h.Settings.Save(h.Settings.Current with { MapiahGitBase = GitDiffBase.Ref, MapiahGitBaseRef = "topic" });
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        int Diffs(string oid) { lock (h.GitCalls) return h.GitCalls.Count(c => c.Contains(" diff ") && c.Contains(" " + oid + " ")); }
+
+        repo.Raise();   // nothing moved
+        await Task.Delay(150);
+        Assert.Equal(1, Diffs("aaa111"));
+
+        h.Refs["topic"] = "bbb222";   // the branch moves; HEAD and status stay as they are
+        repo.Raise();
+        await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        Assert.Equal(1, Diffs("bbb222"));
+    }
+
+    [Fact]
+    public async Task A_deleted_base_ref_empties_the_git_layer_and_leaves_a_note()
+    {
+        var repo = new SourceControlViewModelTests.FakeGit { Current = GitSnapshot.Nothing with { State = GitRepoState.Ready } };
+        await using var h = new Harness(gitService: repo);
+        h.Refs["topic"] = "aaa111";
+        h.Settings.Save(h.Settings.Current with { MapiahGitBase = GitDiffBase.Ref, MapiahGitBaseRef = "topic" });
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+
+        h.Refs.Remove("topic");
+        repo.Raise();
+        var empty = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        Assert.Empty((JsonArray)empty["params"]!["items"]!);
+        Assert.Contains("topic", h.Link.GitNote);
+        Assert.Null(await h.Link.ResolveGitRefAsync("topic", h.Plan));
     }
 
     [Fact]

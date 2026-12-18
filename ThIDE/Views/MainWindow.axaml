@@ -395,6 +395,10 @@
                         <MenuItem Header="{l:Loc MapiahLink_GitBaseMergeBase}" ToggleType="Radio" GroupName="MapiahGitBase"
                                   AutomationProperties.AutomationId="Menu.Tools.MapiahLink.GitBase.MergeBase"
                                   IsChecked="{Binding GitBaseMergeBase, Mode=TwoWay}" />
+                        <MenuItem Header="{Binding GitBaseRefHeader}" ToggleType="Radio" GroupName="MapiahGitBase"
+                                  AutomationProperties.AutomationId="Menu.Tools.MapiahLink.GitBase.Ref"
+                                  Command="{Binding PickGitBaseCommand}"
+                                  IsChecked="{Binding GitBaseRef, Mode=OneWay}" />
                     </MenuItem>
                     <Separator />
                     <MenuItem Header="{l:Loc MapiahLink_FocusMapiah}" Command="{Binding FocusMapiahCommand}"

@@ -868,12 +868,20 @@ public partial class MainWindow : Window
         if (AppServices.Provider.GetService<IMapiahLinkService>() is not { } link) return;
         link.AskOverwrite = AskOverwriteMapiahEditsAsync;
         if (AppServices.Provider.GetService<MapiahLinkViewModel>() is not { } model) return;
+        model.PickGitRef = start => PickMapiahGitBaseAsync(link, start);
         if (this.FindControl<MenuItem>("MapiahLinkMenu") is { } menu) menu.DataContext = model;
         if (this.FindControl<Button>("MapiahLinkStatus") is { } status)
         {
             status.DataContext = model;
             status.Bind(IsVisibleProperty, new Avalonia.Data.Binding(nameof(MapiahLinkViewModel.IsStatusVisible)));
         }
+    }
+
+    private async System.Threading.Tasks.Task<string?> PickMapiahGitBaseAsync(IMapiahLinkService link, string start)
+    {
+        var branches = AppServices.Provider.GetService<IGitSyncService>() is { } sync
+            ? await sync.ListBranchesAsync() : System.Array.Empty<Therion.Vcs.BranchInfo>();
+        return await new MapiahGitBaseDialog(branches, start, async r => await link.ResolveGitRefAsync(r) is not null).ShowAsync(this);
     }
 
     private async System.Threading.Tasks.Task<bool> AskOverwriteMapiahEditsAsync(System.Collections.Generic.IReadOnlyList<string> paths)

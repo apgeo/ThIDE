@@ -28,6 +28,8 @@ public sealed class MapiahLinkViewModelTests
         public Task FocusMapiahAsync() { Focused++; return Task.CompletedTask; }
         public Task DisconnectAsync() { Disconnected++; return Task.CompletedTask; }
         public Func<IReadOnlyList<string>, Task<bool>>? AskOverwrite { get; set; }
+        public string? GitNote { get; set; }
+        public Task<string?> ResolveGitRefAsync(string? gitRef, string? nearFile = null) => Task.FromResult(gitRef == "gone" ? null : (string?)"abc");
         public Task<bool> ConfirmWriteAsync(IReadOnlyCollection<string> paths) => Task.FromResult(true);
     }
 
@@ -143,5 +145,51 @@ public sealed class MapiahLinkViewModelTests
         var plain = MapiahService.WithArgs(new System.Diagnostics.ProcessStartInfo("mapiah"), "/w", null, "plan.th2");
         Assert.Equal(["plan.th2"], plain.ArgumentList);
         Assert.False(plain.Environment.ContainsKey("MAPIAH_IDE_BRIDGE_TOKEN") && plain.Environment["MAPIAH_IDE_BRIDGE_TOKEN"] == "secret");
+    }
+
+    [Fact]
+    public async Task Picking_a_ref_saves_it_as_the_git_base_and_a_cancelled_picker_changes_nothing()
+    {
+        var settings = new FakeSettings();
+        var vm = new MapiahLinkViewModel(new FakeLink(), settings);
+        var starts = new List<string>();
+        string? answer = "release/1.2";
+        vm.PickGitRef = start => { starts.Add(start); return Task.FromResult(answer); };
+
+        await vm.PickGitBaseCommand.ExecuteAsync(null);
+        Assert.Equal(GitDiffBase.Ref, settings.Current.MapiahGitBase);
+        Assert.Equal("release/1.2", settings.Current.MapiahGitBaseRef);
+        Assert.True(vm.GitBaseRef);
+        Assert.False(vm.GitBaseHead);
+        Assert.Contains("release/1.2", vm.GitBaseRefHeader);
+
+        answer = null;
+        await vm.PickGitBaseCommand.ExecuteAsync(null);
+        Assert.Equal("release/1.2", settings.Current.MapiahGitBaseRef);
+        Assert.Equal(["HEAD", "release/1.2"], starts);   // the picker starts from the current ref once the base is a ref
+    }
+
+    [Fact]
+    public async Task The_picker_starts_from_HEAD_when_the_chosen_ref_no_longer_exists()
+    {
+        var settings = new FakeSettings();
+        settings.Save(settings.Current with { MapiahGitBase = GitDiffBase.Ref, MapiahGitBaseRef = "gone" });
+        var vm = new MapiahLinkViewModel(new FakeLink(), settings);
+        string? start = null;
+        vm.PickGitRef = s => { start = s; return Task.FromResult<string?>(null); };
+        await vm.PickGitBaseCommand.ExecuteAsync(null);
+        Assert.Equal("HEAD", start);
+    }
+
+    [Fact]
+    public void A_missing_git_base_is_noted_in_the_status_while_linked()
+    {
+        UiLanguageCollection.In(new CultureInfo("en"), () =>
+        {
+            var link = new FakeLink { IsLinked = true, GitNote = "base x is gone" };
+            var vm = new MapiahLinkViewModel(link, new FakeSettings());
+            Assert.Contains("git base missing", vm.StatusText);
+            Assert.Contains("base x is gone", vm.StatusTip);
+        });
     }
 }

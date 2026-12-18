@@ -31,6 +31,12 @@ public sealed partial class MapiahLinkViewModel : ObservableObject
     [ObservableProperty] private bool _showDiagnostics;
     [ObservableProperty] private bool _gitBaseHead;
     [ObservableProperty] private bool _gitBaseMergeBase;
+    [ObservableProperty] private bool _gitBaseRef;
+    /// <summary>The menu entry for a named base: "Branch or Commit…", with the ref once one is chosen.</summary>
+    [ObservableProperty] private string _gitBaseRefHeader = Tr.Get("MapiahLink_GitBaseRef");
+
+    /// <summary>Opens the picker (set by the main window): gets the ref to start from, returns the chosen ref or null.</summary>
+    public Func<string, Task<string?>>? PickGitRef { get; set; }
     /// <summary>0: a station point picked in Mapiah shows the station's definition; 1: its .th2 line.</summary>
     [ObservableProperty] private int _stationClickIndex;
 
@@ -64,6 +70,9 @@ public sealed partial class MapiahLinkViewModel : ObservableObject
             ShowDiagnostics = s.MapiahShowDiagnostics;
             GitBaseHead = s.MapiahGitBase == GitDiffBase.Head;
             GitBaseMergeBase = s.MapiahGitBase == GitDiffBase.MergeBase;
+            GitBaseRef = s.MapiahGitBase == GitDiffBase.Ref;
+            GitBaseRefHeader = GitBaseRef && s.MapiahGitBaseRef.Length > 0
+                ? string.Format(Tr.Get("MapiahLink_GitBaseRefChosen"), s.MapiahGitBaseRef) : Tr.Get("MapiahLink_GitBaseRef");
             StationClickIndex = s.MapiahStationShowsDefinition ? 0 : 1;
         }
         finally { _loading = false; }
@@ -82,6 +91,11 @@ public sealed partial class MapiahLinkViewModel : ObservableObject
             : unlinked is not null
                 ? string.Format(Tr.Get("MapiahLink_StatusDidNotLinkTip"), unlinked.Length > 0 ? unlinked : "Mapiah")
                 : Tr.Get("MapiahLink_StatusNotLinkedTip");
+        if (IsLinked && _link.GitNote is { } note)
+        {
+            StatusText += " · " + Tr.Get("MapiahLink_GitRefGoneShort");
+            StatusTip += "\n" + note;
+        }
         FocusMapiahCommand.NotifyCanExecuteChanged();
         DisconnectCommand.NotifyCanExecuteChanged();
     }
@@ -102,6 +116,20 @@ public sealed partial class MapiahLinkViewModel : ObservableObject
     partial void OnGitBaseMergeBaseChanged(bool value)
     {
         if (value) Save(s => s with { MapiahGitBase = GitDiffBase.MergeBase });
+    }
+
+    /// <summary>"Branch or Commit…": the picker starts from the current ref while it still exists, else from HEAD.</summary>
+    [RelayCommand]
+    private async Task PickGitBaseAsync()
+    {
+        if (PickGitRef is null) { Load(); return; }
+        var current = _settings.Current;
+        var start = current.MapiahGitBase == GitDiffBase.Ref && current.MapiahGitBaseRef.Length > 0
+            && await _link.ResolveGitRefAsync(current.MapiahGitBaseRef).ConfigureAwait(true) is not null
+            ? current.MapiahGitBaseRef : "HEAD";
+        var chosen = await PickGitRef(start).ConfigureAwait(true);
+        if (!string.IsNullOrWhiteSpace(chosen)) Save(s => s with { MapiahGitBase = GitDiffBase.Ref, MapiahGitBaseRef = chosen.Trim() });
+        else Load();   // cancelled: the radio items show the base that still applies
     }
 
     partial void OnStationClickIndexChanged(int value)

@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,6 +20,8 @@ public enum GitDiffBase
     Head = 0,
     /// <summary>Where the current branch left the default branch: everything this branch changes.</summary>
     MergeBase = 1,
+    /// <summary>Any branch, tag or commit the user named (the ref passed alongside).</summary>
+    Ref = 2,
 }
 
 /// <summary>Runs one git command; returns its exit code and standard output, or null when git could not run.</summary>
@@ -35,7 +38,7 @@ public sealed class GitLineChangeReader
     /// git cannot say (not installed, not in a repository, no commit yet, the base cannot be found).
     /// A file git does not track counts as entirely added.
     /// </summary>
-    public async Task<IReadOnlyList<GitLineChange>?> ReadAsync(string filePath, GitDiffBase diffBase, CancellationToken ct = default)
+    public async Task<IReadOnlyList<GitLineChange>?> ReadAsync(string filePath, GitDiffBase diffBase, string? baseRef = null, CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) return null;
         var dir = Path.GetDirectoryName(Path.GetFullPath(filePath));
@@ -48,7 +51,12 @@ public sealed class GitLineChangeReader
         if (tracked is null) return null;
         if (tracked.Value.ExitCode != 0) return GitDiffParser.Untracked(await CountLinesAsync(filePath, ct).ConfigureAwait(false));
 
-        string? revision = diffBase == GitDiffBase.MergeBase ? await MergeBaseAsync(dir, ct).ConfigureAwait(false) : "HEAD";
+        string? revision = diffBase switch
+        {
+            GitDiffBase.MergeBase => await MergeBaseAsync(dir, ct).ConfigureAwait(false),
+            GitDiffBase.Ref => await ResolveCommitAsync(dir, baseRef, ct).ConfigureAwait(false),
+            _ => "HEAD",
+        };
         if (revision is null) return null;
 
         var diff = await _git(dir,
@@ -57,6 +65,22 @@ public sealed class GitLineChangeReader
         if (diff is not { ExitCode: 0 }) return null;
         var hunks = GitDiffParser.ParseHunks(diff.Value.Output);
         return GitDiffParser.ToLineChanges(hunks, await CountLinesAsync(filePath, ct).ConfigureAwait(false));
+    }
+
+    /// <summary>A ref that cannot be taken for a command-line option or carries whitespace or control characters.</summary>
+    public static bool IsPlausibleRef(string? gitRef) =>
+        !string.IsNullOrWhiteSpace(gitRef) && gitRef[0] != '-' && !gitRef.Any(c => char.IsWhiteSpace(c) || char.IsControl(c));
+
+    /// <summary>
+    /// The full object id of the commit <paramref name="gitRef"/> (branch, tag, commit id, any revision
+    /// expression) names — <c>git rev-parse --verify ref^{commit}</c> — or null when it names no commit
+    /// or git cannot say.
+    /// </summary>
+    public async Task<string?> ResolveCommitAsync(string workingDirectory, string? gitRef, CancellationToken ct = default)
+    {
+        if (!IsPlausibleRef(gitRef)) return null;
+        var r = await _git(workingDirectory, ["rev-parse", "--verify", "--quiet", gitRef + "^{commit}"], ct).ConfigureAwait(false);
+        return r is { ExitCode: 0 } && r.Value.Output.Trim() is { Length: > 0 } oid ? oid : null;
     }
 
     /// <summary>The merge base of HEAD and the repository's default branch, or null.</summary>

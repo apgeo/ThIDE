@@ -204,7 +204,11 @@ When Mapiah is started from ThIDE, the two programs stay linked while you work:
 The status bar shows **Mapiah: linked** or **Mapiah: not linked**. Click it, or open
 **Tools → Mapiah Link**, to turn **Follow Selection**, **Show Git Changes**, **Show Station Checks**
 and **Show Diagnostics** on or off, to choose what git changes are compared with (**Last Commit
-(HEAD)** or **Branch Point (Default Branch)**), to **Bring Mapiah to Front** or to **Disconnect**.
+(HEAD)**, **Branch Point (Default Branch)** or **Branch or Commit…**), to **Bring Mapiah to Front** or to **Disconnect**.
+**Branch or Commit…** opens a list of the local and remote branches and a field for any branch, tag or
+commit id; git must know what you type, or the dialog says so. The tooltips then say "since" that ref,
+and the highlights follow the ref when it moves. If the ref is deleted, the git highlights go away and
+the status bar says the git base is missing; the next time you choose, the field starts from `HEAD`.
 While linked, **Edit with Mapiah** opens the file in the linked Mapiah instead of starting another.
 
 The link is on by default; turn it off with **Link ThIDE and Mapiah (live selection and

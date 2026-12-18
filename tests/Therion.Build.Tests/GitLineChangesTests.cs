@@ -116,6 +116,73 @@ public sealed class GitLineChangesTests
         Assert.Null(await new GitLineChangeReader(noGit).ReadAsync("/no/such/file.th2", GitDiffBase.Head));
     }
 
+    [Fact]
+    public async Task A_named_ref_is_resolved_with_rev_parse_verify_and_the_diff_runs_against_its_oid()
+    {
+        using var file = new TempSketch(5);
+        var calls = new List<string>();
+        // The scripted rev-parse answers "true" for every call, so resolve through a runner that tells them apart.
+        GitCommandRunner git = (dir, args, ct) => args.Contains("--verify")
+            ? Task.FromResult<(int, string)?>(args[^1] == "release/1^{commit}" ? (0, "c0ffee\n") : (1, ""))
+            : Script(calls, ("rev-parse", 0, "true\n"), ("ls-files", 0, "x\n"), ("diff", 0, "@@ -2 +2 @@\n-a\n+b\n"))(dir, args, ct);
+        var reader = new GitLineChangeReader(git);
+
+        Assert.Equal([new GitLineChange(2, 2, GitLineChangeKind.Modified)], await reader.ReadAsync(file.Path, GitDiffBase.Ref, "release/1"));
+        Assert.Contains(calls, c => c.Contains("-U0 c0ffee -- "));
+        Assert.Null(await reader.ReadAsync(file.Path, GitDiffBase.Ref, "gone"));   // a ref that is not there: no information
+        Assert.Null(await reader.ReadAsync(file.Path, GitDiffBase.Ref, null));
+    }
+
+    [Theory]
+    [InlineData("main", true)]
+    [InlineData("origin/feature-1", true)]
+    [InlineData("HEAD~3", true)]
+    [InlineData("", false)]
+    [InlineData("  ", false)]
+    [InlineData("--output=x", false)]
+    [InlineData("a b", false)]
+    [InlineData("a\nb", false)]
+    public void Only_plausible_refs_are_passed_to_git(string gitRef, bool ok) => Assert.Equal(ok, GitLineChangeReader.IsPlausibleRef(gitRef));
+
+    [Fact]
+    public async Task With_a_real_repository_a_branch_a_tag_and_a_commit_resolve_and_a_deleted_branch_does_not()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "thide-ref-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string[] ident = ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false"];
+            async Task<string> Git(params string[] args)
+            {
+                var r = await GitLineChangeReader.RunGitAsync(dir, [.. ident, .. args], default);
+                return r is { ExitCode: 0 } ? r.Value.Output.Trim() : "";
+            }
+            if (await GitLineChangeReader.RunGitAsync(dir, ["--version"], default) is not { ExitCode: 0 }) return;   // no git here
+            await Git("init", "-q");
+            var file = Path.Combine(dir, "plan.th2");
+            await File.WriteAllTextAsync(file, "a\nb\nc\n");
+            await Git("add", "."); await Git("commit", "-q", "-m", "one");
+            var first = await Git("rev-parse", "HEAD");
+            await Git("branch", "base-branch"); await Git("tag", "v1");
+            await File.WriteAllTextAsync(file, "a\nB\nc\nd\n");
+            await Git("commit", "-q", "-a", "-m", "two");
+
+            var reader = new GitLineChangeReader();
+            Assert.Equal(first, await reader.ResolveCommitAsync(dir, "base-branch"));
+            Assert.Equal(first, await reader.ResolveCommitAsync(dir, "v1"));
+            Assert.Equal(first, await reader.ResolveCommitAsync(dir, first[..8]));
+            Assert.Null(await reader.ResolveCommitAsync(dir, "nope"));
+            Assert.Equal(
+                [new GitLineChange(2, 2, GitLineChangeKind.Modified), new GitLineChange(4, 4, GitLineChangeKind.Added)],
+                await reader.ReadAsync(file, GitDiffBase.Ref, "base-branch"));
+
+            await Git("branch", "-D", "base-branch");
+            Assert.Null(await reader.ResolveCommitAsync(dir, "base-branch"));
+            Assert.Null(await reader.ReadAsync(file, GitDiffBase.Ref, "base-branch"));
+        }
+        finally { try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+    }
+
     // Answers by the first git subcommand word (after any -c options); unknown commands fail.
     private static GitCommandRunner Script(List<string> calls, params (string Command, int Exit, string Output)[] answers) =>
         (dir, args, _) =>
