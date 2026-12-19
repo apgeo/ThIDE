@@ -48,13 +48,17 @@ public sealed class EquateGraph
         if (_rank[ra] == _rank[rb]) _rank[ra]++;
     }
 
-    /// <summary>Returns all equivalence classes (groups of ?2 elements only).</summary>
+    /// <summary>
+    /// Returns all equivalence classes (groups of ?2 elements only). Read-only: a bound model's graph
+    /// is shared by panels that read it on several threads at once, so no path compression here.
+    /// </summary>
     public ImmutableArray<ImmutableArray<QualifiedName>> Groups()
     {
         var buckets = new Dictionary<QualifiedName, List<QualifiedName>>();
         foreach (var n in _parent.Keys)
         {
-            var r = Find(n);
+            var r = n;
+            while (!_parent[r].Equals(r)) r = _parent[r];
             if (!buckets.TryGetValue(r, out var list))
                 buckets[r] = list = new List<QualifiedName>();
             list.Add(n);
