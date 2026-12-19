@@ -4,6 +4,7 @@
 
 using System.Collections.Immutable;
 using System.IO;
+using System.Threading;
 using Therion.Core;
 using Therion.Processing.Abstractions;
 using Therion.Semantics;
@@ -97,12 +98,18 @@ public static class DocumentParser
         };
     }
 
+    /// <summary>Parses and binds <paramref name="text"/>. <paramref name="cancel"/> is checked between the
+    /// phases (parse, bind, directive scan): a superseded parse of a big file stops at the next one with
+    /// <see cref="OperationCanceledException"/>.</summary>
     public static ParsedDocument Parse(
-        string filePath, string text, ICommandRegistry? commands = null, ParserOptions? options = null)
+        string filePath, string text, ICommandRegistry? commands = null, ParserOptions? options = null,
+        CancellationToken cancel = default)
     {
         var parsed = ParseByExtension(filePath, text, commands, options);
+        cancel.ThrowIfCancellationRequested();
 
         var semantics = parsed.Value is null ? null : new SemanticBinder().Bind(parsed.Value);
+        cancel.ThrowIfCancellationRequested();
         var navigation = semantics is null ? null : new SymbolNavigationService(semantics);
 
         var diags = ImmutableArray.CreateBuilder<Diagnostic>();

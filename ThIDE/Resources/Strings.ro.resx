@@ -876,6 +876,8 @@
   <data name="File_ParseAnyway" xml:space="preserve"><value>Analizează oricum</value></data>
   <data name="File_SettingsBtn" xml:space="preserve"><value>Setări…</value></data>
   <data name="File_HighlightAnyway" xml:space="preserve"><value>Evidențiază oricum</value></data>
+  <data name="File_LargeFileModeLines" xml:space="preserve"><value>Mod pentru fișiere mari: {0:N0} linii depășesc limita de {1:N0} linii, așa că evidențierea sintaxei, plierea, perechile de blocuri, calea de navigare, verificarea fișierelor lipsă și minimapa sunt oprite.</value></data>
+  <data name="File_LargeFileModeKB" xml:space="preserve"><value>Mod pentru fișiere mari: {0:N0} KB depășesc limita de {1:N0} KB, așa că evidențierea sintaxei, plierea, perechile de blocuri, calea de navigare, verificarea fișierelor lipsă și minimapa sunt oprite.</value></data>
   <data name="File_Compare" xml:space="preserve"><value>Compară</value></data>
   <data name="File_KeepMineSave" xml:space="preserve"><value>Păstrează versiunea mea (salvează)</value></data>
   <data name="File_Dismiss" xml:space="preserve"><value>Închide</value></data>

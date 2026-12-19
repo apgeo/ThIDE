@@ -876,6 +876,8 @@
   <data name="File_ParseAnyway" xml:space="preserve"><value>Parse anyway</value></data>
   <data name="File_SettingsBtn" xml:space="preserve"><value>Settings…</value></data>
   <data name="File_HighlightAnyway" xml:space="preserve"><value>Highlight anyway</value></data>
+  <data name="File_LargeFileModeLines" xml:space="preserve"><value>Large-file mode: {0:N0} lines exceeds the {1:N0}-line limit, so syntax highlighting, folding, block matching, the breadcrumb, the missing-file check and the minimap are off.</value></data>
+  <data name="File_LargeFileModeKB" xml:space="preserve"><value>Large-file mode: {0:N0} KB exceeds the {1:N0} KB limit, so syntax highlighting, folding, block matching, the breadcrumb, the missing-file check and the minimap are off.</value></data>
   <data name="File_Compare" xml:space="preserve"><value>Compare</value></data>
   <data name="File_KeepMineSave" xml:space="preserve"><value>Keep mine (save)</value></data>
   <data name="File_Dismiss" xml:space="preserve"><value>Dismiss</value></data>
