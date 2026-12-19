@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Therion.Semantics;
@@ -128,6 +129,66 @@ public sealed class WorkspaceRecheckTests
 
             session.FlushSymbolIndex();   // nothing new to write
             Assert.Equal(2, store.Count);
+        }
+        finally { await session.DisposeAsync(); dir.Dispose(); }
+    }
+
+    [Fact]
+    public async Task A_recheck_with_no_changed_buffer_still_rebuilds_for_a_file_changed_on_disk_meanwhile()
+    {
+        var dir = new TempDir();
+        var cave = dir.Write("cave.th", Cave);
+        const string Side = "survey side\n  centreline\n    1 2 4.0 10 0\n  endcentreline\nendsurvey\n";
+        var side = dir.Write("side.th", Side);
+        var cfg = dir.Write("cave.thconfig", "source cave.th\nsource side.th\n");
+        var session = new WorkspaceSessionService(new StubSniffer(), new FakeSettings());
+        try
+        {
+            await session.SetRootAsync(dir.Path);
+            Assert.True(await session.SetActiveThconfigAsync(cfg));
+            var edited = Cave.Replace("survey cave", "survey edited", StringComparison.Ordinal);
+            await session.RevalidateBuffersAsync([new BufferOverlay(cave, edited)]);
+
+            // side.th changes on disk; the watcher re-parses it, but the rebuild it asks for is held back.
+            session.RebuildQuietPeriod = TimeSpan.FromMinutes(10);
+            var renamed = Side.Replace("survey side", "survey renamed", StringComparison.Ordinal);
+            System.IO.File.WriteAllText(side, renamed);
+            for (int i = 0; i < 600 && session.TryGetParse(side, renamed, ParserOptions.Default) is null; i++) await Task.Delay(25);
+            Assert.NotNull(session.TryGetParse(side, renamed, ParserOptions.Default));
+
+            // The same buffer again: nothing to overlay, but the graph is behind the files.
+            await session.RevalidateBuffersAsync([new BufferOverlay(cave, edited)]);
+            Assert.Contains("renamed", session.Model!.SurveysByFullName.Keys);
+            Assert.Contains("edited", session.Model!.SurveysByFullName.Keys);
+        }
+        finally { await session.DisposeAsync(); dir.Dispose(); }
+    }
+
+    [Fact]
+    public async Task An_index_waiting_to_be_saved_goes_to_its_own_root_on_a_root_change()
+    {
+        var store = new CountingIndexStore();
+        var (session, cave, dir) = await LoadAsync(store);
+        using var other = new TempDir();
+        other.Write("bee.th", "survey bee\n  centreline\n    1 2 4.0 10 0\n  endcentreline\nendsurvey\n");
+        other.Write("bee.thconfig", "source bee.th\n");
+        try
+        {
+            session.SymbolIndexSaveInterval = TimeSpan.FromHours(1);
+            for (int i = 0; i < 200 && store.Count == 0; i++) await Task.Delay(25);
+            await session.RevalidateBuffersAsync([new BufferOverlay(cave, Cave.Replace("survey cave", "survey edited", StringComparison.Ordinal))]);
+            Assert.Equal(1, store.Count);   // held
+
+            await session.SetRootAsync(other.Path);
+
+            var a = System.IO.Path.GetFullPath(dir.Path);
+            var b = System.IO.Path.GetFullPath(other.Path);
+            List<WorkspaceSymbolIndex> saved;
+            lock (store.Saved) saved = store.Saved.ToList();
+            Assert.Contains(saved, x => x.Root == a && x.Symbols.Any(s => s.Name == "edited"));
+            Assert.DoesNotContain(saved, x => x.Root == b && x.Symbols.Any(s => s.Name is "edited" or "cave"));
+            Assert.Equal(b, session.SymbolIndex?.Root);
+            Assert.Contains(session.SymbolIndex!.Symbols, s => s.Name == "bee");
         }
         finally { await session.DisposeAsync(); dir.Dispose(); }
     }

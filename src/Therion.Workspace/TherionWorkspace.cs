@@ -53,8 +53,9 @@ public sealed class TherionWorkspace : IWorkspace
     }
 
     /// <summary>
-    /// Changes whenever any file's snapshot changes (loaded, re-parsed, overlaid, dropped). Two equal
-    /// values mean <see cref="BuildSemanticModel"/> would see the same parsed files.
+    /// Changes whenever any file's snapshot changes (loaded, re-parsed, overlaid, dropped), and when an
+    /// .xvi beside a loaded .th2 is written or deleted. Two equal values mean
+    /// <see cref="BuildSemanticModel"/> would see the same parsed files.
     /// </summary>
     public long Version
     {
@@ -478,6 +479,11 @@ public sealed class TherionWorkspace : IWorkspace
     private void OnFileChanged(string path)
     {
         var full = Path.GetFullPath(path);
+        if (full.EndsWith(".xvi", StringComparison.OrdinalIgnoreCase))
+        {
+            OnXviChanged(full);
+            return;
+        }
         lock (_reloadGate)
         {
             ParseResult<TherionFile>? previous;
@@ -494,6 +500,7 @@ public sealed class TherionWorkspace : IWorkspace
             {
                 var text = EncodingResolver.ReadAllText(full);
                 var print = TextFingerprint.Of(text);
+                bool savedBuffer = false;
                 lock (_gate)
                 {
                     if (_prints.TryGetValue(full, out var known) && known == print && _origins.TryGetValue(full, out var origin))
@@ -504,8 +511,13 @@ public sealed class TherionWorkspace : IWorkspace
                         _origins[full] = SnapshotOrigin.Disk;
                         if (origin == SnapshotOrigin.Disk) return;
                         previous = null;
+                        savedBuffer = true;
                     }
                 }
+
+                // An overlay does not walk the include graph, so an `input` the buffer added or removed is
+                // followed now that it is saved (only files not loaded yet are parsed).
+                if (savedBuffer) FollowIncludeGraph();
 
                 if (previous is not null)
                 {
@@ -518,6 +530,21 @@ public sealed class TherionWorkspace : IWorkspace
                         FollowIncludeGraph();
                 }
             }
+        }
+        RaiseChanged();
+    }
+
+    // The model reads the .xvi files beside each .th2 (sketch references and their diagnostics), but they
+    // are not loaded files: a write or a delete of one is a change of the model all the same.
+    private void OnXviChanged(string full)
+    {
+        var dir = Path.GetDirectoryName(full);
+        lock (_gate)
+        {
+            if (!_files.Keys.Any(k => k.EndsWith(".th2", StringComparison.OrdinalIgnoreCase)
+                                      && FilePaths.Comparer.Equals(Path.GetDirectoryName(k) ?? "", dir ?? "")))
+                return;
+            _version++;
         }
         RaiseChanged();
     }

@@ -7,6 +7,7 @@ using ThIDE.ViewModels;
 
 namespace ThIDE.Tests;
 
+[Collection(nameof(PanelPresenceCollection))]   // sets PanelPresence
 public sealed class RefreshGateTests
 {
     // A gate whose Background queue the test drains by hand, on a thread that counts as the UI thread.

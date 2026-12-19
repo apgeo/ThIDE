@@ -2361,25 +2361,36 @@ public partial class MainWindowViewModel : ViewModelBase
     private WorkspaceSemanticModel? _projDiagWorkspace;
     private System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic> _projDiagCache;
 
-    /// <summary>The project-wide analysis for <paramref name="ws"/>; until it is ready, the last snapshot's.</summary>
+    /// <summary>The project-wide analysis for <paramref name="ws"/>; until it is ready, the last snapshot's of the same project.</summary>
     private System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic> ProjectAnalysisDiagnostics(
         WorkspaceSemanticModel ws)
     {
         EnsureProjectAnalysis(ws);
-        return _projDiagCache.IsDefault ? System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty : _projDiagCache;
+        return _projDiagCache.IsDefault || !AnalysisCacheFits(ws) ? System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty : _projDiagCache;
     }
 
-    /// <summary>The semantic rules' findings for <paramref name="ws"/>; until they are ready, the last snapshot's.</summary>
+    /// <summary>The semantic rules' findings for <paramref name="ws"/>; until they are ready, the last snapshot's of the same project.</summary>
     private System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic> RuleDiagnostics(
         WorkspaceSemanticModel ws)
     {
         if (_ruleRunner is null) return System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty;
         EnsureProjectAnalysis(ws);
-        return _ruleDiagCache.IsDefault ? System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty : _ruleDiagCache;
+        return _ruleDiagCache.IsDefault || !AnalysisCacheFits(ws) ? System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty : _ruleDiagCache;
     }
 
     private WorkspaceSemanticModel? _analysisRunning;
+    private bool _analysisRunningLocalFix;
     private System.Threading.CancellationTokenSource? _analysisCts;
+    /// <summary>The project (active thconfig) the cached findings were computed for.</summary>
+    private string? _analysisCacheProject;
+
+    private string? AnalysisProject() => _session?.ActiveThconfig?.FullPath ?? _session?.RootPath;
+
+    // Another snapshot's findings stand in only while the same project is open: those of the
+    // project open before would list its files' problems as this one's.
+    private bool AnalysisCacheFits(WorkspaceSemanticModel ws) =>
+        ReferenceEquals(_projDiagWorkspace, ws) || ReferenceEquals(_ruleDiagWorkspace, ws)
+        || string.Equals(_analysisCacheProject, AnalysisProject(), StringComparison.Ordinal);
 
     /// <summary>
     /// The project analysis (loops, blunders, disconnection, include probes on disk) and the rule runner
@@ -2392,14 +2403,18 @@ public partial class MainWindowViewModel : ViewModelBase
         bool haveProject = ReferenceEquals(_projDiagWorkspace, ws) && !_projDiagCache.IsDefault;
         bool haveRules = _ruleRunner is null || (ReferenceEquals(_ruleDiagWorkspace, ws) && !_ruleDiagCache.IsDefault);
         if (haveProject && haveRules) return;
-        if (ReferenceEquals(_analysisRunning, ws)) return;
+        bool localFix = _settings?.Current?.LocalFixGroundsDisconnected ?? false;
+        // A run for this snapshot with other options (changed while it ran) is replaced, not awaited.
+        if (ReferenceEquals(_analysisRunning, ws) && _analysisRunningLocalFix == localFix) return;
 
         _analysisCts?.Cancel();
         var cts = _analysisCts = new System.Threading.CancellationTokenSource();
         var ct = cts.Token;
         _analysisRunning = ws;
-        var opts = _settings?.Current is { } s
-            ? new Therion.Semantics.ProjectDiagnosticOptions { LocalFixGrounds = s.LocalFixGroundsDisconnected }
+        _analysisRunningLocalFix = localFix;
+        var project = AnalysisProject();
+        var opts = _settings?.Current is not null
+            ? new Therion.Semantics.ProjectDiagnosticOptions { LocalFixGrounds = localFix }
             : null;
         var runner = _ruleRunner;
         var empty = System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty;
@@ -2416,10 +2431,11 @@ public partial class MainWindowViewModel : ViewModelBase
             return (project, rules);
         }, ct).ContinueWith(t => OnUiThread(() =>
         {
-            if (ReferenceEquals(_analysisRunning, ws)) _analysisRunning = null;
+            if (ReferenceEquals(_analysisCts, cts)) _analysisRunning = null;
             if (ct.IsCancellationRequested || t.Status != TaskStatus.RanToCompletion) return;
             (_projDiagCache, _ruleDiagCache) = t.Result;
             _projDiagWorkspace = _ruleDiagWorkspace = ws;
+            _analysisCacheProject = project;
             RefreshDiagnostics();
         }), TaskScheduler.Default);
     }

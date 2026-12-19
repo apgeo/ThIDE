@@ -253,6 +253,9 @@ public partial class ObjectBrowserViewModel : ViewModelBase
         _l = localizer;
         _settings = settings;
         _documents = documents;
+        // Turning the entities tabs on or off changes the rows of the same snapshot.
+        if (settings is not null)
+            settings.Changed += (_, _) => { if (_entitiesBuilt != EntitiesEnabled) Gate.Request(); };
         language.LanguageChanged += (_, _) =>
         {
             RaiseHeadersChanged();
@@ -286,10 +289,13 @@ public partial class ObjectBrowserViewModel : ViewModelBase
         var ws = _pendingWorkspace;
         var model = _pendingModel ?? SemanticModel.Empty;
         bool entities = EntitiesEnabled;
+        _entitiesBuilt = entities;
         return ws is not null ? ct => Build(ws, entities, ct) : ct => Build(model, entities, ct);
     }
 
     private bool EntitiesEnabled => _settings?.Current.EnableObjectBrowserEntities ?? true;
+    /// <summary>The entities switch the rows were last built with (null: not built yet).</summary>
+    private bool? _entitiesBuilt;
 
     /// <summary>jump to a row's declaration in source.</summary>
     public void NavigateTo(IBrowserNavRow? row)
@@ -358,7 +364,7 @@ public partial class ObjectBrowserViewModel : ViewModelBase
         OnPropertyChanged(nameof(ColClino));
     }
 
-    public void Load(SemanticModel model) => Apply(Build(model, EntitiesEnabled, CancellationToken.None));
+    public void Load(SemanticModel model) => Apply(Build(model, (_entitiesBuilt = EntitiesEnabled).Value, CancellationToken.None));
 
     private Built Build(SemanticModel model, bool entities, CancellationToken ct)
     {
@@ -395,7 +401,7 @@ public partial class ObjectBrowserViewModel : ViewModelBase
     /// a thconfig with no survey data of its own).
     /// </summary>
     public void Load(Therion.Semantics.WorkspaceSemanticModel workspace) =>
-        Apply(Build(workspace, EntitiesEnabled, CancellationToken.None));
+        Apply(Build(workspace, (_entitiesBuilt = EntitiesEnabled).Value, CancellationToken.None));
 
     private Built Build(Therion.Semantics.WorkspaceSemanticModel workspace, bool entities, CancellationToken ct)
     {

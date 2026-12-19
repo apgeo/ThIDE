@@ -326,7 +326,7 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
     {
         if (!shown || key != PanelPresence.Leads) return;
         if (_settings?.Current is not { AutoRecalcLeads: true, ValidateOnType: false }) return;
-        if (Documents.Any(d => d.IsDirty)) ScheduleValidateOnType();
+        if (Documents.Any(d => d.IsDirty) || _session.HasOverlays) ScheduleValidateOnType();
     }
 
     public Task OpenFileAsync(string absolutePath, CancellationToken ct = default) => OpenFileAsync(absolutePath, force: false, ct);
@@ -593,15 +593,20 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
     private void ScheduleValidateOnType()
     {
         var s = _settings?.Current;
+        if (s is null) return;
         // Live leads alone justify a re-check only while the Leads panel is on screen; otherwise the
         // leads catch up on save, or when the panel is next shown (see OnPanelPresenceChanged).
-        if (s is null || (!s.ValidateOnType && !(s.AutoRecalcLeads && PanelPresence.IsShown(PanelPresence.Leads)))) return;
+        bool live = s.ValidateOnType || (s.AutoRecalcLeads && PanelPresence.IsShown(PanelPresence.Leads));
+        // Off, no buffer is overlaid any more, but one left from when it was on is still dropped: the
+        // graph goes back to the files on disk instead of keeping a buffer that was closed, reverted or
+        // has been typed on since.
+        if (!live && !_session.HasOverlays) return;
         _validateOnTypeCts?.Cancel();
         var cts = _validateOnTypeCts = new CancellationTokenSource();
-        _ = RunValidateOnTypeAsync(cts.Token);
+        _ = RunValidateOnTypeAsync(live, cts.Token);
     }
 
-    private async Task RunValidateOnTypeAsync(CancellationToken ct)
+    private async Task RunValidateOnTypeAsync(bool overlay, CancellationToken ct)
     {
         try { await Task.Delay(600, ct).ConfigureAwait(false); } catch { return; }
         if (ct.IsCancellationRequested) return;
@@ -609,8 +614,11 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         // Overlay every open, dirty, in-graph document; the session restores the rest from disk. The
         // delay resumed on a pool thread, and the document list is read on the UI thread only.
         System.Collections.Generic.IReadOnlyList<BufferOverlay> buffers = [];
-        try { OnUiSync(() => buffers = DirtyBuffers()); }
-        catch { return; }
+        if (overlay)
+        {
+            try { OnUiSync(() => buffers = DirtyBuffers()); }
+            catch { return; }
+        }
         if (ct.IsCancellationRequested) return;
         try { await _session.RevalidateBuffersAsync(buffers, ct).ConfigureAwait(false); }
         catch { /* best-effort live validation */ }
