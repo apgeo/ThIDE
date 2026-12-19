@@ -116,27 +116,27 @@ public sealed class LivePreviewSceneGoldenTests : IDisposable
     public void The_whole_project_in_plan_and_in_a_tiled_profile() => UiThread.Run(() =>
     {
         var vm = Preview(_workspace, thconfig: null);
-        Assert.Equal(WholePlan, Dump(vm));
+        Assert.Equal(Lf(WholePlan), Dump(vm));
 
         vm.ViewMode = "custom";
         vm.CustomAzimuth = 90;
         vm.SeparateComponents = true;
         vm.Gate.RefreshNow();
-        Assert.Equal(WholeProfile, Dump(vm));
+        Assert.Equal(Lf(WholeProfile), Dump(vm));
     });
 
     [Fact]
     public void An_active_thconfig_draws_only_the_files_it_reaches() => UiThread.Run(() =>
     {
         var vm = Preview(_workspace, _cfg);
-        Assert.Equal(OnlyA, Dump(vm));
+        Assert.Equal(Lf(OnlyA), Dump(vm));
     });
 
     [Fact]
     public void Without_a_project_the_active_file_is_drawn() => UiThread.Run(() =>
     {
         var vm = Preview(workspace: null, thconfig: null, current: Bind(_b, B));
-        Assert.Equal(CurrentB, Dump(vm));
+        Assert.Equal(Lf(CurrentB), Dump(vm));
     });
 
     [Fact]
@@ -144,8 +144,11 @@ public sealed class LivePreviewSceneGoldenTests : IDisposable
     {
         var vm = Preview(_workspace, thconfig: null);
         vm.ColorMode = "file";
-        Assert.Equal(ByFile, Dump(vm));
+        Assert.Equal(Lf(ByFile), Dump(vm));
     });
+
+    // The expected texts are raw literals: a checkout with CRLF line endings (Windows) gives them CRLF.
+    private static string Lf(string expected) => expected.ReplaceLineEndings("\n");
 
     private const string WholePlan = """
         L 0 -0 0 -10 a.0 a.1 a <dir>/a.th 0 5
