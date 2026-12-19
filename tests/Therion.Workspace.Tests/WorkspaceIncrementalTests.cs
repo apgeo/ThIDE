@@ -298,6 +298,33 @@ public sealed class WorkspaceIncrementalTests : IDisposable
     }
 
     [Fact]
+    public async Task Saving_an_overlaid_buffer_follows_the_inputs_it_added_and_removed()
+    {
+        var cave = Write("cave.th", Survey("cave", "old.th"));
+        var old = Write("old.th", Survey("old"));
+        var side = Write("side.th", Survey("side"));
+        var config = Write("thconfig", "source cave.th\n");
+        await using var ws = NewWorkspace();
+        await ws.LoadAsync(config);
+        Assert.Contains(old, ws.LoadedFiles);
+
+        // The buffer swaps one input for another; an overlay does not walk the include graph.
+        var edited = Survey("cave", "side.th");
+        ws.OverlayBuffers([new BufferOverlay(cave, edited)]);
+        Assert.DoesNotContain(side, ws.LoadedFiles);
+
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ws.WorkspaceChanged += (_, _) => changed.TrySetResult();
+        File.WriteAllText(cave, edited);   // saved
+        Assert.True(await Task.WhenAny(changed.Task, Task.Delay(TimeSpan.FromSeconds(15))) == changed.Task,
+            "the save was not announced");
+
+        Assert.Contains(side, ws.LoadedFiles);
+        Assert.DoesNotContain(old, ws.LoadedFiles);
+        Assert.Contains("side", ws.BuildSemanticModel().SurveysByFullName.Keys);
+    }
+
+    [Fact]
     public async Task Touching_a_file_without_changing_its_text_changes_nothing()
     {
         var cave = Write("cave.th", Survey("cave"));

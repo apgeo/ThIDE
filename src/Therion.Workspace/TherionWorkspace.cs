@@ -494,6 +494,7 @@ public sealed class TherionWorkspace : IWorkspace
             {
                 var text = EncodingResolver.ReadAllText(full);
                 var print = TextFingerprint.Of(text);
+                bool savedBuffer = false;
                 lock (_gate)
                 {
                     if (_prints.TryGetValue(full, out var known) && known == print && _origins.TryGetValue(full, out var origin))
@@ -504,8 +505,13 @@ public sealed class TherionWorkspace : IWorkspace
                         _origins[full] = SnapshotOrigin.Disk;
                         if (origin == SnapshotOrigin.Disk) return;
                         previous = null;
+                        savedBuffer = true;
                     }
                 }
+
+                // An overlay does not walk the include graph, so an `input` the buffer added or removed is
+                // followed now that it is saved (only files not loaded yet are parsed).
+                if (savedBuffer) FollowIncludeGraph();
 
                 if (previous is not null)
                 {
