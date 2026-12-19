@@ -104,7 +104,7 @@ object Completion(JsonElement root)
 // the file is small and editing it should take effect without restarting the server).
 static IReadOnlyList<Therion.Workspace.Templates.SnippetDefinition> Snippets()
 {
-    var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+    var appData = Therion.Core.UserFolders.Roaming;
     if (string.IsNullOrEmpty(appData))
         appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
     var file = Path.Combine(appData, "ThIDE", "snippets.json");

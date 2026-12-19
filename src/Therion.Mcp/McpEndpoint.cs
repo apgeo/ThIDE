@@ -26,7 +26,7 @@ public sealed record McpEndpoint(int Port, string Token, int Pid, string Started
     /// <summary>Absolute path of the discovery file under the user's app-data dir (XDG <c>~/.config</c> fallback).</summary>
     public static string DefaultPath()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = Therion.Core.UserFolders.Roaming;
         if (string.IsNullOrEmpty(appData))
             appData = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");

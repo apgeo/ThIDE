@@ -321,7 +321,7 @@ public sealed class AssistantService : IAssistantService
     /// <summary>%AppData%/ThIDE/assistant-conversation.json (XDG fallback on POSIX).</summary>
     private static string DefaultConversationPath()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = Therion.Core.UserFolders.Roaming;
         if (string.IsNullOrEmpty(appData))
             appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
         return Path.Combine(appData, "ThIDE", "assistant-conversation.json");

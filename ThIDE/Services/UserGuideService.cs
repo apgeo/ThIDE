@@ -114,7 +114,7 @@ public sealed class UserGuideService : IUserGuideService
     // XDG/.config fallback elsewhere.
     private static string AppDataPath(string file)
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = Therion.Core.UserFolders.Roaming;
         if (string.IsNullOrEmpty(appData))
             appData = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");

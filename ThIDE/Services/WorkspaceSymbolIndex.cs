@@ -132,7 +132,7 @@ public sealed class WorkspaceSymbolIndexStore : IWorkspaceSymbolIndexStore
 
     private static string DefaultDir()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = Therion.Core.UserFolders.Roaming;
         if (string.IsNullOrEmpty(appData))
             appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
         return Path.Combine(appData, "ThIDE", "symbol-index");

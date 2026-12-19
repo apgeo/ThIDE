@@ -33,6 +33,8 @@ public sealed class JsonDiskParseCache : IDiskParseCache
 
     public static string GetDefaultCacheRoot()
     {
+        if (Therion.Core.UserFolders.CacheOverride is { } profileCache)
+            return Path.Combine(profileCache, "thide");
         if (OperatingSystem.IsWindows())
             return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "ThIDE", "cache");

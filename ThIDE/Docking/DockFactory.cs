@@ -30,7 +30,7 @@ public sealed class DockFactory : Factory
     private readonly string _loadSentinelPath;
 
     private static string DefaultLayoutPath() => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        Therion.Core.UserFolders.Roaming,
         "ThIDE", "dock-layout.json");
 
     // The stock Dock serializer: its built-in resolver carries the polymorphic type

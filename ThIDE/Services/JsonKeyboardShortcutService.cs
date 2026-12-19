@@ -171,7 +171,7 @@ public sealed class JsonKeyboardShortcutService : IKeyboardShortcutService
 
     private static string DefaultStoragePath()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = Therion.Core.UserFolders.Roaming;
         if (string.IsNullOrEmpty(appData))
         {
             // Linux/macOS fallback when XDG is unset.
