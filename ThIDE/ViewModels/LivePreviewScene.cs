@@ -67,6 +67,7 @@ public sealed class LivePreviewScene
         // Merge equated stations (within- AND cross-file) so connected surveys lay out in continuation.
         var equates = BuildEquateGraph(models);
         foreach (var (a, b) in input.VirtualEquates) equates.Union(a, b);
+        equates.Freeze();   // read-only from here on, also by the UI thread once the scene is shown
         string Rep(QualifiedName qn) => equates.Find(qn).ToString();
         ct.ThrowIfCancellationRequested();
 

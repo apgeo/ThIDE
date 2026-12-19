@@ -42,6 +42,18 @@ internal static class EditorAnalysis
         return new EditorAnalysisResult(folds, blocks, regions, missing);
     }
 
+    /// <summary>
+    /// <see cref="Compute"/> for a pool thread: a cancelled run gives (null, null); a pass that throws
+    /// gives (null, the error) instead of faulting the task unseen.
+    /// </summary>
+    public static (EditorAnalysisResult? Result, string? Failure) TryCompute(string text, bool layoutRegions,
+        string? filePath, Func<string, bool> exists, CancellationToken cancel = default)
+    {
+        try { return (Compute(text, layoutRegions, filePath, exists, cancel), null); }
+        catch (OperationCanceledException) when (cancel.IsCancellationRequested) { return (null, null); }
+        catch (Exception ex) { return (null, ex.GetType().Name + ": " + ex.Message); }
+    }
+
     /// <summary>True when two layout-region maps classify the same lines the same way.</summary>
     public static bool SameRegions(IReadOnlyDictionary<int, EmbeddedRegion>? a, IReadOnlyDictionary<int, EmbeddedRegion>? b)
     {

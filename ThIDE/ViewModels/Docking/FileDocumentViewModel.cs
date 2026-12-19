@@ -753,6 +753,10 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     private void Reparse()
     {
         if (_disposed || _deferred) return;   // a restored tab parses when it loads
+        // Whichever way this text is handled (parsed, plain text, too big to parse), a parse of an
+        // older text still running must not land afterwards.
+        _parseCts?.Cancel();
+        _parseCts = null;
         var initial = _initialParse;
         _initialParse = null;
 
@@ -839,7 +843,6 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
         // typing never blocks the UI. A snapshot of the text is captured; a fresh cancellation
         // token supersedes any in-flight parse so only the latest result is applied.
         var snapshot = _documentText;
-        _parseCts?.Cancel();
         var cts = new CancellationTokenSource();
         _parseCts = cts;
         var token = cts.Token;

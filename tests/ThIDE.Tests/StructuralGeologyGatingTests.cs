@@ -110,6 +110,42 @@ public sealed class StructuralGeologyGatingTests
     });
 
     [Fact]
+    public void With_two_viewers_it_reruns_until_both_have_gone() => UiThread.Run(() =>
+    {
+        var (project, preview, structural) = Build();
+        structural.Gate.ShowNow();                   // viewer 1: its own panel
+        structural.ShowPlanesInPreview = true;
+        preview.Gate.ShowNow();                      // viewer 2: the preview drawing the planes
+        structural.Gate.Settle();
+        var first = Assert.Single(structural.Planes).Plane.Dip;
+
+        structural.Gate.SetShown(false);             // the panel goes; the preview still draws them
+        Assert.True(structural.Gate.IsShown);
+        project.Edit(-70);
+        preview.Gate.Settle();
+        structural.Gate.Settle();
+        Assert.NotEqual(first, Assert.Single(structural.Planes).Plane.Dip);
+
+        preview.Gate.SetShown(false);                // the last viewer goes
+        Assert.False(structural.Gate.IsShown);
+        project.Edit(-10);
+        structural.Gate.Settle();
+        Assert.True(structural.Gate.IsStale);
+
+        for (int i = 0; i < 5; i++)                  // toggled while the preview is hidden: still no viewer
+            structural.ShowPlanesInPreview = !structural.ShowPlanesInPreview;
+        Assert.False(structural.ShowPlanesInPreview);
+        structural.ShowPlanesInPreview = true;
+        Assert.False(structural.Gate.IsShown);
+        preview.Gate.SetShown(true);
+        Assert.True(structural.Gate.IsShown);
+        structural.Gate.Settle();
+        Assert.False(structural.Gate.IsStale);
+        preview.Gate.SetShown(false);
+        Assert.False(structural.Gate.IsShown);       // the toggles left no extra viewer behind
+    });
+
+    [Fact]
     public void Its_own_panel_shown_reruns_on_project_changes() => UiThread.Run(() =>
     {
         var (project, _, structural) = Build();

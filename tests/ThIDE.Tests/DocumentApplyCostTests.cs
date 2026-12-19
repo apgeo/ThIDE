@@ -72,4 +72,46 @@ public sealed class DocumentApplyCostTests
         doc.ViewTabIndex = 2;   // Measurements
         await WaitFor(() => doc.Measurements.TotalCount == 3, "the grid is built when shown");
     });
+
+    private sealed class Limits(AppSettings current) : IAppSettingsService
+    {
+        public AppSettings Current { get; private set; } = current;
+#pragma warning disable CS0067
+        public event EventHandler? Changed;
+#pragma warning restore CS0067
+        public void Save(AppSettings settings) => Current = settings;
+    }
+
+    // Lets posted work run for a while: a parse that should not land has had every chance to.
+    private static async Task Linger()
+    {
+        for (int i = 0; i < 8; i++) { await Task.Delay(25); Dispatcher.UIThread.RunJobs(); }
+    }
+
+    [Fact]
+    public Task A_parse_still_running_when_the_file_grows_past_the_parse_limit_does_not_land() => UiThread.RunAsync(async () =>
+    {
+        var settings = new Limits(new AppSettings { MaxParseLines = 20 });
+        using var doc = new FileDocumentViewModel("/synthetic/cave.th", Cave, new MeasurementsViewModel(), settings: settings);
+        // The parse of the small text runs on a pool thread; before it is applied the text grows.
+        doc.SetText(Cave + string.Concat(Enumerable.Repeat("# padding\n", 40)), reparse: true);
+        Assert.True(doc.ParsingSuppressed);
+        await Linger();
+        Assert.True(doc.ParsingSuppressed);
+        Assert.False(doc.IsParsed);
+        Assert.Null(doc.Semantics);
+    });
+
+    [Fact]
+    public Task A_second_reparse_supersedes_one_still_running() => UiThread.RunAsync(async () =>
+    {
+        using var doc = new FileDocumentViewModel("/synthetic/cave.th", Cave, new MeasurementsViewModel());
+        var renamed = Cave.Replace("survey cave", "survey grotto");
+        doc.SetText(renamed, reparse: true);
+        await WaitFor(() => doc.IsParsed, "the document is parsed");
+        await Linger();
+        Assert.Same(renamed, doc.LastParse?.Text);
+        Assert.Contains("grotto", doc.CompletionTerms);
+        Assert.DoesNotContain("cave.0", doc.CompletionTerms);
+    });
 }
