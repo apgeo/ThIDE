@@ -7,7 +7,7 @@
     private Xvfb display + D-Bus session).
   -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>$(TherionAppTargetFramework)</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
@@ -36,7 +36,7 @@
   <ItemGroup>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>ThIDEDll</_Parameter1>
-      <_Parameter2>$(MSBuildThisFileDirectory)../../ThIDE/bin/$(Configuration)/net8.0/ThIDE.dll</_Parameter2>
+      <_Parameter2>$(MSBuildThisFileDirectory)../../ThIDE/bin/$(Configuration)/$(TherionAppTargetFramework)/ThIDE.dll</_Parameter2>
     </AssemblyAttribute>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>UiFixtures</_Parameter1>

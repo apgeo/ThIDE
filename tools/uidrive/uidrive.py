@@ -354,7 +354,7 @@ def _free_display() -> int:
 
 
 def default_app_dll() -> Path:
-    cands = [REPO / "ThIDE" / "bin" / c / "net8.0" / "ThIDE.dll" for c in ("Debug", "Release")]
+    cands = [p for c in ("Debug", "Release") for p in (REPO / "ThIDE" / "bin" / c).glob("net*/ThIDE.dll")]
     found = [c for c in cands if c.exists()]
     if not found:
         raise UiError("ThIDE is not built; run `dotnet build ThIDE/ThIDE.csproj -m:1` or pass --build")

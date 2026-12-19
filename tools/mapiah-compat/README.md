@@ -10,7 +10,7 @@ approves by merging it and rejects by closing it.
 |---|---|
 | `mapiah_compat.py` | The whole check, in Python 3 (standard library only). Runs in the workflow and locally. |
 | `dart/thide_compat_roundtrip_test.dart` | A Flutter test copied into a temporary Mapiah checkout: Mapiah reads and rewrites every input file. |
-| `th2probe/` | A small .NET 8 program on ThIDE's own libraries: reads originals and rewrites with ThIDE's parser; writes ThIDE's new-scrap files. Not in `ThIDE.sln`, so the solution build and CI never compile it. |
+| `th2probe/` | A small .NET 10 program on ThIDE's own libraries: reads originals and rewrites with ThIDE's parser; writes ThIDE's new-scrap files. Not in `ThIDE.sln`, so the solution build and CI never compile it. |
 
 ## What it does
 
@@ -65,7 +65,7 @@ counts and diagnostic codes. The inputs are public test files.
 
 ## Running it locally
 
-Needs Python 3.10+, git, the .NET 8 SDK, Flutter (the version Mapiah pins, on `PATH` or with
+Needs Python 3.10+, git, the .NET 10 SDK, Flutter (the version Mapiah pins, on `PATH` or with
 `--flutter`), `xvfb-run` for the launch check (or `--no-xvfb` to use `$DISPLAY`). Set `GH_TOKEN` to avoid
 the GitHub API's anonymous rate limit (read-only calls). Use a work folder outside the repository.
 

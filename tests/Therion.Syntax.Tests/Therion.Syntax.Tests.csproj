@@ -36,7 +36,7 @@
   <ItemGroup>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>EncodingRaceProbeDll</_Parameter1>
-      <_Parameter2>$(MSBuildThisFileDirectory)../probes/EncodingRaceProbe/bin/$(Configuration)/net8.0/EncodingRaceProbe.dll</_Parameter2>
+      <_Parameter2>$(MSBuildThisFileDirectory)../probes/EncodingRaceProbe/bin/$(Configuration)/$(TargetFramework)/EncodingRaceProbe.dll</_Parameter2>
     </AssemblyAttribute>
   </ItemGroup>
 

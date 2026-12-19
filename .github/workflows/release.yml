@@ -104,7 +104,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       # Drop the pre-built User Guide PDF into the app assets so the globbed
       # <AvaloniaResource Include="Assets\**" /> bundles it and Help ▸ User Guide can open it in-app.

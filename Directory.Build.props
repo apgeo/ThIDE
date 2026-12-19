@@ -16,20 +16,28 @@
   </PropertyGroup>
 
   <!--
-    Plan §13 M7 / Post-M6 follow-up C — .NET 10 readiness scaffolding.
-    Libraries opt into multi-targeting via the shared
-    `TherionLibraryTargetFrameworks` property. Default is single-target net8.0
-    so day-to-day builds stay unchanged; pass `-p:TherionMultiTargetNet10=true`
-    (or set the env var of the same name) to also produce net10.0 binaries.
-    Apps (ThIDE, Therion.Cli) stay net8.0-only; the library test projects follow the
-    libraries through `TherionTestTargetFrameworks` so the net10.0 assemblies are tested too.
+    Target frameworks.
+
+    Programs (ThIDE, the CLI, the LSP and MCP servers, the askpass helper, tools and benchmarks) and
+    the tests that run them build for `TherionAppTargetFramework`, net10.0.
+
+    The reusable libraries build for `TherionLibraryTargetFrameworks`, still net8.0 by default.
+    Consumers that build them from source (SilexGIS references them through a submodule) therefore
+    compile exactly what they did before, and the app runs those same binaries on .NET 10. Pass
+    `-p:TherionMultiTargetNet10=true` (or set the env var of the same name) to also produce net10.0
+    library binaries.
+
+    Library tests build for `TherionTestTargetFrameworks`: net10.0 by default, so they run the net8.0
+    libraries on the .NET 10 runtime, the way the app and SilexGIS run them. With the switch above
+    they build for net8.0;net10.0 and test both library builds (the "libraries" leg in CI).
   -->
   <PropertyGroup>
+    <TherionAppTargetFramework Condition="'$(TherionAppTargetFramework)' == ''">net10.0</TherionAppTargetFramework>
     <TherionMultiTargetNet10 Condition="'$(TherionMultiTargetNet10)' == ''">false</TherionMultiTargetNet10>
     <TherionLibraryTargetFrameworks Condition="'$(TherionMultiTargetNet10)' == 'true'">net8.0;net10.0</TherionLibraryTargetFrameworks>
     <TherionLibraryTargetFrameworks Condition="'$(TherionLibraryTargetFrameworks)' == ''">net8.0</TherionLibraryTargetFrameworks>
     <TherionTestTargetFrameworks Condition="'$(TherionMultiTargetNet10)' == 'true'">net8.0;net10.0</TherionTestTargetFrameworks>
-    <TherionTestTargetFrameworks Condition="'$(TherionTestTargetFrameworks)' == ''">net8.0</TherionTestTargetFrameworks>
+    <TherionTestTargetFrameworks Condition="'$(TherionTestTargetFrameworks)' == ''">net10.0</TherionTestTargetFrameworks>
   </PropertyGroup>
 
 </Project>

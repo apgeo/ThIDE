@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>$(TherionTestTargetFrameworks)</TargetFrameworks>
+    <!-- The app's framework, not the library tests' ones: it links the eval harness, a program. -->
+    <TargetFramework>$(TherionAppTargetFramework)</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
 
@@ -40,7 +41,7 @@
   <ItemGroup>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>TherionMcpServerDll</_Parameter1>
-      <_Parameter2>$(MSBuildThisFileDirectory)../../src/Therion.Mcp.Server/bin/$(Configuration)/net8.0/therion-mcp.dll</_Parameter2>
+      <_Parameter2>$(MSBuildThisFileDirectory)../../src/Therion.Mcp.Server/bin/$(Configuration)/$(TherionAppTargetFramework)/therion-mcp.dll</_Parameter2>
     </AssemblyAttribute>
   </ItemGroup>
 

@@ -61,7 +61,7 @@ jobs:
         if: steps.plan.outputs.action == 'check'
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       # xvfb for the launch check; the rest is what Mapiah's own Linux build installs (its native build
       # hooks compile against GTK 3, X11 and Xi when the Flutter test is compiled).

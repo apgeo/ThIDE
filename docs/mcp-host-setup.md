@@ -135,7 +135,7 @@ diff text (counts and states stay), as for every other tool that reads the proje
 dotnet build ThIDE.sln -m:1          # -m:1 is required; parallel MSBuild runs out of memory
 ```
 
-The executable lands at `src/Therion.Mcp.Server/bin/Debug/net8.0/therion-mcp` (`.exe` on Windows).
+The executable lands at `src/Therion.Mcp.Server/bin/Debug/net10.0/therion-mcp` (`.exe` on Windows).
 
 ```bash
 therion-mcp --help

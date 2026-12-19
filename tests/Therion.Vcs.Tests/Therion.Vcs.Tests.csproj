@@ -25,8 +25,11 @@
     <ProjectReference Include="..\..\src\Therion.Build\Therion.Build.csproj" />
     <!-- The survey comparison over two real commits (GitRevisionFiles feeding the history library). -->
     <ProjectReference Include="..\..\src\Therion.Workspace\Therion.Workspace.csproj" />
-    <!-- Built first, so the askpass test can run the real helper program. -->
-    <ProjectReference Include="..\..\src\ThIDE.Askpass\ThIDE.Askpass.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <!-- Built first, so the askpass test can run the real helper program. The helper is a program on the
+         app's framework, so it is built for that one, whatever this project's framework (net8.0 in the
+         libraries leg). -->
+    <ProjectReference Include="..\..\src\ThIDE.Askpass\ThIDE.Askpass.csproj" ReferenceOutputAssembly="false" Private="false"
+                      SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=$(TherionAppTargetFramework)" />
   </ItemGroup>
 
 </Project>

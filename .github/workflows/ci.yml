@@ -22,7 +22,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       # Every bold menu path in docs/user-guide must exist in the app's menus (tests/ci/check-guide-menu-paths.py).
       - name: Check user guide menu paths
@@ -70,7 +70,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       - name: Install display and toolchain packages
         run: |
@@ -108,7 +108,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       - name: Install display, accessibility and toolchain packages
         run: |
@@ -164,11 +164,13 @@ jobs:
       - name: Run the page spec
         run: npx playwright test
 
-  # net10.0 leg. The libraries (and, through the same switch, the library test projects)
-  # also build for net10.0; the matrix above is pinned to the 8.0 SDK and never compiles or
-  # runs those assemblies. Both SDKs are installed because the apps stay net8.0.
+  # Libraries leg. The libraries build for net8.0 by default, so a consumer that builds them from
+  # source (SilexGIS, through a submodule) compiles exactly what it did; the matrix above runs those
+  # builds on .NET 10, the way the app and SilexGIS run them. Here they also build for net10.0, and
+  # every library test project runs against both builds: net8.0 on the .NET 8 runtime, net10.0 on
+  # .NET 10. Test projects pinned to the app's framework are left to the matrix.
   build-test-net10:
-    name: build & test net10.0 (ubuntu)
+    name: libraries, net8.0 + net10.0 (ubuntu)
     runs-on: ubuntu-latest
 
     steps:
@@ -184,18 +186,16 @@ jobs:
       - name: Restore
         run: dotnet restore ThIDE.sln -p:TherionMultiTargetNet10=true
 
-      - name: Build (net8.0 + net10.0)
+      - name: Build (libraries for net8.0 + net10.0)
         run: dotnet build ThIDE.sln -m:1 --no-restore -c Release -p:TherionMultiTargetNet10=true
 
-      # Every test project that follows the libraries' target frameworks, on net10.0 only;
-      # the net8.0 half is what the matrix above already covers.
-      - name: Test (net10.0)
+      - name: Test (net8.0 and net10.0)
         shell: bash
         run: |
           set -uo pipefail
           rc=0
           for proj in $(grep -l 'TherionTestTargetFrameworks' tests/*/*.csproj); do
-            dotnet test "$proj" --no-build -c Release --framework net10.0 --verbosity normal -p:TherionMultiTargetNet10=true \
+            dotnet test "$proj" --no-build -c Release --verbosity normal -p:TherionMultiTargetNet10=true \
               --logger "trx;LogFilePrefix=$(basename "$proj" .csproj)" --results-directory TestResults || rc=1
           done
           exit $rc
@@ -205,7 +205,7 @@ jobs:
         shell: bash
         run: |
           PY="$(command -v python3 || command -v python)"
-          "$PY" tests/ci/trx-failures.py --annotate --summary "Failed tests (net10.0)" TestResults/*.trx
+          "$PY" tests/ci/trx-failures.py --annotate --summary "Failed tests (libraries, net8.0 + net10.0)" TestResults/*.trx
 
       - name: Upload test results
         if: failure()

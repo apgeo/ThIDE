@@ -3,7 +3,7 @@
 ## Release channel
 
 Pushing a `v*` tag (e.g. `v0.3.0`) triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml),
-which builds **self-contained, single-file** publishes for:
+which builds **self-contained, single-file** .NET 10 publishes for:
 
 - `win-x64`
 - `linux-x64`

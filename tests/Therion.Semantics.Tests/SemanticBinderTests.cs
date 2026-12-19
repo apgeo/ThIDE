@@ -12,7 +12,7 @@ public class SemanticBinderTests
 {
     private static string LoadCorpusCave()
     {
-        // tests bin/<cfg>/net8.0/ ? walk up to repo root.
+        // tests bin/<cfg>/<tfm>/ ? walk up to repo root.
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "tests", "Corpus", "Synthetic", "project", "cave.th")))
             dir = dir.Parent;

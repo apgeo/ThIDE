@@ -8,7 +8,7 @@ Această pagină vă ajută să porniți ThIDE și să-l conectați la uneltele 
 
 | Cerință | De ce | Note |
 |---|---|---|
-| **Runtime/SDK .NET 8** (`8.0.x`) | ThIDE este o aplicație .NET 8 | SDK-ul este necesar dacă compilați din sursă; o versiune împachetată are nevoie doar de runtime. |
+| **SDK .NET 10** (`10.0.x`), doar pentru compilarea din sursă | ThIDE este o aplicație .NET 10 | Versiunile împachetate includ propriul runtime .NET: nu trebuie instalat nimic. |
 | **Lanțul de unelte Therion** (`therion`) | Compilarea peșterilor | Nu este inclus. Instalați-l de pe [site-ul Therion](https://therion.speleo.sk/). ThIDE vizează **v6.4.1**. |
 | **Un motor web al platformei** | Vizualizatorul 3D încorporat și graficul 3D structural | Windows: WebView2 (deja prezent pe Windows 11 / Edge modern). macOS: WKWebView (integrat). Linux: WebKitGTK — `apt install libwebkit2gtk-4.1-0`. |
 
