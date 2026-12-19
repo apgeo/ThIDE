@@ -1803,9 +1803,20 @@ public partial class MainWindowViewModel : ViewModelBase
         Layout = layout;
         // The fresh layout has an empty document well — re-open the live documents into it, without
         // bringing each to the front (that would load every restored tab not shown yet).
-        foreach (var doc in _documents.Documents.ToList())
-            _factory.OpenDocument(doc, activate: false);
+        ReopenDocumentsIntoLayout();
+    }
+
+    // Re-adds the open documents to a fresh layout and brings the active one to the front again. The
+    // well adopts the first one re-added as its tab in front; as a batch that does not activate (and
+    // so load) it on the way.
+    private void ReopenDocumentsIntoLayout()
+    {
+        var docs = _documents.Documents.ToList();
+        using (_documents.BeginBatchOpen())
+            foreach (var doc in docs)
+                _factory.OpenDocument(doc, activate: false);
         if (_documents.Active is { } active) _factory.OpenDocument(active);
+        else if (docs.Count > 0) _documents.SetActive(docs[0]);   // what the well's adoption used to do
     }
 
     // ---- View ▸ Layout: save / load / presets --------------------------------
@@ -1821,9 +1832,7 @@ public partial class MainWindowViewModel : ViewModelBase
         var layout = _factory.BuildFromProfile(profile);
         _factory.InitLayout(layout);
         Layout = layout;
-        foreach (var doc in _documents.Documents.ToList())
-            _factory.OpenDocument(doc, activate: false);
-        if (_documents.Active is { } active) _factory.OpenDocument(active);
+        ReopenDocumentsIntoLayout();
         // Tear the profile's floated tools/documents off their home docks (live operation).
         _factory.RestoreFloatWindows(profile.FloatWindows);
     }

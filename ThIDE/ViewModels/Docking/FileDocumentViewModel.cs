@@ -316,6 +316,18 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     [RelayCommand]
     private void RetryRead() => EnsureLoaded();
 
+    /// <summary>
+    /// Loads a restored tab once the UI thread is idle, if <paramref name="stillShown"/> then says it is
+    /// still shown: a tab shown only for a moment (the next one of many being closed) is not read and
+    /// parsed for nothing. Off the UI thread it loads at once.
+    /// </summary>
+    internal void LoadWhenIdle(Func<bool> stillShown)
+    {
+        if (!_deferred) return;
+        if (!Dispatcher.UIThread.CheckAccess()) { EnsureLoaded(); return; }
+        Dispatcher.UIThread.Post(() => { if (stillShown()) EnsureLoaded(); }, DispatcherPriority.Background);
+    }
+
     private static void OnUiThread(Action action)
     {
         if (Dispatcher.UIThread.CheckAccess()) action();

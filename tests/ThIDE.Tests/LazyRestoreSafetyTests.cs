@@ -197,6 +197,84 @@ public class LazyRestoreSafetyTests
         Assert.False(doc.IsDirty);
     }
 
+    // ----- closing tabs and resetting the layout -----------------------------------------------------
+
+    [Fact]
+    public Task Closing_tabs_one_after_another_does_not_load_the_ones_passed_over() => UiThread.RunAsync(async () =>
+    {
+        using var dir = new TempDir();
+        var paths = WriteFiles(dir, 6);
+        var svc = NewService();
+        svc.HoldLoadsWhileClosing = true;
+        await RestoreAsync(svc, paths);
+        var docs = svc.Documents.ToList();
+        svc.SetActive(docs[0]);
+        Assert.Equal([true, false, false, false, false, true], docs.Select(d => d.IsLoaded));
+
+        // Close the first four as Close All does, with the dock bringing each next tab to the front.
+        for (int i = 0; i < 4; i++)
+        {
+            svc.CloseDocument(docs[i]);
+            svc.SetActive(docs[i + 1]);
+        }
+        Assert.Same(docs[4], svc.Active);
+        Assert.All(docs.Skip(1).Take(4), d => Assert.False(d.IsLoaded));
+
+        Dispatcher.UIThread.RunJobs();   // once the UI thread is idle, the tab left in front loads
+
+        Assert.All(docs.Skip(1).Take(3), d => Assert.False(d.IsLoaded));
+        Assert.True(docs[4].IsLoaded);
+        Assert.Equal(File.ReadAllText(paths[4]), docs[4].TextIfLoaded);
+    });
+
+    [Fact]
+    public Task Resetting_the_layout_does_not_load_restored_tabs() => UiThread.RunAsync(async () =>
+    {
+        using var dir = new TempDir();
+        var paths = WriteFiles(dir, 4);
+        var settings = new FakeSettings(AppSettings.Default with
+        {
+            RestoreSessionOnStartup = true,
+            LastSessionFiles = paths,
+            ShowWelcomeOnStartup = false,
+        });
+        var session = new WorkspaceSessionService(new StubSniffer(), settings);
+        var docs = new DocumentService(new StubResolver(), session, settings);
+        var vm = MainWindowViewModelHost.Create(docs, session: session, settings: settings);
+        await vm.SessionRestored;
+        var active = docs.Active;
+        Assert.Equal(1, docs.Documents.Count(d => d.IsLoaded));
+
+        vm.ResetLayoutCommand.Execute(null);
+
+        Assert.Same(active, docs.Active);
+        Assert.Equal(1, docs.Documents.Count(d => d.IsLoaded));
+    });
+
+    [Fact]
+    public Task A_tab_shown_outside_the_front_loads_once_idle_and_only_if_still_shown() => UiThread.RunAsync(async () =>
+    {
+        using var dir = new TempDir();
+        var paths = WriteFiles(dir, 4);
+        var svc = NewService();
+        await RestoreAsync(svc, paths);
+        var (shown, passed, closed) = (svc.Documents[0], svc.Documents[1], svc.Documents[2]);
+
+        // What the view does when a tab is shown in a split well or a float window.
+        shown.LoadWhenIdle(() => true);
+        passed.LoadWhenIdle(() => false);   // the view shows another tab by the time the UI is idle
+        closed.LoadWhenIdle(() => true);
+        svc.CloseDocument(closed);
+        Assert.False(shown.IsLoaded);
+
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.True(shown.IsLoaded);
+        Assert.Equal(File.ReadAllText(paths[0]), shown.TextIfLoaded);
+        Assert.False(passed.IsLoaded);
+        Assert.False(closed.IsLoaded);
+    });
+
     private static void RaiseExternalChange(DocumentService svc, string path, bool deleted)
     {
         var handler = typeof(DocumentService).GetMethod("OnExternalFileChanged", BindingFlags.NonPublic | BindingFlags.Instance)!;
