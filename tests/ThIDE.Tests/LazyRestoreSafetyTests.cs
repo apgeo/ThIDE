@@ -275,6 +275,160 @@ public class LazyRestoreSafetyTests
         Assert.False(closed.IsLoaded);
     });
 
+    // ----- writes through an unloaded tab ------------------------------------------------------------
+
+    private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
+
+    // UTF-8 with a BOM and CRLF line ends, clean for the on-save cleanup.
+    private static byte[] BomCrlfFile(string name) =>
+        [.. Utf8Bom, .. Encoding.UTF8.GetBytes(LazyRestoreTests.Survey(name, 4, extra: "Peșteră").Replace("\n", "\r\n", StringComparison.Ordinal))];
+
+    // Latin-2 declared by an `encoding` line; "ă" is one byte (0xE3) in it.
+    private static byte[] Latin2File(string name) =>
+        Latin2.GetBytes("encoding iso8859-2\n" + LazyRestoreTests.Survey(name, 4, extra: "Peșteră Mică"));
+
+    private static Encoding Latin2
+    {
+        get { Encoding.RegisterProvider(CodePagesEncodingProvider.Instance); return Encoding.GetEncoding("iso-8859-2"); }
+    }
+
+    [Fact]
+    public async Task Saving_an_unloaded_tab_writes_its_file_back_as_it_was()
+    {
+        using var dir = new TempDir();
+        var paths = WriteFiles(dir, 2);
+        var bytes = BomCrlfFile("s0");
+        File.WriteAllBytes(paths[0], bytes);
+        var svc = NewService();
+        await RestoreAsync(svc, paths);
+        var doc = svc.Documents[0];
+
+        Assert.True(await svc.SaveDocumentAsync(doc));
+
+        Assert.Equal(bytes, File.ReadAllBytes(paths[0]));
+        Assert.False(doc.IsDirty);
+        Assert.False(doc.IsLoaded);
+    }
+
+    [Fact]
+    public async Task Save_as_of_an_unloaded_tab_writes_the_new_file_in_the_same_format()
+    {
+        using var dir = new TempDir();
+        var paths = WriteFiles(dir, 2);
+        var bytes = Latin2File("s0");
+        File.WriteAllBytes(paths[0], bytes);
+        var svc = NewService();
+        await RestoreAsync(svc, paths);
+        var doc = svc.Documents[0];
+        var copy = Path.Combine(dir.Path, "copy.th");
+
+        var target = await svc.SaveAsAsync(doc, copy);
+
+        Assert.NotNull(target);
+        Assert.Equal(bytes, File.ReadAllBytes(copy));
+        Assert.Equal(bytes, File.ReadAllBytes(paths[0]));
+        Assert.DoesNotContain(doc, svc.Documents);
+        Assert.False(target!.IsDirty);
+    }
+
+    public static TheoryData<string> Formats => new() { "utf8-bom-crlf", "latin2" };
+
+    [Theory]
+    [MemberData(nameof(Formats))]
+    public async Task An_unloaded_tab_activated_edited_and_saved_keeps_its_encoding_and_byte_order_mark(string format)
+    {
+        using var dir = new TempDir();
+        var paths = WriteFiles(dir, 2);
+        var bytes = format == "latin2" ? Latin2File("s0") : BomCrlfFile("s0");
+        File.WriteAllBytes(paths[0], bytes);
+        var svc = NewService();
+        await RestoreAsync(svc, paths);
+        var doc = svc.Documents[0];
+
+        svc.SetActive(doc);
+        var nl = format == "latin2" ? "\n" : "\r\n";
+        doc.DocumentText = doc.DocumentText + "# Mică" + nl;
+        Assert.True(doc.IsDirty);
+        Assert.True(await svc.SaveDocumentAsync(doc));
+
+        var saved = File.ReadAllBytes(paths[0]);
+        if (format == "latin2")
+        {
+            Assert.Equal(Latin2.GetBytes(Latin2.GetString(bytes) + "# Mică\n"), saved);
+        }
+        else
+        {
+            Assert.Equal(Utf8Bom, saved[..3]);
+            Assert.Equal(Encoding.UTF8.GetString(bytes, 3, bytes.Length - 3) + "# Mică\r\n", Encoding.UTF8.GetString(saved, 3, saved.Length - 3));
+        }
+        Assert.False(doc.IsDirty);
+    }
+
+    [Fact]
+    public async Task Replace_in_files_over_an_unloaded_tab_leaves_it_clean_with_the_new_text()
+    {
+        using var dir = new TempDir();
+        var paths = WriteFiles(dir, 2);
+        var bytes = Latin2File("s0");
+        File.WriteAllBytes(paths[0], bytes);
+        var svc = NewService();
+        await RestoreAsync(svc, paths);
+        var doc = svc.Documents[0];
+        _ = doc.DocumentText;   // read once while unloaded: the replace must not leave this copy behind
+
+        var vm = new ReplaceInFilesViewModel(svc)
+        {
+            Scope = ReplaceInFilesViewModel.ScopeDirectory,
+            Directory = dir.Path,
+            FileMask = "s0.th",
+            Query = "Mică",
+            Replacement = "Mare",
+        };
+        await vm.ReplaceAllCommand.ExecuteAsync(null);
+
+        var expected = Latin2.GetString(bytes).Replace("Mică", "Mare", StringComparison.Ordinal);
+        Assert.Equal(Latin2.GetBytes(expected), File.ReadAllBytes(paths[0]));   // still Latin-2
+        Assert.False(doc.IsDirty);
+        Assert.Equal(28592, doc.Format?.Encoding.CodePage);
+        svc.SetActive(doc);
+        Assert.Equal(expected, doc.TextIfLoaded);
+        Assert.False(doc.IsDirty);
+    }
+
+    [Fact]
+    public async Task A_rename_over_an_unloaded_tab_and_its_undo_leave_it_clean_with_the_file_s_text()
+    {
+        using var dir = new TempDir();
+        var paths = WriteFiles(dir, 2);
+        var bytes = Latin2File("s0");
+        File.WriteAllBytes(paths[0], bytes);
+        var svc = NewService();
+        await RestoreAsync(svc, paths);
+        var doc = svc.Documents[0];
+        var history = new WorkspaceUndoService(svc);
+        var text = Latin2.GetString(bytes);
+        var hits = new List<(int, int)>();
+        for (int i = text.IndexOf("s0", StringComparison.Ordinal); i >= 0; i = text.IndexOf("s0", i + 2, StringComparison.Ordinal))
+            hits.Add((i, 2));
+
+        var record = await RenameApplier.ApplyAsync([new RenameFileChanges(paths[0], text, hits)], "s0", "mică", svc, null, null, history);
+
+        Assert.NotNull(record);
+        var renamed = text.Replace("s0", "mică", StringComparison.Ordinal);
+        Assert.Equal(Latin2.GetBytes(renamed), File.ReadAllBytes(paths[0]));
+        Assert.False(doc.IsDirty);
+        Assert.Equal(renamed, doc.DocumentText);
+
+        var outcome = await history.UndoAsync();
+
+        Assert.Equal(WorkspaceUndoStatus.Done, outcome.Status);
+        Assert.Equal(bytes, File.ReadAllBytes(paths[0]));
+        Assert.False(doc.IsDirty);
+        svc.SetActive(doc);
+        Assert.Equal(text, doc.TextIfLoaded);
+        Assert.False(doc.IsDirty);
+    }
+
     private static void RaiseExternalChange(DocumentService svc, string path, bool deleted)
     {
         var handler = typeof(DocumentService).GetMethod("OnExternalFileChanged", BindingFlags.NonPublic | BindingFlags.Instance)!;
