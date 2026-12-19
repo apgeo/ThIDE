@@ -139,6 +139,26 @@ public sealed class WorkspaceIncrementalTests : IDisposable
     }
 
     [Fact]
+    public async Task Writing_an_xvi_beside_a_loaded_scrap_is_a_change()
+    {
+        Write("sketch/one.th2", "scrap s1 -projection plan -sketch a.xvi 0 0\nendscrap\n");
+        var config = Write("thconfig", "source sketch/one.th2\n");
+        await using var ws = NewWorkspace();
+        await ws.LoadAsync(config);
+        Assert.Empty(ws.BuildSemanticModel().Xvi.ByPath);
+        long version = ws.Version;
+
+        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        ws.WorkspaceChanged += (_, _) => changed.TrySetResult();
+        var a = Write("sketch/a.xvi", Xvi);
+        Assert.True(await Task.WhenAny(changed.Task, Task.Delay(TimeSpan.FromSeconds(15))) == changed.Task,
+            "the new .xvi was not announced");
+
+        Assert.NotEqual(version, ws.Version);   // so a model built for the old version is not kept
+        Assert.True(ws.BuildSemanticModel().Xvi.ByPath.ContainsKey(a));
+    }
+
+    [Fact]
     public async Task Extra_xvi_files_are_still_taken()
     {
         Write("plan.th2", "scrap s1 -projection plan\nendscrap\n");
