@@ -82,6 +82,30 @@ public static class PerfReport
         sb.AppendLine();
     }
 
+    /// <summary>The profile in force and what it changes, as the first lines of the page.</summary>
+    public static string ProfileSection(string active, IReadOnlyDictionary<string, string>? own, AppSettings effective)
+    {
+        var c = Tr.Culture;
+        var name = Tr.Get("Perf_Profile_" + active);
+        if (own is { Count: > 0 }) name += " · " + Tr.Get("Perf_Profile_Custom");
+        var sb = new StringBuilder();
+        sb.AppendLine(string.Format(c, Tr.Get("Perf_ProfileInForce"), name));
+        var sources = PerformanceProfiles.Sources(active, own);
+        if (sources.Count == 0) sb.AppendLine("  " + Tr.Get("Perf_ProfileNoChanges"));
+        else
+        {
+            sb.AppendLine("  " + Tr.Get("Perf_ProfileChanges"));
+            foreach (var knob in PerformanceProfiles.Knobs.Where(k => sources.ContainsKey(k.Key)))
+            {
+                var v = knob.Get(effective);
+                var text = v is bool b ? Tr.Get(b ? "Perf_On" : "Perf_Off") : Convert.ToString(v, c);
+                sb.AppendLine($"    {Tr.Get("Perf_Knob_" + knob.Key)}: {text}");
+            }
+        }
+        sb.AppendLine();
+        return sb.ToString();
+    }
+
     /// <summary>The size of a workspace snapshot.</summary>
     public static ProjectSize? SizeOf(Therion.Semantics.WorkspaceSemanticModel? ws) =>
         ws is null ? null

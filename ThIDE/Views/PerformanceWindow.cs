@@ -3,6 +3,8 @@
 // thread, typing latency and the open project's size. Read-only and copyable for a bug report; it
 // holds numbers and feature names only.
 
+using System;
+using System.Linq;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -21,6 +23,12 @@ namespace ThIDE.Views;
 public sealed class PerformanceWindow : Window
 {
     private readonly TextBox _text;
+    private readonly ComboBox _projectProfile = new() { MinWidth = 220 };
+    private readonly ComboBox _defaultProfile = new() { MinWidth = 220 };
+    private bool _populating;
+
+    private static readonly string[] ProjectChoices = { "", PerformanceProfile.Standard, PerformanceProfile.LargeProject, PerformanceProfile.LowResources };
+    private static readonly string[] DefaultChoices = { PerformanceProfile.Standard, PerformanceProfile.LargeProject, PerformanceProfile.LowResources, PerformanceProfile.Auto };
 
     public PerformanceWindow()
     {
@@ -63,16 +71,95 @@ public sealed class PerformanceWindow : Window
             Children = { refresh, copy, close },
         };
         DockPanel.SetDock(buttons, Avalonia.Controls.Dock.Bottom);
-        Content = new DockPanel { Margin = new Thickness(12), Children = { buttons, _text } };
+
+        // The profile for this project (or the default one), and the default for every other project.
+        AutomationProperties.SetAutomationId(_projectProfile, "Performance.ProjectProfile");
+        AutomationProperties.SetName(_projectProfile, Tr.Get("Perf_ProfileForProject"));
+        AutomationProperties.SetAutomationId(_defaultProfile, "Performance.DefaultProfile");
+        AutomationProperties.SetName(_defaultProfile, Tr.Get("Perf_DefaultForAll"));
+        _projectProfile.SelectionChanged += (_, _) => OnProjectProfileChosen();
+        _defaultProfile.SelectionChanged += (_, _) => OnDefaultProfileChosen();
+        var pickers = new Grid
+        {
+            ColumnDefinitions = new ColumnDefinitions("Auto,*"),
+            RowDefinitions = new RowDefinitions("Auto,Auto"),
+            Margin = new Thickness(0, 0, 0, 10),
+        };
+        void Row(int r, string label, Control picker)
+        {
+            var t = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 2, 10, 2) };
+            Grid.SetRow(t, r); Grid.SetRow(picker, r); Grid.SetColumn(picker, 1);
+            picker.HorizontalAlignment = HorizontalAlignment.Left;
+            picker.Margin = new Thickness(0, 2);
+            pickers.Children.Add(t); pickers.Children.Add(picker);
+        }
+        Row(0, Tr.Get("Perf_ProfileForProject"), _projectProfile);
+        Row(1, Tr.Get("Perf_DefaultForAll"), _defaultProfile);
+        DockPanel.SetDock(pickers, Avalonia.Controls.Dock.Top);
+
+        Content = new DockPanel { Margin = new Thickness(12), Children = { buttons, pickers, _text } };
 
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         Opened += (_, _) => Populate();
+    }
+
+    private static IAppSettingsService? Settings()
+    {
+        try { return AppServices.Provider.GetService<IAppSettingsService>(); } catch { return null; }
+    }
+
+    private static string? Root()
+    {
+        try { return AppServices.Provider.GetService<IWorkspaceSession>()?.RootPath; } catch { return null; }
     }
 
     private void Populate()
     {
         Therion.Semantics.WorkspaceSemanticModel? ws = null;
         try { ws = AppServices.Provider.GetService<IDocumentService>()?.Workspace; } catch { /* design-time */ }
-        _text.Text = PerfReport.Build(PerfReport.SizeOf(ws));
+        var settings = Settings();
+        var root = Root();
+        _populating = true;
+        try
+        {
+            if (settings is not null)
+            {
+                var user = settings.User;
+                var own = root is not null && user.ProjectPerformance.TryGetValue(root, out var c) ? c : null;
+                PerformanceAdvisor? advisor = null;
+                try { advisor = AppServices.Provider.GetService<PerformanceAdvisor>(); } catch { /* design-time */ }
+                var resolvedDefault = PerformanceProfiles.ActiveProfile(user, null, PerformanceProfiles.IsLarge(advisor?.Size));
+                _projectProfile.ItemsSource = ProjectChoices.Select(p => p.Length == 0
+                    ? string.Format(Tr.Culture, Tr.Get("Perf_ProfileDefault"), PerformanceAdvice.ProfileName(resolvedDefault))
+                    : PerformanceAdvice.ProfileName(p)).ToList();
+                _projectProfile.SelectedIndex = Math.Max(0, Array.IndexOf(ProjectChoices, own?.Profile ?? ""));
+                _projectProfile.IsEnabled = root is not null;
+                _defaultProfile.ItemsSource = DefaultChoices.Select(PerformanceAdvice.ProfileName).ToList();
+                _defaultProfile.SelectedIndex = Math.Max(0, Array.IndexOf(DefaultChoices, user.DefaultPerformanceProfile));
+            }
+        }
+        finally { _populating = false; }
+
+        var profile = settings is null ? string.Empty
+            : PerfReport.ProfileSection(settings.ActiveProfile,
+                root is not null && settings.User.ProjectPerformance.TryGetValue(root, out var choice) ? choice.Overrides : null,
+                settings.Current);
+        _text.Text = profile + PerfReport.Build(PerfReport.SizeOf(ws));
+    }
+
+    private void OnProjectProfileChosen()
+    {
+        if (_populating || Settings() is not { } settings || _projectProfile.SelectedIndex < 0) return;
+        var chosen = ProjectChoices[_projectProfile.SelectedIndex];
+        settings.SetProjectProfile(chosen.Length == 0 ? null : chosen);
+        Populate();
+    }
+
+    private void OnDefaultProfileChosen()
+    {
+        if (_populating || Settings() is not { } settings || _defaultProfile.SelectedIndex < 0) return;
+        var chosen = DefaultChoices[_defaultProfile.SelectedIndex];
+        settings.Update(s => s with { DefaultPerformanceProfile = chosen });
+        Populate();
     }
 }

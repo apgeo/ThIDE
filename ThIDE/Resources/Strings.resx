@@ -4055,4 +4055,44 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Perf_Refresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="Perf_ChipSlow" xml:space="preserve"><value>Slow</value></data>
   <data name="Perf_ChipSlowTip" xml:space="preserve"><value>The interface froze recently. Click for what kept it busy.</value></data>
+  <data name="Perf_Profile_Standard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Perf_Profile_LargeProject" xml:space="preserve"><value>Large project</value></data>
+  <data name="Perf_Profile_LowResources" xml:space="preserve"><value>Low resources</value></data>
+  <data name="Perf_Profile_Auto" xml:space="preserve"><value>Auto (Large project for large projects)</value></data>
+  <data name="Perf_Profile_Custom" xml:space="preserve"><value>with your own changes</value></data>
+  <data name="Perf_ProfileForProject" xml:space="preserve"><value>Profile for this project:</value></data>
+  <data name="Perf_DefaultForAll" xml:space="preserve"><value>Default for projects without their own:</value></data>
+  <data name="Perf_ProfileDefault" xml:space="preserve"><value>Default ({0})</value></data>
+  <data name="Perf_ProfileInForce" xml:space="preserve"><value>Profile in force: {0}</value></data>
+  <data name="Perf_ProfileChanges" xml:space="preserve"><value>It changes, for this project only (your own settings stay as they are):</value></data>
+  <data name="Perf_ProfileNoChanges" xml:space="preserve"><value>It changes nothing: your own settings apply.</value></data>
+  <data name="Perf_On" xml:space="preserve"><value>on</value></data>
+  <data name="Perf_Off" xml:space="preserve"><value>off</value></data>
+  <data name="Perf_Knob_ValidateOnType" xml:space="preserve"><value>Check the whole project while typing</value></data>
+  <data name="Perf_Knob_AutoRecalcLeads" xml:space="preserve"><value>Live leads while typing</value></data>
+  <data name="Perf_Knob_EnableProjectAnalytics" xml:space="preserve"><value>Project statistics and charts</value></data>
+  <data name="Perf_Knob_EnableObjectBrowserEntities" xml:space="preserve"><value>Object Browser entity tabs</value></data>
+  <data name="Perf_Knob_EnableTodoScan" xml:space="preserve"><value>TODO scan</value></data>
+  <data name="Perf_Knob_EnableMediaScan" xml:space="preserve"><value>Media scan</value></data>
+  <data name="Perf_Knob_EnableModel3DAutoPreview" xml:space="preserve"><value>Load the 3D model after compiling</value></data>
+  <data name="Perf_Knob_EditorShowMinimap" xml:space="preserve"><value>Editor minimap</value></data>
+  <data name="Perf_Knob_DiagnosticsWorkspaceScope" xml:space="preserve"><value>Diagnostics for the whole project</value></data>
+  <data name="Perf_Knob_EnableLivePreview" xml:space="preserve"><value>Mainline preview</value></data>
+  <data name="Perf_Knob_EnableMapAutoPreview" xml:space="preserve"><value>Map preview after compiling</value></data>
+  <data name="Perf_Knob_EditorShowIndentGuides" xml:space="preserve"><value>Indent guides</value></data>
+  <data name="Perf_Knob_GitFetchOnOpen" xml:space="preserve"><value>Git fetch when a project opens</value></data>
+  <data name="Perf_Knob_MaxHighlightLines" xml:space="preserve"><value>Highlight files up to (lines)</value></data>
+  <data name="Perf_Knob_MaxHighlightKB" xml:space="preserve"><value>Highlight files up to (KB)</value></data>
+  <data name="Perf_Knob_MaxParseLines" xml:space="preserve"><value>Check files up to (lines)</value></data>
+  <data name="Perf_Knob_MaxParseKB" xml:space="preserve"><value>Check files up to (KB)</value></data>
+  <data name="Perf_SuggestLargeTitle" xml:space="preserve"><value>This is a large project</value></data>
+  <data name="Perf_SuggestLargeMsg" xml:space="preserve"><value>{0} files and {1} stations. The Large project profile turns off the whole-project check while typing, live leads, statistics, the TODO and media scans and loading the 3D model after compiling, for this project only.</value></data>
+  <data name="Perf_SuggestSlowTitle" xml:space="preserve"><value>The interface is slow on this project</value></data>
+  <data name="Perf_SuggestSlowMsg" xml:space="preserve"><value>It froze {0} times in the last two minutes, mostly in {1}. The {2} profile turns off the costliest features for this project only.</value></data>
+  <data name="Perf_SuggestTypingMsg" xml:space="preserve"><value>Typing takes up to {0} ms per key here. The {1} profile turns off the costliest features for this project only.</value></data>
+  <data name="Perf_Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Perf_ShowDetails" xml:space="preserve"><value>Show details</value></data>
+  <data name="Perf_NotNow" xml:space="preserve"><value>Not now</value></data>
+  <data name="Perf_DontSuggest" xml:space="preserve"><value>Don't suggest for this project</value></data>
+  <data name="Perf_Applied" xml:space="preserve"><value>The {0} profile is on for this project. Help ▸ Performance changes it.</value></data>
 </root>

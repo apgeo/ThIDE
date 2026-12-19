@@ -122,6 +122,8 @@ public partial class MainWindow : Window
                     }
                 };
                 vm.Build.QuickExportRequested += (_, _) => _ = ShowQuickExportAsync(vm);
+                if (AppServices.Provider.GetService<Services.Performance.PerformanceAdvisor>() is { } advisor)
+                    advisor.ShowDetailsRequested += (_, _) => new PerformanceWindow().Show(this);
                 vm.ScaffoldProjectRequested += (_, mode) => _ = ShowScaffoldProjectAsync(vm, mode);
                 vm.LinkSurveyRequested += (_, _) => _ = ShowLinkSurveyAsync(null, 0);
                 vm.MeshSurveyRequested += (_, _) => ShowMeshSurvey(vm);
@@ -1494,10 +1496,11 @@ public partial class MainWindow : Window
         }
         var action = new Button { Content = n.ActionLabel };
         Avalonia.Automation.AutomationProperties.SetAutomationId(action, "Toast.Action");
-        var buttons = new StackPanel
+        var buttons = new WrapPanel
         {
             Orientation = Avalonia.Layout.Orientation.Horizontal,
-            Spacing = 6,
+            ItemSpacing = 6,
+            LineSpacing = 4,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
             Children = { action },
         };
@@ -1530,6 +1533,14 @@ public partial class MainWindow : Window
                 _notificationManager.Close(content);
                 n.SecondaryAction!();
             };
+        int more = 0;
+        foreach (var (label, act) in n.MoreToastActions)
+        {
+            var b = new Button { Content = label };
+            Avalonia.Automation.AutomationProperties.SetAutomationId(b, "Toast.MoreAction." + more++);
+            b.Click += (_, _) => { _notificationManager.Close(content); act(); };
+            buttons.Children.Add(b);
+        }
         _notificationManager.Show(content, type, expiration + TimeSpan.FromSeconds(4));
     }
 

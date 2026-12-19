@@ -4055,4 +4055,44 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Perf_Refresh" xml:space="preserve"><value>Reîmprospătează</value></data>
   <data name="Perf_ChipSlow" xml:space="preserve"><value>Lent</value></data>
   <data name="Perf_ChipSlowTip" xml:space="preserve"><value>Interfața s-a blocat recent. Clic pentru a vedea ce a ocupat-o.</value></data>
+  <data name="Perf_Profile_Standard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Perf_Profile_LargeProject" xml:space="preserve"><value>Proiect mare</value></data>
+  <data name="Perf_Profile_LowResources" xml:space="preserve"><value>Resurse puține</value></data>
+  <data name="Perf_Profile_Auto" xml:space="preserve"><value>Automat (Proiect mare pentru proiectele mari)</value></data>
+  <data name="Perf_Profile_Custom" xml:space="preserve"><value>cu modificările dvs.</value></data>
+  <data name="Perf_ProfileForProject" xml:space="preserve"><value>Profil pentru acest proiect:</value></data>
+  <data name="Perf_DefaultForAll" xml:space="preserve"><value>Implicit pentru proiectele fără profil propriu:</value></data>
+  <data name="Perf_ProfileDefault" xml:space="preserve"><value>Implicit ({0})</value></data>
+  <data name="Perf_ProfileInForce" xml:space="preserve"><value>Profil activ: {0}</value></data>
+  <data name="Perf_ProfileChanges" xml:space="preserve"><value>Modifică, doar pentru acest proiect (setările dvs. rămân neschimbate):</value></data>
+  <data name="Perf_ProfileNoChanges" xml:space="preserve"><value>Nu modifică nimic: se aplică setările dvs.</value></data>
+  <data name="Perf_On" xml:space="preserve"><value>pornit</value></data>
+  <data name="Perf_Off" xml:space="preserve"><value>oprit</value></data>
+  <data name="Perf_Knob_ValidateOnType" xml:space="preserve"><value>Verifică tot proiectul în timpul tastării</value></data>
+  <data name="Perf_Knob_AutoRecalcLeads" xml:space="preserve"><value>Piste actualizate în timpul tastării</value></data>
+  <data name="Perf_Knob_EnableProjectAnalytics" xml:space="preserve"><value>Statistici și grafice ale proiectului</value></data>
+  <data name="Perf_Knob_EnableObjectBrowserEntities" xml:space="preserve"><value>Filele de entități din Object Browser</value></data>
+  <data name="Perf_Knob_EnableTodoScan" xml:space="preserve"><value>Căutarea TODO</value></data>
+  <data name="Perf_Knob_EnableMediaScan" xml:space="preserve"><value>Căutarea fișierelor media</value></data>
+  <data name="Perf_Knob_EnableModel3DAutoPreview" xml:space="preserve"><value>Încarcă modelul 3D după compilare</value></data>
+  <data name="Perf_Knob_EditorShowMinimap" xml:space="preserve"><value>Minimapa editorului</value></data>
+  <data name="Perf_Knob_DiagnosticsWorkspaceScope" xml:space="preserve"><value>Diagnostice pentru tot proiectul</value></data>
+  <data name="Perf_Knob_EnableLivePreview" xml:space="preserve"><value>Previzualizarea liniei principale</value></data>
+  <data name="Perf_Knob_EnableMapAutoPreview" xml:space="preserve"><value>Previzualizarea hărții după compilare</value></data>
+  <data name="Perf_Knob_EditorShowIndentGuides" xml:space="preserve"><value>Ghidaje de indentare</value></data>
+  <data name="Perf_Knob_GitFetchOnOpen" xml:space="preserve"><value>Git fetch la deschiderea proiectului</value></data>
+  <data name="Perf_Knob_MaxHighlightLines" xml:space="preserve"><value>Colorează fișierele de până la (linii)</value></data>
+  <data name="Perf_Knob_MaxHighlightKB" xml:space="preserve"><value>Colorează fișierele de până la (KB)</value></data>
+  <data name="Perf_Knob_MaxParseLines" xml:space="preserve"><value>Verifică fișierele de până la (linii)</value></data>
+  <data name="Perf_Knob_MaxParseKB" xml:space="preserve"><value>Verifică fișierele de până la (KB)</value></data>
+  <data name="Perf_SuggestLargeTitle" xml:space="preserve"><value>Acesta este un proiect mare</value></data>
+  <data name="Perf_SuggestLargeMsg" xml:space="preserve"><value>{0} fișiere și {1} stații. Profilul Proiect mare oprește verificarea întregului proiect în timpul tastării, pistele actualizate live, statisticile, căutarea TODO și media și încărcarea modelului 3D după compilare, doar pentru acest proiect.</value></data>
+  <data name="Perf_SuggestSlowTitle" xml:space="preserve"><value>Interfața este lentă pe acest proiect</value></data>
+  <data name="Perf_SuggestSlowMsg" xml:space="preserve"><value>S-a blocat de {0} ori în ultimele două minute, mai ales în {1}. Profilul {2} oprește funcțiile cele mai costisitoare, doar pentru acest proiect.</value></data>
+  <data name="Perf_SuggestTypingMsg" xml:space="preserve"><value>Tastarea durează până la {0} ms pe tastă aici. Profilul {1} oprește funcțiile cele mai costisitoare, doar pentru acest proiect.</value></data>
+  <data name="Perf_Apply" xml:space="preserve"><value>Aplică</value></data>
+  <data name="Perf_ShowDetails" xml:space="preserve"><value>Arată detalii</value></data>
+  <data name="Perf_NotNow" xml:space="preserve"><value>Nu acum</value></data>
+  <data name="Perf_DontSuggest" xml:space="preserve"><value>Nu mai sugera pentru acest proiect</value></data>
+  <data name="Perf_Applied" xml:space="preserve"><value>Profilul {0} este activ pentru acest proiect. Ajutor ▸ Performanță îl schimbă.</value></data>
 </root>

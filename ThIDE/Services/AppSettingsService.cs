@@ -505,6 +505,19 @@ public sealed record AppSettings
     /// <summary>File-explorer sort direction; true = ascending (#15).</summary>
     public bool WorkspaceSortAscending { get; init; } = true;
 
+    /// <summary>
+    /// The performance profile a project uses when it has not chosen its own: Standard, LargeProject,
+    /// LowResources, or Auto (Large project for a large project, else Standard).
+    /// </summary>
+    public string DefaultPerformanceProfile { get; init; } = Performance.PerformanceProfile.Standard;
+
+    /// <summary>Each project's own performance profile and changes, by workspace root (kept on this computer).</summary>
+    public IReadOnlyDictionary<string, Performance.ProjectPerformanceChoice> ProjectPerformance { get; init; } =
+        new Dictionary<string, Performance.ProjectPerformanceChoice>();
+
+    /// <summary>Projects (workspace roots) whose user chose "Don't suggest for this project".</summary>
+    public IReadOnlyList<string> PerformanceSuggestionsMuted { get; init; } = Array.Empty<string>();
+
     public static AppSettings Default { get; } = new();
 }
 
@@ -521,6 +534,18 @@ public interface IAppSettingsService
     void Update(Func<AppSettings, AppSettings> change) => Save(change(Current));
 
     event EventHandler? Changed;
+
+    /// <summary>The user's own settings, without the active project's performance profile.</summary>
+    AppSettings User => Current;
+
+    /// <summary>The performance profile in force for the open project.</summary>
+    string ActiveProfile => Performance.PerformanceProfile.Standard;
+
+    /// <summary>The open project (null: none) and whether it is large; the profile follows it.</summary>
+    void SetActiveProject(string? root, bool isLarge) { }
+
+    /// <summary>Chooses the open project's profile (null: the default profile) and drops its own changes.</summary>
+    void SetProjectProfile(string? profile) { }
 }
 
 public sealed class AppSettingsService : IAppSettingsService
@@ -540,15 +565,66 @@ public sealed class AppSettingsService : IAppSettingsService
         _state = TryLoad() ?? AppSettings.Default;
     }
 
-    public AppSettings Current => _state;
+    // _state is the user's own settings (what settings.json holds); _effective adds the open project's
+    // performance profile and its own changes on top, and is what everything reads.
+    private AppSettings? _effective;
+    private string _activeProfile = Performance.PerformanceProfile.Standard;
+    private string? _projectRoot;
+    private bool _projectLarge;
+
+    public AppSettings Current { get { lock (_writeGate) return _effective ??= Effective(); } }
+
+    public AppSettings User { get { lock (_writeGate) return _state; } }
+
+    public string ActiveProfile { get { lock (_writeGate) { _effective ??= Effective(); return _activeProfile; } } }
 
     public event EventHandler? Changed;
+
+    private Performance.ProjectPerformanceChoice? Choice(AppSettings user) =>
+        _projectRoot is not null && user.ProjectPerformance.TryGetValue(_projectRoot, out var c) ? c : null;
+
+    private AppSettings Effective()
+    {
+        var choice = Choice(_state);
+        _activeProfile = Performance.PerformanceProfiles.ActiveProfile(_state, choice, _projectLarge);
+        return Performance.PerformanceProfiles.Apply(_state, _activeProfile, choice?.Overrides);
+    }
+
+    public void SetActiveProject(string? root, bool isLarge)
+    {
+        bool changed;
+        lock (_writeGate)
+        {
+            if (string.Equals(root, _projectRoot, StringComparison.Ordinal) && isLarge == _projectLarge) return;
+            var before = _effective ??= Effective();
+            _projectRoot = root;
+            _projectLarge = isLarge;
+            _effective = Effective();
+            changed = !Equals(before, _effective);
+        }
+        if (changed) Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetProjectProfile(string? profile)
+    {
+        lock (_writeGate)
+        {
+            if (_projectRoot is not { } root) return;
+            var map = new Dictionary<string, Performance.ProjectPerformanceChoice>(_state.ProjectPerformance, StringComparer.Ordinal);
+            if (profile is null) map.Remove(root);
+            else map[root] = new Performance.ProjectPerformanceChoice { Profile = profile };
+            _state = _state with { ProjectPerformance = map };
+            _effective = Effective();
+            TryWrite();
+        }
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 
     public void Save(AppSettings settings)
     {
         lock (_writeGate)
         {
-            _state = settings;
+            Store(settings);
             TryWrite();
         }
         Changed?.Invoke(this, EventArgs.Empty);
@@ -559,10 +635,29 @@ public sealed class AppSettingsService : IAppSettingsService
         ArgumentNullException.ThrowIfNull(change);
         lock (_writeGate)
         {
-            _state = change(_state);
+            Store(change(_effective ??= Effective()));
             TryWrite();
         }
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    // Callers save what they read (the effective settings) with their change: a setting the profile or
+    // the project controls goes back to the project's own changes, the rest to the user's settings.
+    private void Store(AppSettings saved)
+    {
+        var before = _effective ??= Effective();
+        var choice = Choice(_state);
+        var (user, overrides) = Performance.PerformanceProfiles.Split(saved, before, _state, _activeProfile, choice?.Overrides);
+        if (overrides is not null && _projectRoot is { } root)
+        {
+            var map = new Dictionary<string, Performance.ProjectPerformanceChoice>(user.ProjectPerformance, StringComparer.Ordinal)
+            {
+                [root] = new Performance.ProjectPerformanceChoice { Profile = _activeProfile, Overrides = overrides },
+            };
+            user = user with { ProjectPerformance = map };
+        }
+        _state = user;
+        _effective = Effective();
     }
 
     private AppSettings? TryLoad()
