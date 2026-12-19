@@ -264,6 +264,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
             _modelVersion = -1;
         }
         ActiveThconfig = null;
+        FlushSymbolIndex();   // the pending index is the old root's
         if (old is not null) { try { await old.DisposeAsync().ConfigureAwait(false); } catch { /* best-effort */ } }
     }
 
@@ -718,17 +719,64 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         finally { _revalidateGate.Release(); EndIndexing(); }
     }
 
-    /// <summary>rebuilds the persistent symbol index from the new model and persists it.</summary>
+    /// <summary>
+    /// Rebuilds the symbol index from the new model at once, and persists it: the first index of a session
+    /// straight away, later ones at most once per <see cref="SymbolIndexSaveInterval"/> (a re-check after
+    /// every typing pause would otherwise rewrite the file each time), and the last one on
+    /// <see cref="FlushSymbolIndex"/> — root change, dispose, app exit.
+    /// </summary>
     private void UpdateSymbolIndex(WorkspaceSemanticModel model)
     {
         if (_symbolIndexStore is null) return;
-        try
+        WorkspaceSymbolIndex index;
+        try { index = _symbolIndexStore.Build(RootPath, model); }
+        catch { return; /* best-effort — symbol search still works from the live model */ }
+        SymbolIndex = index;
+
+        lock (_indexSaveGate)
         {
-            var index = _symbolIndexStore.Build(RootPath, model);
-            SymbolIndex = index;
-            _symbolIndexStore.Save(index);
+            _pendingIndex = index;
+            if (_indexSaveScheduled) return;   // the save already due takes this newer index
+            _indexSaveScheduled = true;
+            var wait = _lastIndexSaveUtc + SymbolIndexSaveInterval - DateTime.UtcNow;
+            _indexSaveTimer ??= new Timer(_ => SavePendingIndex());
+            _indexSaveTimer.Change(wait > TimeSpan.Zero ? wait : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
         }
-        catch { /* best-effort — symbol search still works from the live model */ }
+    }
+
+    // Settable for tests only.
+    internal TimeSpan SymbolIndexSaveInterval { get; set; } = TimeSpan.FromSeconds(45);
+    private readonly object _indexSaveGate = new();
+    private readonly object _indexSaveIo = new();   // one writer at a time
+    private WorkspaceSymbolIndex? _pendingIndex;
+    private bool _indexSaveScheduled;
+    private DateTime _lastIndexSaveUtc = DateTime.MinValue;
+    private Timer? _indexSaveTimer;
+
+    // Writes the index waiting to be saved, if any (on a timer thread, or the caller's for a flush).
+    private void SavePendingIndex()
+    {
+        lock (_indexSaveIo)
+        {
+            WorkspaceSymbolIndex? index;
+            lock (_indexSaveGate)
+            {
+                index = _pendingIndex;
+                _pendingIndex = null;
+                _indexSaveScheduled = false;
+                if (index is null) return;
+                _lastIndexSaveUtc = DateTime.UtcNow;
+            }
+            try { _symbolIndexStore?.Save(index); }
+            catch { /* best-effort */ }
+        }
+    }
+
+    /// <summary>Writes the symbol index now if a newer one is waiting to be saved (app exit, root change).</summary>
+    public void FlushSymbolIndex()
+    {
+        lock (_indexSaveGate) _indexSaveTimer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        SavePendingIndex();
     }
 
     private void WatchRoot(string? root)
@@ -898,6 +946,8 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
 
     public async ValueTask DisposeAsync()
     {
+        FlushSymbolIndex();
+        lock (_indexSaveGate) { _indexSaveTimer?.Dispose(); _indexSaveTimer = null; }
         _rootWatcher?.Dispose();
         TherionWorkspace? ws;
         lock (_gate) { ws = _workspace; _workspace = null; }

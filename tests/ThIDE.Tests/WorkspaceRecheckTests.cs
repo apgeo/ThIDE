@@ -1,5 +1,6 @@
-// The live re-check rebuilds the project graph only when a buffer changed, and takes the editor's
-// parse of a buffer instead of parsing it again. Invented files in a temp folder.
+// The live re-check rebuilds the project graph only when a buffer changed, takes the editor's parse
+// of a buffer instead of parsing it again, and writes the symbol index at most once in a while.
+// Invented files in a temp folder.
 
 using System;
 using System.Collections.Generic;
@@ -17,6 +18,17 @@ public sealed class WorkspaceRecheckTests
 {
     private const string Cave =
         "survey cave\n  centreline\n    1 2 10.0 90 0\n  endcentreline\nendsurvey\n";
+
+    private sealed class CountingIndexStore : IWorkspaceSymbolIndexStore
+    {
+        private readonly WorkspaceSymbolIndexStore _inner = new(System.IO.Path.GetTempPath());
+        public readonly List<WorkspaceSymbolIndex> Saved = new();
+        public WorkspaceSymbolIndex? Load(string? root) => null;
+        public void Save(WorkspaceSymbolIndex index) { lock (Saved) Saved.Add(index); }
+        public WorkspaceSymbolIndex Build(string? root, WorkspaceSemanticModel model, int stationLimit = 20000)
+            => _inner.Build(root, model, stationLimit);
+        public int Count { get { lock (Saved) return Saved.Count; } }
+    }
 
     private static async Task<(WorkspaceSessionService Session, string CavePath, TempDir Dir)> LoadAsync(
         IWorkspaceSymbolIndexStore? store = null)
@@ -88,6 +100,34 @@ public sealed class WorkspaceRecheckTests
             // Bound once: the document's bind of that parse is the one the graph holds.
             var doc = DocumentParser.FromParse(cave, Cave, parse!, ParserOptions.Default);
             Assert.Same(session.Model!.PerFile[cave], doc.Semantics);
+        }
+        finally { await session.DisposeAsync(); dir.Dispose(); }
+    }
+
+    [Fact]
+    public async Task The_symbol_index_is_written_once_then_held_until_flushed()
+    {
+        var store = new CountingIndexStore();
+        var (session, cave, dir) = await LoadAsync(store);
+        try
+        {
+            session.SymbolIndexSaveInterval = TimeSpan.FromHours(1);
+            // The first index of the session is written straight away (on a timer thread).
+            for (int i = 0; i < 200 && store.Count == 0; i++) await Task.Delay(25);
+            Assert.Equal(1, store.Count);
+
+            for (int i = 0; i < 3; i++)
+                await session.RevalidateBuffersAsync([new BufferOverlay(cave, Cave.Replace("cave", "cave" + i, StringComparison.Ordinal))]);
+            await Task.Delay(200);
+            Assert.Equal(1, store.Count);
+            Assert.Contains(session.SymbolIndex!.Symbols, s => s.Name == "cave2");
+
+            session.FlushSymbolIndex();
+            Assert.Equal(2, store.Count);
+            Assert.Contains(store.Saved[1].Symbols, s => s.Name == "cave2");
+
+            session.FlushSymbolIndex();   // nothing new to write
+            Assert.Equal(2, store.Count);
         }
         finally { await session.DisposeAsync(); dir.Dispose(); }
     }

@@ -78,6 +78,8 @@ public partial class App : Application
             desktop.Exit += (_, _) => services.GetService<Therion.Blender.Execution.RenderQueue>()?.Shutdown(System.TimeSpan.FromSeconds(5));
             // The versions written for an external compare program go with the app.
             desktop.Exit += (_, _) => (services.GetService<Services.IExternalCompareService>() as System.IDisposable)?.Dispose();
+            // The project's symbol index is written at most once in a while; the last one is written now.
+            desktop.Exit += (_, _) => (services.GetService<Services.IWorkspaceSession>() as Services.WorkspaceSessionService)?.FlushSymbolIndex();
 
             // test/agent-only UI automation server; a no-op unless THIDE_UI_AUTOMATION=1.
             if (Services.UiAutomation.UiAutomationHost.IsRequested)
