@@ -30,6 +30,10 @@ public sealed class TherionWorkspace : IWorkspace
     private readonly Dictionary<string, TextFingerprint> _prints = new(FilePaths.Comparer);
     private long _version;
 
+    // Parsed .xvi files by path, with the length and write time they were read at (under _xviGate).
+    private readonly object _xviGate = new();
+    private readonly Dictionary<string, XviCacheEntry> _xviCache = new(FilePaths.Comparer);
+
     private enum SnapshotOrigin
     {
         /// <summary>Parsed from the file on disk.</summary>
@@ -39,6 +43,8 @@ public sealed class TherionWorkspace : IWorkspace
         /// <summary>A buffer no longer overlaid whose text is what the file now holds (it was saved).</summary>
         SavedBuffer,
     }
+
+    private sealed record XviCacheEntry(long Length, DateTime WriteTimeUtc, XviFile? File);
 
     public string? EntryPointPath { get; private set; }
     public ImmutableArray<string> LoadedFiles
@@ -117,6 +123,7 @@ public sealed class TherionWorkspace : IWorkspace
             _prints.Clear();
             _version++;
         }
+        lock (_xviGate) _xviCache.Clear();
         RaiseChanged();
     }
 
@@ -190,24 +197,59 @@ public sealed class TherionWorkspace : IWorkspace
         var xviList = new List<XviFile>();
         if (extraXvi is not null) xviList.AddRange(extraXvi);
         // Auto-discover .xvi siblings of any loaded .th2 file (best-effort).
-        foreach (var path in snapshot.Keys)
-        {
-            var dir = Path.GetDirectoryName(path);
-            if (string.IsNullOrEmpty(dir) || !Directory.Exists(dir)) continue;
-            if (!path.EndsWith(".th2", StringComparison.OrdinalIgnoreCase)) continue;
-            foreach (var xviPath in Directory.EnumerateFiles(dir, "*.xvi"))
-            {
-                try
-                {
-                    var text = File.ReadAllText(xviPath);
-                    var parsed = new XviParser().Parse(xviPath, text);
-                    if (parsed.Value is not null) xviList.Add(parsed.Value);
-                }
-                catch { /* skip unreadable */ }
-            }
-        }
+        xviList.AddRange(SiblingXviFiles(snapshot.Keys));
 
         return WorkspaceSemanticModel.Build(snapshot, xviList, fileExists: null, FilePaths.Comparer);
+    }
+
+    /// <summary>
+    /// The parsed .xvi files in the folders holding a .th2 of <paramref name="paths"/>. Each folder is
+    /// listed once, and a file is read and parsed again only when its length or write time changed
+    /// since the last build; files no longer found are forgotten.
+    /// </summary>
+    private List<XviFile> SiblingXviFiles(IEnumerable<string> paths)
+    {
+        var folders = new HashSet<string>(FilePaths.Comparer);
+        var found = new List<XviFile>();
+        lock (_xviGate)
+        {
+            var seen = new HashSet<string>(FilePaths.Comparer);
+            foreach (var path in paths)
+            {
+                if (!path.EndsWith(".th2", StringComparison.OrdinalIgnoreCase)) continue;
+                var dir = Path.GetDirectoryName(path);
+                if (string.IsNullOrEmpty(dir) || !folders.Add(dir) || !Directory.Exists(dir)) continue;
+
+                IEnumerable<FileInfo> files;
+                try { files = new DirectoryInfo(dir).EnumerateFiles("*.xvi").ToList(); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
+
+                foreach (var info in files)
+                {
+                    var xviPath = info.FullName;
+                    seen.Add(xviPath);
+                    if (_xviCache.TryGetValue(xviPath, out var entry)
+                        && entry.Length == info.Length && entry.WriteTimeUtc == info.LastWriteTimeUtc)
+                    {
+                        if (entry.File is not null) found.Add(entry.File);
+                        continue;
+                    }
+                    try
+                    {
+                        var parsed = new XviParser().Parse(xviPath, File.ReadAllText(xviPath));
+                        _xviCache[xviPath] = new XviCacheEntry(info.Length, info.LastWriteTimeUtc, parsed.Value);
+                        if (parsed.Value is not null) found.Add(parsed.Value);
+                    }
+                    catch
+                    {
+                        _xviCache.Remove(xviPath);   // skip unreadable; try again next build
+                    }
+                }
+            }
+            foreach (var stale in _xviCache.Keys.Where(k => !seen.Contains(k)).ToList())
+                _xviCache.Remove(stale);
+        }
+        return found;
     }
 
     // Parses a loaded file from disk. The fingerprint is of the text parsed (null on a cache hit).

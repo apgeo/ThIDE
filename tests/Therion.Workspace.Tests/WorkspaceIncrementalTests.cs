@@ -5,9 +5,10 @@ using Therion.Workspace.Editing;
 namespace Therion.Workspace.Tests;
 
 /// <summary>
-/// The workspace does as little work as a change needs: a buffer overlay reuses a parse (and its
-/// bind) the editor already made, only buffers whose text changed are overlaid again, and a file that
-/// holds the text its snapshot was parsed from is not parsed again. Invented files in a temp folder.
+/// The workspace does as little work as a change needs: .xvi files are re-read only when they change,
+/// a buffer overlay reuses a parse (and its bind) the editor already made, only buffers whose text
+/// changed are overlaid again, and a file that holds the text its snapshot was parsed from is not
+/// parsed again. Invented files in a temp folder.
 /// </summary>
 public sealed class WorkspaceIncrementalTests : IDisposable
 {
@@ -29,6 +30,57 @@ public sealed class WorkspaceIncrementalTests : IDisposable
     private static string Survey(string name, params string[] inputs) =>
         string.Concat(inputs.Select(i => $"input {i}\n"))
         + $"survey {name}\n  centreline\n    1 2 3.5 10 -5\n  endcentreline\nendsurvey\n";
+
+    // ---- .xvi cache ------------------------------------------------------------------------
+
+    private const string Xvi = "set XVIgrids {1.0 m}\nset XVIstations {\n  {0.0 0.0 1}\n  {10.0 0.0 2}\n}\nset XVIshots {\n  {0.0 0.0 10.0 0.0}\n}\n";
+
+    [Fact]
+    public async Task An_xvi_file_is_parsed_again_only_when_its_length_or_write_time_changes()
+    {
+        Write("sketch/one.th2", "scrap s1 -projection plan -sketch a.xvi 0 0\nendscrap\n");
+        Write("sketch/two.th2", "scrap s2 -projection plan -sketch b.xvi 0 0\nendscrap\n");
+        var a = Write("sketch/a.xvi", Xvi);
+        var b = Write("sketch/b.xvi", Xvi);
+        var config = Write("thconfig", "source sketch/one.th2\nsource sketch/two.th2\n");
+        await using var ws = NewWorkspace();
+        await ws.LoadAsync(config);
+
+        var first = ws.BuildSemanticModel().Xvi.ByPath;
+        Assert.Equal(2, first.Count);
+
+        var second = ws.BuildSemanticModel().Xvi.ByPath;
+        Assert.Same(first[a].File, second[a].File);
+        Assert.Same(first[b].File, second[b].File);
+
+        // A longer file is read again; the other one is not.
+        File.AppendAllText(a, "set XVIshots {\n  {0.0 0.0 0.0 10.0}\n}\n");
+        var third = ws.BuildSemanticModel().Xvi.ByPath;
+        Assert.NotSame(second[a].File, third[a].File);
+        Assert.Same(second[b].File, third[b].File);
+
+        // Same length, new write time: read again too.
+        File.SetLastWriteTimeUtc(b, File.GetLastWriteTimeUtc(b).AddMinutes(-5));
+        var fourth = ws.BuildSemanticModel().Xvi.ByPath;
+        Assert.NotSame(third[b].File, fourth[b].File);
+        Assert.Same(third[a].File, fourth[a].File);
+
+        // A deleted file leaves the index.
+        File.Delete(a);
+        Assert.False(ws.BuildSemanticModel().Xvi.ByPath.ContainsKey(a));
+    }
+
+    [Fact]
+    public async Task Extra_xvi_files_are_still_taken()
+    {
+        Write("plan.th2", "scrap s1 -projection plan\nendscrap\n");
+        var config = Write("thconfig", "source plan.th2\n");
+        await using var ws = NewWorkspace();
+        await ws.LoadAsync(config);
+        var extraPath = Path.Combine(_dir.Path, "elsewhere", "x.xvi");
+        var extra = new XviParser().Parse(extraPath, Xvi).Value!;
+        Assert.Same(extra, ws.BuildSemanticModel([extra]).Xvi.ByPath[extraPath].File);
+    }
 
     // ---- reusing the editor's parse --------------------------------------------------------
 
