@@ -150,4 +150,35 @@ public class LazyRestoreSafetyTests
         finally { File.SetUnixFileMode(paths[0], mode); }
         Assert.Equal(original, File.ReadAllBytes(paths[0]));
     });
+
+    // ----- the watcher's thread, and changes it did not report ---------------------------------------
+
+    [Fact]
+    public Task A_change_on_disk_to_an_unloaded_tab_is_announced_on_the_UI_thread() => UiThread.RunAsync(async () =>
+    {
+        using var dir = new TempDir();
+        var paths = WriteFiles(dir, 2);
+        var svc = NewService();
+        await RestoreAsync(svc, paths);
+        var doc = svc.Documents[0];
+        _ = doc.DocumentText;   // read once, as a compare window bound to it does
+        var threads = new List<bool>();
+        doc.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(FileDocumentViewModel.DocumentText)) lock (threads) threads.Add(Dispatcher.UIThread.CheckAccess());
+        };
+
+        File.WriteAllText(paths[0], LazyRestoreTests.Survey("s0", 3, extra: "edited elsewhere"));
+        await Task.Run(() => RaiseExternalChange(svc, paths[0], deleted: false));   // the watcher's own thread
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.NotEmpty(threads);
+        Assert.All(threads, Assert.True);
+    });
+
+    private static void RaiseExternalChange(DocumentService svc, string path, bool deleted)
+    {
+        var handler = typeof(DocumentService).GetMethod("OnExternalFileChanged", BindingFlags.NonPublic | BindingFlags.Instance)!;
+        handler.Invoke(svc, [new ExternalFileChange(path, DateTime.UtcNow, deleted)]);
+    }
 }

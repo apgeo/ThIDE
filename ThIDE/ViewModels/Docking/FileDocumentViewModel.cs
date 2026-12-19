@@ -1175,7 +1175,8 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
             _documentText = _savedText = string.Empty;
             Format = null;
         }
-        OnPropertyChanged(nameof(DocumentText));
+        // The watcher reports from its own thread; the compare window and the editor listen on the UI thread.
+        OnUiThread(() => OnPropertyChanged(nameof(DocumentText)));
     }
 
     private void FlashInfo(string message)
