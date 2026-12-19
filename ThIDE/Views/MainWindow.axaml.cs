@@ -123,7 +123,7 @@ public partial class MainWindow : Window
                 };
                 vm.Build.QuickExportRequested += (_, _) => _ = ShowQuickExportAsync(vm);
                 if (AppServices.Provider.GetService<Services.Performance.PerformanceAdvisor>() is { } advisor)
-                    advisor.ShowDetailsRequested += (_, _) => new PerformanceWindow().Show(this);
+                    advisor.ShowDetailsRequested += (_, _) => ShowPerformanceWindow();
                 vm.ScaffoldProjectRequested += (_, mode) => _ = ShowScaffoldProjectAsync(vm, mode);
                 vm.LinkSurveyRequested += (_, _) => _ = ShowLinkSurveyAsync(null, 0);
                 vm.MeshSurveyRequested += (_, _) => ShowMeshSurvey(vm);
@@ -423,7 +423,19 @@ public partial class MainWindow : Window
 
     // Help ▸ Performance, and the status bar's "Slow" chip.
     private void OnPerformanceClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-        => new PerformanceWindow().Show(this);
+        => ShowPerformanceWindow();
+
+    // One Performance window: asking again brings the open one forward (it follows the open project).
+    private PerformanceWindow? _performanceWindow;
+
+    private void ShowPerformanceWindow()
+    {
+        if (_performanceWindow is { } open) { open.Activate(); return; }
+        var w = new PerformanceWindow();
+        w.Closed += (_, _) => { if (ReferenceEquals(_performanceWindow, w)) _performanceWindow = null; };
+        _performanceWindow = w;
+        w.Show(this);
+    }
 
     // Help ▸ Therion Book: open the bundled thbook PDF at page 1 (#1).
     private void OnOpenThbook(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
