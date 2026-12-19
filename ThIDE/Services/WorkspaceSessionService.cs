@@ -243,7 +243,10 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         // warm symbol search from the persisted index immediately, before the (background)
         // graph build replaces it — so "Go to Symbol in Workspace" works the instant a project opens.
         if (_symbolIndexStore is not null)
+        {
+            FlushSymbolIndex();   // re-opening the same root: the index waiting to be saved is newer than the file
             try { SymbolIndex = _symbolIndexStore.Load(full); } catch { /* best-effort */ }
+        }
 
         WatchRoot(full);
         RescanCandidates();
@@ -410,7 +413,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
             await ws.DisposeAsync().ConfigureAwait(false);
             return true;
         }
-        UpdateSymbolIndex(model);
+        UpdateSymbolIndex(ws, model);
         if (old is not null) await old.DisposeAsync().ConfigureAwait(false);
 
         EnsureCandidate(full);
@@ -454,7 +457,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
                 if (model is null) return;   // the graph in place was built from these very files
 
                 if (!TryPublishModel(ws, model, version)) return;
-                UpdateSymbolIndex(model);
+                UpdateSymbolIndex(ws, model);
                 BuffersRevalidated?.Invoke(this, EventArgs.Empty);
             }
             finally { EndIndexing(); }
@@ -534,7 +537,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
                 if (model is not null)
                 {
                     if (!TryPublishModel(ws, model, version)) return;
-                    UpdateSymbolIndex(model);
+                    UpdateSymbolIndex(ws, model);
                 }
                 Raise();
             }
@@ -724,7 +727,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
             if (model is not null)
             {
                 if (!TryPublishModel(ws, model, version)) return;
-                UpdateSymbolIndex(model);
+                UpdateSymbolIndex(ws, model);
             }
             else if (!IsModelCurrent(ws, version)) return;
             Raise();
@@ -738,16 +741,27 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
     /// every typing pause would otherwise rewrite the file each time), and the last one on
     /// <see cref="FlushSymbolIndex"/> — root change, dispose, app exit.
     /// </summary>
-    private void UpdateSymbolIndex(WorkspaceSemanticModel model)
+    private void UpdateSymbolIndex(TherionWorkspace ws, WorkspaceSemanticModel model)
     {
         if (_symbolIndexStore is null) return;
+        // The root is read together with the check that `ws` is still the active workspace: a model of
+        // the project open before a root change must not become the new root's index.
+        string? root;
+        lock (_gate)
+        {
+            if (!ReferenceEquals(_workspace, ws)) return;
+            root = RootPath;
+        }
         WorkspaceSymbolIndex index;
-        try { index = _symbolIndexStore.Build(RootPath, model); }
+        try { index = _symbolIndexStore.Build(root, model); }
         catch { return; /* best-effort — symbol search still works from the live model */ }
+        lock (_gate)
+            if (!ReferenceEquals(_workspace, ws)) return;
         SymbolIndex = index;
 
         lock (_indexSaveGate)
         {
+            if (_indexSaveDisposed) return;
             _pendingIndex = index;
             if (_indexSaveScheduled) return;   // the save already due takes this newer index
             _indexSaveScheduled = true;
@@ -765,6 +779,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
     private bool _indexSaveScheduled;
     private DateTime _lastIndexSaveUtc = DateTime.MinValue;
     private Timer? _indexSaveTimer;
+    private bool _indexSaveDisposed;
 
     // Writes the index waiting to be saved, if any (on a timer thread, or the caller's for a flush).
     private void SavePendingIndex()
@@ -970,7 +985,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
     public async ValueTask DisposeAsync()
     {
         FlushSymbolIndex();
-        lock (_indexSaveGate) { _indexSaveTimer?.Dispose(); _indexSaveTimer = null; }
+        lock (_indexSaveGate) { _indexSaveDisposed = true; _indexSaveTimer?.Dispose(); _indexSaveTimer = null; }
         _rootWatcher?.Dispose();
         TherionWorkspace? ws;
         lock (_gate) { ws = _workspace; _workspace = null; }
