@@ -4095,4 +4095,15 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Perf_NotNow" xml:space="preserve"><value>Nu acum</value></data>
   <data name="Perf_DontSuggest" xml:space="preserve"><value>Nu mai sugera pentru acest proiect</value></data>
   <data name="Perf_Applied" xml:space="preserve"><value>Profilul {0} este activ pentru acest proiect. Ajutor ▸ Performanță îl schimbă.</value></data>
+  <data name="Pref_Src_Profile" xml:space="preserve"><value>Profilul {0}</value></data>
+  <data name="Pref_Src_Project" xml:space="preserve"><value>Setare a proiectului</value></data>
+  <data name="Pref_Src_DefaultProfileTip" xml:space="preserve"><value>Setată de profilul {0}, cel implicit pentru proiectele fără profil propriu.</value></data>
+  <data name="Pref_Src_ProjectProfileTip" xml:space="preserve"><value>Setată de profilul {0}, ales pentru acest proiect.</value></data>
+  <data name="Pref_Src_ProjectTip" xml:space="preserve"><value>Modificată doar pentru acest proiect.</value></data>
+  <data name="Pref_Src_ProfileSets" xml:space="preserve"><value>Valoarea profilului {0}: {1}.</value></data>
+  <data name="Pref_Src_Yours" xml:space="preserve"><value>Setarea dvs.: {0}.</value></data>
+  <data name="Pref_Src_EditTip" xml:space="preserve"><value>Dacă o modificați aici, se schimbă doar pentru acest proiect; setarea dvs. rămâne neschimbată.</value></data>
+  <data name="Pref_Src_UseMine" xml:space="preserve"><value>Folosește setarea mea</value></data>
+  <data name="Pref_SourceNote_Profile" xml:space="preserve"><value>Profilul {0} este activ pentru acest proiect; setările marcate vin din el sau din modificările proprii ale proiectului, iar dacă le modificați aici se schimbă doar pentru acest proiect. Ajutor ▸ Performanță schimbă profilul.</value></data>
+  <data name="Pref_SourceNote_Project" xml:space="preserve"><value>Acest proiect are valori proprii pentru setările marcate; dacă le modificați aici, se schimbă doar pentru acest proiect. Ajutor ▸ Performanță schimbă profilul.</value></data>
 </root>

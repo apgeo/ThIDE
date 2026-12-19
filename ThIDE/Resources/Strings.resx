@@ -4095,4 +4095,15 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Perf_NotNow" xml:space="preserve"><value>Not now</value></data>
   <data name="Perf_DontSuggest" xml:space="preserve"><value>Don't suggest for this project</value></data>
   <data name="Perf_Applied" xml:space="preserve"><value>The {0} profile is on for this project. Help ▸ Performance changes it.</value></data>
+  <data name="Pref_Src_Profile" xml:space="preserve"><value>{0} profile</value></data>
+  <data name="Pref_Src_Project" xml:space="preserve"><value>Project setting</value></data>
+  <data name="Pref_Src_DefaultProfileTip" xml:space="preserve"><value>Set by the {0} profile, the default for projects without a profile of their own.</value></data>
+  <data name="Pref_Src_ProjectProfileTip" xml:space="preserve"><value>Set by the {0} profile, chosen for this project.</value></data>
+  <data name="Pref_Src_ProjectTip" xml:space="preserve"><value>Changed for this project only.</value></data>
+  <data name="Pref_Src_ProfileSets" xml:space="preserve"><value>The {0} profile's value: {1}.</value></data>
+  <data name="Pref_Src_Yours" xml:space="preserve"><value>Your setting: {0}.</value></data>
+  <data name="Pref_Src_EditTip" xml:space="preserve"><value>Changing it here changes it for this project only; your own setting stays as it is.</value></data>
+  <data name="Pref_Src_UseMine" xml:space="preserve"><value>Use my setting</value></data>
+  <data name="Pref_SourceNote_Profile" xml:space="preserve"><value>The {0} profile is on for this project; the marked settings come from it or from the project's own changes, and changing them here changes this project only. Help ▸ Performance changes the profile.</value></data>
+  <data name="Pref_SourceNote_Project" xml:space="preserve"><value>This project has its own values for the marked settings; changing them here changes this project only. Help ▸ Performance changes the profile.</value></data>
 </root>
