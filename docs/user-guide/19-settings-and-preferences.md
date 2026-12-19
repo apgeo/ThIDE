@@ -63,6 +63,48 @@ Guards that keep large caves responsive:
 Individual files that hit a limit show a banner with **Parse anyway / Highlight anyway** so you can
 override case by case.
 
+### Performance profiles
+
+A **performance profile** is a named set of switches that turns off the costliest features for one
+project, without touching your own settings. Open **Help → Performance…** to choose one.
+
+| Profile | What it turns off |
+|---|---|
+| **Standard** | Nothing: your own settings apply. |
+| **Large project** | Checking the whole project while typing, live leads while typing, project statistics and charts, the Object Browser entity tabs, the TODO scan, the media scan, loading the 3D model after compiling, the editor minimap. |
+| **Low resources** | Everything *Large project* turns off, plus: diagnostics for the whole project (only the open file is listed), the mainline preview, the map preview after compiling, indent guides, Git fetch when a project opens; and it lowers the highlight and check limits to 10 000 lines / 512 KB and 10 000 lines / 256 KB. |
+
+**Which settings are in force.** ThIDE puts them together in layers, each one overriding the one
+before:
+
+1. the built-in defaults;
+2. **your settings** — what you set in this window; kept in your `settings.json`;
+3. the **default profile**, chosen once on the Performance page for every project that has no
+   profile of its own — *Standard*, *Large project*, *Low resources* or **Auto**: *Auto* uses
+   *Large project* for a large project (400 files or more, 50 000 stations or more, or an open that
+   took 3 seconds or more) and *Standard* otherwise;
+4. the **project's own profile**, when you pick one for this project on the Performance page;
+5. the **project's own changes**: a switch you change while a profile is in force changes it for this
+   project only (the page then shows the profile *with your own changes*).
+
+Layers 3–5 are stored in your `settings.json` too, per project folder; nothing is written into the
+project. Switching between projects changes which profile is in force; it never rewrites your own
+settings. A setting a profile controls is marked in this window, and the Performance page lists
+everything the profile in force changes.
+
+**Suggestions.** When a project opens and is large, or when the interface freezes or typing becomes
+slow on it, ThIDE suggests a lighter profile in a notification: **Apply**, **Show details** (opens the
+Performance page), **Not now**, or **Don't suggest for this project**. It suggests at most once per
+project per session, and only while the project is not already on that profile.
+
+**The Performance page** (**Help → Performance…**) shows, for the last few minutes on this computer,
+how often the interface stuttered (over 0.1 s), froze (over 0.5 s) or hung (over 2 s) and what it was
+busy with, the features that took the most time on the interface thread and in the background, and
+how long typing takes from a key press to the next frame. It records only feature names and times,
+never file names or contents, and keeps them in memory; a hang over 2 seconds is also written to the
+log. When the interface froze in the last two minutes, the status bar shows **Slow**; click it to
+open the page. **Copy to clipboard** puts the report on the clipboard, for a bug report.
+
 ## Workspace
 
 - **Go to File (Ctrl+P): search only files connected to the active thconfig** — off by default.

@@ -67,6 +67,49 @@ Limite care mențin aplicația receptivă și la peșterile mari:
 Fișierele individuale care ating o limită afișează un banner cu **Analizează oricum / Evidențiază oricum**,
 ca să puteți trece peste limită de la caz la caz.
 
+### Profiluri de performanță
+
+Un **profil de performanță** este un set de comutatoare cu nume care oprește funcțiile cele mai
+costisitoare pentru un proiect, fără să vă modifice setările. Îl alegeți din **Ajutor → Performanță…**.
+
+| Profil | Ce oprește |
+|---|---|
+| **Standard** | Nimic: se aplică setările dvs. |
+| **Proiect mare** | Verificarea întregului proiect în timpul tastării, pistele actualizate în timpul tastării, statisticile și graficele proiectului, filele de entități din Object Browser, căutarea TODO, căutarea fișierelor media, încărcarea modelului 3D după compilare, minimapa editorului. |
+| **Resurse puține** | Tot ce oprește *Proiect mare*, plus: diagnosticele pentru tot proiectul (se listează doar fișierul deschis), previzualizarea liniei principale, previzualizarea hărții după compilare, ghidajele de indentare, Git fetch la deschiderea proiectului; și coboară limitele de colorare și de verificare la 10 000 de linii / 512 KB și 10 000 de linii / 256 KB. |
+
+**Ce setări sunt în vigoare.** ThIDE le compune în straturi, fiecare având prioritate față de cel
+dinainte:
+
+1. valorile implicite ale aplicației;
+2. **setările dvs.** — ce stabiliți în această fereastră; păstrate în `settings.json`;
+3. **profilul implicit**, ales o singură dată pe pagina Performanță pentru toate proiectele fără
+   profil propriu — *Standard*, *Proiect mare*, *Resurse puține* sau **Automat**: *Automat* folosește
+   *Proiect mare* pentru un proiect mare (cel puțin 400 de fișiere, cel puțin 50 000 de stații sau o
+   deschidere care a durat cel puțin 3 secunde) și *Standard* în rest;
+4. **profilul propriu al proiectului**, când alegeți unul pentru acest proiect pe pagina Performanță;
+5. **modificările proprii ale proiectului**: un comutator pe care îl schimbați cât timp un profil este
+   în vigoare se schimbă doar pentru acest proiect (pagina arată atunci profilul *cu modificările dvs.*).
+
+Straturile 3–5 sunt păstrate tot în `settings.json`, pe dosar de proiect; în proiect nu se scrie
+nimic. Trecerea de la un proiect la altul schimbă profilul în vigoare, dar nu vă rescrie setările.
+O setare controlată de un profil este marcată în această fereastră, iar pagina Performanță listează
+tot ce schimbă profilul în vigoare.
+
+**Sugestii.** Când se deschide un proiect mare, sau când interfața se blochează ori tastarea devine
+lentă pe un proiect, ThIDE sugerează un profil mai ușor într-o notificare: **Aplică**, **Arată
+detalii** (deschide pagina Performanță), **Nu acum** sau **Nu mai sugera pentru acest proiect**.
+Sugerează cel mult o dată pe proiect într-o sesiune și doar dacă proiectul nu are deja acel profil.
+
+**Pagina Performanță** (**Ajutor → Performanță…**) arată, pentru ultimele minute pe acest calculator,
+de câte ori interfața a sacadat (peste 0,1 s), s-a blocat (peste 0,5 s) sau nu a răspuns (peste 2 s)
+și cu ce era ocupată, funcțiile care au luat cel mai mult timp pe firul interfeței și în fundal, și cât
+durează tastarea de la apăsarea unei taste până la următorul cadru. Înregistrează doar nume de funcții
+și durate, niciodată nume sau conținut de fișiere, și le ține în memorie; o blocare de peste 2 secunde
+se scrie și în jurnal. Când interfața s-a blocat în ultimele două minute, bara de stare arată
+**Lent**; un clic pe ea deschide pagina. **Copiază în clipboard** pune raportul în clipboard, pentru un raport de
+eroare.
+
 ## Spațiu de lucru
 
 - **Salt la fișier (Ctrl+P): caută doar fișierele conectate la thconfig-ul activ** — dezactivat implicit.
