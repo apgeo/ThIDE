@@ -66,6 +66,7 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     /// </summary>
     public bool ApplyEdits(IReadOnlyList<TextEdit> edits)
     {
+        EnsureLoaded();
         var request = new TextEditsRequest(edits);
         ApplyEditsRequested?.Invoke(this, request);
         if (request.Handled) return request.Applied;
@@ -142,12 +143,32 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     public FileDocumentViewModel(string filePath, string text, MeasurementsViewModel measurements,
         ICommandRegistry? commands = null, IAppSettingsService? settings = null,
         (ParseResult<TherionFile> Parse, ParserOptions Options)? initialParse = null)
+        : this(filePath, measurements, commands, settings)
+    {
+        if (initialParse is { } given) _initialParse = (text, given.Parse, given.Options);
+        SetText(text, reparse: true);
+    }
+
+    /// <summary>
+    /// A tab for <paramref name="filePath"/> that does not read the file yet (a tab restored from the
+    /// last session). It counts as open, not modified, with the file on disk as its text: reading
+    /// <see cref="DocumentText"/> reads the file, and <see cref="EnsureLoaded"/> — when the tab is
+    /// activated or shown — reads and parses it like a normal open.
+    /// </summary>
+    /// <param name="parseOf">The workspace's parse of a file's text, when it has one of exactly that
+    /// text to share; asked when the tab loads.</param>
+    public static FileDocumentViewModel Deferred(string filePath, MeasurementsViewModel measurements,
+        ICommandRegistry? commands = null, IAppSettingsService? settings = null,
+        Func<string, string, (ParseResult<TherionFile> Parse, ParserOptions Options)?>? parseOf = null)
+        => new(filePath, measurements, commands, settings) { _deferred = true, _deferredParseOf = parseOf };
+
+    private FileDocumentViewModel(string filePath, MeasurementsViewModel measurements,
+        ICommandRegistry? commands, IAppSettingsService? settings)
     {
         FilePath = filePath;
         _commands = commands;
         _settings = settings;
         Measurements = measurements;
-        if (initialParse is { } given) _initialParse = (text, given.Parse, given.Options);
 
         Id = filePath;
         Title = System.IO.Path.GetFileName(filePath);
@@ -158,8 +179,71 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
 
         // Re-evaluate the large-file guards when their thresholds change in Preferences (#10).
         if (_settings is not null) { _guardLimits = GuardLimits(); _settings.Changed += OnSettingsChanged; }
+    }
 
-        SetText(text, reparse: true);
+    // ----- deferred loading (restored tabs) ------------------------------------
+    // A restored tab that was never shown holds no text and no parse. Its text is read from disk the
+    // first time something asks for it (search, a save, a compare); the parse waits for EnsureLoaded.
+
+    private volatile bool _deferred;
+    private volatile bool _textRead;
+    private readonly object _loadGate = new();
+    private Func<string, string, (ParseResult<TherionFile> Parse, ParserOptions Options)?>? _deferredParseOf;
+
+    /// <summary>False for a restored tab that has not been activated or shown yet: it has no parse,
+    /// and its text is its file on disk.</summary>
+    public bool IsLoaded => !_deferred;
+
+    /// <summary>The editor's text, or null while the tab is not loaded — the text is then the file on
+    /// disk, for a caller that reads files anyway to read there instead of through this tab.</summary>
+    public string? TextIfLoaded => _deferred ? null : _documentText;
+
+    /// <summary>Reads the file into a deferred tab (text only); a failed read leaves it unread.</summary>
+    private void EnsureText()
+    {
+        if (!_deferred || _textRead) return;
+        lock (_loadGate)
+        {
+            if (!_deferred || _textRead) return;
+            try
+            {
+                var file = SourceFileIo.Read(FilePath);
+                Format = SourceFileIo.FormatOf(file);
+                _documentText = _savedText = file.Text;
+                _textRead = true;
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { /* read again next time */ }
+        }
+    }
+
+    /// <summary>
+    /// Loads a restored tab: reads its file and parses it as a normal open does (taking the
+    /// workspace's parse when it has the same text). A file gone from disk loads empty, with the
+    /// "deleted on disk" banner. Does nothing once loaded.
+    /// </summary>
+    public void EnsureLoaded()
+    {
+        if (!_deferred || _disposed) return;
+        bool missing;
+        Func<string, string, (ParseResult<TherionFile> Parse, ParserOptions Options)?>? parseOf;
+        lock (_loadGate)
+        {
+            if (!_deferred) return;
+            EnsureText();
+            missing = !_textRead;
+            if (missing) _documentText = _savedText = string.Empty;
+            parseOf = _deferredParseOf;
+            _deferredParseOf = null;
+            _textRead = true;
+            _deferred = false;
+        }
+        if (!missing && parseOf?.Invoke(FilePath, _documentText) is { } given)
+            _initialParse = (_documentText, given.Parse, given.Options);
+        OnPropertyChanged(nameof(DocumentText));
+        OnPropertyChanged(nameof(IsLoaded));
+        Reparse();
+        SetWorkspace(_workspace);   // navigation, parent files and cross-file diagnostics were left for now
+        if (missing) NotifyExternalChange(DateTime.Now, deleted: true, autoReload: false);
     }
 
     // Settings are saved for many unrelated reasons (recent files, layout, MRU…); only the
@@ -309,9 +393,10 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
 
     public string DocumentText
     {
-        get => _documentText;
+        get { EnsureText(); return _documentText; }
         set
         {
+            EnsureLoaded();   // an edit to a restored tab makes it a normal, loaded document
             if (SetProperty(ref _documentText, value))
             {
                 IsDirty = !string.Equals(_documentText, _savedText, StringComparison.Ordinal);
@@ -382,15 +467,23 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     /// <summary>Replaces text without triggering a binding loop on the editor, then re-parses.</summary>
     public void SetText(string text, bool reparse)
     {
-        _documentText = text;
-        _savedText = text;          // SetText reflects the persisted (loaded/saved) content.
+        lock (_loadGate)
+        {
+            _documentText = text;
+            _savedText = text;          // SetText reflects the persisted (loaded/saved) content.
+            if (_deferred) _textRead = true;   // a restored tab keeps it, still unparsed, until it loads
+        }
         IsDirty = false;
         OnPropertyChanged(nameof(DocumentText));
         if (reparse) Reparse();
     }
 
     /// <summary>Drops the unsaved edits: the buffer goes back to the last saved text (Save As leaves the original so).</summary>
-    public void RevertToSaved() => SetText(_savedText, reparse: false);
+    public void RevertToSaved()
+    {
+        EnsureText();
+        SetText(_savedText, reparse: false);
+    }
 
     /// <summary>
     /// Records <paramref name="savedText"/> as what is now on disk without touching the buffer — for a
@@ -455,6 +548,7 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     public void SetWorkspace(WorkspaceSemanticModel? workspace)
     {
         _workspace = workspace;
+        if (_deferred) return;   // applied when the tab loads
         // Navigation and the equate-reference diagnostics both depend on the workspace; refresh both
         // on the UI thread (mutating them raises PropertyChanged the editor binds to).
         if (Dispatcher.UIThread.CheckAccess()) ApplyWorkspace();
@@ -558,7 +652,7 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
 
     private void Reparse()
     {
-        if (_disposed) return;
+        if (_disposed || _deferred) return;   // a restored tab parses when it loads
         var initial = _initialParse;
         _initialParse = null;
 
@@ -906,6 +1000,9 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     /// </summary>
     public void NotifyExternalChange(DateTime localTime, bool deleted, bool autoReload)
     {
+        // A restored tab not loaded yet has nothing to reload or keep: it reads the file afresh when
+        // it loads (or loads empty, with the deleted banner, if the file is gone by then).
+        if (_deferred) { ForgetDeferredText(); return; }
         void Apply()
         {
             if (deleted)
@@ -988,6 +1085,7 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
 
     private void ReloadFromDisk()
     {
+        if (_deferred) { ForgetDeferredText(); return; }
         try
         {
             if (!System.IO.File.Exists(FilePath)) return;
@@ -996,6 +1094,19 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
             SetText(file.Text, reparse: true);
         }
         catch { /* leave editor content as-is on read failure */ }
+    }
+
+    // Drops a deferred tab's copy of its file, so the next read takes the file as it is now.
+    private void ForgetDeferredText()
+    {
+        lock (_loadGate)
+        {
+            if (!_deferred) return;
+            _textRead = false;
+            _documentText = _savedText = string.Empty;
+            Format = null;
+        }
+        OnPropertyChanged(nameof(DocumentText));
     }
 
     private void FlashInfo(string message)

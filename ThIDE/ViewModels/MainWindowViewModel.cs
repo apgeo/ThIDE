@@ -929,6 +929,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private Task? _sessionRestored;
 
+    /// <summary>Completes when the last session's workspace and tabs are restored.</summary>
+    internal Task SessionRestored => _sessionRestored ?? Task.CompletedTask;
+
     /// <summary>
     /// Opens the files passed on the command line (file association, "Open with"), once the
     /// previous session is restored. The first <c>.thconfig</c> among them becomes the active
@@ -1000,6 +1003,8 @@ public partial class MainWindowViewModel : ViewModelBase
             // The whole loop runs as ONE batch: tabs are created without being activated, so the
             // per-document tool fan-out (live preview, outline, explorer, analytics, …) and the
             // recent-files settings write happen once at the end instead of once per file.
+            // The tabs open without reading their files: only the one activated at the end loads
+            // now, each other one when it is first activated or shown.
             int timeoutSec = s?.StartupLoadTimeoutSeconds ?? 20;
             var pending = files.Where(System.IO.File.Exists).ToList();
             var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -1019,7 +1024,7 @@ public partial class MainWindowViewModel : ViewModelBase
                     // restore placeholder is holding it; otherwise it lands in the main well.
                     try
                     {
-                        await _documents.OpenFileAsync(path).ConfigureAwait(true); loaded++;
+                        await _documents.OpenFileDeferredAsync(path).ConfigureAwait(true); loaded++;
                         // restore the caret offset so the tab reopens where it was left.
                         if (s?.SessionCaretOffsets is { } carets && carets.TryGetValue(path, out var off) && off > 0 &&
                             _documents.Documents.FirstOrDefault(d => FilePaths.Comparer.Equals(d.FilePath, path)) is { } reopened)
@@ -1357,9 +1362,10 @@ public partial class MainWindowViewModel : ViewModelBase
         if (string.IsNullOrEmpty(outPath)) return;
         try
         {
-            // The editor's buffers, read here on the UI thread; the merge runs off it.
+            // The editor's buffers, read here on the UI thread; the merge runs off it. A tab not
+            // loaded yet is read from disk with the other files.
             var open = _documents.Documents
-                .Where(d => !string.IsNullOrEmpty(d.FilePath))
+                .Where(d => !string.IsNullOrEmpty(d.FilePath) && d.IsLoaded)
                 .GroupBy(d => System.IO.Path.GetFullPath(d.FilePath), Therion.Workspace.Editing.FilePaths.Comparer)
                 .ToDictionary(g => g.Key, g => g.First().DocumentText, Therion.Workspace.Editing.FilePaths.Comparer);
             var disk = Therion.Workspace.Flatten.FlattenFileSource.Disk;
@@ -1798,9 +1804,10 @@ public partial class MainWindowViewModel : ViewModelBase
         var layout = _factory.ResetToDefault();
         _factory.InitLayout(layout);
         Layout = layout;
-        // The fresh layout has an empty document well — re-open the live documents into it.
+        // The fresh layout has an empty document well — re-open the live documents into it, without
+        // bringing each to the front (that would load every restored tab not shown yet).
         foreach (var doc in _documents.Documents.ToList())
-            _factory.OpenDocument(doc);
+            _factory.OpenDocument(doc, activate: false);
         if (_documents.Active is { } active) _factory.OpenDocument(active);
     }
 

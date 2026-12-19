@@ -75,6 +75,13 @@ public interface IDocumentService
     event EventHandler? DocumentChanged;
 
     Task OpenFileAsync(string absolutePath, CancellationToken ct = default);
+    /// <summary>
+    /// Opens a tab for a file without reading or parsing it yet (session restore): the tab loads when
+    /// it is first activated or shown, or reads the file from disk when something asks for its text.
+    /// Otherwise it is an ordinary open — in a batch it is the one activated when the batch ends,
+    /// should it be the last opened.
+    /// </summary>
+    Task OpenFileDeferredAsync(string absolutePath, CancellationToken ct = default) => OpenFileAsync(absolutePath, ct);
     /// <summary>opens a file bypassing the binary/huge-file guard (the "Open anyway" path).</summary>
     Task ForceOpenFileAsync(string absolutePath, CancellationToken ct = default);
 
@@ -370,6 +377,33 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         public void Dispose() { _owner?.EndBatchOpen(); _owner = null; }
     }
 
+    public async Task OpenFileDeferredAsync(string absolutePath, CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(absolutePath)) return;
+        var full = Path.GetFullPath(absolutePath);
+        // Open as usual what is not a plain restore of a file not open yet: it is open already, or the
+        // binary/huge-file guard wants a say, or an open of it is under way.
+        bool pending;
+        lock (_loading) pending = _loading.ContainsKey(full);
+        if (!File.Exists(full) || FindOpen(full) is not null || pending || FileGuard.ShouldBlockTextOpen(full) is not null)
+        {
+            await OpenFileAsync(full, force: false, ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (IsBatchOpenActive) _batchRecents.Add(full);
+        else RecordRecent(full);
+        var doc = Wire(FileDocumentViewModel.Deferred(full, new ViewModels.MeasurementsViewModel(), _commands, _settings, WorkspaceParseOf));
+        FileDocumentViewModel? existing = null;
+        OnUiSync(() => { existing = FindOpen(full); if (existing is null) Documents.Add(doc); });
+        if (existing is not null) { doc.Dispose(); ShowOpened(existing); return; }
+        await _session.EnsureCoversAsync(full, ct).ConfigureAwait(false);
+        doc.SetWorkspace(Workspace);
+        UpdateMembership(doc);
+        ShowOpened(doc);
+        _hooks?.Run(ScriptHookEvent.Open, full);
+    }
+
     private async Task OpenFileAsync(string absolutePath, bool force, CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(absolutePath)) return;
@@ -646,6 +680,8 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
     private void OnExternalFileChanged(ExternalFileChange change)
     {
         if (FindOpen(change.Path) is not { } doc) return;
+        // A restored tab not loaded yet only forgets what it read: no banner, no toast.
+        if (!doc.IsLoaded) { doc.NotifyExternalChange(change.TimeUtc.ToLocalTime(), change.Deleted, autoReload: true); return; }
         bool autoReload = _settings?.Current.AutoReloadExternalChanges ?? true;
         doc.NotifyExternalChange(change.TimeUtc.ToLocalTime(), change.Deleted, autoReload);
 
@@ -938,8 +974,10 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
 
     private FileDocumentViewModel CreateDocument(string path, string text,
         (ParseResult<TherionFile> Parse, ParserOptions Options)? initialParse = null)
+        => Wire(new FileDocumentViewModel(path, text, new ViewModels.MeasurementsViewModel(), _commands, _settings, initialParse));
+
+    private FileDocumentViewModel Wire(FileDocumentViewModel doc)
     {
-        var doc = new FileDocumentViewModel(path, text, new ViewModels.MeasurementsViewModel(), _commands, _settings, initialParse);
         doc.Reparsed += (_, _) => { if (ReferenceEquals(doc, Active)) Raise(); };
         // ValidateOnType: after a per-file re-parse, (debounced) re-validate the whole object graph
         // against every unsaved buffer, so cross-file/project diagnostics track typing, not just saves.
@@ -1011,6 +1049,7 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
     public void SetActive(FileDocumentViewModel? doc)
     {
         if (ReferenceEquals(Active, doc)) return;
+        doc?.EnsureLoaded();   // a restored tab loads the first time it comes to the front
         Active = doc;
         OnUi(() => ActiveDocumentChanged?.Invoke(this, EventArgs.Empty));
         Raise();
