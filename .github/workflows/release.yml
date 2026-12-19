@@ -65,7 +65,7 @@ jobs:
             echo "| **macOS** (Apple Silicon) — portable | [ThIDE-osx-arm64.tar.gz](${BASE}/ThIDE-osx-arm64.tar.gz) |"
             echo "| User Guide (PDF) | [ThIDE-User-Guide.pdf](${BASE}/ThIDE-User-Guide.pdf) |"
             echo ''
-            echo '_Self-contained builds — no system .NET runtime required. The full asset list is in the **Assets** section below._'
+            echo '_Self-contained builds — no system .NET runtime required. They are precompiled (ReadyToRun), so ThIDE starts in about half the time, for a somewhat larger download. The full asset list is in the **Assets** section below._'
             echo 'NOTES_EOF'
           } >> "$GITHUB_OUTPUT"
 
