@@ -137,13 +137,17 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
         }
     }
 
+    /// <param name="initialParse">A parse of <paramref name="text"/> the workspace already made, with the
+    /// options it was made with: the first parse takes it instead of parsing the text again.</param>
     public FileDocumentViewModel(string filePath, string text, MeasurementsViewModel measurements,
-        ICommandRegistry? commands = null, IAppSettingsService? settings = null)
+        ICommandRegistry? commands = null, IAppSettingsService? settings = null,
+        (ParseResult<TherionFile> Parse, ParserOptions Options)? initialParse = null)
     {
         FilePath = filePath;
         _commands = commands;
         _settings = settings;
         Measurements = measurements;
+        if (initialParse is { } given) _initialParse = (text, given.Parse, given.Options);
 
         Id = filePath;
         Title = System.IO.Path.GetFileName(filePath);
@@ -350,6 +354,7 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     }
 
     public TherionFile? Ast { get => _ast; private set => SetProperty(ref _ast, value); }
+
     public SemanticModel? Semantics { get => _semantics; private set => SetProperty(ref _semantics, value); }
     public ISymbolNavigationService? Navigation { get => _navigation; private set => SetProperty(ref _navigation, value); }
 
@@ -358,6 +363,13 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
         get => _diagnostics;
         private set => SetProperty(ref _diagnostics, value);
     }
+
+    /// <summary>The text of the last applied parse, and that parse: the workspace re-check takes it for
+    /// this buffer while the text is still the same, instead of parsing it again.</summary>
+    public (string Text, ParsedDocument Parsed)? LastParse { get; private set; }
+
+    // A parse handed in at construction, taken by the first Reparse when its text is still the buffer's.
+    private (string Text, ParseResult<TherionFile> Parse, ParserOptions Options)? _initialParse;
 
     private IReadOnlyList<string> _completionTerms = Array.Empty<string>();
     /// <summary>Editor autocomplete vocabulary: Therion keywords + this file's station/survey names.</summary>
@@ -547,6 +559,8 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     private void Reparse()
     {
         if (_disposed) return;
+        var initial = _initialParse;
+        _initialParse = null;
 
         // Only Therion source files are parsed/syntax-checked; .log/.txt/etc. are plain text
         // and must not produce spurious diagnostics (#5).
@@ -639,6 +653,7 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
         void Apply(ParsedDocument parsed, IReadOnlyList<TextEdit> separatorFixes, IReadOnlyList<string> completionTerms)
         {
             if (_disposed || token.IsCancellationRequested) return;
+            LastParse = (snapshot, parsed);
             SetPathSeparatorFixes(separatorFixes);
             Ast = parsed.Ast;
             Semantics = parsed.Semantics;
@@ -661,7 +676,9 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
         Task.Run(() =>
         {
             using var probe = ThIDE.Services.Performance.PerfProbe.Measure("Editor.Parse");
-            var parsed = DocumentParser.Parse(FilePath, snapshot, _commands, cancel: token);
+            var parsed = initial is { } given && ReferenceEquals(given.Text, snapshot)
+                ? DocumentParser.FromParse(FilePath, snapshot, given.Parse, given.Options, token)
+                : DocumentParser.Parse(FilePath, snapshot, _commands, cancel: token);
             if (token.IsCancellationRequested) return;
             var separatorFixes = FindPathSeparatorFixes(snapshot);
             // A pure function of the model: built here so the UI thread only assigns it.

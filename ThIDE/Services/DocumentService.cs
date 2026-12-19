@@ -37,9 +37,10 @@ public readonly record struct ThconfigActivation(
 /// </summary>
 public interface IUnsavedBufferProvider
 {
-    /// <summary>Path/text of every open document that is dirty and part of the active object graph.
-    /// Reads the UI-bound document list, so callers must be on the UI thread.</summary>
-    System.Collections.Generic.IReadOnlyList<(string Path, string Text)> DirtyBuffers();
+    /// <summary>Path/text of every open document that is dirty and part of the active object graph, with
+    /// the editor's parse of that text when the workspace can take it as is. Reads the UI-bound document
+    /// list, so callers must be on the UI thread.</summary>
+    System.Collections.Generic.IReadOnlyList<BufferOverlay> DirtyBuffers();
 }
 
 public interface IDocumentService
@@ -413,7 +414,9 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         {
             // Decoded the way Therion reads it (an `encoding` line, a BOM, else UTF-8), and saved back the same way.
             var file = await Task.Run(() => SourceFileIo.Read(full), ct).ConfigureAwait(false);
-            var created = CreateDocument(full, file.Text);
+            // The workspace usually parsed this very text already (session restore, a file of the
+            // project): the document takes that parse rather than making its own.
+            var created = CreateDocument(full, file.Text, WorkspaceParseOf(full, file.Text));
             created.Format = SourceFileIo.FormatOf(file);
             // Re-check on the UI thread: an open that began before this one registered may have added it.
             FileDocumentViewModel? existing = null;
@@ -569,17 +572,16 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         try { await Task.Delay(600, ct).ConfigureAwait(false); } catch { return; }
         if (ct.IsCancellationRequested) return;
 
-        // Overlay every open, dirty, in-graph document; the session restores the rest from disk.
-        var buffers = DirtyBuffers();
+        // Overlay every open, dirty, in-graph document; the session restores the rest from disk. The
+        // delay resumed on a pool thread, and the document list is read on the UI thread only.
+        System.Collections.Generic.IReadOnlyList<BufferOverlay> buffers = [];
+        try { OnUiSync(() => buffers = DirtyBuffers()); }
+        catch { return; }
+        if (ct.IsCancellationRequested) return;
         try { await _session.RevalidateBuffersAsync(buffers, ct).ConfigureAwait(false); }
         catch { /* best-effort live validation */ }
     }
 
-    /// <summary>
-    /// The open, dirty, in-graph buffers to overlay — the same set live validation uses. Also read by the
-    /// in-app MCP host so an agent sees the editor's unsaved state, not the last save (T-03.2). Enumerates
-    /// the UI-bound document list, so it must be called on the UI thread.
-    /// </summary>
     // ---- ISnippetEditor (assistant code-block actions, CAP-03) --------------
     // The active document raises an event its editor view handles, so the insert/replace runs through
     // the normal document pipeline: native undo, dirty tracking, and the existing re-parse/re-lint.
@@ -599,11 +601,38 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         return SnippetOutcome.Applied;
     }
 
-    public System.Collections.Generic.IReadOnlyList<(string Path, string Text)> DirtyBuffers() =>
-        Documents
-            .Where(d => d.IsDirty && !string.IsNullOrEmpty(d.FilePath) && _session.Covers(d.FilePath))
-            .Select(d => (d.FilePath, d.DocumentText))
-            .ToList();
+    /// <summary>
+    /// The open, dirty, in-graph buffers to overlay — the same set live validation uses. Also read by the
+    /// in-app MCP host so an agent sees the editor's unsaved state, not the last save. Enumerates
+    /// the UI-bound document list, so it must be called on the UI thread. A buffer carries the editor's own
+    /// parse while that parse is of its current text, so the workspace does not parse it a second time.
+    /// </summary>
+    public System.Collections.Generic.IReadOnlyList<BufferOverlay> DirtyBuffers()
+    {
+        bool shareParses = DocumentParser.ParsesLikeWorkspace(_commands);
+        var buffers = new System.Collections.Generic.List<BufferOverlay>();
+        foreach (var d in Documents)
+        {
+            if (!d.IsDirty || string.IsNullOrEmpty(d.FilePath) || !_session.Covers(d.FilePath)) continue;
+            var text = d.DocumentText;
+            buffers.Add(shareParses && d.LastParse is { } last && last.Parsed.Parse is { } parse
+                        && string.Equals(last.Text, text, StringComparison.Ordinal)
+                ? new BufferOverlay(d.FilePath, text, parse, last.Parsed.Options)
+                : new BufferOverlay(d.FilePath, text));
+        }
+        return buffers;
+    }
+
+    // The workspace's parse of `path` when it was made from exactly `text`, with the options and
+    // commands this document would parse it with; else null (the document parses it itself).
+    private (ParseResult<TherionFile>, ParserOptions)? WorkspaceParseOf(string path, string text)
+    {
+        if (!DocumentParser.ParsesLikeWorkspace(_commands)) return null;
+        var (type, parseable) = DocumentParser.Classify(path, text);
+        if (!parseable || type == SourceFileType.PlainText) return null;
+        var options = ParserOptionsHost.Current;
+        return _session.TryGetParse(path, text, options) is { } parse ? (parse, options) : null;
+    }
 
     /// <summary>Flags a document's orphan banner: true when it isn't in the active graph (#4).</summary>
     private void UpdateMembership(FileDocumentViewModel doc)
@@ -907,9 +936,10 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         return true;
     }
 
-    private FileDocumentViewModel CreateDocument(string path, string text)
+    private FileDocumentViewModel CreateDocument(string path, string text,
+        (ParseResult<TherionFile> Parse, ParserOptions Options)? initialParse = null)
     {
-        var doc = new FileDocumentViewModel(path, text, new ViewModels.MeasurementsViewModel(), _commands, _settings);
+        var doc = new FileDocumentViewModel(path, text, new ViewModels.MeasurementsViewModel(), _commands, _settings, initialParse);
         doc.Reparsed += (_, _) => { if (ReferenceEquals(doc, Active)) Raise(); };
         // ValidateOnType: after a per-file re-parse, (debounced) re-validate the whole object graph
         // against every unsaved buffer, so cross-file/project diagnostics track typing, not just saves.

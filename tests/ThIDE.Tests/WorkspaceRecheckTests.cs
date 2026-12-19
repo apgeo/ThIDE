@@ -1,0 +1,134 @@
+// The live re-check rebuilds the project graph only when a buffer changed, takes the editor's parse
+// of a buffer instead of parsing it again, and writes the symbol index at most once in a while.
+// Invented files in a temp folder.
+
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Therion.Semantics;
+using Therion.Syntax;
+using Therion.Workspace;
+using ThIDE.Services;
+using Xunit;
+
+namespace ThIDE.Tests;
+
+public sealed class WorkspaceRecheckTests
+{
+    private const string Cave =
+        "survey cave\n  centreline\n    1 2 10.0 90 0\n  endcentreline\nendsurvey\n";
+
+    private sealed class CountingIndexStore : IWorkspaceSymbolIndexStore
+    {
+        private readonly WorkspaceSymbolIndexStore _inner = new(System.IO.Path.GetTempPath());
+        public readonly List<WorkspaceSymbolIndex> Saved = new();
+        public WorkspaceSymbolIndex? Load(string? root) => null;
+        public void Save(WorkspaceSymbolIndex index) { lock (Saved) Saved.Add(index); }
+        public WorkspaceSymbolIndex Build(string? root, WorkspaceSemanticModel model, int stationLimit = 20000)
+            => _inner.Build(root, model, stationLimit);
+        public int Count { get { lock (Saved) return Saved.Count; } }
+    }
+
+    private static async Task<(WorkspaceSessionService Session, string CavePath, TempDir Dir)> LoadAsync(
+        IWorkspaceSymbolIndexStore? store = null)
+    {
+        var dir = new TempDir();
+        var cave = dir.Write("cave.th", Cave);
+        var cfg = dir.Write("cave.thconfig", "source cave.th\n");
+        var session = new WorkspaceSessionService(new StubSniffer(), new FakeSettings(), symbolIndexStore: store);
+        await session.SetRootAsync(dir.Path);
+        Assert.True(await session.SetActiveThconfigAsync(cfg));
+        return (session, cave, dir);
+    }
+
+    [Fact]
+    public async Task A_recheck_with_no_changed_buffer_keeps_the_graph()
+    {
+        var (session, cave, dir) = await LoadAsync();
+        try
+        {
+            int revalidated = 0;
+            session.BuffersRevalidated += (_, _) => Interlocked.Increment(ref revalidated);
+            var edited = Cave.Replace("survey cave", "survey edited", StringComparison.Ordinal);
+
+            await session.RevalidateBuffersAsync([new BufferOverlay(cave, edited)]);
+            var model = session.Model;
+            Assert.Contains("edited", model!.SurveysByFullName.Keys);
+            Assert.Equal(1, revalidated);
+
+            // The same buffer again: nothing to overlay, so nothing is built or announced.
+            await session.RevalidateBuffersAsync([new BufferOverlay(cave, new string(edited.ToCharArray()))]);
+            Assert.Same(model, session.Model);
+            Assert.Equal(1, revalidated);
+
+            // Closing the buffer brings the file back from disk, and that is rebuilt.
+            await session.RevalidateBuffersAsync([]);
+            Assert.Contains("cave", session.Model!.SurveysByFullName.Keys);
+            Assert.Equal(2, revalidated);
+        }
+        finally { await session.DisposeAsync(); dir.Dispose(); }
+    }
+
+    [Fact]
+    public async Task A_recheck_takes_the_editors_parse_and_bind()
+    {
+        var (session, cave, dir) = await LoadAsync();
+        try
+        {
+            var edited = Cave.Replace("10.0", "12.5", StringComparison.Ordinal);
+            var parsed = DocumentParser.Parse(cave, edited, options: ParserOptions.Default);
+            Assert.NotNull(parsed.Parse);
+
+            await session.RevalidateBuffersAsync([new BufferOverlay(cave, edited, parsed.Parse, parsed.Options)]);
+            Assert.Same(parsed.Semantics, session.Model!.PerFile[cave]);
+        }
+        finally { await session.DisposeAsync(); dir.Dispose(); }
+    }
+
+    [Fact]
+    public async Task An_editor_opening_a_loaded_file_gets_the_workspace_parse_of_the_same_text()
+    {
+        var (session, cave, dir) = await LoadAsync();
+        try
+        {
+            var parse = session.TryGetParse(cave, Cave, ParserOptions.Default);
+            Assert.NotNull(parse);
+            Assert.Null(session.TryGetParse(cave, Cave + "\n", ParserOptions.Default));
+            Assert.Null(session.TryGetParse(cave, Cave, new ParserOptions(ParserMode.Strict)));
+
+            // Bound once: the document's bind of that parse is the one the graph holds.
+            var doc = DocumentParser.FromParse(cave, Cave, parse!, ParserOptions.Default);
+            Assert.Same(session.Model!.PerFile[cave], doc.Semantics);
+        }
+        finally { await session.DisposeAsync(); dir.Dispose(); }
+    }
+
+    [Fact]
+    public async Task The_symbol_index_is_written_once_then_held_until_flushed()
+    {
+        var store = new CountingIndexStore();
+        var (session, cave, dir) = await LoadAsync(store);
+        try
+        {
+            session.SymbolIndexSaveInterval = TimeSpan.FromHours(1);
+            // The first index of the session is written straight away (on a timer thread).
+            for (int i = 0; i < 200 && store.Count == 0; i++) await Task.Delay(25);
+            Assert.Equal(1, store.Count);
+
+            for (int i = 0; i < 3; i++)
+                await session.RevalidateBuffersAsync([new BufferOverlay(cave, Cave.Replace("cave", "cave" + i, StringComparison.Ordinal))]);
+            await Task.Delay(200);
+            Assert.Equal(1, store.Count);
+            Assert.Contains(session.SymbolIndex!.Symbols, s => s.Name == "cave2");
+
+            session.FlushSymbolIndex();
+            Assert.Equal(2, store.Count);
+            Assert.Contains(store.Saved[1].Symbols, s => s.Name == "cave2");
+
+            session.FlushSymbolIndex();   // nothing new to write
+            Assert.Equal(2, store.Count);
+        }
+        finally { await session.DisposeAsync(); dir.Dispose(); }
+    }
+}
