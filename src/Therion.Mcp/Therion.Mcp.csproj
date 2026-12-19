@@ -12,6 +12,8 @@
   -->
   <ItemGroup>
     <PackageReference Include="ModelContextProtocol" Version="1.4.1" />
+    <!-- The SDK above pulls System.Text.Json 10.0.6, which has published advisories; 10.0.16 fixes them. -->
+    <PackageReference Include="System.Text.Json" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

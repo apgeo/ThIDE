@@ -42,7 +42,7 @@ The application is in an alpha development stage: there are known bugs to be fix
 ## Getting started
 
 ### Prerequisites
-- **.NET 10 SDK** (`10.0.x`). The libraries still build for .NET 8 as well (see [Reusing the libraries](docs/architecture.md#reusing-the-libraries)).
+- **.NET 10 SDK** (`10.0.x`). The libraries also build for .NET 8 (see [Reusing the libraries](docs/architecture.md#reusing-the-libraries)).
 - A platform web engine for the optional 3D viewer: WebView2 (bundled on Windows 11 / modern Edge), WKWebView (built into macOS), or WebKitGTK on Linux (`apt install libwebkit2gtk-4.1-0`).
 - The external **Therion toolchain** for compiling (see [External tools](docs/usage.md#external-tools)).
 
