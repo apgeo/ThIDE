@@ -58,6 +58,9 @@ public partial class App : Application
 
         // Measures, in memory, how long the UI does not react to input; hangs over 2 s go to the log.
         Services.Performance.UiResponsivenessMonitor.Start(services.GetRequiredService<Services.ILogService>());
+        // A panel whose rebuild fails off the UI thread says so in the log instead of failing silently.
+        var activityLog = services.GetRequiredService<Services.ILogService>();
+        Services.RefreshGate.FailureReported += activityLog.Warning;
         // The performance profile follows the open project, and a lighter one is suggested when it is slow.
         services.GetRequiredService<Services.Performance.PerformanceAdvisor>();
 

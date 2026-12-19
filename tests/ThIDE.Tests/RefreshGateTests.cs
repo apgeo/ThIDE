@@ -128,11 +128,17 @@ public sealed class RefreshGateTests
         public readonly List<Func<int>> JobBodies = new();
         public readonly List<int> Applied = new();
         public int Source;
+        public bool PrepareThrows;
         public readonly RefreshGate Gate;
 
         public ComputedHarness() =>
             Gate = RefreshGate.Computed<int>(
-                () => { int v = Source; return _ => v * 10; },
+                () =>
+                {
+                    if (PrepareThrows) throw new InvalidOperationException("invented prepare failure");
+                    int v = Source;
+                    return _ => v * 10;
+                },
                 Applied.Add,
                 postBackground: Background.Enqueue, onUiThread: () => true, postUi: Ui.Enqueue,
                 run: f =>
@@ -140,9 +146,24 @@ public sealed class RefreshGateTests
                     var tcs = new System.Threading.Tasks.TaskCompletionSource<int>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
                     Jobs.Add(tcs); JobBodies.Add(f);
                     return tcs.Task;
-                });
+                }).Named("TestPanel-" + Guid.NewGuid().ToString("N"));
 
         public void Finish(int i) => Jobs[i].SetResult(JobBodies[i]());
+
+        public void Fail(int i) => Jobs[i].SetException(new InvalidOperationException("invented build failure"));
+
+        public void RunBackground() { while (Background.Count > 0) Background.Dequeue()(); }
+
+        /// <summary>The failure lines this gate reported while <paramref name="body"/> ran.</summary>
+        public List<string> Reported(Action body)
+        {
+            var lines = new List<string>();
+            void OnReported(string line) { if (line.StartsWith(Gate.Name!, StringComparison.Ordinal)) lock (lines) lines.Add(line); }
+            RefreshGate.FailureReported += OnReported;
+            try { body(); }
+            finally { RefreshGate.FailureReported -= OnReported; }
+            return lines;
+        }
 
         public void DrainUi(int expected)
         {
@@ -188,6 +209,157 @@ public sealed class RefreshGateTests
         h.Gate.RefreshNow();
         Assert.Equal(new[] { 30 }, h.Applied);
         Assert.Empty(h.Jobs);
+    }
+
+    [Fact]
+    public void A_failed_build_is_reported_once_and_retried_only_on_the_next_request()
+    {
+        var h = new ComputedHarness { Source = 1 };
+        var reported = h.Reported(() =>
+        {
+            h.Gate.SetShown(true);
+            h.RunBackground();
+            h.Fail(0);
+            h.DrainUi(1);
+            Assert.Empty(h.Applied);
+            Assert.True(h.Gate.IsStale);           // the next request or show tries again…
+            Assert.True(h.Gate.IsIdle);
+            Assert.Empty(h.Background);             // …but nothing re-queues by itself
+
+            h.Gate.Request();                        // fails the same way: not reported again
+            h.RunBackground();
+            h.Fail(1);
+            h.DrainUi(1);
+
+            h.Gate.Request();                        // a success clears the failure
+            h.RunBackground();
+            h.Finish(2);
+            h.DrainUi(1);
+            Assert.Equal(new[] { 10 }, h.Applied);
+            Assert.False(h.Gate.IsStale);
+
+            h.Gate.Request();                        // so a new failure is reported again
+            h.RunBackground();
+            h.Fail(3);
+            h.DrainUi(1);
+        });
+        Assert.Equal(4, h.Jobs.Count);
+        Assert.Equal(2, reported.Count);
+        Assert.Contains("invented build failure", reported[0]);
+    }
+
+    [Fact]
+    public void A_throwing_prepare_is_reported_and_does_not_leave_the_gate_busy()
+    {
+        var h = new ComputedHarness { Source = 1 };
+        var reported = h.Reported(() =>
+        {
+            h.Gate.SetShown(true);
+            h.RunBackground();                       // job 0 runs
+            h.PrepareThrows = true;
+            h.Gate.Request();
+            h.RunBackground();                       // its replacement cannot even be prepared
+            Assert.Single(h.Jobs);
+            Assert.True(h.Gate.IsIdle);
+            Assert.True(h.Gate.IsStale);
+
+            h.Finish(0);                             // the superseded job's result is dropped
+            h.DrainUi(1);
+            Assert.Empty(h.Applied);
+
+            h.PrepareThrows = false;
+            h.Gate.Request();
+            h.RunBackground();
+            h.Finish(1);
+            h.DrainUi(1);
+        });
+        Assert.Equal(new[] { 10 }, h.Applied);
+        Assert.Contains("invented prepare failure", Assert.Single(reported));
+    }
+
+    [Fact]
+    public void A_request_after_the_current_build_lets_it_finish_then_builds_once_more()
+    {
+        var h = new ComputedHarness { Source = 1 };
+        h.Gate.SetShown(true);
+        h.RunBackground();
+        h.Source = 2;
+        for (int i = 0; i < 3; i++) h.Gate.RequestAfterCurrent();
+        Assert.Empty(h.Background);                  // the running build is not cancelled
+        h.Finish(0);
+        h.DrainUi(1);
+        Assert.Equal(new[] { 10 }, h.Applied);       // its result is shown…
+        h.RunBackground();
+        Assert.Equal(2, h.Jobs.Count);               // …and one more build follows for the newer state
+        h.Finish(1);
+        h.DrainUi(1);
+        Assert.Equal(new[] { 10, 20 }, h.Applied);
+        Assert.Empty(h.Background);
+    }
+
+    [Fact]
+    public void A_request_after_a_build_that_fails_still_builds_once_more_but_does_not_loop()
+    {
+        var h = new ComputedHarness { Source = 1 };
+        h.Reported(() =>
+        {
+            h.Gate.SetShown(true);
+            h.RunBackground();
+            h.Source = 2;
+            h.Gate.RequestAfterCurrent();
+            h.Fail(0);
+            h.DrainUi(1);
+            h.RunBackground();
+            Assert.Equal(2, h.Jobs.Count);           // the newer state is still built
+            h.Fail(1);
+            h.DrainUi(1);
+            h.RunBackground();
+            Assert.Equal(2, h.Jobs.Count);           // a failure alone does not build again
+        });
+        Assert.True(h.Gate.IsStale);
+    }
+
+    [Fact]
+    public void A_request_after_the_current_one_while_a_rebuild_is_only_queued_is_not_lost()
+    {
+        var h = new ComputedHarness { Source = 1 };
+        h.Gate.SetShown(true);
+        h.RunBackground();
+        h.Finish(0);
+        h.DrainUi(1);
+        h.Gate.Request();                            // queued…
+        h.Gate.RefreshNow();                         // …then an explicit refresh builds at once
+        Assert.Equal(new[] { 10, 10 }, h.Applied);
+        h.Source = 3;
+        h.Gate.RequestAfterCurrent();                // a change before the queued run
+        h.RunBackground();
+        Assert.Equal(2, h.Jobs.Count);
+        h.Finish(1);
+        h.DrainUi(1);
+        Assert.Equal(30, h.Applied[^1]);
+    }
+
+    [Fact]
+    public void Refresh_now_while_a_build_runs_drops_the_late_result()
+    {
+        var h = new ComputedHarness { Source = 1 };
+        h.Gate.SetShown(true);
+        h.RunBackground();
+        h.Source = 2;
+        h.Gate.RefreshNow();
+        Assert.Equal(new[] { 20 }, h.Applied);
+        Assert.True(h.Gate.IsIdle);
+        h.Jobs[0].SetResult(10);
+        h.DrainUi(1);
+        Assert.Equal(new[] { 20 }, h.Applied);
+    }
+
+    [Fact]
+    public void Refresh_now_that_throws_leaves_the_panel_stale()
+    {
+        var h = new ComputedHarness { PrepareThrows = true };
+        Assert.Throws<InvalidOperationException>(() => h.Gate.RefreshNow());
+        Assert.True(h.Gate.IsStale);
     }
 
     [Fact]

@@ -271,6 +271,73 @@ public sealed class LivePreviewSceneTests
     });
 
     [Fact]
+    public void An_angle_drag_during_a_build_that_fails_still_builds_the_last_angle() => UiThread.Run(() =>
+    {
+        using var project = new SyntheticPreviewProject(3, 10);
+        var vm = new LivePreviewViewModel(project.Documents(out _));
+        var held = new HeldBuilds();
+        vm.RunBuild = held.Run;
+        vm.Gate.SetShown(true);
+        vm.ViewMode = "custom";
+        RefreshGateTestExtensions.Pump();
+        Assert.Single(held.Jobs);                 // building the 90° profile
+
+        for (int a = 91; a <= 120; a++) { vm.CustomAzimuth = a; RefreshGateTestExtensions.Pump(); }
+        held.Results[0].SetException(new InvalidOperationException("invented failure"));
+        PumpUntil(() => held.Jobs.Count == 2);    // the failed build is followed by one for the last angle
+        held.Finish(1);
+        PumpUntil(() => vm.Status.StartsWith("Profile 120°", StringComparison.Ordinal));
+        RefreshGateTestExtensions.Pump();
+        Assert.Equal(2, held.Jobs.Count);
+        Assert.True(vm.Gate.IsIdle);
+    });
+
+    [Fact]
+    public void An_angle_step_after_a_refresh_while_a_build_is_queued_is_built() => UiThread.Run(() =>
+    {
+        using var project = new SyntheticPreviewProject(3, 10);
+        var vm = new LivePreviewViewModel(project.Documents(out var changed));
+        var held = new HeldBuilds();
+        vm.RunBuild = held.Run;
+        vm.Gate.SetShown(true);
+        vm.ViewMode = "custom";
+        RefreshGateTestExtensions.Pump();
+        held.Finish(0);
+        PumpUntil(() => vm.Status.StartsWith("Profile 90°", StringComparison.Ordinal));
+
+        changed();                                // a rebuild is queued…
+        vm.RefreshCommand.Execute(null);          // …the Refresh command builds at once…
+        vm.CustomAzimuth = 100;                   // …and the angle moves before the queued run
+        RefreshGateTestExtensions.Pump();
+        Assert.Equal(2, held.Jobs.Count);
+        held.Finish(1);
+        PumpUntil(() => vm.Status.StartsWith("Profile 100°", StringComparison.Ordinal));
+    });
+
+    [Fact]
+    public void A_dialog_preview_keeps_the_models_it_was_given_when_an_older_build_ends() => UiThread.Run(() =>
+    {
+        using var project = new SyntheticPreviewProject(3, 10);
+        var vm = LivePreviewViewModel.CreateStandalone();
+        var held = new HeldBuilds();
+        vm.RunBuild = held.Run;
+        vm.Gate.SetShown(true);
+        vm.ViewMode = "north";
+        RefreshGateTestExtensions.Pump();
+        Assert.Single(held.Jobs);                 // a build of nothing (no models yet) runs
+
+        vm.SetModels(project.Workspace.PerFile.Values.ToList());
+        var dialog = Dump(vm, project.Dir);
+        Assert.Equal(30, vm.FullSegments.Count);
+        held.Results[0].SetResult(LivePreviewScene.Empty);
+        RefreshGateTestExtensions.Pump();
+        System.Threading.Thread.Sleep(20);
+        RefreshGateTestExtensions.Pump();
+        Assert.Equal(dialog, Dump(vm, project.Dir));
+        Assert.True(vm.Gate.IsIdle);
+    });
+
+    [Fact]
     public void A_hidden_preview_does_not_build_on_project_changes() => UiThread.Run(() =>
     {
         using var project = new SyntheticPreviewProject(2, 5);

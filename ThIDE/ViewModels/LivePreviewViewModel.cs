@@ -372,8 +372,8 @@ public sealed partial class LivePreviewViewModel : ObservableObject
             OnPropertyChanged(nameof(ProfileAzimuth));
             OnPropertyChanged(nameof(ViewLabel));
             // While a build runs, a drag only moves the angle: cancelling on every step would never
-            // let a build finish. The finished build sees the angle moved and builds once more.
-            if (Gate.IsIdle) Gate.Request();
+            // let a build finish. Once it ends (shown or failed), the gate builds the last angle.
+            Gate.RequestAfterCurrent();
         }
     }
     partial void OnSeparateComponentsChanged(bool value) => Gate.Request();
@@ -500,10 +500,6 @@ public sealed partial class LivePreviewViewModel : ObservableObject
     {
         try { ShowScene(scene); }
         finally { RefreshHighlights(); }
-        // The view changed while this scene was being built (an angle-slider drag skips requests
-        // while a build runs): build again for the current view.
-        if (scene.IsElevation != IsElevation || scene.Azimuth != ProfileAzimuth || scene.SeparateComponents != SeparateComponents)
-            Gate.Request();
     }
 
     private void ShowScene(LivePreviewScene scene)

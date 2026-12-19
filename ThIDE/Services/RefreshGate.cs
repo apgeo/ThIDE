@@ -5,7 +5,9 @@
 //   * a stale panel rebuilds once it is shown, and while shown, once per burst of events;
 //   * the rebuild is posted at Background priority, so input and painting go first;
 //   * a gate made with Computed builds on a pool thread and only applies the result on the UI
-//     thread; a newer request cancels an older build.
+//     thread; a newer request cancels an older build;
+//   * a build that fails is logged (once per distinct error) and leaves the panel stale: the next
+//     request or show tries again, but a failure never re-queues by itself.
 // The view tells the gate when the panel is shown (see PanelShownTracker).
 
 using System;
@@ -29,6 +31,14 @@ public sealed class RefreshGate
     private bool _stale = true;
     private bool _queued;
     private bool _building;
+    private bool _requestedWhileBuilding;
+    private string? _lastFailure;
+
+    /// <summary>
+    /// Raised (UI thread) with a log line when a panel's rebuild fails; the app writes it to the
+    /// activity log. Raised once per gate until a build succeeds or the error changes.
+    /// </summary>
+    public static event Action<string>? FailureReported;
 
     /// <summary>The panel's name in the performance figures ("ObjectBrowser"); unnamed gates are not timed.</summary>
     public string? Name { get; set; }
@@ -39,7 +49,10 @@ public sealed class RefreshGate
     private ThIDE.Services.Performance.PerfProbe.Scope Probe(string? suffix = null) =>
         Name is { } n ? ThIDE.Services.Performance.PerfProbe.Measure(suffix is null ? n : n + suffix) : default;
 
-    /// <summary>No rebuild is queued or running on a pool thread (tests wait for this).</summary>
+    /// <summary>
+    /// No rebuild is queued or running on a pool thread: what the panel shows is the latest build
+    /// (tests wait for this; commands that read the rows while a rebuild is under way build at once).
+    /// </summary>
     internal bool IsIdle => !_queued && !_building;
 
     /// <param name="refresh">The rebuild; always runs on the UI thread.</param>
@@ -81,17 +94,37 @@ public sealed class RefreshGate
         gate._refreshInBackground = () =>
         {
             current?.Cancel();
+            current = null;
+            gate._building = false;
+            gate._requestedWhileBuilding = false;
+            Func<CancellationToken, T> job;
+            try { job = prepare(); }
+            catch (Exception ex) { gate.Failed(ex); return; }
             var mine = current = new CancellationTokenSource();
             var token = mine.Token;
-            var job = prepare();
             gate._building = true;
             start(() => { using (gate.Probe(".build")) return job(token); }).ContinueWith(t => post(() =>
             {
                 if (!ReferenceEquals(current, mine) || token.IsCancellationRequested) return;
                 current = null;
                 gate._building = false;
-                if (t.Status == TaskStatus.RanToCompletion) { using (gate.Probe()) apply(t.Result); }
-                else gate._stale = true;   // failed: try again on the next request or show
+                bool again = gate._requestedWhileBuilding;
+                gate._requestedWhileBuilding = false;
+                try
+                {
+                    if (t.Status == TaskStatus.RanToCompletion)
+                    {
+                        gate._lastFailure = null;
+                        using (gate.Probe()) apply(t.Result);
+                    }
+                    else gate.Failed(t.Exception?.GetBaseException());
+                }
+                finally
+                {
+                    // Something asked for a newer state while this build ran (see RequestAfterCurrent):
+                    // build once more, after a success and after a failure alike.
+                    if (again) gate.Request();
+                }
             }), TaskScheduler.Default);
         };
         return gate;
@@ -115,6 +148,30 @@ public sealed class RefreshGate
     }
 
     /// <summary>
+    /// Like <see cref="Request"/>, but a pool build already running is left to finish (its result is
+    /// shown) and the panel then builds once more — for a stream of small changes, such as a slider
+    /// drag, where cancelling on every step would never let a build finish. UI thread.
+    /// </summary>
+    public void RequestAfterCurrent()
+    {
+        if (!_building) { Request(); return; }
+        _stale = true;
+        _requestedWhileBuilding = true;
+    }
+
+    // A build (or its prepare step) failed: the panel keeps its last rows and stays stale, so the
+    // next request or show tries again; nothing re-queues here, so a build that always fails does
+    // not loop. Reported once until a build succeeds or the error changes.
+    private void Failed(Exception? ex)
+    {
+        _stale = true;
+        string message = ex is null ? "cancelled" : ex.GetType().Name + ": " + ex.Message;
+        if (message == _lastFailure) return;
+        _lastFailure = message;
+        FailureReported?.Invoke($"{Name ?? "A panel"} could not be refreshed ({message}); it shows its previous state.");
+    }
+
+    /// <summary>
     /// A view showing this panel came on screen (<c>true</c>) or went off it (<c>false</c>); calls
     /// pair up per view. The same panel may be shown in several places (a docked panel and a
     /// detached window): it counts as shown while any of them is. UI thread.
@@ -133,7 +190,16 @@ public sealed class RefreshGate
     public void RefreshNow()
     {
         _stale = false;
-        using (Probe()) _refresh();
+        _requestedWhileBuilding = false;
+        try
+        {
+            using (Probe()) _refresh();
+        }
+        catch
+        {
+            _stale = true;   // the next request or show tries again
+            throw;
+        }
     }
 
     private void Queue()
