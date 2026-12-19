@@ -18,7 +18,7 @@ public sealed class WorkspaceIncrementalTests : IDisposable
 
     private string Write(string relative, string text)
     {
-        var path = Path.Combine(_dir.Path, relative);
+        var path = Path.GetFullPath(Path.Combine(_dir.Path, relative));   // native separators, as the workspace keys files
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, text);
         return path;

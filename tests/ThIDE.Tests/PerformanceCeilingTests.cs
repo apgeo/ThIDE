@@ -9,12 +9,19 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using Therion.Core;
+using Xunit;
 using ThIDE.Editor;
 using ThIDE.Services;
 using ThIDE.ViewModels;
 
 namespace ThIDE.Tests;
 
+// Timed alone, after the parallel tests: under a full parallel run a Windows VM measured several times
+// the single-run figures.
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class TimedAloneCollection { public const string Name = "Timed alone"; }
+
+[Collection(TimedAloneCollection.Name)]
 public sealed class PerformanceCeilingTests
 {
     private static string SyntheticTh(int legs)
@@ -34,9 +41,14 @@ public sealed class PerformanceCeilingTests
     private static double Time(Action a)
     {
         a();                                   // warm-up (JIT)
-        var sw = Stopwatch.StartNew();
-        a();
-        return sw.Elapsed.TotalMilliseconds;
+        double best = double.MaxValue;
+        for (int i = 0; i < 3; i++)            // best of three: a ceiling on the work, not on the machine's load
+        {
+            var sw = Stopwatch.StartNew();
+            a();
+            best = Math.Min(best, sw.Elapsed.TotalMilliseconds);
+        }
+        return best;
     }
 
     [Fact]

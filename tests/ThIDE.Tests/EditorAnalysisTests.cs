@@ -195,7 +195,9 @@ public class EditorAnalysisTests
                    "  source gone\r\n  export map -o out.pdf\r\n  input sub\\a.th\r\nendsurvey\r\n";
         var warnings = MissingFileScan.Scan(TextLines.Split(text), In("main.th"), Exists);
 
-        Assert.Equal(new[] { 3, 5, 7 }, warnings.Select(w => w.Span.Start.Line));
+        // On Windows '\' is a separator, so line 7 finds its file there; elsewhere it is flagged.
+        int[] expected = Path.DirectorySeparatorChar == '\\' ? new[] { 3, 5 } : new[] { 3, 5, 7 };
+        Assert.Equal(expected, warnings.Select(w => w.Span.Start.Line));
         Assert.All(warnings, w => Assert.Equal("TH_LINK_404", w.Code.Value));
         Assert.Equal("Referenced file not found: 'missing one.th'.", warnings[0].Message);
         var doc = new TextDocument(text);
