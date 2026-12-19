@@ -88,7 +88,7 @@ public class OverviewFiguresTests
 
             model = Model(OneLeg);                            // "Don't save": the graph is back to disk
             session.RaiseRevalidated();
-            RefreshGateTestExtensions.Pump();
+            vm.Gate.Settle();
 
             Assert.Equal("10.0 m", vm.Statistics.Single(s => s.Label == "Total length").Value);
         });
@@ -107,7 +107,7 @@ public class OverviewFiguresTests
 
             model = Model(OneLeg);
             session.RaiseRevalidated();
-            RefreshGateTestExtensions.Pump();
+            vm.Gate.Settle();
 
             Assert.Equal("10.0 m", vm.LengthText);
         });

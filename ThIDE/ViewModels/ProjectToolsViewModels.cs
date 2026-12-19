@@ -629,7 +629,7 @@ public sealed partial class LeadsViewModel : ObservableObject
 
     private RefreshGate? _gate;
     /// <summary>Holds rebuilds while the tab is not shown; its shown state is published as <see cref="PanelPresence.Leads"/>.</summary>
-    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild, PanelPresence.Leads);
+    public RefreshGate Gate => _gate ??= RefreshGate.Computed(PrepareRebuild, ApplyAnalysis, PanelPresence.Leads);
 
     [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
@@ -664,9 +664,16 @@ public sealed partial class LeadsViewModel : ObservableObject
         UpdateSummary();
     }
 
-    private void Rebuild()
+    // The analysis reads only the immutable snapshot: it runs on a pool thread.
+    private Func<System.Threading.CancellationToken, ImmutableArray<Lead>> PrepareRebuild()
     {
-        _all = LeadAnalysis.Analyze(_documents?.Workspace);
+        var ws = _documents?.Workspace;
+        return _ => LeadAnalysis.Analyze(ws);
+    }
+
+    private void ApplyAnalysis(ImmutableArray<Lead> all)
+    {
+        _all = all;
         ApplyFilter();
     }
 
@@ -729,7 +736,7 @@ public sealed partial class TodoScanViewModel : ObservableObject
 
     private RefreshGate? _gate;
     /// <summary>Holds rebuilds while the tab is not shown (the view reports it).</summary>
-    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild);
+    public RefreshGate Gate => _gate ??= RefreshGate.Computed(PrepareScan, ApplyScan);
 
     [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
@@ -750,10 +757,13 @@ public sealed partial class TodoScanViewModel : ObservableObject
         ClipboardHelper.SetText(sb.ToString());
     }
 
-    private void Rebuild()
+    private sealed record ScanResult(bool Off, List<TodoRow> Rows, int Scanned);
+
+    // The scan reads project files from disk: the UI thread only captures the open buffers and the
+    // file list; reading and scanning run on a pool thread.
+    private Func<System.Threading.CancellationToken, ScanResult> PrepareScan()
     {
-        Todos.Clear();
-        if (_settings is { Current.EnableTodoScan: false }) { Summary = Tr.Get("Proj_TodoScanOff"); return; }
+        if (_settings is { Current.EnableTodoScan: false }) return _ => new ScanResult(true, new List<TodoRow>(), 0);
 
         // Prefer unsaved editor text for open files; read the rest from disk. Snapshot the live
         // Documents collection — it can be mutated (open/close) while this scan runs.
@@ -761,20 +771,33 @@ public sealed partial class TodoScanViewModel : ObservableObject
         if (_documents is not null)
             foreach (var d in _documents.Documents.ToList())
                 if (!string.IsNullOrEmpty(d.FilePath)) openText[d.FilePath] = d.DocumentText;
+        var files = ReachableFiles().Take(MaxFiles).ToList();
 
-        int scanned = 0;
-        foreach (var path in ReachableFiles())
+        return ct =>
         {
-            if (scanned++ >= MaxFiles) break;
-            string text;
-            if (openText.TryGetValue(path, out var t)) text = t;
-            else { try { text = Therion.Syntax.EncodingResolver.ReadAllText(path); } catch { continue; } }
+            var rows = new List<TodoRow>();
+            int scanned = 0;
+            foreach (var path in files)
+            {
+                ct.ThrowIfCancellationRequested();
+                scanned++;
+                string text;
+                if (openText.TryGetValue(path, out var t)) text = t;
+                else { try { text = Therion.Syntax.EncodingResolver.ReadAllText(path); } catch { continue; } }
 
-            foreach (var item in TodoScanner.Scan(path, text))
-                Todos.Add(new TodoRow(item.Tag, item.Text, Path.GetFileName(path), item.Span.Start.Line, item.Span));
-        }
+                foreach (var item in TodoScanner.Scan(path, text))
+                    rows.Add(new TodoRow(item.Tag, item.Text, Path.GetFileName(path), item.Span.Start.Line, item.Span));
+            }
+            return new ScanResult(false, rows, scanned);
+        };
+    }
 
-        _scanned = scanned;
+    private void ApplyScan(ScanResult r)
+    {
+        Todos.Clear();
+        if (r.Off) { Summary = Tr.Get("Proj_TodoScanOff"); return; }
+        foreach (var row in r.Rows) Todos.Add(row);
+        _scanned = r.Scanned;
         UpdateSummary();
     }
 

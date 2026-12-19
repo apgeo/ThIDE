@@ -165,7 +165,8 @@ public sealed class LiveLanguageSwitchTests
 
         Tr.Culture = Ro;
         LocProxy.Instance.Invalidate();   // the dashboard rebuilds its figures in the new language
-        RefreshGateTestExtensions.Pump();
+        one.Gate.Settle();
+        two.Gate.Settle();
 
         Assert.Equal("1 topografie", one.SurveySummary);
         Assert.Equal("2 stații · 1 viză", one.StationsText);

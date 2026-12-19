@@ -28,6 +28,10 @@ public sealed class RefreshGate
     private int _viewers;
     private bool _stale = true;
     private bool _queued;
+    private bool _building;
+
+    /// <summary>No rebuild is queued or running on a pool thread (tests wait for this).</summary>
+    internal bool IsIdle => !_queued && !_building;
 
     /// <param name="refresh">The rebuild; always runs on the UI thread.</param>
     /// <param name="presenceKey">When set, the shown state is published in <see cref="PanelPresence"/>.</param>
@@ -57,10 +61,12 @@ public sealed class RefreshGate
         CancellationTokenSource? current = null;
         var post = postUi ?? (a => Dispatcher.UIThread.Post(a));
         var start = run ?? (f => Task.Run(f));
-        var gate = new RefreshGate(() =>
+        RefreshGate gate = null!;
+        gate = new RefreshGate(() =>
         {
             current?.Cancel();
             current = null;
+            gate._building = false;
             apply(prepare()(CancellationToken.None));
         }, presenceKey, postBackground, onUiThread, postUi);
         gate._refreshInBackground = () =>
@@ -69,10 +75,12 @@ public sealed class RefreshGate
             var mine = current = new CancellationTokenSource();
             var token = mine.Token;
             var job = prepare();
+            gate._building = true;
             start(() => job(token)).ContinueWith(t => post(() =>
             {
                 if (!ReferenceEquals(current, mine) || token.IsCancellationRequested) return;
                 current = null;
+                gate._building = false;
                 if (t.Status == TaskStatus.RanToCompletion) apply(t.Result);
                 else gate._stale = true;   // failed: try again on the next request or show
             }), TaskScheduler.Default);
