@@ -22,7 +22,11 @@ public partial class StructuralPlotToolView : UserControl
     private bool _plotWired;
     private bool _inited;
 
-    public StructuralPlotToolView() => InitializeComponent();
+    public StructuralPlotToolView()
+    {
+        InitializeComponent();
+        PanelShownTracker.Track(this, dc => (dc as StructuralPlotToolViewModel)?.Structural.Gate);
+    }
 
     private StructuralGeologyViewModel? Vm => (DataContext as StructuralPlotToolViewModel)?.Structural;
 
