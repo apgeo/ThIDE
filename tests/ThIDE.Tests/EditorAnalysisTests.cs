@@ -300,4 +300,21 @@ public class EditorAnalysisTests
         cts.Cancel();
         Assert.Throws<OperationCanceledException>(() => EditorAnalysis.Compute(text, true, In("a.th"), _ => false, cts.Token));
     }
+
+    [Fact]
+    public void A_pass_that_throws_is_reported_rather_than_lost()
+    {
+        var text = "survey a\n  input other.th\nendsurvey\n";
+        var (result, failure) = EditorAnalysis.TryCompute(text, true, In("a.th"), _ => throw new InvalidOperationException("invented probe failure"));
+        Assert.Null(result);
+        Assert.Contains("invented probe failure", failure);
+
+        var ok = EditorAnalysis.TryCompute(text, true, In("a.th"), _ => true);
+        Assert.NotNull(ok.Result);
+        Assert.Null(ok.Failure);
+
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        Assert.Equal((null, null), EditorAnalysis.TryCompute(text, true, In("a.th"), _ => true, cts.Token));
+    }
 }

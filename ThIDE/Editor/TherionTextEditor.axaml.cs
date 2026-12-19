@@ -849,14 +849,28 @@ public partial class TherionTextEditor : UserControl
         var exists = FileExistsCache.Shared;
         System.Threading.Tasks.Task.Run(() =>
         {
-            EditorAnalysisResult result;
-            try { using (ThIDE.Services.Performance.PerfProbe.Measure("Editor.Passes")) result = EditorAnalysis.Compute(text, layout, path, exists.Exists, cts.Token); }
-            catch (OperationCanceledException) { return; }
+            EditorAnalysisResult? result;
+            string? failure;
+            using (ThIDE.Services.Performance.PerfProbe.Measure("Editor.Passes"))
+                (result, failure) = EditorAnalysis.TryCompute(text, layout, path, exists.Exists, cts.Token);
+            if (failure is not null) Dispatcher.UIThread.Post(() => ReportAnalysisFailure(failure));
+            if (result is null) return;
             Dispatcher.UIThread.Post(() =>
             {
                 if (_analysisGuard.IsCurrent(ticket)) { using (ThIDE.Services.Performance.PerfProbe.Measure("Editor.PassesApply")) ApplyAnalysis(result, ticket.TextVersion); }
             });
         });
+    }
+
+    // A pass that throws leaves the editor as it was for that text (block matching and the breadcrumb
+    // fall back to scanning the text itself); the log says so once per distinct error.
+    private static string? _lastAnalysisFailure;
+
+    private static void ReportAnalysisFailure(string failure)
+    {
+        if (failure == _lastAnalysisFailure) return;
+        _lastAnalysisFailure = failure;
+        TryLog()?.Warning($"The editor could not update folds, block matching and missing-file warnings ({failure}).");
     }
 
     // Applies an analysis that describes the current text, touching only what changed: the folding
@@ -867,10 +881,10 @@ public partial class TherionTextEditor : UserControl
 
         if (_foldingManager is not null &&
             !TherionFoldingStrategy.SameFoldings(ShownFoldings(), result.Folds))
-        {
             _foldingManager.UpdateFoldings(result.Folds, -1);
-            FoldStateChanged?.Invoke(this, EventArgs.Empty);
-        }
+        // Also when the folds did not differ: an edit that deletes a fold's whole text has the
+        // folding manager drop that fold itself, before this analysis arrives.
+        AnnounceFoldStateIfChanged();
 
         _blocks = result.Blocks;
         _blocksVersion = textVersion;
@@ -897,11 +911,8 @@ public partial class TherionTextEditor : UserControl
     // Large-file mode: drop what the passes produced.
     private void ClearAnalysis()
     {
-        if (_foldingManager is not null && HasFoldings)
-        {
-            _foldingManager.Clear();
-            FoldStateChanged?.Invoke(this, EventArgs.Empty);
-        }
+        if (_foldingManager is not null && HasFoldings) _foldingManager.Clear();
+        AnnounceFoldStateIfChanged();
         _blocks = BlockStructure.Empty;
         _blocksVersion = -1;
         if (_layoutRegions is not null)
@@ -916,6 +927,17 @@ public partial class TherionTextEditor : UserControl
         }
         UpdateMatchingBlockHighlight();
         UpdateBreadcrumb();
+    }
+
+    // The fold state (any fold, all folded) last reported through FoldStateChanged.
+    private (bool Any, bool AllFolded) _announcedFoldState;
+
+    private void AnnounceFoldStateIfChanged()
+    {
+        var state = (HasFoldings, AllFolded);
+        if (state == _announcedFoldState) return;
+        _announcedFoldState = state;
+        FoldStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private IEnumerable<(int Start, int End, string? Name)> ShownFoldings()
@@ -934,7 +956,8 @@ public partial class TherionTextEditor : UserControl
     }
 
     // Answers cached for the missing-file check are dropped when the workspace watcher sees a change
-    // or a document is saved (hooked once, on the app-lifetime services).
+    // or a document is saved (hooked once, on the app-lifetime services), and the open editors check
+    // their references again: a file created or deleted since changes their warnings.
     private static bool _fileExistsHooked;
 
     private static void HookFileExistsInvalidation()
@@ -943,12 +966,23 @@ public partial class TherionTextEditor : UserControl
         try
         {
             if (AppServices.Provider.GetService<IWorkspaceSession>() is not { } session) return;
-            session.FileSystemChanged += (_, _) => FileExistsCache.Shared.Clear();
+            session.FileSystemChanged += (_, _) => FilesChanged();
             if (AppServices.Provider.GetService<IDocumentService>() is { } documents)
-                documents.DocumentSaved += (_, _) => FileExistsCache.Shared.Clear();
+                documents.DocumentSaved += (_, _) => FilesChanged();
             _fileExistsHooked = true;
         }
         catch { /* design-time / no container */ }
+    }
+
+    // Any thread (the watcher raises its events off the UI thread).
+    internal static void FilesChanged()
+    {
+        FileExistsCache.Shared.Clear();
+        Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var editor in Instances)
+                if (!editor.LargeFileMode) editor.ScheduleAnalysis(AnalysisDelayMs);
+        });
     }
 
     /// <summary>Autocomplete vocabulary (Therion keywords + station/survey names).</summary>
@@ -3811,6 +3845,7 @@ public partial class TherionTextEditor : UserControl
         foreach (var folding in _foldingManager.AllFoldings)
             folding.IsFolded = folded;
         _editor?.TextArea.TextView.Redraw();
+        _announcedFoldState = (HasFoldings, AllFolded);
         FoldStateChanged?.Invoke(this, EventArgs.Empty);
     }
 
