@@ -91,23 +91,41 @@ public sealed class TherionWorkspace : IWorkspace
         var full = Path.GetFullPath(entryPointPath);
         EntryPointPath = full;
 
+        // Breadth-first, one level at a time: the files of a level are parsed in parallel, then
+        // published in queue order. A plain FIFO walk visits the levels in this same order, so the
+        // loaded set and its order are those of a serial walk; only the parsing overlaps.
         var visited = new HashSet<string>(FilePaths.Comparer);
-        var queue = new Queue<string>();
-        queue.Enqueue(full);
+        var level = new List<string> { full };
+        var parallel = new ParallelOptions
+        {
+            MaxDegreeOfParallelism = Environment.ProcessorCount,
+            CancellationToken = cancellationToken,
+        };
 
-        while (queue.Count > 0)
+        while (level.Count > 0)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var path = queue.Dequeue();
-            if (!visited.Add(path)) continue;
-            if (!File.Exists(path)) continue;
+            var paths = new List<string>(level.Count);
+            foreach (var path in level)
+                if (visited.Add(path) && File.Exists(path)) paths.Add(path);
 
-            var (result, print) = await Task.Run(() => ParseFile(path), cancellationToken).ConfigureAwait(false);
-            lock (_gate) SetSnapshot(path, result, print, SnapshotOrigin.Disk);
-            _watcher.Watch(Path.GetDirectoryName(path)!);
+            var parsed = new (ParseResult<TherionFile> Result, TextFingerprint? Print)[paths.Count];
+            var dependencies = new List<string>[paths.Count];
+            await Parallel.ForEachAsync(Enumerable.Range(0, paths.Count), parallel, (i, _) =>
+            {
+                parsed[i] = ParseFile(paths[i]);
+                dependencies[i] = ExtractDependencies(paths[i], parsed[i].Result.Value).ToList();
+                return ValueTask.CompletedTask;
+            }).ConfigureAwait(false);
 
-            foreach (var dep in ExtractDependencies(path, result.Value))
-                queue.Enqueue(dep);
+            var next = new List<string>();
+            for (int i = 0; i < paths.Count; i++)
+            {
+                lock (_gate) SetSnapshot(paths[i], parsed[i].Result, parsed[i].Print, SnapshotOrigin.Disk);
+                _watcher.Watch(Path.GetDirectoryName(paths[i])!);
+                next.AddRange(dependencies[i]);
+            }
+            level = next;
         }
 
         RaiseChanged();

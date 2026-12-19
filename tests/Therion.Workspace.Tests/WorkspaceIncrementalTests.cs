@@ -5,10 +5,10 @@ using Therion.Workspace.Editing;
 namespace Therion.Workspace.Tests;
 
 /// <summary>
-/// The workspace does as little work as a change needs: .xvi files are re-read only when they change,
-/// a buffer overlay reuses a parse (and its bind) the editor already made, only buffers whose text
-/// changed are overlaid again, and a file that holds the text its snapshot was parsed from is not
-/// parsed again. Invented files in a temp folder.
+/// The workspace does as little work as a change needs: the loader parses each level of the include
+/// graph in parallel, .xvi files are re-read only when they change, a buffer overlay reuses a parse
+/// (and its bind) the editor already made, and only buffers whose text changed are overlaid again.
+/// Invented files in a temp folder.
 /// </summary>
 public sealed class WorkspaceIncrementalTests : IDisposable
 {
@@ -30,6 +30,74 @@ public sealed class WorkspaceIncrementalTests : IDisposable
     private static string Survey(string name, params string[] inputs) =>
         string.Concat(inputs.Select(i => $"input {i}\n"))
         + $"survey {name}\n  centreline\n    1 2 3.5 10 -5\n  endcentreline\nendsurvey\n";
+
+    // ---- parallel loader -------------------------------------------------------------------
+
+    // Three levels, a file reached from two parents, a cycle, a missing target, files in sub-folders,
+    // an extensionless input and a .th2: enough to tell a level-parallel walk from a serial one.
+    private string WriteProject()
+    {
+        var level2 = Enumerable.Range(0, 24).Select(i => $"deep/d{i}.th").ToArray();
+        foreach (var (file, i) in level2.Select((f, i) => (f, i)))
+            Write(file, Survey($"d{i}", i % 5 == 0 ? "../shared.th" : "../a.th"));   // back-edges form cycles
+        Write("shared.th", Survey("shared", "missing.th"));
+        Write("a.th", Survey("a", level2.Take(12).ToArray()));
+        Write("b.th", Survey("b", level2.Skip(12).Append("shared").ToArray()));
+        Write("plan.th2", "encoding utf-8\nscrap s1 -projection plan\nendscrap\n");
+        return Write("thconfig", "source a.th\nsource b.th\nsource plan.th2\n");
+    }
+
+    // The loader as it was: a FIFO walk, one file at a time.
+    private static List<string> SerialWalk(string entry)
+    {
+        var order = new List<string>();
+        var visited = new HashSet<string>(FilePaths.Comparer);
+        var queue = new Queue<string>();
+        queue.Enqueue(Path.GetFullPath(entry));
+        while (queue.Count > 0)
+        {
+            var path = queue.Dequeue();
+            if (!visited.Add(path) || !File.Exists(path)) continue;
+            order.Add(path);
+            var parsed = TherionWorkspace.ParseText(path, EncodingResolver.ReadAllText(path));
+            if (parsed.Value is { } file)
+                foreach (var dep in SourceGraph.Dependencies(file, path, File.Exists)) queue.Enqueue(dep);
+        }
+        return order;
+    }
+
+    [Fact]
+    public async Task The_parallel_loader_loads_the_files_of_a_serial_walk_in_its_order()
+    {
+        var config = WriteProject();
+        await using var ws = NewWorkspace();
+        await ws.LoadAsync(config);
+
+        var expected = SerialWalk(config);
+        Assert.Equal(29, expected.Count);   // thconfig, a, b, plan.th2, 24 deep files, shared
+        Assert.Equal(expected, ws.LoadedFiles);
+
+        // Each snapshot is the parse of its file, as a serial load made it.
+        foreach (var path in expected)
+        {
+            var serial = TherionWorkspace.ParseText(path, EncodingResolver.ReadAllText(path));
+            var loaded = ws.TryGetFile(path)!;
+            Assert.Equal(serial.Diagnostics.Select(d => (d.Code, d.Span)), loaded.Diagnostics.Select(d => (d.Code, d.Span)));
+            Assert.Equal(serial.Value!.Children.Length, loaded.Value!.Children.Length);
+        }
+        var model = ws.BuildSemanticModel();
+        Assert.Equal(27, model.SurveysByFullName.Count);
+    }
+
+    [Fact]
+    public async Task A_cancelled_load_throws()
+    {
+        var config = WriteProject();
+        await using var ws = NewWorkspace();
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await ws.LoadAsync(config, cts.Token));
+    }
 
     // ---- .xvi cache ------------------------------------------------------------------------
 
