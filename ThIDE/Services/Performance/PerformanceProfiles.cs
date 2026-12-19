@@ -33,6 +33,19 @@ public sealed record ProjectPerformanceChoice
     public IReadOnlyDictionary<string, string> Overrides { get; init; } = new Dictionary<string, string>();
 }
 
+/// <summary>Where a setting's value in force comes from.</summary>
+public enum SettingSource
+{
+    /// <summary>The user's own setting (Preferences).</summary>
+    User,
+    /// <summary>The default profile, which the project has not replaced with its own.</summary>
+    DefaultProfile,
+    /// <summary>The profile chosen for the project.</summary>
+    ProjectProfile,
+    /// <summary>The project's own change, on top of its profile.</summary>
+    Project,
+}
+
 /// <summary>A setting a profile may override.</summary>
 public sealed record PerformanceKnob(string Key, Func<AppSettings, object> Get, Func<AppSettings, object, AppSettings> Set)
 {
@@ -144,10 +157,23 @@ public static class PerformanceProfiles
         return map;
     }
 
+    /// <summary>Where <paramref name="key"/>'s value in force comes from, for a project with <paramref name="choice"/>.</summary>
+    public static SettingSource SourceOf(string key, string profile, ProjectPerformanceChoice? choice)
+    {
+        if (choice?.Overrides.ContainsKey(key) == true) return SettingSource.Project;
+        if (!ValuesOf(profile).ContainsKey(key)) return SettingSource.User;
+        return PerformanceProfile.IsKnown(choice?.Profile) ? SettingSource.ProjectProfile : SettingSource.DefaultProfile;
+    }
+
+    /// <summary>The value <paramref name="key"/> has without the project's own change: the profile's, else the user's.</summary>
+    public static object Underneath(string key, string profile, AppSettings user) =>
+        ValuesOf(profile).TryGetValue(key, out var v) ? v : ByKey[key].Get(user);
+
     /// <summary>
     /// Splits settings a caller saved (read from the effective settings, perhaps changed) back into the
     /// layers: a setting the profile or the project controls and the caller left as it was keeps the
-    /// user's own value; one the caller changed becomes the project's own change. Everything else is the
+    /// user's own value; one the caller changed becomes the project's own change, or stops being one
+    /// when the profile or the user's own setting gives that value anyway. Everything else is the
     /// user's. Returns the user's settings to store and the project's changes (null: unchanged).
     /// </summary>
     public static (AppSettings User, IReadOnlyDictionary<string, string>? Overrides) Split(
@@ -165,7 +191,8 @@ public static class PerformanceProfiles
             user = knob.Set(user, knob.Get(userBefore));   // the user's own value stays
             if (Equals(now, knob.Get(effectiveBefore))) continue;
             overrides ??= new Dictionary<string, string>(overridesBefore ?? new Dictionary<string, string>(), StringComparer.Ordinal);
-            overrides[key] = knob.Format(now);
+            if (Equals(now, Underneath(key, profile, userBefore))) overrides.Remove(key);
+            else overrides[key] = knob.Format(now);
         }
         return (user, overrides);
     }

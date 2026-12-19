@@ -541,6 +541,9 @@ public interface IAppSettingsService
     /// <summary>The performance profile in force for the open project.</summary>
     string ActiveProfile => Performance.PerformanceProfile.Standard;
 
+    /// <summary>The open project's root, whose performance profile is in force (null: none, no profile).</summary>
+    string? ActiveProjectRoot => null;
+
     /// <summary>The open project (null: none) and whether it is large; the profile follows it.</summary>
     void SetActiveProject(string? root, bool isLarge) { }
 
@@ -578,13 +581,22 @@ public sealed class AppSettingsService : IAppSettingsService
 
     public string ActiveProfile { get { lock (_writeGate) { _effective ??= Effective(); return _activeProfile; } } }
 
+    public string? ActiveProjectRoot { get { lock (_writeGate) return _projectRoot; } }
+
     public event EventHandler? Changed;
 
     private Performance.ProjectPerformanceChoice? Choice(AppSettings user) =>
         _projectRoot is not null && user.ProjectPerformance.TryGetValue(_projectRoot, out var c) ? c : null;
 
+    // Profiles are per project: with none open the user's own settings are in force, so what
+    // Preferences shows is always what it changes.
     private AppSettings Effective()
     {
+        if (_projectRoot is null)
+        {
+            _activeProfile = Performance.PerformanceProfile.Standard;
+            return _state;
+        }
         var choice = Choice(_state);
         _activeProfile = Performance.PerformanceProfiles.ActiveProfile(_state, choice, _projectLarge);
         return Performance.PerformanceProfiles.Apply(_state, _activeProfile, choice?.Overrides);
@@ -650,10 +662,12 @@ public sealed class AppSettingsService : IAppSettingsService
         var (user, overrides) = Performance.PerformanceProfiles.Split(saved, before, _state, _activeProfile, choice?.Overrides);
         if (overrides is not null && _projectRoot is { } root)
         {
-            var map = new Dictionary<string, Performance.ProjectPerformanceChoice>(user.ProjectPerformance, StringComparer.Ordinal)
-            {
-                [root] = new Performance.ProjectPerformanceChoice { Profile = _activeProfile, Overrides = overrides },
-            };
+            // The project keeps its profile choice: one on the default profile stays on it (Auto keeps
+            // following the project's size), and its own changes apply on top of whichever is in force.
+            var own = choice?.Profile;
+            var map = new Dictionary<string, Performance.ProjectPerformanceChoice>(user.ProjectPerformance, StringComparer.Ordinal);
+            if (own is null && overrides.Count == 0) map.Remove(root);
+            else map[root] = new Performance.ProjectPerformanceChoice { Profile = own, Overrides = overrides };
             user = user with { ProjectPerformance = map };
         }
         _state = user;

@@ -39,6 +39,7 @@ public partial class PreferencesWindow : Window
         };
         Closed += (_, _) =>
         {
+            (DataContext as PreferencesViewModel)?.Detach();
             if (DataContext is PreferencesViewModel { Keyboard: { } kb }) kb.Confirm = null;
             if (DataContext is PreferencesViewModel { Git: { } git })
             {
