@@ -3,7 +3,7 @@
 ## Release channel
 
 Pushing a `v*` tag (e.g. `v0.3.0`) triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml),
-which builds **self-contained, single-file** .NET 10 publishes for:
+which builds **self-contained, single-file, ReadyToRun** .NET 10 publishes for:
 
 - `win-x64`
 - `linux-x64`
@@ -16,6 +16,12 @@ tag builds — attached to the corresponding GitHub Release.
 git tag v0.3.0
 git push origin v0.3.0
 ```
+
+**ReadyToRun** (set in `ThIDE/ThIDE.csproj` for every publish with a runtime identifier) puts
+precompiled code in the package. Measured on Windows (2026-12-19): the main window appears after
+1.3 s instead of 2.7 s; the cost is size (`ThIDE.exe` 235 MB instead of 137 MB, the Linux tar.gz
+106 MB instead of 68 MB). Hot code is still recompiled by the JIT at run time, so steady-state speed,
+debugging and crash stack traces are unchanged. `-p:PublishReadyToRun=false` gives the smaller build.
 
 `workflow_dispatch` lets you produce the artifacts without cutting a release.
 
