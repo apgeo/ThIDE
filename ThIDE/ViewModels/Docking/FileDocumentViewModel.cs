@@ -636,7 +636,7 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
         _parseCts = cts;
         var token = cts.Token;
 
-        void Apply(ParsedDocument parsed, IReadOnlyList<TextEdit> separatorFixes)
+        void Apply(ParsedDocument parsed, IReadOnlyList<TextEdit> separatorFixes, IReadOnlyList<string> completionTerms)
         {
             if (_disposed || token.IsCancellationRequested) return;
             SetPathSeparatorFixes(separatorFixes);
@@ -645,8 +645,8 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
             UpdateNavigation();
             _baseDiagnostics = parsed.Diagnostics;
             Diagnostics = CombineDiagnostics();
-            CompletionTerms = BuildCompletionTerms(parsed.Semantics);
-            if (parsed.Semantics is { } model) Measurements.Load(model);
+            CompletionTerms = completionTerms;
+            if (parsed.Semantics is { } model) SetMeasurementsSource(model);
             InterpretedTypeText = typeText;
             IsParsed = true;
             IsLogFile = false;
@@ -663,8 +663,50 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
             var parsed = DocumentParser.Parse(FilePath, snapshot, _commands);
             if (token.IsCancellationRequested) return;
             var separatorFixes = FindPathSeparatorFixes(snapshot);
-            Dispatcher.UIThread.Post(() => Apply(parsed, separatorFixes));
+            // A pure function of the model: built here so the UI thread only assigns it.
+            var completionTerms = BuildCompletionTerms(parsed.Semantics);
+            if (token.IsCancellationRequested) return;
+            Dispatcher.UIThread.Post(() => Apply(parsed, separatorFixes, completionTerms));
         }, token);
+    }
+
+    // ----- Measurements grid: built only while its tab is shown --------------
+
+    // The index of the Measurements tab in the document's view (Source, Log, Measurements).
+    private const int MeasurementsTabIndex = 2;
+
+    // The latest model the grid should show, and whether the grid still shows an older one.
+    private SemanticModel? _measurementsSource;
+    private bool _measurementsStale;
+    private int _measurementsVersion;
+
+    private void SetMeasurementsSource(SemanticModel model)
+    {
+        _measurementsSource = model;
+        _measurementsStale = true;
+        RefreshMeasurementsIfShown();
+    }
+
+    partial void OnViewTabIndexChanged(int value) => RefreshMeasurementsIfShown();
+
+    // Rebuilds the grid rows on a pool thread when the tab is shown and its rows are out of date; a
+    // hidden tab only stays marked stale until it is shown.
+    private void RefreshMeasurementsIfShown()
+    {
+        if (_disposed || !_measurementsStale || ViewTabIndex != MeasurementsTabIndex) return;
+        if (_measurementsSource is not { } model) return;
+        _measurementsStale = false;
+        int version = ++_measurementsVersion;
+        bool fullNames = Measurements.ShowFullStationName;
+        Task.Run(() =>
+        {
+            var rows = MeasurementsViewModel.ComputeRows(model, fullNames);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_disposed || version != _measurementsVersion) return;
+                Measurements.Apply(rows);
+            });
+        });
     }
 
     /// <summary>Monotonic guard so a slow log parse can't overwrite a newer one's result.</summary>
