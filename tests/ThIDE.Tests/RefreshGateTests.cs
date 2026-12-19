@@ -119,6 +119,77 @@ public sealed class RefreshGateTests
         Assert.Empty(queued);
     }
 
+    // A computed gate whose pool jobs and UI posts the test runs by hand.
+    private sealed class ComputedHarness
+    {
+        public readonly Queue<Action> Background = new();
+        public readonly Queue<Action> Ui = new();
+        public readonly List<System.Threading.Tasks.TaskCompletionSource<int>> Jobs = new();
+        public readonly List<Func<int>> JobBodies = new();
+        public readonly List<int> Applied = new();
+        public int Source;
+        public readonly RefreshGate Gate;
+
+        public ComputedHarness() =>
+            Gate = RefreshGate.Computed<int>(
+                () => { int v = Source; return _ => v * 10; },
+                Applied.Add,
+                postBackground: Background.Enqueue, onUiThread: () => true, postUi: Ui.Enqueue,
+                run: f =>
+                {
+                    var tcs = new System.Threading.Tasks.TaskCompletionSource<int>(System.Threading.Tasks.TaskCreationOptions.RunContinuationsAsynchronously);
+                    Jobs.Add(tcs); JobBodies.Add(f);
+                    return tcs.Task;
+                });
+
+        public void Finish(int i) => Jobs[i].SetResult(JobBodies[i]());
+
+        public void DrainUi(int expected)
+        {
+            var deadline = DateTime.UtcNow.AddSeconds(5);
+            while (Ui.Count < expected && DateTime.UtcNow < deadline) System.Threading.Thread.Sleep(5);
+            while (Ui.Count > 0) Ui.Dequeue()();
+        }
+    }
+
+    [Fact]
+    public void A_computed_gate_builds_off_the_ui_thread_and_applies_the_result()
+    {
+        var h = new ComputedHarness { Source = 1 };
+        h.Gate.SetShown(true);
+        while (h.Background.Count > 0) h.Background.Dequeue()();
+        Assert.Single(h.Jobs);
+        Assert.Empty(h.Applied);
+        h.Finish(0);
+        h.DrainUi(1);
+        Assert.Equal(new[] { 10 }, h.Applied);
+    }
+
+    [Fact]
+    public void A_newer_request_drops_the_older_build()
+    {
+        var h = new ComputedHarness { Source = 1 };
+        h.Gate.SetShown(true);
+        while (h.Background.Count > 0) h.Background.Dequeue()();
+        h.Source = 2;
+        h.Gate.Request();
+        while (h.Background.Count > 0) h.Background.Dequeue()();
+        Assert.Equal(2, h.Jobs.Count);
+        h.Finish(1);
+        h.Finish(0);   // the old one finishes last
+        h.DrainUi(2);
+        Assert.Equal(new[] { 20 }, h.Applied);
+    }
+
+    [Fact]
+    public void Refresh_now_on_a_computed_gate_applies_at_once()
+    {
+        var h = new ComputedHarness { Source = 3 };
+        h.Gate.RefreshNow();
+        Assert.Equal(new[] { 30 }, h.Applied);
+        Assert.Empty(h.Jobs);
+    }
+
     [Fact]
     public void The_log_keeps_whole_newest_lines_when_trimmed()
     {

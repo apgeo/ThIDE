@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Localization;
 using Therion.Core;
@@ -243,12 +244,12 @@ public partial class ObjectBrowserViewModel : ViewModelBase
     private readonly IAppSettingsService? _settings;
     private readonly IDocumentService? _documents;
 
-    public ObjectBrowserViewModel() { Gate = new RefreshGate(LoadPending); }
+    public ObjectBrowserViewModel() { Gate = RefreshGate.Computed(PreparePending, Apply); }
 
     public ObjectBrowserViewModel(IStringLocalizer<Strings> localizer, ILanguageService language,
         IAppSettingsService? settings = null, IDocumentService? documents = null)
     {
-        Gate = new RefreshGate(LoadPending);
+        Gate = RefreshGate.Computed(PreparePending, Apply);
         _l = localizer;
         _settings = settings;
         _documents = documents;
@@ -279,10 +280,13 @@ public partial class ObjectBrowserViewModel : ViewModelBase
         Gate.Request();
     }
 
-    private void LoadPending()
+    // The rows are built from the immutable snapshot on a pool thread; the UI thread swaps them in.
+    private Func<CancellationToken, Built> PreparePending()
     {
-        if (_pendingWorkspace is { } ws) Load(ws);
-        else Load(_pendingModel ?? SemanticModel.Empty);
+        var ws = _pendingWorkspace;
+        var model = _pendingModel ?? SemanticModel.Empty;
+        bool entities = EntitiesEnabled;
+        return ws is not null ? ct => Build(ws, entities, ct) : ct => Build(model, entities, ct);
     }
 
     private bool EntitiesEnabled => _settings?.Current.EnableObjectBrowserEntities ?? true;
@@ -354,8 +358,11 @@ public partial class ObjectBrowserViewModel : ViewModelBase
         OnPropertyChanged(nameof(ColClino));
     }
 
-    public void Load(SemanticModel model)
+    public void Load(SemanticModel model) => Apply(Build(model, EntitiesEnabled, CancellationToken.None));
+
+    private Built Build(SemanticModel model, bool entities, CancellationToken ct)
     {
+        var b = new Built();
         var stations = model.Stations.Values
             .Select(s => new StationRow(
                 s.Name.ToString(),
@@ -375,11 +382,11 @@ public partial class ObjectBrowserViewModel : ViewModelBase
             shots.Add(row);
         }
 
-        Stations = stations;
-        Shots = shots;
-        StationCount = stations.Count;
-        ShotCount = shots.Count;
-        LoadEntities(model);
+        ct.ThrowIfCancellationRequested();
+        b.Stations = stations;
+        b.Shots = shots;
+        if (entities) LoadEntities(b, model);
+        return b;
     }
 
     /// <summary>
@@ -387,14 +394,19 @@ public partial class ObjectBrowserViewModel : ViewModelBase
     /// Used when "Open Folder…" resolves to a workspace (the entry file is typically
     /// a thconfig with no survey data of its own).
     /// </summary>
-    public void Load(Therion.Semantics.WorkspaceSemanticModel workspace)
+    public void Load(Therion.Semantics.WorkspaceSemanticModel workspace) =>
+        Apply(Build(workspace, EntitiesEnabled, CancellationToken.None));
+
+    private Built Build(Therion.Semantics.WorkspaceSemanticModel workspace, bool entities, CancellationToken ct)
     {
+        var b = new Built();
         var seenStations = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
         var stations = new List<StationRow>();
         var shots = new List<ShotRow>();
 
         foreach (var model in workspace.PerFile.Values)
         {
+            ct.ThrowIfCancellationRequested();
             foreach (var s in model.Stations.Values)
             {
                 var key = s.Name.ToString();
@@ -418,11 +430,42 @@ public partial class ObjectBrowserViewModel : ViewModelBase
 
         stations.Sort((a, b) => System.StringComparer.Ordinal.Compare(a.QualifiedName, b.QualifiedName));
 
-        Stations = stations;
-        Shots = shots;
-        StationCount = stations.Count;
-        ShotCount = shots.Count;
-        LoadEntities(workspace);
+        ct.ThrowIfCancellationRequested();
+        b.Stations = stations;
+        b.Shots = shots;
+        if (entities) LoadEntities(b, workspace);
+        return b;
+    }
+
+    /// <summary>The rows of one rebuild, made on a pool thread and swapped in at once.</summary>
+    private sealed class Built
+    {
+        public IReadOnlyList<StationRow> Stations = System.Array.Empty<StationRow>();
+        public IReadOnlyList<ShotRow> Shots = System.Array.Empty<ShotRow>();
+        public IReadOnlyList<SurveyEntityRow> Surveys = System.Array.Empty<SurveyEntityRow>();
+        public IReadOnlyList<FixEntityRow> Fixes = System.Array.Empty<FixEntityRow>();
+        public IReadOnlyList<EquateEntityRow> Equates = System.Array.Empty<EquateEntityRow>();
+        public IReadOnlyList<ScrapEntityRow> Scraps = System.Array.Empty<ScrapEntityRow>();
+        public IReadOnlyList<MapEntityRow> Maps = System.Array.Empty<MapEntityRow>();
+        public IReadOnlyList<Th2EntityRow> Points = System.Array.Empty<Th2EntityRow>();
+        public IReadOnlyList<Th2EntityRow> Lines = System.Array.Empty<Th2EntityRow>();
+        public IReadOnlyList<Th2EntityRow> Areas = System.Array.Empty<Th2EntityRow>();
+    }
+
+    private void Apply(Built b)
+    {
+        Stations = b.Stations;
+        Shots = b.Shots;
+        StationCount = b.Stations.Count;
+        ShotCount = b.Shots.Count;
+        Surveys = b.Surveys;
+        Fixes = b.Fixes;
+        Equates = b.Equates;
+        Scraps = b.Scraps;
+        Maps = b.Maps;
+        Points = b.Points;
+        Lines = b.Lines;
+        Areas = b.Areas;
     }
 
     private void OnRowEdit(object? sender, ShotEditEventArgs e) => ShotEditRequested?.Invoke(this, e);
@@ -434,55 +477,53 @@ public partial class ObjectBrowserViewModel : ViewModelBase
             ? string.Format(CultureInfo.InvariantCulture, "{0:0.##} {1:0.##} {2:0.##}", s.FixX, s.FixY, s.FixZ ?? 0)
             : "—";
 
-    private void LoadEntities(SemanticModel model)
+    private static void LoadEntities(Built b, SemanticModel model)
     {
-        if (!EntitiesEnabled) { ClearEntities(); return; }
-        Surveys = model.Surveys.Values
+        b.Surveys = model.Surveys.Values
             .Select(sv => new SurveyEntityRow(sv.Name.ToString(), sv.Title ?? string.Empty,
                 sv.Name.HasParent ? sv.Name.Parent().ToString() : string.Empty, sv.DeclarationSpan, sv))
             .OrderBy(r => r.Name, System.StringComparer.Ordinal).ToList();
-        Fixes = model.Stations.Values.Where(s => s.Kind == StationDeclarationKind.Fix)
+        b.Fixes = model.Stations.Values.Where(s => s.Kind == StationDeclarationKind.Fix)
             .Select(s => new FixEntityRow(s.Name.ToString(), Coords(s), s.Cs ?? string.Empty, s.DeclarationSpan))
             .OrderBy(r => r.Station, System.StringComparer.Ordinal).ToList();
-        Equates = model.EquateRecords
+        b.Equates = model.EquateRecords
             .Select(e => new EquateEntityRow(string.Join(" = ", e.Stations), e.Span)).ToList();
-        Maps = model.Maps.Values
+        b.Maps = model.Maps.Values
             .Select(m => new MapEntityRow(m.Id, m.Title ?? string.Empty, m.Projection ?? string.Empty,
                 m.Members.Length, m.DeclarationSpan))
             .OrderBy(r => r.Id, System.StringComparer.Ordinal).ToList();
-        Scraps = model.Scraps.Values
+        b.Scraps = model.Scraps.Values
             .Select(s => new ScrapEntityRow(s.Id, string.Empty, s.DeclarationSpan))
             .OrderBy(r => r.Id, System.StringComparer.Ordinal).ToList();
-        Points = Lines = Areas = System.Array.Empty<Th2EntityRow>(); // .th2 objects only at workspace scope
+        b.Points = b.Lines = b.Areas = System.Array.Empty<Th2EntityRow>(); // .th2 objects only at workspace scope
     }
 
-    private void LoadEntities(WorkspaceSemanticModel ws)
+    private static void LoadEntities(Built b, WorkspaceSemanticModel ws)
     {
-        if (!EntitiesEnabled) { ClearEntities(); return; }
-        Surveys = ws.SurveysByFullName.Values
+        b.Surveys = ws.SurveysByFullName.Values
             .Select(sv => new SurveyEntityRow(sv.Name.ToString(), sv.Title ?? string.Empty,
                 sv.Name.HasParent ? sv.Name.Parent().ToString() : string.Empty, sv.DeclarationSpan, sv))
             .OrderBy(r => r.Name, System.StringComparer.Ordinal).ToList();
-        Fixes = ws.StationsByQn.Values.Where(s => s.Kind == StationDeclarationKind.Fix)
+        b.Fixes = ws.StationsByQn.Values.Where(s => s.Kind == StationDeclarationKind.Fix)
             .Select(s => new FixEntityRow(s.Name.ToString(), Coords(s), s.Cs ?? string.Empty, s.DeclarationSpan))
             .OrderBy(r => r.Station, System.StringComparer.Ordinal).ToList();
-        Equates = ws.PerFile.Values.SelectMany(m => m.EquateRecords)
+        b.Equates = ws.PerFile.Values.SelectMany(m => m.EquateRecords)
             .Select(e => new EquateEntityRow(string.Join(" = ", e.Stations), e.Span)).ToList();
-        Maps = ws.MapsById.Values
+        b.Maps = ws.MapsById.Values
             .Select(m => new MapEntityRow(m.Id, m.Title ?? string.Empty, m.Projection ?? string.Empty,
                 m.Members.Length, m.DeclarationSpan))
             .OrderBy(r => r.Id, System.StringComparer.Ordinal).ToList();
         // which .xvi each scrap traces — from the .th2 → .xvi file-graph edges.
         var sketchByTh2 = BuildSketchMap(ws);
-        Scraps = ws.ScrapsById.Values
+        b.Scraps = ws.ScrapsById.Values
             .Select(s => new ScrapEntityRow(s.Id,
                 sketchByTh2.TryGetValue(s.DeclarationSpan.FilePath ?? string.Empty, out var sk) ? sk : string.Empty,
                 s.DeclarationSpan))
             .OrderBy(r => r.Id, System.StringComparer.Ordinal).ToList();
         Th2EntityRow Row(Th2ObjectRecord o) => new(o.Type, o.ScrapId, o.Span);
-        Points = ws.Th2Objects.Where(o => o.Kind == "point").Select(Row).ToList();
-        Lines  = ws.Th2Objects.Where(o => o.Kind == "line").Select(Row).ToList();
-        Areas  = ws.Th2Objects.Where(o => o.Kind == "area").Select(Row).ToList();
+        b.Points = ws.Th2Objects.Where(o => o.Kind == "point").Select(Row).ToList();
+        b.Lines  = ws.Th2Objects.Where(o => o.Kind == "line").Select(Row).ToList();
+        b.Areas  = ws.Th2Objects.Where(o => o.Kind == "area").Select(Row).ToList();
     }
 
     // Maps each .th2 file to the comma-joined .xvi file names it sketches (scrap→xvi).
@@ -498,15 +539,5 @@ public partial class ObjectBrowserViewModel : ViewModelBase
         }
         return byTh2.ToDictionary(kv => kv.Key, kv => string.Join(", ", kv.Value.OrderBy(x => x)),
             System.StringComparer.OrdinalIgnoreCase);
-    }
-
-    private void ClearEntities()
-    {
-        Surveys = System.Array.Empty<SurveyEntityRow>();
-        Fixes = System.Array.Empty<FixEntityRow>();
-        Equates = System.Array.Empty<EquateEntityRow>();
-        Scraps = System.Array.Empty<ScrapEntityRow>();
-        Maps = System.Array.Empty<MapEntityRow>();
-        Points = Lines = Areas = System.Array.Empty<Th2EntityRow>();
     }
 }

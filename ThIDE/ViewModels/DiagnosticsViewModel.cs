@@ -80,10 +80,10 @@ public partial class DiagnosticsViewModel : ViewModelBase
     /// <summary>Number of distinct files that have at least one warning or error (#3).</summary>
     [ObservableProperty] private int _filesWithIssues;
 
-    public DiagnosticsViewModel() { Gate = new RefreshGate(BuildRows); } // design-time
+    public DiagnosticsViewModel() { Gate = RefreshGate.Computed(PrepareRows, ApplyRows); } // design-time
     public DiagnosticsViewModel(IThbookDocumentationService? docs, ILanguageService? language = null)
     {
-        Gate = new RefreshGate(BuildRows);
+        Gate = RefreshGate.Computed(PrepareRows, ApplyRows);
         _docs = docs;
         // The roll-up is composed from localized fragments read on each get, so re-raise it when the
         // UI language changes and it re-renders live in the new language; the rows' messages likewise.
@@ -183,15 +183,30 @@ public partial class DiagnosticsViewModel : ViewModelBase
         if (Gate.IsStale) Gate.RefreshNow();
     }
 
-    private void BuildRows()
+    // The rows (localized message, sorted by file and line) are built on a pool thread from the
+    // immutable diagnostics list; the UI thread only filters the ready list.
+    private Func<System.Threading.CancellationToken, List<DiagnosticRow>> PrepareRows()
     {
-        _allRows = All
-            .Select(d => new DiagnosticRow(
+        var all = All;
+        return ct => BuildRows(all, ct);
+    }
+
+    internal static List<DiagnosticRow> BuildRows(IReadOnlyList<Diagnostic> all, System.Threading.CancellationToken ct)
+    {
+        var rows = new List<DiagnosticRow>(all.Count);
+        foreach (var d in all)
+        {
+            if ((rows.Count & 1023) == 0) ct.ThrowIfCancellationRequested();
+            rows.Add(new DiagnosticRow(
                 d.Code, d.Severity.ToString(), ThIDE.Resources.DiagnosticText.Message(d),
-                d.Span.FilePath ?? string.Empty, d.Span.Start.Line, d.Span.Start.Column, d.Span))
-            .OrderBy(r => r.File, StringComparer.Ordinal)
-            .ThenBy(r => r.Line)
-            .ToList();
+                d.Span.FilePath ?? string.Empty, d.Span.Start.Line, d.Span.Start.Column, d.Span));
+        }
+        return rows.OrderBy(r => r.File, StringComparer.Ordinal).ThenBy(r => r.Line).ToList();
+    }
+
+    private void ApplyRows(List<DiagnosticRow> rows)
+    {
+        _allRows = rows;
         ApplyFilter();
     }
 

@@ -3,11 +3,15 @@
 // visible or not. A RefreshGate sits between the events and the rebuild:
 //   * an event only marks the panel stale;
 //   * a stale panel rebuilds once it is shown, and while shown, once per burst of events;
-//   * the rebuild is posted at Background priority, so input and painting go first.
+//   * the rebuild is posted at Background priority, so input and painting go first;
+//   * a gate made with Computed builds on a pool thread and only applies the result on the UI
+//     thread; a newer request cancels an older build.
 // The view tells the gate when the panel is shown (see PanelShownTracker).
 
 using System;
 using System.Collections.Concurrent;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Threading;
 
 namespace ThIDE.Services;
@@ -16,6 +20,7 @@ namespace ThIDE.Services;
 public sealed class RefreshGate
 {
     private readonly Action _refresh;
+    private Action? _refreshInBackground;
     private readonly Action<Action> _postBackground;
     private readonly Func<bool> _onUiThread;
     private readonly Action<Action> _postUi;
@@ -37,6 +42,42 @@ public sealed class RefreshGate
         _postBackground = postBackground ?? (a => Dispatcher.UIThread.Post(a, DispatcherPriority.Background));
         _onUiThread = onUiThread ?? (() => Dispatcher.UIThread.CheckAccess());
         _postUi = postUi ?? (a => Dispatcher.UIThread.Post(a));
+    }
+
+    /// <summary>
+    /// A gate whose rebuild has a pure part and a UI part. <paramref name="prepare"/> runs on the UI thread
+    /// and captures what the build needs (the snapshot, the filters) into a job; the job runs on a pool
+    /// thread; <paramref name="apply"/> swaps the result in on the UI thread. A newer request cancels an
+    /// older job (its result is dropped). <see cref="RefreshNow"/> still runs all three at once.
+    /// </summary>
+    public static RefreshGate Computed<T>(Func<Func<CancellationToken, T>> prepare, Action<T> apply,
+        string? presenceKey = null, Action<Action>? postBackground = null, Func<bool>? onUiThread = null,
+        Action<Action>? postUi = null, Func<Func<T>, Task<T>>? run = null)
+    {
+        CancellationTokenSource? current = null;
+        var post = postUi ?? (a => Dispatcher.UIThread.Post(a));
+        var start = run ?? (f => Task.Run(f));
+        var gate = new RefreshGate(() =>
+        {
+            current?.Cancel();
+            current = null;
+            apply(prepare()(CancellationToken.None));
+        }, presenceKey, postBackground, onUiThread, postUi);
+        gate._refreshInBackground = () =>
+        {
+            current?.Cancel();
+            var mine = current = new CancellationTokenSource();
+            var token = mine.Token;
+            var job = prepare();
+            start(() => job(token)).ContinueWith(t => post(() =>
+            {
+                if (!ReferenceEquals(current, mine) || token.IsCancellationRequested) return;
+                current = null;
+                if (t.Status == TaskStatus.RanToCompletion) apply(t.Result);
+                else gate._stale = true;   // failed: try again on the next request or show
+            }), TaskScheduler.Default);
+        };
+        return gate;
     }
 
     /// <summary>True while the panel is on screen (in at least one place).</summary>
@@ -90,7 +131,8 @@ public sealed class RefreshGate
         _queued = false;
         if (!IsShown || !_stale) return;
         _stale = false;
-        _refresh();
+        if (_refreshInBackground is { } background) background();
+        else _refresh();
     }
 }
 

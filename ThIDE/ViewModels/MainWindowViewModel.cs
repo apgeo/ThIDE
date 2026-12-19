@@ -2327,30 +2327,67 @@ public partial class MainWindowViewModel : ViewModelBase
     private WorkspaceSemanticModel? _projDiagWorkspace;
     private System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic> _projDiagCache;
 
-    /// <summary>Runs the workspace correctness analysis, cached per snapshot.</summary>
+    /// <summary>The project-wide analysis for <paramref name="ws"/>; until it is ready, the last snapshot's.</summary>
     private System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic> ProjectAnalysisDiagnostics(
         WorkspaceSemanticModel ws)
     {
-        if (ReferenceEquals(_projDiagWorkspace, ws) && !_projDiagCache.IsDefault) return _projDiagCache;
-        var opts = _settings?.Current is { } s
-            ? new Therion.Semantics.ProjectDiagnosticOptions { LocalFixGrounds = s.LocalFixGroundsDisconnected }
-            : null;
-        try { _projDiagCache = Therion.Semantics.ProjectDiagnostics.Analyze(ws, opts, System.IO.File.Exists); }
-        catch { _projDiagCache = System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty; }
-        _projDiagWorkspace = ws;
-        return _projDiagCache;
+        EnsureProjectAnalysis(ws);
+        return _projDiagCache.IsDefault ? System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty : _projDiagCache;
     }
 
-    /// <summary>Runs the semantic rule runner over <paramref name="ws"/>, caching by snapshot.</summary>
+    /// <summary>The semantic rules' findings for <paramref name="ws"/>; until they are ready, the last snapshot's.</summary>
     private System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic> RuleDiagnostics(
         WorkspaceSemanticModel ws)
     {
         if (_ruleRunner is null) return System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty;
-        if (ReferenceEquals(_ruleDiagWorkspace, ws) && !_ruleDiagCache.IsDefault) return _ruleDiagCache;
-        try { _ruleDiagCache = _ruleRunner.Run(ws); }
-        catch { _ruleDiagCache = System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty; }
-        _ruleDiagWorkspace = ws;
-        return _ruleDiagCache;
+        EnsureProjectAnalysis(ws);
+        return _ruleDiagCache.IsDefault ? System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty : _ruleDiagCache;
+    }
+
+    private WorkspaceSemanticModel? _analysisRunning;
+    private System.Threading.CancellationTokenSource? _analysisCts;
+
+    /// <summary>
+    /// The project analysis (loops, blunders, disconnection, include probes on disk) and the rule runner
+    /// cost 0.1–0.3 s on large projects. They run once per snapshot on a pool thread — the snapshot is
+    /// immutable — and the Diagnostics list is refreshed when they finish. A newer snapshot cancels an
+    /// older one's run. Meanwhile the list keeps the previous snapshot's findings instead of flickering.
+    /// </summary>
+    private void EnsureProjectAnalysis(WorkspaceSemanticModel ws)
+    {
+        bool haveProject = ReferenceEquals(_projDiagWorkspace, ws) && !_projDiagCache.IsDefault;
+        bool haveRules = _ruleRunner is null || (ReferenceEquals(_ruleDiagWorkspace, ws) && !_ruleDiagCache.IsDefault);
+        if (haveProject && haveRules) return;
+        if (ReferenceEquals(_analysisRunning, ws)) return;
+
+        _analysisCts?.Cancel();
+        var cts = _analysisCts = new System.Threading.CancellationTokenSource();
+        var ct = cts.Token;
+        _analysisRunning = ws;
+        var opts = _settings?.Current is { } s
+            ? new Therion.Semantics.ProjectDiagnosticOptions { LocalFixGrounds = s.LocalFixGroundsDisconnected }
+            : null;
+        var runner = _ruleRunner;
+        var empty = System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty;
+
+        Task.Run(() =>
+        {
+            ct.ThrowIfCancellationRequested();
+            System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic> project, rules;
+            try { project = Therion.Semantics.ProjectDiagnostics.Analyze(ws, opts, System.IO.File.Exists); }
+            catch { project = empty; }
+            ct.ThrowIfCancellationRequested();
+            try { rules = runner?.Run(ws) ?? empty; }
+            catch { rules = empty; }
+            return (project, rules);
+        }, ct).ContinueWith(t => OnUiThread(() =>
+        {
+            if (ReferenceEquals(_analysisRunning, ws)) _analysisRunning = null;
+            if (ct.IsCancellationRequested || t.Status != TaskStatus.RanToCompletion) return;
+            (_projDiagCache, _ruleDiagCache) = t.Result;
+            _projDiagWorkspace = _ruleDiagWorkspace = ws;
+            RefreshDiagnostics();
+        }), TaskScheduler.Default);
     }
 
     /// <summary>
