@@ -1491,7 +1491,7 @@ public partial class MainWindow : Window
         _notificationManager.Margin = new Thickness(0, 0, right, bottom);
         if (!n.HasAction)
         {
-            _notificationManager.Show(new Avalonia.Controls.Notifications.Notification(n.Title, n.Message, type, expiration));
+            _notificationManager.Show(new Avalonia.Controls.Notifications.Notification(n.Title, n.Message, type, n.ToastDuration ?? expiration));
             return;
         }
         var action = new Button { Content = n.ActionLabel };
@@ -1541,7 +1541,7 @@ public partial class MainWindow : Window
             b.Click += (_, _) => { _notificationManager.Close(content); act(); };
             buttons.Children.Add(b);
         }
-        _notificationManager.Show(content, type, expiration + TimeSpan.FromSeconds(4));
+        _notificationManager.Show(content, type, n.ToastDuration ?? expiration + TimeSpan.FromSeconds(4));
     }
 
     // Toasts stack up from the bottom of the window: keep them clear of the status bar and, when the

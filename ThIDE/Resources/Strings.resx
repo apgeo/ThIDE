@@ -4095,6 +4095,8 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Perf_NotNow" xml:space="preserve"><value>Not now</value></data>
   <data name="Perf_DontSuggest" xml:space="preserve"><value>Don't suggest for this project</value></data>
   <data name="Perf_Applied" xml:space="preserve"><value>The {0} profile is on for this project. Help ▸ Performance changes it.</value></data>
+  <data name="Perf_AppliedReplaced" xml:space="preserve"><value>The {0} profile is on for this project, in place of the project's own changes. Help ▸ Performance changes it.</value></data>
+  <data name="Perf_ReplacesOwnChanges" xml:space="preserve"><value>This project has its own changes to its profile; choosing a profile here replaces them.</value></data>
   <data name="Pref_Src_Profile" xml:space="preserve"><value>{0} profile</value></data>
   <data name="Pref_Src_Project" xml:space="preserve"><value>Project setting</value></data>
   <data name="Pref_Src_DefaultProfileTip" xml:space="preserve"><value>Set by the {0} profile, the default for projects without a profile of their own.</value></data>
