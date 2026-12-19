@@ -41,6 +41,17 @@ fișier, un `thconfig` sau un dosar existent, puteți sări la elementele recent
 uneltelor externe sau puteți deschide Cartea Therion. (O puteți redeschide oricând cu
 **Vizualizare → Bun venit** și puteți debifa „Afișează această pagină la pornire”.)
 
+> **Linux: dacă ThIDE se închide singur la câteva secunde după prima pornire.** ThIDE 0.5.0-alpha.1
+> și versiunile anterioare se puteau opri la prima pornire pe un sistem al cărui cache de fonturi nu
+> fusese încă construit (un cont de utilizator nou, o instalare proaspătă, un container); pornit
+> dintr-un terminal, afișează mesajul `free(): invalid pointer`. Versiunile ulterioare evită
+> această problemă. Dacă vi se întâmplă, construiți o dată cache-ul de fonturi și porniți din nou
+> ThIDE:
+>
+> ```sh
+> fc-cache -f
+> ```
+
 ## 4. Indicați-i lui ThIDE uneltele externe
 
 ThIDE detectează automat uneltele aflate în `PATH` și în locațiile obișnuite de instalare, dar puteți seta
