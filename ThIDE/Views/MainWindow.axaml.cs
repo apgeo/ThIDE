@@ -731,7 +731,7 @@ public partial class MainWindow : Window
         var surveyFiles = ws?.PerFile.Keys.Where(k => k.EndsWith(".th", StringComparison.OrdinalIgnoreCase))
             .Order(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
         var parents = new HashSet<string>(ws?.FileGraphEdges.Select(e => Path.GetFullPath(e.From)) ?? [], Therion.Workspace.Editing.FilePaths.Comparer);
-        var buffers = docs.Documents.Where(d => Path.IsPathRooted(d.FilePath))
+        var buffers = docs.Documents.Where(d => Path.IsPathRooted(d.FilePath) && d.IsLoaded)   // a tab not loaded yet is read from disk
             .GroupBy(d => Path.GetFullPath(d.FilePath), Therion.Workspace.Editing.FilePaths.Comparer)
             .ToDictionary(g => g.Key, g => g.First().DocumentText, Therion.Workspace.Editing.FilePaths.Comparer);
 
@@ -764,7 +764,7 @@ public partial class MainWindow : Window
             notifications?.Warning(ThIDE.Resources.Tr.Get("NewTrip_Title"), ThIDE.Resources.Tr.Get("LinkSurvey_NoWorkspace"));
             return;
         }
-        var buffers = docs.Documents.Where(d => Path.IsPathRooted(d.FilePath))
+        var buffers = docs.Documents.Where(d => Path.IsPathRooted(d.FilePath) && d.IsLoaded)   // a tab not loaded yet is read from disk
             .GroupBy(d => Path.GetFullPath(d.FilePath), Therion.Workspace.Editing.FilePaths.Comparer)
             .ToDictionary(g => g.Key, g => g.First().DocumentText, Therion.Workspace.Editing.FilePaths.Comparer);
         var env = new NewTripEnvironment(
@@ -1147,8 +1147,8 @@ public partial class MainWindow : Window
         // Snapshot the open buffers now (UI thread); the dialog reads files off it.
         var buffers = new Dictionary<string, string>(OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
         foreach (var d in docs.Documents)
-            if (!string.IsNullOrEmpty(d.FilePath) && Path.IsPathRooted(d.FilePath))
-                buffers.TryAdd(Path.GetFullPath(d.FilePath), d.DocumentText);
+            if (!string.IsNullOrEmpty(d.FilePath) && Path.IsPathRooted(d.FilePath) && d.TextIfLoaded is { } text)
+                buffers.TryAdd(Path.GetFullPath(d.FilePath), text);   // a tab not loaded yet is read from disk
 
         if (destinationFile is not null && !destinationFile.EndsWith(".th", StringComparison.OrdinalIgnoreCase)) destinationFile = null;
         string? current = destinationFile;

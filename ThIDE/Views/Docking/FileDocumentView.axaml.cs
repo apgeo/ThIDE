@@ -306,6 +306,8 @@ public partial class FileDocumentView : UserControl
         _vm = DataContext as FileDocumentViewModel;
         if (_vm is not null)
         {
+            // A restored tab shown here (a float window, a split well) loads even when it is not the active one.
+            _vm.EnsureLoaded();
             _vm.ScrollToSpanRequested += OnScrollRequested;
             _vm.OpenLimitSettingsRequested += OnOpenLimitSettings;
             _vm.SaveCleanupRequested += OnSaveCleanupRequested;

@@ -770,7 +770,7 @@ public sealed partial class TodoScanViewModel : ObservableObject
         var openText = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (_documents is not null)
             foreach (var d in _documents.Documents.ToList())
-                if (!string.IsNullOrEmpty(d.FilePath)) openText[d.FilePath] = d.DocumentText;
+                if (!string.IsNullOrEmpty(d.FilePath) && d.TextIfLoaded is { } text) openText[d.FilePath] = text;   // a tab not loaded yet is read from disk
         var files = ReachableFiles().Take(MaxFiles).ToList();
 
         return ct =>
