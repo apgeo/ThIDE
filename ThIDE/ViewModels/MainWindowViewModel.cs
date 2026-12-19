@@ -233,7 +233,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private bool _showIndentGuides;
     partial void OnShowIndentGuidesChanged(bool value)
     {
-        if (_settings is { } s) s.Update(st => st with { EditorShowIndentGuides = value });
+        if (_settings is { } s && s.Current.EditorShowIndentGuides != value) s.Update(st => st with { EditorShowIndentGuides = value });
     }
 
     // ---- : minimap toggle (View menu) ----
@@ -244,7 +244,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private bool _showMinimap;
     partial void OnShowMinimapChanged(bool value)
     {
-        if (_settings is { } s) s.Update(st => st with { EditorShowMinimap = value });
+        if (_settings is { } s && s.Current.EditorShowMinimap != value) s.Update(st => st with { EditorShowMinimap = value });
     }
 
     // ---- : split editor (side-by-side via a float window) ----
@@ -682,6 +682,11 @@ public partial class MainWindowViewModel : ViewModelBase
                 OnPropertyChanged(nameof(BlenderAnimationEnabled));    // menu gate
                 ValidateOnType = _settings.Current.ValidateOnType;     // keep the toolbar toggle in sync with Preferences
                 RequireDoubleClickToNavigate = _settings.Current.RequireDoubleClickToNavigate;   // (Preferences ↔ toolbar)
+                // A performance profile coming into force (or leaving) changes these too: the menu check
+                // marks and the panel's scope show the value in force, and the next click changes it.
+                ShowMinimap = _settings.Current.EditorShowMinimap;
+                ShowIndentGuides = _settings.Current.EditorShowIndentGuides;
+                Diagnostics.ShowProjectScope = _settings.Current.DiagnosticsWorkspaceScope;
                 // A diagnostics-behaviour change (e.g. local-fix grounding) must re-run the project
                 // analysis even though the workspace snapshot is unchanged — invalidate its cache.
                 _projDiagWorkspace = null;
