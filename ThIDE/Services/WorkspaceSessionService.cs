@@ -86,6 +86,9 @@ public interface IWorkspaceSession : IAsyncDisposable
     /// Raises <see cref="BuffersRevalidated"/> rather than <see cref="Changed"/>, after a rebuild only.
     /// </summary>
     Task RevalidateBuffersAsync(IReadOnlyList<BufferOverlay> buffers, CancellationToken ct = default);
+    /// <summary>True while the active graph holds an unsaved buffer in place of a file on disk
+    /// (set by <see cref="RevalidateBuffersAsync"/>, undone by the next call without that buffer).</summary>
+    bool HasOverlays { get; }
     /// <summary>
     /// Re-parses <paramref name="paths"/> from disk and rebuilds the graph now, without waiting for the
     /// file watcher — for a writer (the in-app MCP host) that must read back what it just wrote. A file
@@ -457,6 +460,16 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
             finally { EndIndexing(); }
         }
         finally { _revalidateGate.Release(); }
+    }
+
+    public bool HasOverlays
+    {
+        get
+        {
+            TherionWorkspace? ws;
+            lock (_gate) ws = _workspace;
+            return ws?.HasOverlays == true;
+        }
     }
 
     public Therion.Syntax.ParseResult<Therion.Syntax.TherionFile>? TryGetParse(string filePath, string text, Therion.Syntax.ParserOptions options)
