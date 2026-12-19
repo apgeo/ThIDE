@@ -78,6 +78,9 @@ public partial class App : Application
             {
                 DataContext = services.GetRequiredService<MainWindowViewModel>(),
             };
+            // Stalls count from a few seconds after the window opens: start-up is not the project's cost.
+            desktop.MainWindow.Opened += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(
+                Services.Performance.UiResponsivenessMonitor.Settled, System.TimeSpan.FromSeconds(5));
 
             // Whatever way the app ends, no Blender it started renders on without it.
             desktop.Exit += (_, _) => services.GetService<Therion.Blender.Execution.RenderQueue>()?.Shutdown(System.TimeSpan.FromSeconds(5));

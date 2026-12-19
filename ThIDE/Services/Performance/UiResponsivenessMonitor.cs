@@ -35,11 +35,19 @@ public static class UiResponsivenessMonitor
     private static Thread? _thread;
     private static long _pendingSince;   // timestamp of the beat in flight, 0 when none
     private static ILogService? _log;
+    private static volatile bool _settled;
 
     /// <summary>Raised on the UI thread after each stall.</summary>
     public static event Action<UiStall>? StallDetected;
 
     public static bool IsRunning => _thread is not null;
+
+    /// <summary>
+    /// Called once the main window has opened and settled. Before that the UI thread is busy with the
+    /// first layout and with code running for the first time, which says nothing about the project:
+    /// those stalls are neither kept nor reported (a hang still goes to the log).
+    /// </summary>
+    public static void Settled() => _settled = true;
 
     public static StallKind Classify(double ms) => ms >= HangMs ? StallKind.Hang : ms >= FreezeMs ? StallKind.Freeze : StallKind.Stutter;
 
@@ -72,6 +80,11 @@ public static class UiResponsivenessMonitor
         double ms = PerfMath.Ms(now - posted);
         if (ms < StutterMs) return;
         var stall = new UiStall(DateTime.UtcNow, now, ms, BusyIn(PerfProbe.Since(posted), posted, now));
+        if (!_settled)
+        {
+            if (stall.Kind == StallKind.Hang) _log?.Info("While starting: " + HangMessage(stall));
+            return;
+        }
         Add(stall);
         if (stall.Kind == StallKind.Hang) _log?.Warning(HangMessage(stall));
         StallDetected?.Invoke(stall);
