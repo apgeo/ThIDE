@@ -67,6 +67,7 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     public bool ApplyEdits(IReadOnlyList<TextEdit> edits)
     {
         EnsureLoaded();
+        if (_deferred) return false;   // its file could not be read: there is no text to edit
         var request = new TextEditsRequest(edits);
         ApplyEditsRequested?.Invoke(this, request);
         if (request.Handled) return request.Applied;
@@ -187,6 +188,9 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
 
     private volatile bool _deferred;
     private volatile bool _textRead;
+    // Why the file of a restored tab could not be read although it is there (held by another program,
+    // no permission, its share away); null after a read that worked or found the file gone.
+    private volatile string? _readError;
     private readonly object _loadGate = new();
     private Func<string, string, (ParseResult<TherionFile> Parse, ParserOptions Options)?>? _deferredParseOf;
 
@@ -197,6 +201,20 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     /// <summary>The editor's text, or null while the tab is not loaded — the text is then the file on
     /// disk, for a caller that reads files anyway to read there instead of through this tab.</summary>
     public string? TextIfLoaded => _deferred ? null : _documentText;
+
+    /// <summary>
+    /// False while the tab holds no text of its file: a restored tab whose file could not be read (or
+    /// is gone). Its <see cref="DocumentText"/> is then empty — not the file's text — and must never be
+    /// written over the file. A loaded tab always has its text.
+    /// </summary>
+    public bool HasText
+    {
+        get { EnsureText(); return !_deferred || _textRead; }
+    }
+
+    /// <summary>Set while a restored tab's file is there but could not be read: the tab stays unloaded,
+    /// empty and closed to edits, and reads the file again when it is next shown or on Try again.</summary>
+    [ObservableProperty] private string? _readErrorText;
 
     /// <summary>Reads the file into a deferred tab (text only); a failed read leaves it unread.</summary>
     private void EnsureText()
@@ -211,32 +229,63 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
                 Format = SourceFileIo.FormatOf(file);
                 _documentText = _savedText = file.Text;
                 _textRead = true;
+                _readError = null;
             }
-            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { /* read again next time */ }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+            {
+                // Read again next time. A file that is really gone is told apart from one that is there
+                // but cannot be read now: only the first may load as an empty tab.
+                _readError = IsGone(FilePath) ? null : ex.Message;
+            }
         }
+    }
+
+    // Gone: the folder is there and the file is not in it. A folder that cannot be seen (a share away)
+    // says nothing about the file, so that counts as unreadable.
+    private static bool IsGone(string path)
+    {
+        try
+        {
+            return !System.IO.File.Exists(path)
+                && System.IO.Path.GetDirectoryName(path) is { Length: > 0 } dir && System.IO.Directory.Exists(dir);
+        }
+        catch (Exception) { return false; }
     }
 
     /// <summary>
     /// Loads a restored tab: reads its file and parses it as a normal open does (taking the
     /// workspace's parse when it has the same text). A file gone from disk loads empty, with the
-    /// "deleted on disk" banner. Does nothing once loaded.
+    /// "deleted on disk" banner. A file that is there but cannot be read leaves the tab unloaded, with
+    /// a "could not be read" banner, and is read again on the next call. Does nothing once loaded.
     /// </summary>
     public void EnsureLoaded()
     {
         if (!_deferred || _disposed) return;
         bool missing;
-        Func<string, string, (ParseResult<TherionFile> Parse, ParserOptions Options)?>? parseOf;
+        string? readError = null;
+        Func<string, string, (ParseResult<TherionFile> Parse, ParserOptions Options)?>? parseOf = null;
         lock (_loadGate)
         {
             if (!_deferred) return;
             EnsureText();
             missing = !_textRead;
-            if (missing) _documentText = _savedText = string.Empty;
-            parseOf = _deferredParseOf;
-            _deferredParseOf = null;
-            _textRead = true;
-            _deferred = false;
+            if (missing && _readError is { } error) readError = error;
+            else
+            {
+                if (missing) _documentText = _savedText = string.Empty;
+                parseOf = _deferredParseOf;
+                _deferredParseOf = null;
+                _textRead = true;
+                _deferred = false;
+            }
         }
+        if (readError is not null)
+        {
+            var banner = string.Format(ThIDE.Resources.Tr.Get("File_ReadFailed"), System.IO.Path.GetFileName(FilePath), readError);
+            OnUiThread(() => ReadErrorText = banner);
+            return;
+        }
+        OnUiThread(() => ReadErrorText = null);
         if (!missing && parseOf?.Invoke(FilePath, _documentText) is { } given)
             _initialParse = (_documentText, given.Parse, given.Options);
         OnPropertyChanged(nameof(DocumentText));
@@ -244,6 +293,16 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
         Reparse();
         SetWorkspace(_workspace);   // navigation, parent files and cross-file diagnostics were left for now
         if (missing) NotifyExternalChange(DateTime.Now, deleted: true, autoReload: false);
+    }
+
+    /// <summary>"Try again" on the could-not-be-read banner.</summary>
+    [RelayCommand]
+    private void RetryRead() => EnsureLoaded();
+
+    private static void OnUiThread(Action action)
+    {
+        if (Dispatcher.UIThread.CheckAccess()) action();
+        else Dispatcher.UIThread.Post(action);
     }
 
     // Settings are saved for many unrelated reasons (recent files, layout, MRU…); only the
@@ -397,6 +456,9 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
         set
         {
             EnsureLoaded();   // an edit to a restored tab makes it a normal, loaded document
+            // A tab whose file could not be read takes no edits: its empty buffer is not the file's
+            // text, and saving it would replace the file. The editor is given its text back.
+            if (_deferred) { OnPropertyChanged(nameof(DocumentText)); return; }
             if (SetProperty(ref _documentText, value))
             {
                 IsDirty = !string.Equals(_documentText, _savedText, StringComparison.Ordinal);
@@ -471,7 +533,12 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
         {
             _documentText = text;
             _savedText = text;          // SetText reflects the persisted (loaded/saved) content.
-            if (_deferred) _textRead = true;   // a restored tab keeps it, still unparsed, until it loads
+            if (_deferred)
+            {
+                // A restored tab keeps it, still unparsed, until it loads.
+                _textRead = true;
+                _readError = null;
+            }
         }
         IsDirty = false;
         OnPropertyChanged(nameof(DocumentText));
@@ -481,7 +548,9 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     /// <summary>Drops the unsaved edits: the buffer goes back to the last saved text (Save As leaves the original so).</summary>
     public void RevertToSaved()
     {
-        EnsureText();
+        // A restored tab not loaded has no edits to drop; and one whose file could not be read must not
+        // take its empty buffer as the file's text.
+        if (_deferred) return;
         SetText(_savedText, reparse: false);
     }
 

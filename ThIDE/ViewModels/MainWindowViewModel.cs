@@ -2023,7 +2023,7 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             doc.RequestSaveCleanup(); // in-place trim/final-newline (caret-preserving) before write
             await _documents.WriteCurrentTextAsync(doc.DocumentText).ConfigureAwait(true);
-            StatusText = string.Format(Tr.Get("Status_SavedFmt"), doc.FilePath);
+            if (doc.HasText) StatusText = string.Format(Tr.Get("Status_SavedFmt"), doc.FilePath);   // not a tab whose file could not be read
         }
         catch (Exception ex) { StatusText = ex.Message; }
     }
