@@ -697,6 +697,9 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
     private void OnRootFileChanged(string path)
     {
         var full = TryFull(path);
+        // Git writes objects, the index and lock files inside .git on every status, commit and fetch;
+        // none of it is a project file, and the Git service watches what it needs there itself.
+        if (IsInsideGitDir(full)) return;
 
         // File-explorer + candidate list reflect every add/delete/rename/move (#5b).
         FileSystemChanged?.Invoke(this, EventArgs.Empty);
@@ -707,6 +710,13 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         if (IsSelfWrite(full)) return; // our own Save — not an external edit
         if (!tracked || unchanged) return;
         ExternalFileChanged?.Invoke(this, new ExternalFileChange(full, DateTime.UtcNow, !File.Exists(full)));
+    }
+
+    internal static bool IsInsideGitDir(string full)
+    {
+        foreach (var part in full.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+            if (part.Equals(".git", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     // A pending self-write: when it was marked, and the file's size + write time as first seen after it.

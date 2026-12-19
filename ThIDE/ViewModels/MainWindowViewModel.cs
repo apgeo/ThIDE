@@ -2247,16 +2247,14 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
+        // The browser keeps only the source; its rows are built when its panel is shown.
         if (_documents.Workspace is { } workspace)
-            ObjectBrowser.Load(workspace);
-        else if (_documents.CurrentSemantics is { } model)
-            ObjectBrowser.Load(model);
+            ObjectBrowser.SetSource(workspace, null);
         else
-            ObjectBrowser.Load(SemanticModel.Empty);
+            ObjectBrowser.SetSource(null, _documents.CurrentSemantics);
 
         RefreshDiagnostics();
-        XviReferences.Refresh();
-        WorkspaceExplorer.Refresh();
+        // XVI references and the Workspace Explorer follow DocumentChanged themselves.
     }
 
     /// <summary>The last build's compiler diagnostics; replaced when the next build completes.</summary>

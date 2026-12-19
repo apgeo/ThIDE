@@ -62,19 +62,24 @@ public sealed partial class OutlineViewModel : ObservableObject
     /// <summary>Two-way bound to the tree's selection; a click reveals, a double-click navigates — selecting with the arrow keys does neither.</summary>
     [ObservableProperty] private OutlineNode? _selectedNode;
 
-    public OutlineViewModel() { } // design-time
+    public OutlineViewModel() { Gate = new RefreshGate(Rebuild); } // design-time
 
     public OutlineViewModel(IDocumentService documents)
     {
         _documents = documents;
+        Gate = new RefreshGate(Rebuild);
         // DocumentChanged alone is enough: SetActive always raises it right after
         // ActiveDocumentChanged, so subscribing to both rebuilt the outline twice per tab switch.
-        _documents.DocumentChanged += (_, _) => Rebuild();
-        Rebuild();
+        // The tree is rebuilt only while the Outline is shown (else when it is next shown).
+        _documents.DocumentChanged += (_, _) => Gate.Request();
+        Gate.RefreshNow();
     }
 
-    partial void OnFilterChanged(string value) => Rebuild();
-    partial void OnIncludeStationsChanged(bool value) => Rebuild();
+    /// <summary>Holds rebuilds while the panel is not shown (the view reports it).</summary>
+    public RefreshGate Gate { get; }
+
+    partial void OnFilterChanged(string value) => Gate.Request();
+    partial void OnIncludeStationsChanged(bool value) => Gate.Request();
 
     private void Rebuild()
     {

@@ -80,9 +80,10 @@ public partial class DiagnosticsViewModel : ViewModelBase
     /// <summary>Number of distinct files that have at least one warning or error (#3).</summary>
     [ObservableProperty] private int _filesWithIssues;
 
-    public DiagnosticsViewModel() { } // design-time
+    public DiagnosticsViewModel() { Gate = new RefreshGate(BuildRows); } // design-time
     public DiagnosticsViewModel(IThbookDocumentationService? docs, ILanguageService? language = null)
     {
+        Gate = new RefreshGate(BuildRows);
         _docs = docs;
         // The roll-up is composed from localized fragments read on each get, so re-raise it when the
         // UI language changes and it re-renders live in the new language; the rows' messages likewise.
@@ -149,9 +150,41 @@ public partial class DiagnosticsViewModel : ViewModelBase
         if (CanFixAllSelected) FixAllRequested?.Invoke(this, Selected!.Code);
     }
 
+    /// <summary>Holds the row rebuild while the panel is not shown; the counts above stay live.</summary>
+    public RefreshGate Gate { get; }
+
     public void Load(IEnumerable<Diagnostic> diagnostics)
     {
         All = diagnostics as IReadOnlyList<Diagnostic> ?? diagnostics.ToList();
+
+        // Totals reflect ALL diagnostics (badge counts), independent of the visible filter. They are
+        // cheap and shown outside the panel (status bar, dashboard), so they are always current.
+        int errors = 0, warnings = 0;
+        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var d in All)
+        {
+            if (d.Severity == DiagnosticSeverity.Error) errors++;
+            else if (d.Severity == DiagnosticSeverity.Warning) warnings++;
+            else continue;
+            if (!string.IsNullOrEmpty(d.Span.FilePath)) files.Add(d.Span.FilePath);
+        }
+        ErrorCount = errors;
+        WarningCount = warnings;
+        FilesWithIssues = files.Count;
+        OnPropertyChanged(nameof(SummaryText));
+
+        // The rows (localized message, sort, filter) are built when the panel is shown.
+        Gate.Request();
+    }
+
+    /// <summary>Builds the rows now if they are behind (commands that read them while the panel is hidden).</summary>
+    private void EnsureRows()
+    {
+        if (Gate.IsStale) Gate.RefreshNow();
+    }
+
+    private void BuildRows()
+    {
         _allRows = All
             .Select(d => new DiagnosticRow(
                 d.Code, d.Severity.ToString(), ThIDE.Resources.DiagnosticText.Message(d),
@@ -159,15 +192,6 @@ public partial class DiagnosticsViewModel : ViewModelBase
             .OrderBy(r => r.File, StringComparer.Ordinal)
             .ThenBy(r => r.Line)
             .ToList();
-
-        // Totals reflect ALL diagnostics (badge counts), independent of the visible filter.
-        ErrorCount = _allRows.Count(r => r.Severity == nameof(DiagnosticSeverity.Error));
-        WarningCount = _allRows.Count(r => r.Severity == nameof(DiagnosticSeverity.Warning));
-        FilesWithIssues = _allRows
-            .Where(r => r.Severity is nameof(DiagnosticSeverity.Error) or nameof(DiagnosticSeverity.Warning))
-            .Select(r => r.File).Where(f => !string.IsNullOrEmpty(f))
-            .Distinct(StringComparer.OrdinalIgnoreCase).Count();
-
         ApplyFilter();
     }
 
@@ -217,7 +241,11 @@ public partial class DiagnosticsViewModel : ViewModelBase
         ThIDE.Resources.Tr.Find("Diag_Explain_" + code) is { Length: > 0 } text ? text : english;
 
     /// <summary>All rows as text for "Copy All" (#3).</summary>
-    public string AllRowsAsText() => string.Join(Environment.NewLine, Rows.Select(r => r.ToClipboardText()));
+    public string AllRowsAsText()
+    {
+        EnsureRows();
+        return string.Join(Environment.NewLine, Rows.Select(r => r.ToClipboardText()));
+    }
 
     public void Clear() => Load(ImmutableArray<Diagnostic>.Empty);
 
@@ -253,6 +281,7 @@ public partial class DiagnosticsViewModel : ViewModelBase
     /// <summary>F8 / Shift+F8: select and navigate to the next / previous visible diagnostic.</summary>
     public void GoToAdjacent(bool forward)
     {
+        EnsureRows();
         if (Rows.Count == 0) return;
         int idx = Selected is null ? -1 : IndexOf(Rows, Selected);
         int next = forward ? (idx + 1) % Rows.Count : (idx - 1 + Rows.Count) % Rows.Count;

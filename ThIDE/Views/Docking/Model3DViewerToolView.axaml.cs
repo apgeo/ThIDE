@@ -33,6 +33,10 @@ public partial class Model3DViewerToolView : UserControl
     {
         InitializeComponent();
         InitToolbarOverflow();
+        // A model is staged for the viewer only while the panel is on screen.
+        bool shown = false;
+        PanelShownTracker.Track(this, s => { shown = s; (DataContext as Model3DViewerToolViewModel)?.Viewer.SetPanelShown(s); });
+        DataContextChanged += (_, _) => { if (shown) (DataContext as Model3DViewerToolViewModel)?.Viewer.SetPanelShown(true); };
     }
 
     // ---- compact toolbar ----------------------------------------------------

@@ -160,9 +160,12 @@ public sealed class LiveLanguageSwitchTests
         var two = new ProjectDashboardViewModel(Session(), Documents(Workspace(TwoCaves)), new BuildViewModel(), new DiagnosticsViewModel());
         Assert.Equal("2 surveys", two.SurveySummary);
         Assert.Equal("5 stations · 3 legs", two.StationsText);
+        one.Gate.ShowNow();
+        two.Gate.ShowNow();
 
         Tr.Culture = Ro;
         LocProxy.Instance.Invalidate();   // the dashboard rebuilds its figures in the new language
+        RefreshGateTestExtensions.Pump();
 
         Assert.Equal("1 topografie", one.SurveySummary);
         Assert.Equal("2 stații · 1 viză", one.StationsText);

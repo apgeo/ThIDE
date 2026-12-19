@@ -243,11 +243,12 @@ public partial class ObjectBrowserViewModel : ViewModelBase
     private readonly IAppSettingsService? _settings;
     private readonly IDocumentService? _documents;
 
-    public ObjectBrowserViewModel() { }
+    public ObjectBrowserViewModel() { Gate = new RefreshGate(LoadPending); }
 
     public ObjectBrowserViewModel(IStringLocalizer<Strings> localizer, ILanguageService language,
         IAppSettingsService? settings = null, IDocumentService? documents = null)
     {
+        Gate = new RefreshGate(LoadPending);
         _l = localizer;
         _settings = settings;
         _documents = documents;
@@ -257,6 +258,31 @@ public partial class ObjectBrowserViewModel : ViewModelBase
             // The rows are immutable: a new list makes the grid read every Kind again.
             Stations = Stations.ToList();
         };
+    }
+
+    /// <summary>Holds rebuilds while the panel is not shown (the view reports it).</summary>
+    public RefreshGate Gate { get; }
+
+    private Therion.Semantics.WorkspaceSemanticModel? _pendingWorkspace;
+    private SemanticModel? _pendingModel;
+
+    /// <summary>
+    /// Names what the browser should list — the workspace snapshot when there is one, else a single
+    /// file's model. The rows are built when the panel is shown (and once per burst of changes while it is).
+    /// </summary>
+    public void SetSource(Therion.Semantics.WorkspaceSemanticModel? workspace, SemanticModel? model)
+    {
+        if (ReferenceEquals(workspace, _pendingWorkspace) && ReferenceEquals(model, _pendingModel) && !Gate.IsStale)
+            return;   // same snapshot as the rows already show
+        _pendingWorkspace = workspace;
+        _pendingModel = model;
+        Gate.Request();
+    }
+
+    private void LoadPending()
+    {
+        if (_pendingWorkspace is { } ws) Load(ws);
+        else Load(_pendingModel ?? SemanticModel.Empty);
     }
 
     private bool EntitiesEnabled => _settings?.Current.EnableObjectBrowserEntities ?? true;

@@ -81,13 +81,18 @@ public sealed partial class SurveyTreeViewModel : ObservableObject
     {
         _session = session;
         _documents = documents;
-        _session.Changed += (_, _) => ProjectFormat.OnUi(Rebuild);
-        _documents.DocumentChanged += (_, _) => ProjectFormat.OnUi(Rebuild);
-        LocProxy.Instance.PropertyChanged += (_, _) => ProjectFormat.OnUi(Rebuild);   // the counts are words
-        Rebuild();
+        // Rebuilt only while the Surveys tab is shown (else when it is next shown).
+        _session.Changed += (_, _) => Gate.Request();
+        _documents.DocumentChanged += (_, _) => Gate.Request();
+        LocProxy.Instance.PropertyChanged += (_, _) => Gate.Request();   // the counts are words
+        Gate.RefreshNow();
     }
 
-    [RelayCommand] private void Refresh() => Rebuild();
+    private RefreshGate? _gate;
+    /// <summary>Holds rebuilds while the tab is not shown (the view reports it).</summary>
+    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild);
+
+    [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
     private void Rebuild()
     {
@@ -134,14 +139,16 @@ public sealed partial class ProjectDashboardViewModel : ObservableObject
         _documents = documents;
         _diagnostics = diagnostics;
         Build = build;
-        _session.Changed += (_, _) => ProjectFormat.OnUi(Rebuild);
-        _session.RootChanged += (_, _) => ProjectFormat.OnUi(Rebuild);
+        // Rebuilt only while the Dashboard tab is shown (else when it is next shown): it counts the
+        // project's files on disk and totals the whole model.
+        _session.Changed += (_, _) => Gate.Request();
+        _session.RootChanged += (_, _) => Gate.Request();
         // The graph rebuilt from unsaved buffers (or restored from disk when a dirty tab is discarded).
-        _session.BuffersRevalidated += (_, _) => ProjectFormat.OnUi(Rebuild);
-        _session.CandidatesChanged += (_, _) => ProjectFormat.OnUi(Rebuild);
+        _session.BuffersRevalidated += (_, _) => Gate.Request();
+        _session.CandidatesChanged += (_, _) => Gate.Request();
         build.PropertyChanged += (_, _) => ProjectFormat.OnUi(UpdateBuildStatus);
         // Every figure is a count phrase in the UI language: rebuild them on a language switch.
-        LocProxy.Instance.PropertyChanged += (_, _) => ProjectFormat.OnUi(Rebuild);
+        LocProxy.Instance.PropertyChanged += (_, _) => Gate.Request();
         // Count what the Diagnostics panel lists, so the two never disagree.
         if (diagnostics is not null)
             diagnostics.PropertyChanged += (_, e) =>
@@ -149,12 +156,16 @@ public sealed partial class ProjectDashboardViewModel : ObservableObject
                 if (e.PropertyName is nameof(DiagnosticsViewModel.ErrorCount) or nameof(DiagnosticsViewModel.WarningCount))
                     ProjectFormat.OnUi(() => { _semanticDiagnostics = DiagnosticCounts(); ComposeDiagnostics(); });
             };
-        Rebuild();
+        Gate.RefreshNow();
     }
 
     private readonly DiagnosticsViewModel? _diagnostics;
 
-    [RelayCommand] private void Refresh() => Rebuild();
+    private RefreshGate? _gate;
+    /// <summary>Holds rebuilds while the tab is not shown (the view reports it).</summary>
+    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild);
+
+    [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
     private void Rebuild()
     {
@@ -604,19 +615,23 @@ public sealed partial class LeadsViewModel : ObservableObject
         _documents = documents;
         _status = status;
         _settings = settings;
-        _session.Changed += (_, _) => ProjectFormat.OnUi(Rebuild);
-        // Live recalc: when the graph is rebuilt from unsaved buffers as you type (debounced by the
-        // document service), refresh the register too — gated by the AutoRecalcLeads setting so it can
-        // be turned off on very large projects. The Rescan button (Refresh) always rebuilds regardless.
+        // Rebuilt only while the Leads tab is shown (else when it is next shown). While it is shown, the
+        // document service also re-checks the project as you type when AutoRecalcLeads is on, so the
+        // register follows unsaved edits; hidden, it follows saves. Rescan (Refresh) always rebuilds.
+        _session.Changed += (_, _) => Gate.Request();
         _session.BuffersRevalidated += (_, _) =>
         {
-            if (_settings?.Current.AutoRecalcLeads ?? true) ProjectFormat.OnUi(Rebuild);
+            if (_settings?.Current.AutoRecalcLeads ?? true) Gate.Request();
         };
         LocProxy.Instance.PropertyChanged += (_, _) => ProjectFormat.OnUi(UpdateSummary);
-        Rebuild();
+        Gate.RefreshNow();
     }
 
-    [RelayCommand] private void Refresh() => Rebuild();
+    private RefreshGate? _gate;
+    /// <summary>Holds rebuilds while the tab is not shown; its shown state is published as <see cref="PanelPresence.Leads"/>.</summary>
+    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild, PanelPresence.Leads);
+
+    [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
     [RelayCommand]
     private void Open(LeadRow? row)
@@ -706,12 +721,17 @@ public sealed partial class TodoScanViewModel : ObservableObject
         _session = session;
         _documents = documents;
         _settings = settings;
-        _session.Changed += (_, _) => ProjectFormat.OnUi(Rebuild);
+        // Reads every project file: rebuilt only while the TODO tab is shown (else when next shown).
+        _session.Changed += (_, _) => Gate.Request();
         LocProxy.Instance.PropertyChanged += (_, _) => ProjectFormat.OnUi(UpdateSummary);
-        Rebuild();
+        Gate.RefreshNow();
     }
 
-    [RelayCommand] private void Refresh() => Rebuild();
+    private RefreshGate? _gate;
+    /// <summary>Holds rebuilds while the tab is not shown (the view reports it).</summary>
+    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild);
+
+    [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
     [RelayCommand]
     private void Open(TodoRow? row)
@@ -869,13 +889,18 @@ public sealed partial class MediaManagerViewModel : ObservableObject
         _session = session;
         _documents = documents;
         _settings = settings;
-        _session.Changed += (_, _) => ProjectFormat.OnUi(Rebuild);
-        _session.FileSystemChanged += (_, _) => ProjectFormat.OnUi(Rebuild);
+        // Walks the project folder: rebuilt only while the Media tab is shown (else when next shown).
+        _session.Changed += (_, _) => Gate.Request();
+        _session.FileSystemChanged += (_, _) => Gate.Request();
         LocProxy.Instance.PropertyChanged += (_, _) => ProjectFormat.OnUi(UpdateSummary);
-        Rebuild();
+        Gate.RefreshNow();
     }
 
-    [RelayCommand] private void Refresh() => Rebuild();
+    private RefreshGate? _gate;
+    /// <summary>Holds rebuilds while the tab is not shown (the view reports it).</summary>
+    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild);
+
+    [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
     [RelayCommand]
     private void Reveal(MediaItem? item)

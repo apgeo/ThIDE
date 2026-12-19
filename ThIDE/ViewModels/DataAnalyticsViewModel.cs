@@ -51,15 +51,28 @@ public sealed partial class DataAnalyticsViewModel : ObservableObject
     {
         _documents = documents;
         _settings = settings;
-        _documents.DocumentChanged += (_, _) => ProjectFormat.OnUi(Rebuild);
+        // Rebuilt only while one of its tabs is shown (else when next shown).
+        _documents.DocumentChanged += (_, _) => RequestIfModelChanged();
         // The graph rebuilt from unsaved buffers (typing, or a dirty tab closed with "Don't save")
         // raises only BuffersRevalidated: without it the figures kept a discarded edit until Refresh.
-        if (session is not null) session.BuffersRevalidated += (_, _) => ProjectFormat.OnUi(Rebuild);
-        _settings.Changed += (_, _) => ProjectFormat.OnUi(Rebuild);
-        Rebuild();
+        if (session is not null) session.BuffersRevalidated += (_, _) => Gate.Request();
+        _settings.Changed += (_, _) => Gate.Request();
+        Gate.RefreshNow();
     }
 
-    [RelayCommand] private void Refresh() => Rebuild();
+    private RefreshGate? _gate;
+    /// <summary>Holds rebuilds while no analytics tab is shown (the view reports it).</summary>
+    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild);
+
+    private WorkspaceSemanticModel? _built;
+
+    // A tab switch or a re-parse of the active file raises DocumentChanged without a new project model.
+    private void RequestIfModelChanged()
+    {
+        if (!ReferenceEquals(_documents?.Workspace, _built)) Gate.Request();
+    }
+
+    [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
     [RelayCommand] private void CopyStatistics() =>
         ClipboardHelper.SetText(DataExport.ToMarkdown(new[] { "Metric", "Value" },
@@ -87,6 +100,7 @@ public sealed partial class DataAnalyticsViewModel : ObservableObject
         if (!IsEnabled) { Summary = ThIDE.Resources.Tr.Get("Proj_AnalyticsOff"); return; }
 
         var model = _documents?.Workspace;
+        _built = model;
         if (model is null || model.PerFile.Count == 0) { Summary = "No project open."; return; }
 
         BuildStatistics(model);

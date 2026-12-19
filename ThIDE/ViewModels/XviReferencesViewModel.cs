@@ -24,14 +24,31 @@ public partial class XviReferencesViewModel : ViewModelBase
     [ObservableProperty]
     private IReadOnlyList<XviReferenceRow> _rows = System.Array.Empty<XviReferenceRow>();
 
-    public XviReferencesViewModel() { }
+    public XviReferencesViewModel() { Gate = new RefreshGate(LoadCurrent); }
     public XviReferencesViewModel(IDocumentService documents)
     {
         _documents = documents;
+        Gate = new RefreshGate(LoadCurrent);
         _documents.DocumentChanged += (_, _) => Refresh();
     }
 
-    public void Refresh() => Load(_documents?.Workspace);
+    /// <summary>Holds rebuilds while the panel is not shown (the view reports it).</summary>
+    public ThIDE.Services.RefreshGate Gate { get; }
+
+    private WorkspaceSemanticModel? _loaded;
+
+    /// <summary>Lists the current workspace's scans when the panel is shown; a no-op for the snapshot already listed.</summary>
+    public void Refresh()
+    {
+        if (ReferenceEquals(_documents?.Workspace, _loaded) && !Gate.IsStale) return;
+        Gate.Request();
+    }
+
+    private void LoadCurrent()
+    {
+        _loaded = _documents?.Workspace;
+        Load(_loaded);
+    }
 
     public void Load(WorkspaceSemanticModel? workspace)
     {

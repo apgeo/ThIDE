@@ -210,11 +210,32 @@ public sealed class GitService : IGitService, IDisposable
         try
         {
             var next = await EvaluateAsync(refreshIndex).ConfigureAwait(false);
-            lock (_gate) _current = next;
+            // Most refreshes (a file saved, a watcher burst, a focus change) find the repository as it
+            // was: keep the old snapshot and raise nothing, so the explorer badges, the status bar and
+            // the Git panels do not rebuild for no change.
+            lock (_gate)
+            {
+                if (SameState(_current, next)) return _current;
+                _current = next;
+            }
             Changed?.Invoke(this, EventArgs.Empty);
             return next;
         }
         finally { _refreshing.Release(); }
+    }
+
+    /// <summary>True when two snapshots describe the same repository state (content, not identity).</summary>
+    internal static bool SameState(GitSnapshot a, GitSnapshot b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a.State != b.State || a.Root != b.Root || a.Message != b.Message || a.GitVersionText != b.GitVersionText) return false;
+        if (!Equals(a.Repository, b.Repository)) return false;
+        if (a.Status.Branch != b.Status.Branch || a.Status.Operation != b.Status.Operation) return false;
+        if (!a.Status.Entries.SequenceEqual(b.Status.Entries)) return false;
+        if (a.MarkerSizes.Count != b.MarkerSizes.Count) return false;
+        foreach (var (k, v) in a.MarkerSizes)
+            if (!b.MarkerSizes.TryGetValue(k, out var w) || w != v) return false;
+        return true;
     }
 
     private async Task<GitSnapshot> EvaluateAsync(bool refreshIndex)

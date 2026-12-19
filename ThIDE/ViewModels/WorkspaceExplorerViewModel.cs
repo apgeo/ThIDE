@@ -266,7 +266,9 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
         // through DocumentService's session-changed handler, which runs after SetActiveThconfigAsync's
         // off-thread continuation). Refresh() rebuilds the UI-bound tree, so running it off-thread would
         // throw and abort the rest of the change propagation — leaving the dropdown/selection stale.
-        _documents.DocumentChanged += (_, _) => OnUi(() => { Refresh(); MaybeRevealActive(); });
+        // Typing and tab switches do not change any folder's contents: the file view is only re-listed on
+        // file-system events (below), and the relational view skips the rebuild for an unchanged snapshot.
+        _documents.DocumentChanged += (_, _) => OnUi(() => { if (!IsFileExplorerView) Refresh(); MaybeRevealActive(); });
         _documents.RevealInWorkspaceRequested += (_, target) =>
             { if (RevealOnHover) OnUi(() => HighlightTarget(target)); };
         // Editor "reveal in workspace" button (#1): force file view and select the node.
@@ -277,13 +279,25 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
             _session.CandidatesChanged += (_, _) => OnUi(SyncCandidates);
             _session.RootChanged += (_, _) => OnUi(() => { SyncCandidates(); Invalidate(); Refresh(); });
             _session.Changed += (_, _) => OnUi(() => { SyncCandidates(); Refresh(); RevealActiveThconfigIfChanged(); });
-            _session.FileSystemChanged += (_, _) => OnUi(() => { if (IsFileExplorerView) { Invalidate(); Refresh(); } });
+            // A save, a build or a checkout raises a burst of these: re-list once per burst, and only
+            // while the explorer is shown (else when it is next shown).
+            _session.FileSystemChanged += (_, _) => { if (IsFileExplorerView) FileListGate.Request(); };
             _session.ExternalFileChanged += (_, e) => OnUi(() =>
                 WorkspaceBanner =
                     $"{System.IO.Path.GetFileName(e.Path)} modified outside the editor ({e.TimeUtc.ToLocalTime():HH:mm}).");
             SyncCandidates();
         }
     }
+
+    private RefreshGate? _fileListGate;
+
+    /// <summary>Re-lists the file view after file-system events, coalesced and held while the panel is hidden.</summary>
+    public RefreshGate FileListGate => _fileListGate ??= new RefreshGate(() =>
+    {
+        if (!IsFileExplorerView) return;
+        Invalidate();
+        Refresh();
+    });
 
     private static void OnUi(Action action)
     {

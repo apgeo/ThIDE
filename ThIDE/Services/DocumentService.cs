@@ -309,6 +309,16 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         _session.BuffersRevalidated += (_, _) => PropagateWorkspaceToDocuments();
         // A tracked file changed on disk while open → drive the editor reload banner (#6).
         _session.ExternalFileChanged += (_, e) => OnExternalFileChanged(e);
+        // Live leads re-check only while the Leads panel is shown: when it comes on screen with unsaved
+        // edits not yet checked, check them now so it does not show the last save's leads.
+        PanelPresence.Changed += OnPanelPresenceChanged;
+    }
+
+    private void OnPanelPresenceChanged(string key, bool shown)
+    {
+        if (!shown || key != PanelPresence.Leads) return;
+        if (_settings?.Current is not { AutoRecalcLeads: true, ValidateOnType: false }) return;
+        if (Documents.Any(d => d.IsDirty)) ScheduleValidateOnType();
     }
 
     public Task OpenFileAsync(string absolutePath, CancellationToken ct = default) => OpenFileAsync(absolutePath, force: false, ct);
@@ -546,7 +556,9 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
     private void ScheduleValidateOnType()
     {
         var s = _settings?.Current;
-        if (s is null || (!s.ValidateOnType && !s.AutoRecalcLeads)) return;
+        // Live leads alone justify a re-check only while the Leads panel is on screen; otherwise the
+        // leads catch up on save, or when the panel is next shown (see OnPanelPresenceChanged).
+        if (s is null || (!s.ValidateOnType && !(s.AutoRecalcLeads && PanelPresence.IsShown(PanelPresence.Leads)))) return;
         _validateOnTypeCts?.Cancel();
         var cts = _validateOnTypeCts = new CancellationTokenSource();
         _ = RunValidateOnTypeAsync(cts.Token);

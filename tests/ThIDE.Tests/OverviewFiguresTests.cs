@@ -84,9 +84,11 @@ public class OverviewFiguresTests
             var session = new Session();
             var vm = new DataAnalyticsViewModel(Documents(() => model), new FakeSettings(), session.Proxy);
             Assert.Equal("100.0 m", vm.Statistics.Single(s => s.Label == "Total length").Value);
+            vm.Gate.ShowNow();                                // the Statistics tab is on screen
 
             model = Model(OneLeg);                            // "Don't save": the graph is back to disk
             session.RaiseRevalidated();
+            RefreshGateTestExtensions.Pump();
 
             Assert.Equal("10.0 m", vm.Statistics.Single(s => s.Label == "Total length").Value);
         });
@@ -101,9 +103,11 @@ public class OverviewFiguresTests
             var session = new Session();
             var vm = new ProjectDashboardViewModel(session.Proxy, Documents(() => model), new BuildViewModel());
             Assert.Equal("100.0 m", vm.LengthText);
+            vm.Gate.ShowNow();                                // the Dashboard tab is on screen
 
             model = Model(OneLeg);
             session.RaiseRevalidated();
+            RefreshGateTestExtensions.Pump();
 
             Assert.Equal("10.0 m", vm.LengthText);
         });

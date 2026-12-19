@@ -19,6 +19,7 @@ public class DiagnosticsFixTests
     {
         var vm = new DiagnosticsViewModel();
         vm.Load([D("TH0020", 3), D("TH0010", 4)]);
+        vm.Gate.RefreshNow();
         string? requested = null;
         vm.FixAllRequested += (_, code) => requested = code;
 
@@ -38,6 +39,7 @@ public class DiagnosticsFixTests
         var vm = new DiagnosticsViewModel();
         var d = D("TH0020", 3);
         vm.Load([d]);
+        vm.Gate.RefreshNow();
         Diagnostic? got = null;
         vm.FixRequested += (_, x) => got = x;
 

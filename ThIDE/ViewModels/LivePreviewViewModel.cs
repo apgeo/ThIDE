@@ -323,22 +323,29 @@ public sealed partial class LivePreviewViewModel : ObservableObject
         AttachHighlight(highlight);
         // DocumentChanged alone is enough: SetActive always raises it right after
         // ActiveDocumentChanged, so subscribing to both rebuilt the preview twice per tab switch.
-        _documents.DocumentChanged += (_, _) => OnUi(Rebuild);
+        // Every source event only marks the sketch stale: it is rebuilt while a view shows it
+        // (docked panel or detached window), else when one next does — and never while the
+        // preview is turned off in the preferences, as no view then exists.
+        _documents.DocumentChanged += (_, _) => Gate.Request();
         // ValidateOnType: the preview is built from the WORKSPACE model (ws.PerFile), not the active
         // doc's own reparse. A live edit only reaches that model when the session re-validates the
         // unsaved buffers (debounced) and raises BuffersRevalidated — DocumentChanged fires earlier,
         // off the reparse, and reads the stale pre-revalidation graph. Without this the preview only
         // caught up on save. Rebuild here so on-type edits refresh the sketch when the graph does.
         if (_session is not null)
-            _session.BuffersRevalidated += (_, _) => OnUi(Rebuild);
+            _session.BuffersRevalidated += (_, _) => Gate.Request();
         // Relocalize the drawing-area caption (ViewLabel) and the status line live when the UI language switches.
         ThIDE.Resources.LocProxy.Instance.PropertyChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(ViewLabel));
-            OnUi(Rebuild);
+            Gate.Request();
         };
-        Rebuild();
+        Gate.RefreshNow();
     }
+
+    private RefreshGate? _gate;
+    /// <summary>Holds project-driven rebuilds while no view shows the sketch (the views report it).</summary>
+    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild);
 
     partial void OnViewModeChanged(string value)
     {
@@ -369,7 +376,7 @@ public sealed partial class LivePreviewViewModel : ObservableObject
         ApplyVisibility();
     }
 
-    [RelayCommand] private void Refresh() => Rebuild();
+    [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
     /// <summary>Switches the view: <c>plan</c>, or a profile bearing (north/east/south/west/custom).</summary>
     [RelayCommand]
