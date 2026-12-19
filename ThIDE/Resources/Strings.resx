@@ -4035,4 +4035,24 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="MapiahLink_Enable" xml:space="preserve"><value>Link ThIDE and Mapiah (live selection and highlights)</value></data>
   <data name="MapiahLink_StationClickLabel" xml:space="preserve"><value>A station point picked in Mapiah:</value></data>
   <data name="MapiahLink_Help" xml:space="preserve"><value>Selecting in one application shows the same place in the other, and Mapiah highlights git changes, station checks and problems ThIDE found. Needs Mapiah 1.5.0 or later; older versions open as before. The link is a local connection on this computer (127.0.0.1) only.</value></data>
+  <data name="Perf_Title" xml:space="preserve"><value>Performance</value></data>
+  <data name="Menu_Help_Performance" xml:space="preserve"><value>_Performance…</value></data>
+  <data name="Perf_Window" xml:space="preserve"><value>The last {0} minutes, measured on this computer. Only feature names and times; no file names or contents.</value></data>
+  <data name="Perf_Stalls" xml:space="preserve"><value>Interface stalls (moments it did not react to input)</value></data>
+  <data name="Perf_StallCounts" xml:space="preserve"><value>{0} stutters (over 0.1 s) · {1} freezes (over 0.5 s) · {2} hangs (over 2 s)</value></data>
+  <data name="Perf_StallLine" xml:space="preserve"><value>{0}  {1} ms, busy in: {2}</value></data>
+  <data name="Perf_BusyNone" xml:space="preserve"><value>no timed feature</value></data>
+  <data name="Perf_None" xml:space="preserve"><value>None.</value></data>
+  <data name="Perf_TopUi" xml:space="preserve"><value>Most time on the interface thread</value></data>
+  <data name="Perf_TopBackground" xml:space="preserve"><value>Most time in the background</value></data>
+  <data name="Perf_CostLine" xml:space="preserve"><value>{0}: {1} ms in {2} runs (longest {3} ms)</value></data>
+  <data name="Perf_Keys" xml:space="preserve"><value>Typing (from a key press to the next frame)</value></data>
+  <data name="Perf_KeysLine" xml:space="preserve"><value>median {0} ms · 95 % under {1} ms · over the last {2} keys</value></data>
+  <data name="Perf_KeysNone" xml:space="preserve"><value>No keys typed yet.</value></data>
+  <data name="Perf_Project" xml:space="preserve"><value>Open project</value></data>
+  <data name="Perf_ProjectLine" xml:space="preserve"><value>{0} files · {1} stations · {2} legs · {3} diagnostics</value></data>
+  <data name="Perf_NoProject" xml:space="preserve"><value>No project open.</value></data>
+  <data name="Perf_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Perf_ChipSlow" xml:space="preserve"><value>Slow</value></data>
+  <data name="Perf_ChipSlowTip" xml:space="preserve"><value>The interface froze recently. Click for what kept it busy.</value></data>
 </root>

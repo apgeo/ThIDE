@@ -502,6 +502,7 @@
                 <MenuItem AutomationProperties.AutomationId="Menu.Help.Thbook" Header="{Binding MenuHelpThbook}" Click="OnOpenThbook" />
                 <Separator />
                 <MenuItem AutomationProperties.AutomationId="Menu.Help.DebugInfo" Header="{Binding MenuHelpDebugInfo}" Click="OnDebugInfoClick" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Help.Performance" Header="{Binding MenuHelpPerformance}" Click="OnPerformanceClick" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Help.About" Header="{Binding MenuHelpAbout}" Click="OnAboutClick" />
             </MenuItem>
         </Menu>
@@ -871,6 +872,16 @@
                                    IsVisible="{Binding SourceControl.HasConflicts}"
                                    AutomationProperties.AutomationId="StatusBar.Git.Conflicts" />
                     </StackPanel>
+                </Button>
+                <!-- "Slow": the interface froze in the last minutes; a click shows what kept it busy. -->
+                <Button DockPanel.Dock="Left" Background="Transparent" BorderThickness="0" Padding="4,0" Margin="0,0,8,0"
+                        Cursor="Hand" VerticalAlignment="Center" Click="OnPerformanceClick"
+                        IsVisible="{Binding IsUiSlow}"
+                        ToolTip.Tip="{l:Loc Perf_ChipSlowTip}"
+                        AutomationProperties.Name="{l:Loc Perf_ChipSlowTip}"
+                        AutomationProperties.AutomationId="StatusBar.Slow">
+                    <TextBlock Text="{l:Loc Perf_ChipSlow}" FontSize="11" VerticalAlignment="Center"
+                               Foreground="{DynamicResource Git.ConflictedBrush}" FontWeight="SemiBold" />
                 </Button>
                 <TextBlock DockPanel.Dock="Left" Text="{Binding StatusText}" Foreground="Gray"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />

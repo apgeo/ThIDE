@@ -24,11 +24,11 @@ public partial class XviReferencesViewModel : ViewModelBase
     [ObservableProperty]
     private IReadOnlyList<XviReferenceRow> _rows = System.Array.Empty<XviReferenceRow>();
 
-    public XviReferencesViewModel() { Gate = new RefreshGate(LoadCurrent); }
+    public XviReferencesViewModel() { Gate = new RefreshGate(LoadCurrent).Named("XviReferences"); }
     public XviReferencesViewModel(IDocumentService documents)
     {
         _documents = documents;
-        Gate = new RefreshGate(LoadCurrent);
+        Gate = new RefreshGate(LoadCurrent).Named("XviReferences");
         _documents.DocumentChanged += (_, _) => Refresh();
     }
 

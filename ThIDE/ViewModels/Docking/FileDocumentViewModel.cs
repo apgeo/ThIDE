@@ -660,13 +660,14 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
 
         Task.Run(() =>
         {
+            using var probe = ThIDE.Services.Performance.PerfProbe.Measure("Editor.Parse");
             var parsed = DocumentParser.Parse(FilePath, snapshot, _commands, cancel: token);
             if (token.IsCancellationRequested) return;
             var separatorFixes = FindPathSeparatorFixes(snapshot);
             // A pure function of the model: built here so the UI thread only assigns it.
             var completionTerms = BuildCompletionTerms(parsed.Semantics);
             if (token.IsCancellationRequested) return;
-            Dispatcher.UIThread.Post(() => Apply(parsed, separatorFixes, completionTerms));
+            Dispatcher.UIThread.Post(() => { using (ThIDE.Services.Performance.PerfProbe.Measure("Editor.Apply")) Apply(parsed, separatorFixes, completionTerms); });
         }, token);
     }
 

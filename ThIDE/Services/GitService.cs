@@ -266,7 +266,9 @@ public sealed class GitService : IGitService, IDisposable
                 lock (_gate) { if (FilePaths.Comparer.Equals(_root ?? "", root)) _repo = repo; }
                 WatchGitDir(repo);
             }
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
             var status = await runner.StatusAsync(repo, includeIgnored: true, refreshIndex).ConfigureAwait(false);
+            ThIDE.Services.Performance.PerfProbe.Record(new("Git.Status", started, System.Diagnostics.Stopwatch.GetTimestamp() - started, false));
             return new GitSnapshot(GitRepoState.Ready, root, repo, status, new GitStatusIndex(repo.TopLevel, status), null, tool.Version)
             {
                 MarkerSizes = await MarkerSizesAsync(runner, repo, status).ConfigureAwait(false),

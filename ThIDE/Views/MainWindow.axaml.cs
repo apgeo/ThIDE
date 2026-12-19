@@ -419,6 +419,10 @@ public partial class MainWindow : Window
     private async void OnDebugInfoClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         => await new DebugInfoWindow().ShowDialog(this);
 
+    // Help ▸ Performance, and the status bar's "Slow" chip.
+    private void OnPerformanceClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+        => new PerformanceWindow().Show(this);
+
     // Help ▸ Therion Book: open the bundled thbook PDF at page 1 (#1).
     private void OnOpenThbook(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

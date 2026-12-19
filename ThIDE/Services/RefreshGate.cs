@@ -30,6 +30,15 @@ public sealed class RefreshGate
     private bool _queued;
     private bool _building;
 
+    /// <summary>The panel's name in the performance figures ("ObjectBrowser"); unnamed gates are not timed.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>Sets <see cref="Name"/> and returns the gate.</summary>
+    public RefreshGate Named(string name) { Name = name; return this; }
+
+    private ThIDE.Services.Performance.PerfProbe.Scope Probe(string? suffix = null) =>
+        Name is { } n ? ThIDE.Services.Performance.PerfProbe.Measure(suffix is null ? n : n + suffix) : default;
+
     /// <summary>No rebuild is queued or running on a pool thread (tests wait for this).</summary>
     internal bool IsIdle => !_queued && !_building;
 
@@ -76,12 +85,12 @@ public sealed class RefreshGate
             var token = mine.Token;
             var job = prepare();
             gate._building = true;
-            start(() => job(token)).ContinueWith(t => post(() =>
+            start(() => { using (gate.Probe(".build")) return job(token); }).ContinueWith(t => post(() =>
             {
                 if (!ReferenceEquals(current, mine) || token.IsCancellationRequested) return;
                 current = null;
                 gate._building = false;
-                if (t.Status == TaskStatus.RanToCompletion) apply(t.Result);
+                if (t.Status == TaskStatus.RanToCompletion) { using (gate.Probe()) apply(t.Result); }
                 else gate._stale = true;   // failed: try again on the next request or show
             }), TaskScheduler.Default);
         };
@@ -124,7 +133,7 @@ public sealed class RefreshGate
     public void RefreshNow()
     {
         _stale = false;
-        _refresh();
+        using (Probe()) _refresh();
     }
 
     private void Queue()
@@ -139,8 +148,11 @@ public sealed class RefreshGate
         _queued = false;
         if (!IsShown || !_stale) return;
         _stale = false;
-        if (_refreshInBackground is { } background) background();
-        else _refresh();
+        using (Probe())
+        {
+            if (_refreshInBackground is { } background) background();
+            else _refresh();
+        }
     }
 }
 

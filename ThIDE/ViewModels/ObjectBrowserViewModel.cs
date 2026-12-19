@@ -244,12 +244,12 @@ public partial class ObjectBrowserViewModel : ViewModelBase
     private readonly IAppSettingsService? _settings;
     private readonly IDocumentService? _documents;
 
-    public ObjectBrowserViewModel() { Gate = RefreshGate.Computed(PreparePending, Apply); }
+    public ObjectBrowserViewModel() { Gate = RefreshGate.Computed(PreparePending, Apply).Named("ObjectBrowser"); }
 
     public ObjectBrowserViewModel(IStringLocalizer<Strings> localizer, ILanguageService language,
         IAppSettingsService? settings = null, IDocumentService? documents = null)
     {
-        Gate = RefreshGate.Computed(PreparePending, Apply);
+        Gate = RefreshGate.Computed(PreparePending, Apply).Named("ObjectBrowser");
         _l = localizer;
         _settings = settings;
         _documents = documents;

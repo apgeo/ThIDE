@@ -345,7 +345,7 @@ public sealed partial class LivePreviewViewModel : ObservableObject
 
     private RefreshGate? _gate;
     /// <summary>Holds project-driven rebuilds while no view shows the sketch (the views report it).</summary>
-    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild);
+    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild).Named("LivePreview");
 
     partial void OnViewModeChanged(string value)
     {

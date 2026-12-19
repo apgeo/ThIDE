@@ -297,7 +297,7 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
         if (!IsFileExplorerView) return;
         Invalidate();
         Refresh();
-    });
+    }).Named("Explorer.Files");
 
     private static void OnUi(Action action)
     {

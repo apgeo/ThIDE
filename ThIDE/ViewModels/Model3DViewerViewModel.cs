@@ -419,7 +419,8 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     public void LoadModel(string path)
     {
         if (_host is null || string.IsNullOrEmpty(path)) return;
-        var name = _host.StageModel(path);
+        string? name;
+        using (ThIDE.Services.Performance.PerfProbe.Measure("3D.Stage")) name = _host.StageModel(path);
         if (name is null)
         {
             Status = $"Can’t load {Path.GetFileName(path)} — only .lox / .3d models are supported.";

@@ -90,7 +90,7 @@ public sealed partial class SurveyTreeViewModel : ObservableObject
 
     private RefreshGate? _gate;
     /// <summary>Holds rebuilds while the tab is not shown (the view reports it).</summary>
-    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild);
+    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild).Named("SurveyTree");
 
     [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
@@ -163,7 +163,7 @@ public sealed partial class ProjectDashboardViewModel : ObservableObject
 
     private RefreshGate? _gate;
     /// <summary>Holds rebuilds while the tab is not shown (the view reports it).</summary>
-    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild);
+    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild).Named("Dashboard");
 
     [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
@@ -629,7 +629,7 @@ public sealed partial class LeadsViewModel : ObservableObject
 
     private RefreshGate? _gate;
     /// <summary>Holds rebuilds while the tab is not shown; its shown state is published as <see cref="PanelPresence.Leads"/>.</summary>
-    public RefreshGate Gate => _gate ??= RefreshGate.Computed(PrepareRebuild, ApplyAnalysis, PanelPresence.Leads);
+    public RefreshGate Gate => _gate ??= RefreshGate.Computed(PrepareRebuild, ApplyAnalysis, PanelPresence.Leads).Named("Leads");
 
     [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
@@ -736,7 +736,7 @@ public sealed partial class TodoScanViewModel : ObservableObject
 
     private RefreshGate? _gate;
     /// <summary>Holds rebuilds while the tab is not shown (the view reports it).</summary>
-    public RefreshGate Gate => _gate ??= RefreshGate.Computed(PrepareScan, ApplyScan);
+    public RefreshGate Gate => _gate ??= RefreshGate.Computed(PrepareScan, ApplyScan).Named("TodoScan");
 
     [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
@@ -921,7 +921,7 @@ public sealed partial class MediaManagerViewModel : ObservableObject
 
     private RefreshGate? _gate;
     /// <summary>Holds rebuilds while the tab is not shown (the view reports it).</summary>
-    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild);
+    public RefreshGate Gate => _gate ??= new RefreshGate(Rebuild).Named("Media");
 
     [RelayCommand] private void Refresh() => Gate.RefreshNow();
 

@@ -80,10 +80,10 @@ public partial class DiagnosticsViewModel : ViewModelBase
     /// <summary>Number of distinct files that have at least one warning or error (#3).</summary>
     [ObservableProperty] private int _filesWithIssues;
 
-    public DiagnosticsViewModel() { Gate = RefreshGate.Computed(PrepareRows, ApplyRows); } // design-time
+    public DiagnosticsViewModel() { Gate = RefreshGate.Computed(PrepareRows, ApplyRows).Named("Diagnostics"); } // design-time
     public DiagnosticsViewModel(IThbookDocumentationService? docs, ILanguageService? language = null)
     {
-        Gate = RefreshGate.Computed(PrepareRows, ApplyRows);
+        Gate = RefreshGate.Computed(PrepareRows, ApplyRows).Named("Diagnostics");
         _docs = docs;
         // The roll-up is composed from localized fragments read on each get, so re-raise it when the
         // UI language changes and it re-renders live in the new language; the rows' messages likewise.

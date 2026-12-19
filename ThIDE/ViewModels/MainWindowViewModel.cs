@@ -124,6 +124,20 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>true while the cross-file object graph is being (re)built off-thread —
     /// drives the status-bar "Indexing…" indicator.</summary>
     [ObservableProperty] private bool _isIndexing;
+
+    /// <summary>The interface froze (over 0.5 s) in the last two minutes: the status bar shows "Slow".</summary>
+    [ObservableProperty] private bool _isUiSlow;
+    private Avalonia.Threading.DispatcherTimer? _uiSlowTimer;
+
+    private void OnUiStall(Services.Performance.UiStall stall)
+    {
+        if (stall.Kind == Services.Performance.StallKind.Stutter) return;
+        IsUiSlow = true;
+        _uiSlowTimer ??= new Avalonia.Threading.DispatcherTimer(TimeSpan.FromMinutes(2), Avalonia.Threading.DispatcherPriority.Background,
+            (_, _) => { _uiSlowTimer!.Stop(); IsUiSlow = false; });
+        _uiSlowTimer.Stop();
+        _uiSlowTimer.Start();
+    }
     /// <summary>True while the in-app MCP server is listening (drives the status-bar indicator).</summary>
     [ObservableProperty] private bool _isMcpListening;
 
@@ -426,6 +440,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public string MenuHelpUserGuide  => L("Menu_Help_UserGuide",         "_User Guide");
     public string MenuHelpAbout      => L("Menu_Help_About",             "_About ThIDE");
     public string MenuHelpDebugInfo  => L("Menu_Help_DebugInfo",         "Debug _Info");
+    public string MenuHelpPerformance => L("Menu_Help_Performance",      "_Performance…");
     public string MenuFileExit       => L("Menu_File_Exit",              "E_xit");
     public string MenuView           => L("Menu_View",                   "_View");
     public string MenuViewWelcome    => L("Menu_View_Welcome",           "_Welcome");
@@ -615,6 +630,7 @@ public partial class MainWindowViewModel : ViewModelBase
             bool activate = !_documents.IsBatchOpenActive;
             OnUiThread(() => _factory.OpenDocument(doc, activate));
         };
+        Services.Performance.UiResponsivenessMonitor.StallDetected += OnUiStall;
         // Track most-recently-used documents/panels for the Ctrl+Tab switcher (#2).
         _documents.ActiveDocumentChanged += (_, _) => OnUiThread(() => TouchMru(_documents.Active));
         _factory.ActiveDockableChanged += (_, e) =>
@@ -2374,10 +2390,10 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             ct.ThrowIfCancellationRequested();
             System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic> project, rules;
-            try { project = Therion.Semantics.ProjectDiagnostics.Analyze(ws, opts, System.IO.File.Exists); }
+            try { using (ThIDE.Services.Performance.PerfProbe.Measure("ProjectChecks")) project = Therion.Semantics.ProjectDiagnostics.Analyze(ws, opts, System.IO.File.Exists); }
             catch { project = empty; }
             ct.ThrowIfCancellationRequested();
-            try { rules = runner?.Run(ws) ?? empty; }
+            try { using (ThIDE.Services.Performance.PerfProbe.Measure("Rules")) rules = runner?.Run(ws) ?? empty; }
             catch { rules = empty; }
             return (project, rules);
         }, ct).ContinueWith(t => OnUiThread(() =>
@@ -2422,7 +2438,7 @@ public partial class MainWindowViewModel : ViewModelBase
             Avalonia.Threading.Dispatcher.UIThread.Post(RefreshDiagnostics);
             return;
         }
-        Diagnostics.Load(DiagnosticsSource());
+        using (ThIDE.Services.Performance.PerfProbe.Measure("Diagnostics.Refresh")) Diagnostics.Load(DiagnosticsSource());
     }
 
     // ----- status bar (#10) --------------------------------------------------
@@ -2570,6 +2586,7 @@ public partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(MenuHelpUserGuide));
         OnPropertyChanged(nameof(MenuHelpAbout));
         OnPropertyChanged(nameof(MenuHelpDebugInfo));
+        OnPropertyChanged(nameof(MenuHelpPerformance));
         OnPropertyChanged(nameof(MenuFileOpenFolder));
         OnPropertyChanged(nameof(MenuFileExit));
         OnPropertyChanged(nameof(MenuView));

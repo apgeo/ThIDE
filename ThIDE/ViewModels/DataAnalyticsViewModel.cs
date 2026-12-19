@@ -62,7 +62,7 @@ public sealed partial class DataAnalyticsViewModel : ObservableObject
 
     private RefreshGate? _gate;
     /// <summary>Holds rebuilds while no analytics tab is shown (the view reports it).</summary>
-    public RefreshGate Gate => _gate ??= RefreshGate.Computed(PrepareRebuild, Apply);
+    public RefreshGate Gate => _gate ??= RefreshGate.Computed(PrepareRebuild, Apply).Named("Analytics");
 
     private WorkspaceSemanticModel? _built;
 

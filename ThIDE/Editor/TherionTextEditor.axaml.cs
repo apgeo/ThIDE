@@ -298,6 +298,7 @@ public partial class TherionTextEditor : UserControl
             _editor.TextArea.AddHandler(InputElement.KeyDownEvent, OnTextAreaPreviewKeyDown,
                 RoutingStrategies.Tunnel);
             _editor.TextArea.TextEntered += OnTextEntered;
+            _editor.TextArea.TextEntering += MeasureKeystroke;
             _editor.TextChanged += OnEditorTextChanged;
             ActualThemeVariantChanged += OnThemeVariantChanged;
             // Live-apply custom syntax color changes (#2).
@@ -849,11 +850,11 @@ public partial class TherionTextEditor : UserControl
         System.Threading.Tasks.Task.Run(() =>
         {
             EditorAnalysisResult result;
-            try { result = EditorAnalysis.Compute(text, layout, path, exists.Exists, cts.Token); }
+            try { using (ThIDE.Services.Performance.PerfProbe.Measure("Editor.Passes")) result = EditorAnalysis.Compute(text, layout, path, exists.Exists, cts.Token); }
             catch (OperationCanceledException) { return; }
             Dispatcher.UIThread.Post(() =>
             {
-                if (_analysisGuard.IsCurrent(ticket)) ApplyAnalysis(result, ticket.TextVersion);
+                if (_analysisGuard.IsCurrent(ticket)) { using (ThIDE.Services.Performance.PerfProbe.Measure("Editor.PassesApply")) ApplyAnalysis(result, ticket.TextVersion); }
             });
         });
     }
@@ -1417,6 +1418,15 @@ public partial class TherionTextEditor : UserControl
             if (builder.CreateGeometry() is { } geometry)
                 dc.DrawGeometry(Fill, Stroke, geometry);
         }
+    }
+
+    // Typing latency for the Performance page: from the key's text arriving to the next painted frame.
+    private void MeasureKeystroke(object? sender, TextInputEventArgs e)
+    {
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ =>
+            ThIDE.Services.Performance.KeystrokeLatency.Record(
+                ThIDE.Services.Performance.PerfMath.Ms(System.Diagnostics.Stopwatch.GetTimestamp() - start)));
     }
 
     private void OnTextEntered(object? sender, TextInputEventArgs e)

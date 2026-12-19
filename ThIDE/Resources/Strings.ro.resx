@@ -4035,4 +4035,24 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="MapiahLink_Enable" xml:space="preserve"><value>Leagă ThIDE și Mapiah (selecție și evidențieri în timp real)</value></data>
   <data name="MapiahLink_StationClickLabel" xml:space="preserve"><value>Un punct de stație ales în Mapiah:</value></data>
   <data name="MapiahLink_Help" xml:space="preserve"><value>Selecția dintr-o aplicație arată același loc în cealaltă, iar Mapiah evidențiază modificările git, verificările stațiilor și problemele găsite de ThIDE. Necesită Mapiah 1.5.0 sau mai nou; versiunile mai vechi se deschid ca înainte. Legătura este o conexiune locală, doar pe acest calculator (127.0.0.1).</value></data>
+  <data name="Perf_Title" xml:space="preserve"><value>Performanță</value></data>
+  <data name="Menu_Help_Performance" xml:space="preserve"><value>_Performanță…</value></data>
+  <data name="Perf_Window" xml:space="preserve"><value>Ultimele {0} minute, măsurate pe acest calculator. Doar nume de funcții și durate; fără nume sau conținut de fișiere.</value></data>
+  <data name="Perf_Stalls" xml:space="preserve"><value>Blocări ale interfeței (momente în care nu a răspuns)</value></data>
+  <data name="Perf_StallCounts" xml:space="preserve"><value>{0} sacadări (peste 0,1 s) · {1} înghețări (peste 0,5 s) · {2} blocaje (peste 2 s)</value></data>
+  <data name="Perf_StallLine" xml:space="preserve"><value>{0}  {1} ms, ocupată cu: {2}</value></data>
+  <data name="Perf_BusyNone" xml:space="preserve"><value>nicio funcție cronometrată</value></data>
+  <data name="Perf_None" xml:space="preserve"><value>Niciuna.</value></data>
+  <data name="Perf_TopUi" xml:space="preserve"><value>Cel mai mult timp pe firul interfeței</value></data>
+  <data name="Perf_TopBackground" xml:space="preserve"><value>Cel mai mult timp în fundal</value></data>
+  <data name="Perf_CostLine" xml:space="preserve"><value>{0}: {1} ms în {2} rulări (cea mai lungă {3} ms)</value></data>
+  <data name="Perf_Keys" xml:space="preserve"><value>Tastare (de la apăsarea unei taste la următorul cadru)</value></data>
+  <data name="Perf_KeysLine" xml:space="preserve"><value>mediană {0} ms · 95 % sub {1} ms · pentru ultimele {2} taste</value></data>
+  <data name="Perf_KeysNone" xml:space="preserve"><value>Nicio tastă apăsată încă.</value></data>
+  <data name="Perf_Project" xml:space="preserve"><value>Proiectul deschis</value></data>
+  <data name="Perf_ProjectLine" xml:space="preserve"><value>{0} fișiere · {1} stații · {2} vize · {3} diagnostice</value></data>
+  <data name="Perf_NoProject" xml:space="preserve"><value>Niciun proiect deschis.</value></data>
+  <data name="Perf_Refresh" xml:space="preserve"><value>Reîmprospătează</value></data>
+  <data name="Perf_ChipSlow" xml:space="preserve"><value>Lent</value></data>
+  <data name="Perf_ChipSlowTip" xml:space="preserve"><value>Interfața s-a blocat recent. Clic pentru a vedea ce a ocupat-o.</value></data>
 </root>

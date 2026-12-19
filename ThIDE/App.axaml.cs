@@ -56,6 +56,9 @@ public partial class App : Application
         if (!string.IsNullOrEmpty(uiLanguage))
             services.GetRequiredService<Services.ILanguageService>().SetLanguage(uiLanguage);
 
+        // Measures, in memory, how long the UI does not react to input; hangs over 2 s go to the log.
+        Services.Performance.UiResponsivenessMonitor.Start(services.GetRequiredService<Services.ILogService>());
+
         // The optional Git log file listens from the start (it writes only when turned on).
         var gitLogFile = services.GetRequiredService<Services.GitLogFileWriter>();
 
