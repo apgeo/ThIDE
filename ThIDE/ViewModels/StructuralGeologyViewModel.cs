@@ -894,7 +894,7 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
             .SelectMany(m => (IEnumerable<KeyValuePair<QualifiedName, SurveySymbol>>)m.Surveys)
             .GroupBy(kv => kv.Key)
             .ToFrozenDictionary(g => g.Key, g => g.First().Value);
-        var equates = LivePreviewViewModel.BuildEquateGraph(models);
+        var equates = LivePreviewScene.BuildEquateGraph(models);
         return new SemanticModel(
             stations,
             surveys,
