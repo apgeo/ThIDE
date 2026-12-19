@@ -53,4 +53,29 @@ public class EquateGraphFreezeTests
         });
         Assert.Equal(root, model.Equates.Find(QualifiedName.Of("s", "1")));
     }
+
+    [Fact]
+    public void A_model_freezes_its_own_copy_and_leaves_the_callers_graph_editable()
+    {
+        var graph = new EquateGraph();
+        graph.Union(QualifiedName.Of("s", "0"), QualifiedName.Of("s", "1"));
+        var model = new SemanticModel(
+            System.Collections.Frozen.FrozenDictionary<QualifiedName, StationSymbol>.Empty,
+            System.Collections.Frozen.FrozenDictionary<QualifiedName, SurveySymbol>.Empty,
+            System.Collections.Immutable.ImmutableArray<ShotSymbol>.Empty,
+            graph,
+            System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty);
+
+        Assert.True(model.Equates.IsFrozen);
+        Assert.False(graph.IsFrozen);
+        graph.Union(QualifiedName.Of("s", "1"), QualifiedName.Of("s", "2"));     // still the caller's to extend
+        Assert.Equal(graph.Find(QualifiedName.Of("s", "0")), graph.Find(QualifiedName.Of("s", "2")));
+        Assert.Equal(model.Equates.Find(QualifiedName.Of("s", "0")), model.Equates.Find(QualifiedName.Of("s", "1")));
+        Assert.Equal(QualifiedName.Of("s", "2"), model.Equates.Find(QualifiedName.Of("s", "2")));   // the model kept its own classes
+        Assert.Throws<InvalidOperationException>(() => model.Equates.Union(QualifiedName.Of("s", "0"), QualifiedName.Of("s", "9")));
+
+        var bound = Bind("survey s\n  centreline\n    data normal from to length compass clino\n    0 1 1 0 0\n  endcentreline\nendsurvey\n");
+        Assert.True(bound.Equates.IsFrozen);
+        Assert.Same(bound.Equates, bound.Equates.ToFrozen());                    // a frozen graph is not copied again
+    }
 }

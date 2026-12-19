@@ -15,9 +15,9 @@ public sealed class EquateGraph
 
     /// <summary>
     /// Points every name straight at its class's representative and makes the graph read-only, so
-    /// several threads can read it at once (<see cref="Find"/> then writes nothing). A bound
-    /// <see cref="SemanticModel"/>'s graph is frozen; <see cref="Add"/> of a new name and
-    /// <see cref="Union"/> then throw.
+    /// several threads can read it at once (<see cref="Find"/> then writes nothing, and answers an
+    /// unknown name with itself without adding it). <see cref="Add"/> of a new name and
+    /// <see cref="Union"/> then throw. A bound <see cref="SemanticModel"/>'s graph is frozen.
     /// </summary>
     public void Freeze()
     {
@@ -29,6 +29,28 @@ public sealed class EquateGraph
             _parent[n] = r;
         }
         _frozen = true;
+    }
+
+    /// <summary>True once <see cref="Freeze"/> has been called: the graph is read-only.</summary>
+    public bool IsFrozen => _frozen;
+
+    /// <summary>
+    /// A frozen graph with the same classes; this one is left as it is (still editable). Returns
+    /// this graph itself when it is already frozen.
+    /// </summary>
+    public EquateGraph ToFrozen()
+    {
+        if (_frozen) return this;
+        var copy = new EquateGraph();
+        foreach (var n in _parent.Keys)
+        {
+            var r = n;
+            while (!_parent[r].Equals(r)) r = _parent[r];
+            copy._parent[n] = r;
+            copy._rank[n] = _rank[n];
+        }
+        copy._frozen = true;
+        return copy;
     }
 
     public void Add(QualifiedName name)
