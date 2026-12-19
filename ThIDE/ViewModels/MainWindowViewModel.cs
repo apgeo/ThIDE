@@ -643,9 +643,6 @@ public partial class MainWindowViewModel : ViewModelBase
             // default export-model output (even if stale).
             else if (e.Dockable is Docking.Model3DViewerToolViewModel m3d)
                 OnUiThread(m3d.Viewer.OnPanelActivated);
-            // run the structural analysis the first time its panel is shown.
-            else if (e.Dockable is Docking.StructuralGeologyToolViewModel sg)
-                OnUiThread(sg.Structural.OnPanelActivated);
             // refresh the discovered model artifacts each time the Blender panel is shown.
             else if (e.Dockable is Docking.BlenderAnimationToolViewModel ba)
                 OnUiThread(() => ba.Blender.ReloadArtifactsCommand.Execute(null));

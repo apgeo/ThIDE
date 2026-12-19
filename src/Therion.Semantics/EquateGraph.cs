@@ -11,11 +11,31 @@ public sealed class EquateGraph
 {
     private readonly Dictionary<QualifiedName, QualifiedName> _parent = new();
     private readonly Dictionary<QualifiedName, int> _rank = new();
+    private bool _frozen;
+
+    /// <summary>
+    /// Points every name straight at its class's representative and makes the graph read-only, so
+    /// several threads can read it at once (<see cref="Find"/> then writes nothing). A bound
+    /// <see cref="SemanticModel"/>'s graph is frozen; <see cref="Add"/> of a new name and
+    /// <see cref="Union"/> then throw.
+    /// </summary>
+    public void Freeze()
+    {
+        if (_frozen) return;
+        foreach (var n in new List<QualifiedName>(_parent.Keys))
+        {
+            var r = n;
+            while (!_parent[r].Equals(r)) r = _parent[r];
+            _parent[n] = r;
+        }
+        _frozen = true;
+    }
 
     public void Add(QualifiedName name)
     {
         if (!_parent.ContainsKey(name))
         {
+            if (_frozen) throw new System.InvalidOperationException("The equate graph is frozen.");
             _parent[name] = name;
             _rank[name] = 0;
         }
@@ -23,6 +43,7 @@ public sealed class EquateGraph
 
     public QualifiedName Find(QualifiedName name)
     {
+        if (_frozen) return _parent.TryGetValue(name, out var rep) ? rep : name;
         Add(name);
         var root = name;
         while (!_parent[root].Equals(root))
@@ -40,6 +61,7 @@ public sealed class EquateGraph
 
     public void Union(QualifiedName a, QualifiedName b)
     {
+        if (_frozen) throw new System.InvalidOperationException("The equate graph is frozen.");
         var ra = Find(a);
         var rb = Find(b);
         if (ra.Equals(rb)) return;
@@ -48,13 +70,17 @@ public sealed class EquateGraph
         if (_rank[ra] == _rank[rb]) _rank[ra]++;
     }
 
-    /// <summary>Returns all equivalence classes (groups of ?2 elements only).</summary>
+    /// <summary>
+    /// Returns all equivalence classes (groups of ?2 elements only). Read-only: a bound model's graph
+    /// is shared by panels that read it on several threads at once, so no path compression here.
+    /// </summary>
     public ImmutableArray<ImmutableArray<QualifiedName>> Groups()
     {
         var buckets = new Dictionary<QualifiedName, List<QualifiedName>>();
         foreach (var n in _parent.Keys)
         {
-            var r = Find(n);
+            var r = n;
+            while (!_parent[r].Equals(r)) r = _parent[r];
             if (!buckets.TryGetValue(r, out var list))
                 buckets[r] = list = new List<QualifiedName>();
             list.Add(n);

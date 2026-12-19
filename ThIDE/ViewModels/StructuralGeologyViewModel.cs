@@ -43,7 +43,7 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
         "#DCE775", "#64B5F6", "#FFB74D", "#81C784",
     };
 
-    private bool _activated;       // don't analyse until the panel is first shown
+    private bool _previewViewing;  // the Mainline Preview counts as a viewer of the analysis (see Gate)
     private bool _suspend;         // batch option changes during a programmatic reset / settings load
     private bool _bulk;            // suppress per-row recompute during a check-all / per-station toggle
     private bool _loaded;          // persisted state applied → persist subsequent changes
@@ -78,11 +78,14 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
                 SelectedPlane = Planes.FirstOrDefault(p => p.Name == name) ?? SelectedPlane;
             // Lets the Mainline Preview panel host its own "Show Structure Planes" button.
             _preview.AttachStructural(this);
+            _preview.Gate.ShownChanged += (_, _) => UpdatePreviewViewer();
         }
-        if (_documents is not null) _documents.DocumentChanged += (_, _) => { if (_activated) Rerun(); };
+        // Every source event only marks the analysis stale: it re-runs while something shows its
+        // results, else when something next does.
+        if (_documents is not null) _documents.DocumentChanged += (_, _) => Gate.Request();
         // Re-run the analysis when the UI language changes so the status line and the localized row
         // labels (Kind, declination note, invalid-plane reason) re-render in the new language.
-        if (language is not null) language.LanguageChanged += (_, _) => { if (_activated) Rerun(); };
+        if (language is not null) language.LanguageChanged += (_, _) => Gate.Request();
         if (_settings is not null)
         {
             _persistTimer = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
@@ -180,16 +183,29 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
     }
     partial void OnDeclinationDegreesChanged(double value) => RerunAndPersist();
 
-    private void RerunAndPersist() { Rerun(); Persist(); }
-
-    /// <summary>Called by the view when the panel is first shown — kicks off the initial analysis.</summary>
-    public void OnPanelActivated()
+    private void RerunAndPersist()
     {
-        _activated = true;
-        if (Measurements.Count == 0 && Planes.Count == 0) Rerun();
+        if (!_suspend) Gate.Request();
+        Persist();
     }
 
-    [RelayCommand] private void Refresh() => Rerun();
+    private RefreshGate? _gate;
+    /// <summary>
+    /// Holds re-runs while nothing shows the results. The viewers are the Structural Geology panel,
+    /// its popped-out plot and stereonet (their views report it) and the Mainline Preview while it is
+    /// shown with the planes on: it draws them, so it must not keep stale ones.
+    /// </summary>
+    public RefreshGate Gate => _gate ??= RefreshGate.Computed<Analysis>(PrepareRerun, ApplyRerun).Named("StructuralGeology");
+
+    private void UpdatePreviewViewer()
+    {
+        bool viewing = _preview is { Gate.IsShown: true } && ShowPlanesInPreview;
+        if (viewing == _previewViewing) return;
+        _previewViewing = viewing;
+        Gate.SetShown(viewing);
+    }
+
+    [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
     [RelayCommand]
     private void NavigateToSelectedPlane()
@@ -300,7 +316,7 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
     partial void OnWhiteBackgroundChanged(bool value) { PushBackground(); Persist(); }
     partial void OnPlotSplaysChanged(bool value) { PushPlot(); Persist(); }
     partial void OnFadedSplaysChanged(bool value) { PushPlot(); Persist(); }
-    partial void OnShowPlanesInPreviewChanged(bool value) { PushPreview(); Persist(); }
+    partial void OnShowPlanesInPreviewChanged(bool value) { PushPreview(); Persist(); UpdatePreviewViewer(); }
 
     // Stereonet options: rebuild the 2D net; the inset toggle re-pushes the 3D plot too.
     partial void OnNetProjectionChanged(StereonetProjection value) { RebuildStereonet(); Persist(); }
@@ -413,11 +429,36 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
 
     // ---- analysis --------------------------------------------------------------------------------
 
-    private void Rerun()
-    {
-        if (_suspend || !_activated) return;
+    /// <summary>The detection and declination of one scope, computed on a pool thread; null: no data.</summary>
+    private sealed record Analysis(AnalysisResult? Result);
 
-        var model = BuildScopedModel();
+    // Captures the snapshot and the options on the UI thread; the analysis runs on a pool thread.
+    private Func<System.Threading.CancellationToken, Analysis> PrepareRerun()
+    {
+        var workspace = _documents?.Workspace;
+        var current = _documents?.CurrentSemantics;
+        bool hasDocuments = _documents is not null, projectScope = ProjectScope;
+        var detection = BuildDetectionOptions();
+        var source = DeclinationSource;
+        double degrees = DeclinationDegrees;
+        return ct =>
+        {
+            var model = hasDocuments ? BuildScopedModel(projectScope, workspace, current) : null;
+            if (model is null || model.Shots.IsDefaultOrEmpty) return new Analysis(null);
+            ct.ThrowIfCancellationRequested();
+            var options = new StructuralOptions
+            {
+                Detection = detection,
+                Declination = new DeclinationOptions { Source = source, ManualDegrees = degrees },
+                DeclinationInputs = ComputeDeclinationInputs(model, source),
+                BatchDeclinationInputs = BatchDeclinationInputs(model, source, projectScope ? workspace?.PerFile : null),
+            };
+            return new Analysis(StructuralAnalysis.Analyze(model, options));
+        };
+    }
+
+    private void ApplyRerun(Analysis analysis)
+    {
         // Re-runs come from every document event (tab switch, re-parse) as well as option changes;
         // keep the user's per-row choices across the rebuild instead of resetting them to defaults.
         var kept = CaptureRowState();
@@ -425,7 +466,7 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
         Planes.Clear();
         SelectedPlane = null;
 
-        if (model is null || model.Shots.IsDefaultOrEmpty)
+        if (analysis.Result is not { } result)
         {
             Status = ThIDE.Resources.Tr.Get("Struct_StatusNoData");
             PushPreview();   // clear any stale overlay lines
@@ -433,15 +474,6 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
             return;
         }
 
-        var options = new StructuralOptions
-        {
-            Detection = BuildDetectionOptions(),
-            Declination = new DeclinationOptions { Source = DeclinationSource, ManualDegrees = DeclinationDegrees },
-            DeclinationInputs = ComputeDeclinationInputs(model),
-            BatchDeclinationInputs = BatchDeclinationInputs(model),
-        };
-
-        var result = StructuralAnalysis.Analyze(model, options);
         _caveLegs = result.CaveLegs;
         _caveSplays = result.CaveSplays;
 
@@ -874,14 +906,11 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
             : text.Split(new[] { ',', ';', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                   .ToImmutableArray();
 
-    /// <summary>The SemanticModel to analyse: the active file, or a merged whole-project model.</summary>
-    private SemanticModel? BuildScopedModel()
+    /// <summary>The SemanticModel to analyse: the active file, or a merged whole-project model. Pure.</summary>
+    private static SemanticModel? BuildScopedModel(bool projectScope, WorkspaceSemanticModel? ws, SemanticModel? current)
     {
-        if (_documents is null) return null;
-        if (!ProjectScope) return _documents.CurrentSemantics;
-
-        var ws = _documents.Workspace;
-        if (ws is null || ws.PerFile.Count == 0) return _documents.CurrentSemantics;
+        if (!projectScope) return current;
+        if (ws is null || ws.PerFile.Count == 0) return current;
 
         var models = ws.PerFile.Values.ToList();
         var shots = models.SelectMany(m => m.Shots).ToImmutableArray();
@@ -894,7 +923,7 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
             .SelectMany(m => (IEnumerable<KeyValuePair<QualifiedName, SurveySymbol>>)m.Surveys)
             .GroupBy(kv => kv.Key)
             .ToFrozenDictionary(g => g.Key, g => g.First().Value);
-        var equates = LivePreviewViewModel.BuildEquateGraph(models);
+        var equates = LivePreviewScene.BuildEquateGraph(models);
         return new SemanticModel(
             stations,
             surveys,
@@ -919,11 +948,11 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
     }
 
     /// <summary>The inputs for the whole scope: the summary in the status line, and the fallback.</summary>
-    private DeclinationInputs ComputeDeclinationInputs(SemanticModel model)
+    private static DeclinationInputs ComputeDeclinationInputs(SemanticModel model, DeclinationSource source)
     {
-        if (DeclinationSource == DeclinationSource.SurveyDeclared)
+        if (source == DeclinationSource.SurveyDeclared)
             return new DeclinationInputs(SurveyDeclaredDegrees: model.Declination);
-        if (DeclinationSource != DeclinationSource.WmmAuto) return default;
+        if (source != DeclinationSource.WmmAuto) return default;
         return WmmInputs(model, ScopeYear(model));
     }
 
@@ -932,11 +961,11 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
     /// own survey. One file's declination or one survey's date applied to the whole project would
     /// correct every other file's planes by the wrong amount. Null when every batch shares the inputs.
     /// </summary>
-    private Func<StructuralBatch, DeclinationInputs>? BatchDeclinationInputs(SemanticModel model)
+    private static Func<StructuralBatch, DeclinationInputs>? BatchDeclinationInputs(SemanticModel model,
+        DeclinationSource source, IReadOnlyDictionary<string, SemanticModel>? perFile)
     {
-        if (DeclinationSource == DeclinationSource.SurveyDeclared)
+        if (source == DeclinationSource.SurveyDeclared)
         {
-            var perFile = ProjectScope ? _documents?.Workspace?.PerFile : null;
             if (perFile is null || perFile.Count == 0) return null;
             return batch => new DeclinationInputs(SurveyDeclaredDegrees:
                 batch.SourceFile is { } file && perFile.TryGetValue(file, out var fileModel)
@@ -944,7 +973,7 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
                     : model.Declination);
         }
 
-        if (DeclinationSource != DeclinationSource.WmmAuto) return null;
+        if (source != DeclinationSource.WmmAuto) return null;
         if (WmmField(model) is not { } field) return null;   // the scope-wide inputs carry the reason
         double scopeYear = ScopeYear(model);
         var byYear = new Dictionary<double, DeclinationInputs>();
@@ -966,7 +995,7 @@ public sealed partial class StructuralGeologyViewModel : ObservableObject
         return null;
     }
 
-    private DeclinationInputs WmmInputs(SemanticModel model, double year) =>
+    private static DeclinationInputs WmmInputs(SemanticModel model, double year) =>
         WmmField(model) is { } field ? field.At(year) : new DeclinationInputs(WmmNote: WmmProblem(model));
 
     /// <summary>The magnetic model at the scope's fix point, or null when one of the two is missing.</summary>

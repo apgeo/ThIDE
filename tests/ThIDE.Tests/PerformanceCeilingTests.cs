@@ -71,6 +71,27 @@ public sealed class PerformanceCeilingTests
     }
 
     [Fact]
+    public void The_mainline_preview_of_50k_legs_spends_little_of_its_build_on_the_ui_thread() => UiThread.Run(() =>
+    {
+        using var project = new SyntheticPreviewProject(200, 250);
+        var vm = new LivePreviewViewModel(project.Documents(out var changed));
+        vm.Gate.ShowNow();
+        double ui = double.MaxValue, pool = double.MaxValue;
+        for (int i = 0; i < 3; i++)            // best of three, as Time does
+        {
+            long since = Stopwatch.GetTimestamp();
+            changed();
+            vm.Gate.Settle();
+            var samples = ThIDE.Services.Performance.PerfProbe.Since(since);
+            ui = Math.Min(ui, samples.Where(s => s.Feature == "LivePreview").Sum(s => s.Milliseconds));
+            pool = Math.Min(pool, samples.Where(s => s.Feature == "LivePreview.build").Sum(s => s.Milliseconds));
+        }
+        Assert.Equal(50_000, vm.FullSegments.Count);
+        Console.WriteLine($"Mainline Preview, 50k legs: UI thread {ui:0} ms, pool {pool:0} ms");
+        Assert.True(ui < 500, $"UI thread {ui:0} ms (pool {pool:0} ms)");
+    });
+
+    [Fact]
     public void A_hidden_panel_costs_nothing_however_often_the_project_changes()
     {
         int builds = 0;

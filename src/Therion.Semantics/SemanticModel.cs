@@ -119,6 +119,8 @@ public sealed class SemanticModel : ISymbolIndex
         Stations = stations;
         Surveys = surveys;
         Shots = shots;
+        // A model is read by several panels on pool threads at once; a frozen graph's lookups don't write.
+        equates.Freeze();
         Equates = equates;
         Diagnostics = diagnostics;
     }

@@ -41,7 +41,11 @@ public partial class StructuralGeologyToolView : UserControl
     private readonly System.Collections.Generic.Dictionary<DataGridColumn, string> _measColKey = new();
     private readonly System.Collections.Generic.Dictionary<DataGridColumn, string> _planeColKey = new();
 
-    public StructuralGeologyToolView() => InitializeComponent();
+    public StructuralGeologyToolView()
+    {
+        InitializeComponent();
+        PanelShownTracker.Track(this, dc => (dc as StructuralGeologyToolViewModel)?.Structural.Gate);
+    }
 
     private static void BuildKeyMap(DataGrid? grid, string[] order,
         System.Collections.Generic.Dictionary<DataGridColumn, string> map)
