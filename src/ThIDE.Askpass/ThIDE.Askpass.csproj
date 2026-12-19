@@ -8,7 +8,7 @@
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>$(TherionAppTargetFramework)</TargetFramework>
     <AssemblyName>thide-askpass</AssemblyName>
     <RootNamespace>ThIDE.Askpass</RootNamespace>
     <InvariantGlobalization>true</InvariantGlobalization>

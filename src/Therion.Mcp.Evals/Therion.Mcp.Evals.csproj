@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>$(TherionAppTargetFramework)</TargetFramework>
     <RootNamespace>Therion.Mcp.Evals</RootNamespace>
     <AssemblyName>therion-mcp-evals</AssemblyName>
   </PropertyGroup>
@@ -27,7 +27,7 @@
   <ItemGroup>
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>TherionMcpServerDll</_Parameter1>
-      <_Parameter2>$(MSBuildThisFileDirectory)../Therion.Mcp.Server/bin/$(Configuration)/net8.0/therion-mcp.dll</_Parameter2>
+      <_Parameter2>$(MSBuildThisFileDirectory)../Therion.Mcp.Server/bin/$(Configuration)/$(TherionAppTargetFramework)/therion-mcp.dll</_Parameter2>
     </AssemblyAttribute>
   </ItemGroup>
 

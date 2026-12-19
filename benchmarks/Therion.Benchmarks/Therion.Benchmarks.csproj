@@ -7,7 +7,7 @@
   -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>$(TherionAppTargetFramework)</TargetFramework>
     <RootNamespace>Therion.Benchmarks</RootNamespace>
     <!-- Keep AssemblyName == project name; BenchmarkDotNet's generated toolchain locates the
          output exe by the .csproj name and fails to build if they differ. -->

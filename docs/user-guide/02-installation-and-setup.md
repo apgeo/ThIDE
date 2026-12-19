@@ -8,7 +8,7 @@ This page gets ThIDE running and connected to the external tools it drives.
 
 | Requirement | Why | Notes |
 |---|---|---|
-| **.NET 8 runtime/SDK** (`8.0.x`) | ThIDE is a .NET 8 app | The SDK is needed if you build from source; a packaged release needs only the runtime. |
+| **.NET 10 SDK** (`10.0.x`), only to build from source | ThIDE is a .NET 10 app | The packaged releases carry their own .NET runtime: nothing needs installing. |
 | **Therion toolchain** (`therion`) | Compiling caves | Not bundled. Install from the [Therion site](https://therion.speleo.sk/). ThIDE targets **v6.4.1**. |
 | **A platform web engine** | The embedded 3D viewer & structural 3D plot | Windows: WebView2 (already on Windows 11 / modern Edge). macOS: WKWebView (built in). Linux: WebKitGTK — `apt install libwebkit2gtk-4.1-0`. |
 
