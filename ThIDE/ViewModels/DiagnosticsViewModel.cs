@@ -177,10 +177,11 @@ public partial class DiagnosticsViewModel : ViewModelBase
         Gate.Request();
     }
 
-    /// <summary>Builds the rows now if they are behind (commands that read them while the panel is hidden).</summary>
+    /// <summary>Builds the rows now if they are behind: not rebuilt since the last load (the panel is
+    /// hidden) or still being built for it on a pool thread.</summary>
     private void EnsureRows()
     {
-        if (Gate.IsStale) Gate.RefreshNow();
+        if (Gate.IsStale || !Gate.IsIdle) Gate.RefreshNow();
     }
 
     // The rows (localized message, sorted by file and line) are built on a pool thread from the

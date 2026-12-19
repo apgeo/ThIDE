@@ -64,12 +64,21 @@ public sealed partial class DataAnalyticsViewModel : ObservableObject
     /// <summary>Holds rebuilds while no analytics tab is shown (the view reports it).</summary>
     public RefreshGate Gate => _gate ??= RefreshGate.Computed(PrepareRebuild, Apply).Named("Analytics");
 
+    /// <summary>The model the figures describe (set when they are swapped in, so a failed build is retried).</summary>
     private WorkspaceSemanticModel? _built;
+    /// <summary>The model of the build last started.</summary>
+    private WorkspaceSemanticModel? _building;
+
+    /// <summary>Test seam: runs in the build, before the figures are computed.</summary>
+    internal Action? BeforeCompute { get; set; }
 
     // A tab switch or a re-parse of the active file raises DocumentChanged without a new project model.
     private void RequestIfModelChanged()
     {
-        if (!ReferenceEquals(_documents?.Workspace, _built)) Gate.Request();
+        var ws = _documents?.Workspace;
+        if (ReferenceEquals(ws, _built)) return;
+        if (ReferenceEquals(ws, _building) && !Gate.IsIdle) return;   // being built now
+        Gate.Request();
     }
 
     [RelayCommand] private void Refresh() => Gate.RefreshNow();
@@ -96,6 +105,7 @@ public sealed partial class DataAnalyticsViewModel : ObservableObject
     /// <summary>The analytics of one snapshot, computed on a pool thread and swapped in at once.</summary>
     private sealed class Built
     {
+        public WorkspaceSemanticModel? Model;
         public bool Enabled;
         public string Summary = string.Empty;
         public readonly List<StatLine> Statistics = new();
@@ -112,13 +122,14 @@ public sealed partial class DataAnalyticsViewModel : ObservableObject
     {
         bool enabled = _settings?.Current.EnableProjectAnalytics ?? true;
         var model = _documents?.Workspace;
-        _built = model;
-        return ct => Compute(enabled, model, ct);
+        _building = model;
+        var before = BeforeCompute;
+        return ct => { before?.Invoke(); return Compute(enabled, model, ct); };
     }
 
     private static Built Compute(bool enabled, WorkspaceSemanticModel? model, System.Threading.CancellationToken ct)
     {
-        var b = new Built { Enabled = enabled };
+        var b = new Built { Model = model, Enabled = enabled };
         if (!enabled) { b.Summary = ThIDE.Resources.Tr.Get("Proj_AnalyticsOff"); return b; }
         if (model is null || model.PerFile.Count == 0) { b.Summary = "No project open."; return b; }
 
@@ -136,6 +147,7 @@ public sealed partial class DataAnalyticsViewModel : ObservableObject
 
     private void Apply(Built b)
     {
+        _built = b.Model;
         IsEnabled = b.Enabled;
         Fill(Statistics, b.Statistics);
         Fill(LengthBySurvey, b.LengthBySurvey);
