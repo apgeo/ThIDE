@@ -881,6 +881,8 @@
   <data name="File_Compare" xml:space="preserve"><value>Compară</value></data>
   <data name="File_KeepMineSave" xml:space="preserve"><value>Păstrează versiunea mea (salvează)</value></data>
   <data name="File_Dismiss" xml:space="preserve"><value>Închide</value></data>
+  <data name="File_ReadFailed" xml:space="preserve"><value>{0} nu a putut fi citit: {1} Fila rămâne goală și nu poate fi editată, deci nu se scrie nimic peste fișier. Încercați din nou când fișierul poate fi citit.</value></data>
+  <data name="File_RetryRead" xml:space="preserve"><value>Încearcă din nou</value></data>
   <data name="File_DiscardReload" xml:space="preserve"><value>Renunță &amp; reîncarcă</value></data>
   <data name="File_KeepMine" xml:space="preserve"><value>Păstrează versiunea mea</value></data>
   <data name="File_ConfirmDiscard" xml:space="preserve"><value>Reîncărcarea va renunța la modificările nesalvate. Continuați?</value></data>
@@ -1733,6 +1735,7 @@ Aplici modificările? Pașii care nu au putut fi previzualizați rulează acum.<
   <data name="Notif_SaveEncoding" xml:space="preserve"><value>{0}: „{1}” nu poate fi scris în {2}, codificarea declarată de fișier. Schimbați caracterul sau linia `encoding` a fișierului (de exemplu în utf-8) și salvați din nou.</value></data>
   <data name="Notif_SaveFailedTitle" xml:space="preserve"><value>Salvare eșuată</value></data>
   <data name="Notif_SaveFailedMsg" xml:space="preserve"><value>{0} nu a putut fi scris: {1} Modificările sunt încă în editor, nesalvate.</value></data>
+  <data name="Notif_SaveUnreadable" xml:space="preserve"><value>{0} nu a fost salvat: fișierul nu a putut fi citit, deci fila nu are niciun text de scris.</value></data>
   <data name="Exit_SaveAll" xml:space="preserve"><value>Salvează tot</value></data>
   <data name="Exit_RenderRunningTitle" xml:space="preserve"><value>Randare Blender în curs</value></data>
   <data name="Exit_RenderRunningMsg" xml:space="preserve"><value>O randare Blender este încă în curs sau așteaptă (a panoului, a unui agent sau una reluată după o repornire). Închiderea ThIDE oprește Blender; fiecare randare continuă de la cadrele ei la următoarea pornire a ThIDE (anulați-o în panoul Blender pentru a renunța la ea). Închideți totuși?</value></data>

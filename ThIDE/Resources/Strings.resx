@@ -881,6 +881,8 @@
   <data name="File_Compare" xml:space="preserve"><value>Compare</value></data>
   <data name="File_KeepMineSave" xml:space="preserve"><value>Keep mine (save)</value></data>
   <data name="File_Dismiss" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="File_ReadFailed" xml:space="preserve"><value>{0} could not be read: {1} The tab stays empty and cannot be edited, so nothing is written over the file. Try again once the file can be read.</value></data>
+  <data name="File_RetryRead" xml:space="preserve"><value>Try again</value></data>
   <data name="File_DiscardReload" xml:space="preserve"><value>Discard &amp; reload</value></data>
   <data name="File_KeepMine" xml:space="preserve"><value>Keep mine</value></data>
   <data name="File_ConfirmDiscard" xml:space="preserve"><value>Reloading will discard your unsaved changes. Continue?</value></data>
@@ -1733,6 +1735,7 @@ Apply the changes? Steps that could not preview run now.</value></data>
   <data name="Notif_SaveEncoding" xml:space="preserve"><value>{0}: '{1}' cannot be written in {2}, the encoding the file declares. Change the character, or the file's `encoding` line (for example to utf-8), and save again.</value></data>
   <data name="Notif_SaveFailedTitle" xml:space="preserve"><value>Save failed</value></data>
   <data name="Notif_SaveFailedMsg" xml:space="preserve"><value>{0} could not be written: {1} Your edits are still in the editor, unsaved.</value></data>
+  <data name="Notif_SaveUnreadable" xml:space="preserve"><value>{0} was not saved: its file could not be read, so the tab holds no text to write.</value></data>
   <data name="Exit_SaveAll" xml:space="preserve"><value>Save all</value></data>
   <data name="Exit_RenderRunningTitle" xml:space="preserve"><value>Blender render running</value></data>
   <data name="Exit_RenderRunningMsg" xml:space="preserve"><value>A Blender render is still running or waiting (the panel's, an agent's, or one that went on after a restart). Closing ThIDE stops Blender; each render goes on from its frames the next time ThIDE starts (cancel it in the Blender panel to drop it). Close anyway?</value></data>

@@ -878,6 +878,7 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         if (FilePaths.Comparer.Equals(full, TryFull(document.FilePath)))
             return await SaveDocumentAsync(document, ct).ConfigureAwait(true) ? document : null;
 
+        if (!HasTextToWrite(document)) return null;
         document.RequestSaveCleanup();
         var text = EditorTextCleanup.ApplyOnSave(document.DocumentText, _settings?.Current);
         byte[] bytes;
@@ -929,12 +930,25 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
     /// </summary>
     private async Task<bool> SaveTextAsync(FileDocumentViewModel doc, string text, CancellationToken ct)
     {
+        if (!HasTextToWrite(doc)) return false;
         var before = doc.DocumentText;
         if (!await WriteAsync(doc, text, ct).ConfigureAwait(true)) return false;
         if (string.Equals(doc.DocumentText, before, StringComparison.Ordinal)) doc.SetText(text, reparse: true);
         else doc.MarkSaved(text);
         DocumentSaved?.Invoke(this, doc.FilePath);
         return true;
+    }
+
+    /// <summary>
+    /// False, after telling the user, for a restored tab that holds no text of its file (it could not be
+    /// read): its empty buffer must never be written over the file.
+    /// </summary>
+    private bool HasTextToWrite(FileDocumentViewModel doc)
+    {
+        if (doc.HasText) return true;
+        _notifications?.Error(ThIDE.Resources.Tr.Get("Notif_SaveFailedTitle"),
+            string.Format(ThIDE.Resources.Tr.Get("Notif_SaveUnreadable"), Path.GetFileName(doc.FilePath)));
+        return false;
     }
 
     /// <summary>
@@ -1049,7 +1063,9 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
     public void SetActive(FileDocumentViewModel? doc)
     {
         if (ReferenceEquals(Active, doc)) return;
-        doc?.EnsureLoaded();   // a restored tab loads the first time it comes to the front
+        // A restored tab loads the first time it comes to the front — while tabs are being closed, only
+        // the one still in front once they are (see _closingTabs).
+        if (!_closingTabs) doc?.EnsureLoaded();
         Active = doc;
         OnUi(() => ActiveDocumentChanged?.Invoke(this, EventArgs.Empty));
         Raise();
@@ -1086,12 +1102,33 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         else Avalonia.Threading.Dispatcher.UIThread.Invoke(action);
     }
 
+    // Closing tabs brings others to the front: the service picks the last tab, the dock the next one —
+    // which a Close All or Close Others closes next. Until the UI thread has drained, an activation
+    // therefore does not load its tab; the one in front afterwards loads then.
+    private bool _closingTabs;
+
+    /// <summary>Whether closing tabs holds back loading the tabs brought to the front meanwhile (the
+    /// app does; a test without a UI loop sets it where it drains the dispatcher itself).</summary>
+    internal bool HoldLoadsWhileClosing { get; set; } = !NoUiLoop;
+
+    private void HoldLoadsUntilIdle()
+    {
+        if (_closingTabs || !HoldLoadsWhileClosing || !Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) return;
+        _closingTabs = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _closingTabs = false;
+            Active?.EnsureLoaded();   // its parse then refreshes the tools (Reparsed)
+        }, Avalonia.Threading.DispatcherPriority.Background);
+    }
+
     private void OnClosed(FileDocumentViewModel doc)
     {
         bool removed = false;
         OnUiSync(() => removed = Documents.Remove(doc));
         if (removed)
         {
+            HoldLoadsUntilIdle();
             RecordRecentlyClosed(doc.FilePath);   // enable Ctrl+Shift+T reopen
             doc.Dispose(); // stop its debounced re-parse timer
             if (ReferenceEquals(Active, doc))
