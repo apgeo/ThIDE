@@ -16,7 +16,13 @@ public sealed record ParsedDocument(
     TherionFile? Ast,
     SemanticModel? Semantics,
     ISymbolNavigationService? Navigation,
-    ImmutableArray<Diagnostic> Diagnostics);
+    ImmutableArray<Diagnostic> Diagnostics)
+{
+    /// <summary>The parse behind <see cref="Ast"/>, and the options it was made with — what the workspace
+    /// overlay takes instead of parsing the same text again. Null for a document built by hand.</summary>
+    public ParseResult<TherionFile>? Parse { get; init; }
+    public ParserOptions? Options { get; init; }
+}
 
 /// <summary>How a file is interpreted by the editor (#5): drives parsing + the footer label.</summary>
 public enum SourceFileType { Thconfig, Th, Th2, PlainText }
@@ -100,9 +106,19 @@ public static class DocumentParser
     public static ParsedDocument Parse(
         string filePath, string text, ICommandRegistry? commands = null, ParserOptions? options = null)
     {
-        var parsed = ParseByExtension(filePath, text, commands, options);
+        options ??= ParserOptionsHost.Current;
+        return FromParse(filePath, text, ParseByExtension(filePath, text, commands, options), options);
+    }
 
-        var semantics = parsed.Value is null ? null : new SemanticBinder().Bind(parsed.Value);
+    /// <summary>
+    /// Binds a parse already made of <paramref name="text"/> with <paramref name="options"/> (the
+    /// workspace's, for a file it has loaded) and collects its diagnostics, as <see cref="Parse"/> does.
+    /// </summary>
+    public static ParsedDocument FromParse(
+        string filePath, string text, ParseResult<TherionFile> parsed, ParserOptions options)
+    {
+        // Through the workspace build's per-parse cache: the parse is bound once, whichever binds it first.
+        var semantics = parsed.Value is null ? null : WorkspaceSemanticModel.Bind(parsed);
         var navigation = semantics is null ? null : new SymbolNavigationService(semantics);
 
         var diags = ImmutableArray.CreateBuilder<Diagnostic>();
@@ -111,6 +127,17 @@ public static class DocumentParser
         // Application directives (`#@region`…) live in comments — scan for their warnings.
         diags.AddRange(Therion.Syntax.Directives.DirectiveScanner.Scan(text, filePath).Diagnostics);
 
-        return new ParsedDocument(parsed.Value, semantics, navigation, diags.ToImmutable());
+        return new ParsedDocument(parsed.Value, semantics, navigation, diags.ToImmutable())
+        {
+            Parse = parsed,
+            Options = options,
+        };
     }
+
+    /// <summary>
+    /// True when a parse made with <paramref name="commands"/> is the parse the workspace makes of the
+    /// same text (no plugin command handler is registered), so the two may stand in for each other.
+    /// </summary>
+    public static bool ParsesLikeWorkspace(ICommandRegistry? commands) =>
+        commands is null or CommandRegistry { IsEmpty: true };
 }

@@ -149,7 +149,8 @@ public sealed class TherionWorkspace : IWorkspace
     /// The snapshot of <paramref name="path"/> when it was parsed from exactly <paramref name="text"/>
     /// with <paramref name="options"/> (null = default) — what a parse of that text would give, so an
     /// editor opening the file can take it instead of parsing again. Null when the text, the options
-    /// or the file differ, or the text the snapshot came from is not known.
+    /// or the file differ, when the snapshot was parsed under another spelling of the path, or when
+    /// the text it came from is not known.
     /// </summary>
     public ParseResult<TherionFile>? TryGetParse(string path, string text, ParserOptions? options)
     {
@@ -158,6 +159,7 @@ public sealed class TherionWorkspace : IWorkspace
         var print = TextFingerprint.Of(text);
         lock (_gate)
             return _prints.TryGetValue(full, out var known) && known == print && _files.TryGetValue(full, out var r)
+                   && (r.Value is null || string.Equals(r.Value.Path, path, StringComparison.Ordinal))   // spans name this path
                 ? r : null;
     }
 
