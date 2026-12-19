@@ -77,4 +77,11 @@ Profiles and the settings they may override (`PerformanceKnob`) are in
 `ThIDE/Services/Performance/PerformanceProfiles.cs`. Code reads `Current` as before; writing settings
 back goes through `PerformanceProfiles.Split`, so a setting a profile controls that the caller left
 unchanged keeps the user's own value, and one the caller changed becomes the project's own change.
-`PerformanceAdvisor` follows the open project (`SetActiveProject`) and suggests a lighter profile.
+Readers never lock: the user's settings, the effective ones and the project they are for are published
+together as one immutable set, so a read on the UI thread never waits for a save writing the file.
+Project keys go through `ProjectRoots` (file-system comparison, no trailing separator).
+`PerformanceAdvisor` follows the open project (`SetActiveProject`) from its `RootChanged`, before the
+graph is built, and refines the size on `Changed`; it suggests a lighter profile, judging only the
+stalls and typing since the project's first graph. A writer that shows settings for a while
+(Preferences) saves a setting a profile controls only when it was edited there, because the profile
+in force may change while it is open.

@@ -4095,6 +4095,8 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Perf_NotNow" xml:space="preserve"><value>Nu acum</value></data>
   <data name="Perf_DontSuggest" xml:space="preserve"><value>Nu mai sugera pentru acest proiect</value></data>
   <data name="Perf_Applied" xml:space="preserve"><value>Profilul {0} este activ pentru acest proiect. Ajutor ▸ Performanță îl schimbă.</value></data>
+  <data name="Perf_AppliedReplaced" xml:space="preserve"><value>Profilul {0} este activ pentru acest proiect, în locul modificărilor proprii ale proiectului. Ajutor ▸ Performanță îl schimbă.</value></data>
+  <data name="Perf_ReplacesOwnChanges" xml:space="preserve"><value>Acest proiect are modificări proprii ale profilului; dacă alegeți aici un profil, acesta le înlocuiește.</value></data>
   <data name="Pref_Src_Profile" xml:space="preserve"><value>Profilul {0}</value></data>
   <data name="Pref_Src_Project" xml:space="preserve"><value>Setare a proiectului</value></data>
   <data name="Pref_Src_DefaultProfileTip" xml:space="preserve"><value>Setată de profilul {0}, cel implicit pentru proiectele fără profil propriu.</value></data>

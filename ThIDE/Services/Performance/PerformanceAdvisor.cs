@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using Avalonia.Threading;
+using Therion.Workspace.Editing;
 using ThIDE.Resources;
 
 namespace ThIDE.Services.Performance;
@@ -61,69 +62,133 @@ public static class PerformanceAdvice
     public static string ProfileName(string profile) => Tr.Get("Perf_Profile_" + profile);
 }
 
+/// <summary>Where the advisor reads the stalls and typing figures (the live monitors; fixed ones in tests).</summary>
+internal sealed record PerformanceFigures(
+    Func<TimeSpan, IReadOnlyList<UiStall>> Recent, Func<int> Keys, Func<double> KeysP95, Action ResetKeys)
+{
+    public static PerformanceFigures Live { get; } = new(UiResponsivenessMonitor.Recent,
+        () => KeystrokeLatency.Count, () => KeystrokeLatency.Percentile(95), KeystrokeLatency.Reset);
+}
+
 public sealed class PerformanceAdvisor
 {
     private readonly IAppSettingsService _settings;
-    private readonly IWorkspaceSession _session;
-    private readonly IDocumentService _documents;
+    private readonly Func<string?> _root;
+    private readonly Func<ProjectSize?> _size;
     private readonly INotificationService? _notifications;
-    private readonly HashSet<string> _suggested = new(StringComparer.Ordinal);
+    private readonly PerformanceFigures _figures;
+    private readonly HashSet<string> _suggested = new(FilePaths.Comparer);
+    // Whether each project opened this session was large, so the profile is right from the root change
+    // on when a project is opened again (its size is known only once its graph is built).
+    private readonly Dictionary<string, bool> _wasLarge = new(FilePaths.Comparer);
+    private string? _lastRoot;
     private long _openStarted;
     private TimeSpan? _openTook;
+    // When the open project's graph was first published (Stopwatch ticks; 0 while it opens): stalls
+    // before it belong to the open, or to the previous project, and say nothing about working in it.
+    private long _readySince;
     private DateTime _lastEvaluation = DateTime.MinValue;
 
     /// <summary>"Show details" on a suggestion: the window opens the Performance page.</summary>
     public event EventHandler? ShowDetailsRequested;
 
+    /// <summary>How long a suggestion stays on screen: it arrives while the user is busy elsewhere.</summary>
+    internal static readonly TimeSpan SuggestionOnScreen = TimeSpan.FromSeconds(30);
+
     public PerformanceAdvisor(IAppSettingsService settings, IWorkspaceSession session, IDocumentService documents,
         INotificationService? notifications = null)
+        : this(settings, () => session.RootPath, () => PerfReport.SizeOf(documents.Workspace), notifications, PerformanceFigures.Live)
+    {
+        // Not via the UI thread: whatever reacts to the new root next (Git's fetch on open, restored
+        // tabs) must already read the new project's settings.
+        session.RootChanged += (_, _) => OnRootChanged();
+        session.Changed += (_, _) => OnUi(OnProjectChanged);
+        UiResponsivenessMonitor.StallDetected += OnStall;   // the advisor lives as long as the app
+    }
+
+    internal PerformanceAdvisor(IAppSettingsService settings, Func<string?> root, Func<ProjectSize?> size,
+        INotificationService? notifications, PerformanceFigures figures)
     {
         _settings = settings;
-        _session = session;
-        _documents = documents;
+        _root = root;
+        _size = size;
         _notifications = notifications;
-        _session.RootChanged += (_, _) => OnUi(() => { _openStarted = Stopwatch.GetTimestamp(); _openTook = null; });
-        _session.Changed += (_, _) => OnUi(OnProjectChanged);
-        UiResponsivenessMonitor.StallDetected += _ => OnStall();
+        _figures = figures;
     }
 
     /// <summary>The open project's size, as of the last model build.</summary>
     public ProjectSize? Size { get; private set; }
 
-    private void OnProjectChanged()
+    private bool WasLarge(string? root)
     {
-        var root = _session.RootPath;
-        if (_openStarted != 0 && _openTook is null && _documents.Workspace is not null)
-            _openTook = TimeSpan.FromMilliseconds(PerfMath.Ms(Stopwatch.GetTimestamp() - _openStarted));
-        Size = PerfReport.SizeOf(_documents.Workspace);
-        bool large = PerformanceProfiles.IsLarge(Size, _openTook);
-        _settings.SetActiveProject(root, large);
-        if (root is null || HasOwnChoice(root)) return;
-        if (PerformanceAdvice.AtOpen(_settings.ActiveProfile, large, Size) is { } s) Suggest(root, s);
+        if (root is null) return false;
+        lock (_wasLarge) return _wasLarge.TryGetValue(ProjectRoots.Normalize(root), out var large) && large;
     }
 
-    private void OnStall()
+    // The profile follows the project from the moment its root is set, not when its graph is built:
+    // the open itself (restored tabs, scans, Git's fetch on open) runs under the project's own profile.
+    internal void OnRootChanged()
     {
-        if (DateTime.UtcNow - _lastEvaluation < TimeSpan.FromMinutes(1)) return;
-        _lastEvaluation = DateTime.UtcNow;
-        if (_session.RootPath is not { } root) return;
-        var s = PerformanceAdvice.WhileWorking(_settings.ActiveProfile, UiResponsivenessMonitor.Recent(TimeSpan.FromMinutes(2)),
-            KeystrokeLatency.Count, KeystrokeLatency.Percentile(95));
+        var root = _root();
+        _settings.SetActiveProject(root, WasLarge(root));
+        OnUi(() =>
+        {
+            _openStarted = Stopwatch.GetTimestamp();
+            _openTook = null;
+            if (ProjectRoots.Same(root, _lastRoot)) return;
+            _lastRoot = root;
+            _readySince = 0;
+            Size = null;
+            _figures.ResetKeys();   // the typing figures are the previous project's
+        });
+    }
+
+    internal void OnProjectChanged()
+    {
+        var root = _root();
+        var size = _size();
+        if (_openStarted != 0 && _openTook is null && size is not null)
+            _openTook = TimeSpan.FromMilliseconds(PerfMath.Ms(Stopwatch.GetTimestamp() - _openStarted));
+        Size = size;
+        // With no graph (yet) the size says nothing: keep what was known.
+        bool large = PerformanceProfiles.IsLarge(size, _openTook) || (size is null && WasLarge(root));
+        if (root is not null) lock (_wasLarge) _wasLarge[ProjectRoots.Normalize(root)] = large;
+        _settings.SetActiveProject(root, large);
+        if (root is null || size is null) return;
+        if (_readySince == 0) _readySince = Stopwatch.GetTimestamp();
+        if (HasOwnChoice(root)) return;
+        if (PerformanceAdvice.AtOpen(_settings.ActiveProfile, large, size) is { } s) Suggest(root, s);
+    }
+
+    internal void OnStall(UiStall stall)
+    {
+        if (_root() is not { } root || _readySince == 0) return;
+        // Judged against this project's profile only (never another project's still in force).
+        if (!ProjectRoots.Same(_settings.ActiveProjectRoot, root)) return;
+        // Every freeze is judged (three in two minutes must not pass unseen); a stutter matters only
+        // to the typing figures, which are judged at most once a minute.
+        var now = DateTime.UtcNow;
+        if (stall.Kind == StallKind.Stutter && now - _lastEvaluation < TimeSpan.FromMinutes(1)) return;
+        _lastEvaluation = now;
+        var since = _readySince;
+        var stalls = _figures.Recent(TimeSpan.FromMinutes(2)).Where(x => x.EndTimestamp >= since).ToList();
+        var s = PerformanceAdvice.WhileWorking(_settings.ActiveProfile, stalls, _figures.Keys(), _figures.KeysP95());
         if (s is not null) Suggest(root, s);
     }
 
-    private bool HasOwnChoice(string root) =>
-        _settings.User.ProjectPerformance.TryGetValue(root, out var c) && c.Profile is not null;
+    private bool HasOwnChoice(string root) => ProjectRoots.ChoiceFor(_settings.User, root)?.Profile is not null;
 
     private void Suggest(string root, PerformanceSuggestion s)
     {
-        if (_notifications is null || !_suggested.Add(root)) return;   // once per project per session
-        if (_settings.User.PerformanceSuggestionsMuted.Contains(root, StringComparer.Ordinal)) return;
+        if (_notifications is null || !_suggested.Add(ProjectRoots.Normalize(root))) return;   // once per project per session
+        if (ProjectRoots.IsMuted(_settings.User, root)) return;
+        var chosenBefore = ProjectRoots.ChoiceFor(_settings.User, root)?.Profile;
         _notifications.Post(new AppNotification(s.Title, s.Message, NotificationKind.Info,
-            Tr.Get("Perf_Apply"), () => Apply(root, s.Profile),
+            Tr.Get("Perf_Apply"), () => Apply(root, s.Profile, chosenBefore),
             Tr.Get("Perf_ShowDetails"), () => ShowDetailsRequested?.Invoke(this, EventArgs.Empty))
         {
             SecondaryOnToast = true,
+            ToastDuration = SuggestionOnScreen,
             MoreToastActions = new (string, Action)[]
             {
                 (Tr.Get("Perf_NotNow"), () => { }),
@@ -132,17 +197,20 @@ public sealed class PerformanceAdvisor
         });
     }
 
-    private void Apply(string root, string profile)
+    // "Apply" stays in the notification history: it does nothing once another project is open, or once
+    // the user chose a profile for this one some other way since the suggestion.
+    internal void Apply(string root, string profile, string? chosenBefore)
     {
-        if (!string.Equals(_session.RootPath, root, StringComparison.Ordinal)) return;
+        if (!ProjectRoots.Same(_root(), root) || !ProjectRoots.Same(_settings.ActiveProjectRoot, root)) return;
+        var own = ProjectRoots.ChoiceFor(_settings.User, root);
+        if (!string.Equals(own?.Profile, chosenBefore, StringComparison.Ordinal)) return;
+        bool replacesOwnChanges = own?.Overrides.Count > 0;
         _settings.SetProjectProfile(profile);
-        _notifications?.Info(Tr.Get("Perf_Title"),
-            string.Format(Tr.Culture, Tr.Get("Perf_Applied"), PerformanceAdvice.ProfileName(profile)));
+        _notifications?.Info(Tr.Get("Perf_Title"), string.Format(Tr.Culture,
+            Tr.Get(replacesOwnChanges ? "Perf_AppliedReplaced" : "Perf_Applied"), PerformanceAdvice.ProfileName(profile)));
     }
 
-    private void Mute(string root) =>
-        _settings.Update(s => s.PerformanceSuggestionsMuted.Contains(root, StringComparer.Ordinal) ? s
-            : s with { PerformanceSuggestionsMuted = s.PerformanceSuggestionsMuted.Append(root).ToList() });
+    internal void Mute(string root) => _settings.Update(s => ProjectRoots.WithMuted(s, root, muted: true));
 
     private static void OnUi(Action a)
     {

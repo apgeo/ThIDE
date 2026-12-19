@@ -373,7 +373,7 @@ public partial class PreferencesViewModel : ObservableObject
         _shownAtOpen = s;
         _profile = settings.ActiveProfile;
         _hasProject = settings.ActiveProjectRoot is not null;
-        _choice = settings.ActiveProjectRoot is { } root && _user.ProjectPerformance.TryGetValue(root, out var choice) ? choice : null;
+        _choice = ProjectRoots.ChoiceFor(_user, settings.ActiveProjectRoot);
         _sourceRows = new Dictionary<string, (Func<object?> Get, Action<object> Set)>(StringComparer.Ordinal)
         {
             [nameof(AppSettings.ValidateOnType)] = (() => ValidateOnType, v => ValidateOnType = (bool)v),
@@ -575,7 +575,7 @@ public partial class PreferencesViewModel : ObservableObject
         var editorFeatures = _settings.Current.EditorFeatures;
         foreach (var row in EditorFeatureRows)
             editorFeatures = editorFeatures.With(row.Feature, row.IsEnabled);
-        _settings.Update(st => st with
+        _settings.Update(st => KeepRowsNotEdited(st with
         {
             EditorFeatures = editorFeatures,
             RestoreSessionOnStartup = RestoreSessionOnStartup,
@@ -667,12 +667,24 @@ public partial class PreferencesViewModel : ObservableObject
             SyntaxCommentColor = NullIfBlank(SyntaxCommentColor),
             SyntaxOptionColor = NullIfBlank(SyntaxOptionColor),
             SyntaxPunctuationColor = NullIfBlank(SyntaxPunctuationColor),
-        });
+        }, st));
         Keyboard?.Commit();     // shortcut edits are staged until OK, like every other setting here
         _language?.SetLanguage(code); // reflect the new language immediately
     }
 
     private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    // A setting a performance profile can override is saved only when it was edited here. The profile
+    // in force can change while the dialog is open (a project finishes loading, or another one opens):
+    // saving such a row as it was shown would write the old profile's value into the user's own
+    // settings, or turn the user's value into a change of the project. A row left alone keeps what is
+    // in force now; an edited one is saved over it, so what the row showed on OK is what is in force.
+    private AppSettings KeepRowsNotEdited(AppSettings saved, AppSettings now)
+    {
+        foreach (var knob in PerformanceProfiles.Knobs)
+            if (Equals(knob.Get(saved), knob.Get(_shownAtOpen))) saved = knob.Set(saved, knob.Get(now));
+        return saved;
+    }
 }
 
 /// <summary>One editable row of the user's hook list.</summary>

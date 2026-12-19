@@ -555,9 +555,15 @@ public sealed class AppSettingsService : IAppSettingsService
 {
     private readonly string _path;
     private readonly ILogger? _logger;
-    private AppSettings _state;
-    // Save runs from the UI thread (window deactivation) and from background session work.
+    // Writers (the UI thread on window deactivation, background session work) take turns here; readers
+    // never wait for them, nor for the file write.
     private readonly object _writeGate = new();
+
+    // The user's own settings (what settings.json holds), the effective settings (the open project's
+    // performance profile and its own changes on top, what everything reads) and the project they are
+    // for, published together: a reader sees one consistent set without taking the writers' lock.
+    private sealed record Layers(AppSettings User, AppSettings Effective, string Profile, string? Root, bool Large);
+    private volatile Layers _layers;
 
     public AppSettingsService(ILogger<AppSettingsService>? logger = null) : this(DefaultPath(), logger) { }
 
@@ -565,54 +571,40 @@ public sealed class AppSettingsService : IAppSettingsService
     {
         _path = path;
         _logger = logger;
-        _state = TryLoad() ?? AppSettings.Default;
+        _layers = Compute(TryLoad() ?? AppSettings.Default, null, false);
     }
 
-    // _state is the user's own settings (what settings.json holds); _effective adds the open project's
-    // performance profile and its own changes on top, and is what everything reads.
-    private AppSettings? _effective;
-    private string _activeProfile = Performance.PerformanceProfile.Standard;
-    private string? _projectRoot;
-    private bool _projectLarge;
+    public AppSettings Current => _layers.Effective;
 
-    public AppSettings Current { get { lock (_writeGate) return _effective ??= Effective(); } }
+    public AppSettings User => _layers.User;
 
-    public AppSettings User { get { lock (_writeGate) return _state; } }
+    public string ActiveProfile => _layers.Profile;
 
-    public string ActiveProfile { get { lock (_writeGate) { _effective ??= Effective(); return _activeProfile; } } }
-
-    public string? ActiveProjectRoot { get { lock (_writeGate) return _projectRoot; } }
+    public string? ActiveProjectRoot => _layers.Root;
 
     public event EventHandler? Changed;
 
-    private Performance.ProjectPerformanceChoice? Choice(AppSettings user) =>
-        _projectRoot is not null && user.ProjectPerformance.TryGetValue(_projectRoot, out var c) ? c : null;
-
     // Profiles are per project: with none open the user's own settings are in force, so what
     // Preferences shows is always what it changes.
-    private AppSettings Effective()
+    private static Layers Compute(AppSettings user, string? root, bool large)
     {
-        if (_projectRoot is null)
-        {
-            _activeProfile = Performance.PerformanceProfile.Standard;
-            return _state;
-        }
-        var choice = Choice(_state);
-        _activeProfile = Performance.PerformanceProfiles.ActiveProfile(_state, choice, _projectLarge);
-        return Performance.PerformanceProfiles.Apply(_state, _activeProfile, choice?.Overrides);
+        if (root is null) return new Layers(user, user, Performance.PerformanceProfile.Standard, null, false);
+        var choice = Performance.ProjectRoots.ChoiceFor(user, root);
+        var profile = Performance.PerformanceProfiles.ActiveProfile(user, choice, large);
+        return new Layers(user, Performance.PerformanceProfiles.Apply(user, profile, choice?.Overrides), profile, root, large);
     }
 
     public void SetActiveProject(string? root, bool isLarge)
     {
+        if (root is not null) root = Performance.ProjectRoots.Normalize(root);
         bool changed;
         lock (_writeGate)
         {
-            if (string.Equals(root, _projectRoot, StringComparison.Ordinal) && isLarge == _projectLarge) return;
-            var before = _effective ??= Effective();
-            _projectRoot = root;
-            _projectLarge = isLarge;
-            _effective = Effective();
-            changed = !Equals(before, _effective);
+            var before = _layers;
+            if (Performance.ProjectRoots.Same(root, before.Root) && (root is null || isLarge == before.Large)) return;
+            var after = Compute(before.User, root, root is not null && isLarge);
+            _layers = after;
+            changed = !Equals(before.Effective, after.Effective) || before.Profile != after.Profile;
         }
         if (changed) Changed?.Invoke(this, EventArgs.Empty);
     }
@@ -621,12 +613,11 @@ public sealed class AppSettingsService : IAppSettingsService
     {
         lock (_writeGate)
         {
-            if (_projectRoot is not { } root) return;
-            var map = new Dictionary<string, Performance.ProjectPerformanceChoice>(_state.ProjectPerformance, StringComparer.Ordinal);
-            if (profile is null) map.Remove(root);
-            else map[root] = new Performance.ProjectPerformanceChoice { Profile = profile };
-            _state = _state with { ProjectPerformance = map };
-            _effective = Effective();
+            var l = _layers;
+            if (l.Root is not { } root) return;
+            var choice = profile is null ? null : new Performance.ProjectPerformanceChoice { Profile = profile };
+            var user = l.User with { ProjectPerformance = Performance.ProjectRoots.WithChoice(l.User.ProjectPerformance, root, choice) };
+            _layers = Compute(user, root, l.Large);
             TryWrite();
         }
         Changed?.Invoke(this, EventArgs.Empty);
@@ -647,7 +638,7 @@ public sealed class AppSettingsService : IAppSettingsService
         ArgumentNullException.ThrowIfNull(change);
         lock (_writeGate)
         {
-            Store(change(_effective ??= Effective()));
+            Store(change(_layers.Effective));
             TryWrite();
         }
         Changed?.Invoke(this, EventArgs.Empty);
@@ -657,21 +648,19 @@ public sealed class AppSettingsService : IAppSettingsService
     // the project controls goes back to the project's own changes, the rest to the user's settings.
     private void Store(AppSettings saved)
     {
-        var before = _effective ??= Effective();
-        var choice = Choice(_state);
-        var (user, overrides) = Performance.PerformanceProfiles.Split(saved, before, _state, _activeProfile, choice?.Overrides);
-        if (overrides is not null && _projectRoot is { } root)
+        var l = _layers;
+        var choice = Performance.ProjectRoots.ChoiceFor(l.User, l.Root);
+        var (user, overrides) = Performance.PerformanceProfiles.Split(saved, l.Effective, l.User, l.Profile, choice?.Overrides);
+        if (overrides is not null && l.Root is { } root)
         {
             // The project keeps its profile choice: one on the default profile stays on it (Auto keeps
             // following the project's size), and its own changes apply on top of whichever is in force.
             var own = choice?.Profile;
-            var map = new Dictionary<string, Performance.ProjectPerformanceChoice>(user.ProjectPerformance, StringComparer.Ordinal);
-            if (own is null && overrides.Count == 0) map.Remove(root);
-            else map[root] = new Performance.ProjectPerformanceChoice { Profile = own, Overrides = overrides };
-            user = user with { ProjectPerformance = map };
+            var kept = own is null && overrides.Count == 0 ? null
+                : new Performance.ProjectPerformanceChoice { Profile = own, Overrides = overrides };
+            user = user with { ProjectPerformance = Performance.ProjectRoots.WithChoice(user.ProjectPerformance, root, kept) };
         }
-        _state = user;
-        _effective = Effective();
+        _layers = Compute(user, l.Root, l.Large);
     }
 
     private AppSettings? TryLoad()
@@ -711,7 +700,7 @@ public sealed class AppSettingsService : IAppSettingsService
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             // Temp file + rename: a failed write (disk full, crash) leaves the previous file intact.
             SourceFileIo.WriteOver(_path, Encoding.UTF8.GetBytes(
-                JsonSerializer.Serialize(_state, new JsonSerializerOptions { WriteIndented = true })));
+                JsonSerializer.Serialize(_layers.User, new JsonSerializerOptions { WriteIndented = true })));
         }
         catch (Exception ex)
         {

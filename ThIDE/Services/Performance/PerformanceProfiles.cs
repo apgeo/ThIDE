@@ -9,7 +9,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
+using Therion.Workspace.Editing;
 
 namespace ThIDE.Services.Performance;
 
@@ -31,6 +33,51 @@ public sealed record ProjectPerformanceChoice
 {
     public string? Profile { get; init; }
     public IReadOnlyDictionary<string, string> Overrides { get; init; } = new Dictionary<string, string>();
+}
+
+/// <summary>
+/// Projects are keyed by their workspace root. One folder can reach the app under several spellings
+/// (a trailing separator; another letter case on Windows and macOS), so keys are compared the way the
+/// file system compares paths, and a key is written once, without a trailing separator.
+/// </summary>
+public static class ProjectRoots
+{
+    public static string Normalize(string root) => Path.TrimEndingDirectorySeparator(root);
+
+    public static bool Same(string? a, string? b) =>
+        a is null || b is null ? a is null && b is null : FilePaths.Comparer.Equals(Normalize(a), Normalize(b));
+
+    /// <summary>The project's own choice, or null when it has none.</summary>
+    public static ProjectPerformanceChoice? ChoiceFor(AppSettings user, string? root)
+    {
+        if (root is null) return null;
+        if (user.ProjectPerformance.TryGetValue(root, out var exact)) return exact;
+        foreach (var (key, choice) in user.ProjectPerformance)
+            if (Same(key, root)) return choice;
+        return null;
+    }
+
+    /// <summary><paramref name="map"/> with the project's choice replaced (null: removed), under one key.</summary>
+    public static IReadOnlyDictionary<string, ProjectPerformanceChoice> WithChoice(
+        IReadOnlyDictionary<string, ProjectPerformanceChoice> map, string root, ProjectPerformanceChoice? choice)
+    {
+        var copy = new Dictionary<string, ProjectPerformanceChoice>(StringComparer.Ordinal);
+        foreach (var (key, value) in map)
+            if (!Same(key, root)) copy[key] = value;
+        if (choice is not null) copy[Normalize(root)] = choice;
+        return copy;
+    }
+
+    public static bool IsMuted(AppSettings user, string root) => user.PerformanceSuggestionsMuted.Any(r => Same(r, root));
+
+    /// <summary><paramref name="user"/> with suggestions for the project muted, or no longer muted.</summary>
+    public static AppSettings WithMuted(AppSettings user, string root, bool muted)
+    {
+        if (IsMuted(user, root) == muted) return user;
+        var list = user.PerformanceSuggestionsMuted.Where(r => !Same(r, root)).ToList();
+        if (muted) list.Add(Normalize(root));
+        return user with { PerformanceSuggestionsMuted = list };
+    }
 }
 
 /// <summary>Where a setting's value in force comes from.</summary>

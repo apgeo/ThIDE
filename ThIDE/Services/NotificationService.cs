@@ -61,6 +61,9 @@ public sealed class AppNotification
     /// choice, such as "Discard", that belongs in the history only).</summary>
     public bool SecondaryOnToast { get; init; }
 
+    /// <summary>How long the toast stays (null: the usual time for its kind).</summary>
+    public TimeSpan? ToastDuration { get; init; }
+
     /// <summary>Further buttons on the toast only, after the two actions (e.g. "Not now"); each closes the toast.</summary>
     public IReadOnlyList<(string Label, Action Action)> MoreToastActions { get; init; } = Array.Empty<(string, Action)>();
 
