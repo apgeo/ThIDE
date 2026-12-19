@@ -62,7 +62,7 @@ public sealed class JsonExternalToolPathOverrides : IExternalToolPathOverrides
 
     private static string DefaultStoragePath()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = Therion.Core.UserFolders.Roaming;
         if (string.IsNullOrEmpty(appData))
         {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

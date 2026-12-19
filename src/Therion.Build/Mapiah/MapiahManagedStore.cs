@@ -40,6 +40,8 @@ public sealed class MapiahManagedStore
 
     public static string DefaultRoot()
     {
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(Therion.Core.UserFolders.ProfileDirVariable)))
+            return Path.Combine(Therion.Core.UserFolders.Local, "ThIDE", "tools", "mapiah");
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (OperatingSystem.IsWindows())
         {

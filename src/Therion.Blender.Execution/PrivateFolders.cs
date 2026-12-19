@@ -31,6 +31,10 @@ public static class PrivateFolders
     /// $XDG_CACHE_HOME/ThIDE (when it is an absolute path) or ~/.cache/ThIDE.</summary>
     internal static string RootFor(Func<string, string?> environment, string home, string localAppData)
     {
+        // THIDE_PROFILE_DIR is Therion.Core.UserFolders.ProfileDirVariable (not referenced here, so
+        // that this library stays free of it): a throw-away profile keeps its caches under <dir>/cache.
+        if (environment("THIDE_PROFILE_DIR") is { } profile && !string.IsNullOrWhiteSpace(profile))
+            return Path.Combine(Path.GetFullPath(profile), "cache", RootName);
         if (OperatingSystem.IsWindows())
             return Path.Combine(localAppData.Length > 0 ? localAppData : Path.Combine(home, "AppData", "Local"), RootName);
         if (OperatingSystem.IsMacOS())

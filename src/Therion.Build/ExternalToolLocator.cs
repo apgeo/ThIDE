@@ -177,6 +177,7 @@ public sealed class ExternalToolLocator : IExternalToolLocator
     /// PrivateFolders.Root, which this assembly does not reference).</summary>
     internal static string UserCacheRoot()
     {
+        if (global::Therion.Core.UserFolders.CacheOverride is { } profileCache) return Path.Combine(profileCache, "ThIDE");
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (OperatingSystem.IsWindows())
         {

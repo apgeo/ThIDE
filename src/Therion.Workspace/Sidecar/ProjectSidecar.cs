@@ -34,7 +34,7 @@ public static class ProjectSidecar
     /// <summary>The app-data directory holding one kind of sidecar (<c>leads</c>, <c>metadata</c>, …).</summary>
     public static string DirectoryFor(string kind)
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = Therion.Core.UserFolders.Roaming;
         if (string.IsNullOrEmpty(appData))
             appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
         return Path.Combine(appData, "ThIDE", kind);

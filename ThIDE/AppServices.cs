@@ -42,7 +42,7 @@ internal static class AppServices
     {
         try
         {
-            var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            var appData = Therion.Core.UserFolders.Roaming;
             if (string.IsNullOrEmpty(appData))
                 appData = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
@@ -58,7 +58,7 @@ internal static class AppServices
     /// <summary>User Blender-render presets directory (%AppData%/ThIDE/blender-presets).</summary>
     private static string BlenderPresetsDirectory()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = Therion.Core.UserFolders.Roaming;
         if (string.IsNullOrEmpty(appData))
             appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
         return Path.Combine(appData, "ThIDE", "blender-presets");

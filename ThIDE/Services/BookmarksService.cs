@@ -33,7 +33,7 @@ public sealed class BookmarksService : IBookmarksService
     public event EventHandler? BookmarksChanged;
 
     public BookmarksService()
-        : this(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ThIDE", "bookmarks.json"))
+        : this(Path.Combine(Therion.Core.UserFolders.Roaming, "ThIDE", "bookmarks.json"))
     {
     }
 

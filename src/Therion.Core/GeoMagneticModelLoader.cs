@@ -83,7 +83,7 @@ public static class GeoMagneticModelLoader
     /// <summary>Where <see cref="TryLoadDefault"/> looks, in order. Useful for telling a user where to put the file.</summary>
     public static IEnumerable<string> CandidatePaths()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = UserFolders.Roaming;
         if (!string.IsNullOrEmpty(appData)) yield return Path.Combine(appData, "ThIDE", CofFileName);
         var baseDir = AppContext.BaseDirectory;
         yield return Path.Combine(baseDir, CofFileName);
