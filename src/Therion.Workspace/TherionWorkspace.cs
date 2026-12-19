@@ -109,20 +109,31 @@ public sealed class TherionWorkspace : IWorkspace
             foreach (var path in level)
                 if (visited.Add(path) && File.Exists(path)) paths.Add(path);
 
+            // Watching a folder costs as much as parsing a small file, one folder at a time; it runs
+            // alongside the parse instead of after it.
+            var folders = paths.Select(p => Path.GetDirectoryName(p)!).Distinct(FilePaths.Comparer).ToList();
+            var watching = Task.Run(() => { foreach (var folder in folders) _watcher.Watch(folder); }, CancellationToken.None);
+
             var parsed = new (ParseResult<TherionFile> Result, TextFingerprint? Print)[paths.Count];
             var dependencies = new List<string>[paths.Count];
-            await Parallel.ForEachAsync(Enumerable.Range(0, paths.Count), parallel, (i, _) =>
+            try
             {
-                parsed[i] = ParseFile(paths[i]);
-                dependencies[i] = ExtractDependencies(paths[i], parsed[i].Result.Value).ToList();
-                return ValueTask.CompletedTask;
-            }).ConfigureAwait(false);
+                await Parallel.ForEachAsync(Enumerable.Range(0, paths.Count), parallel, (i, _) =>
+                {
+                    parsed[i] = ParseFile(paths[i]);
+                    dependencies[i] = ExtractDependencies(paths[i], parsed[i].Result.Value).ToList();
+                    return ValueTask.CompletedTask;
+                }).ConfigureAwait(false);
+            }
+            finally
+            {
+                await watching.ConfigureAwait(false);
+            }
 
             var next = new List<string>();
             for (int i = 0; i < paths.Count; i++)
             {
                 lock (_gate) SetSnapshot(paths[i], parsed[i].Result, parsed[i].Print, SnapshotOrigin.Disk);
-                _watcher.Watch(Path.GetDirectoryName(paths[i])!);
                 next.AddRange(dependencies[i]);
             }
             level = next;
