@@ -176,6 +176,27 @@ public class LazyRestoreSafetyTests
         Assert.All(threads, Assert.True);
     });
 
+    [Fact]
+    public async Task Text_read_while_unloaded_is_read_again_at_load_when_the_file_changed_unreported()
+    {
+        using var dir = new TempDir();
+        var paths = WriteFiles(dir, 2);
+        var svc = NewService();
+        await RestoreAsync(svc, paths);
+        var doc = svc.Documents[0];
+        var before = doc.DocumentText;   // read while unloaded
+
+        // Same length, later write time, and no watcher event (a file outside the project).
+        var changed = before.Replace("survey s0", "survey t0", StringComparison.Ordinal);
+        Assert.Equal(before.Length, changed.Length);
+        File.WriteAllText(paths[0], changed);
+        File.SetLastWriteTimeUtc(paths[0], File.GetLastWriteTimeUtc(paths[0]).AddSeconds(5));
+        svc.SetActive(doc);
+
+        Assert.Equal(changed, doc.TextIfLoaded);
+        Assert.False(doc.IsDirty);
+    }
+
     private static void RaiseExternalChange(DocumentService svc, string path, bool deleted)
     {
         var handler = typeof(DocumentService).GetMethod("OnExternalFileChanged", BindingFlags.NonPublic | BindingFlags.Instance)!;

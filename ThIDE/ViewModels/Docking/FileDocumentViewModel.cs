@@ -191,6 +191,8 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     // Why the file of a restored tab could not be read although it is there (held by another program,
     // no permission, its share away); null after a read that worked or found the file gone.
     private volatile string? _readError;
+    // The file's length and write time when its text was taken in, to tell at load whether it changed since.
+    private (long Length, DateTime WriteUtc)? _textStamp;
     private readonly object _loadGate = new();
     private Func<string, string, (ParseResult<TherionFile> Parse, ParserOptions Options)?>? _deferredParseOf;
 
@@ -223,11 +225,13 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
         lock (_loadGate)
         {
             if (!_deferred || _textRead) return;
+            var stamp = StampOf(FilePath);   // before the read: a change during it only causes a second read
             try
             {
                 var file = SourceFileIo.Read(FilePath);
                 Format = SourceFileIo.FormatOf(file);
                 _documentText = _savedText = file.Text;
+                _textStamp = stamp;
                 _textRead = true;
                 _readError = null;
             }
@@ -252,6 +256,16 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
         catch (Exception) { return false; }
     }
 
+    private static (long Length, DateTime WriteUtc)? StampOf(string path)
+    {
+        try
+        {
+            var info = new System.IO.FileInfo(SourceFileIo.LinkTargetOf(path));
+            return info.Exists ? (info.Length, info.LastWriteTimeUtc) : null;
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { return null; }
+    }
+
     /// <summary>
     /// Loads a restored tab: reads its file and parses it as a normal open does (taking the
     /// workspace's parse when it has the same text). A file gone from disk loads empty, with the
@@ -267,6 +281,9 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
         lock (_loadGate)
         {
             if (!_deferred) return;
+            // Text taken in while the tab was not shown is kept only while the file is still as it was
+            // then: a change no watcher reported (a file outside the project) is read afresh.
+            if (_textRead && !Equals(StampOf(FilePath), _textStamp)) _textRead = false;
             EnsureText();
             missing = !_textRead;
             if (missing && _readError is { } error) readError = error;
@@ -535,8 +552,10 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
             _savedText = text;          // SetText reflects the persisted (loaded/saved) content.
             if (_deferred)
             {
-                // A restored tab keeps it, still unparsed, until it loads.
+                // A restored tab keeps it, still unparsed, until it loads — while the file stays as it
+                // is now (the text is what was just written to it).
                 _textRead = true;
+                _textStamp = StampOf(FilePath);
                 _readError = null;
             }
         }
