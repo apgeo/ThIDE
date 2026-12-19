@@ -688,9 +688,10 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
     private static string HighlightReason(AppSettings? s, int lines, int kb)
     {
         if (s is null) return string.Empty;
+        // Large-file mode: the editor drops colours and everything else that walks the whole document.
         return lines > s.MaxHighlightLines
-            ? $"Syntax highlighting is disabled — {lines:N0} lines exceeds the {s.MaxHighlightLines:N0}-line limit."
-            : $"Syntax highlighting is disabled — {kb:N0} KB exceeds the {s.MaxHighlightKB:N0} KB limit.";
+            ? string.Format(ThIDE.Resources.Tr.Culture, ThIDE.Resources.Tr.Get("File_LargeFileModeLines"), lines, s.MaxHighlightLines)
+            : string.Format(ThIDE.Resources.Tr.Culture, ThIDE.Resources.Tr.Get("File_LargeFileModeKB"), kb, s.MaxHighlightKB);
     }
 
     private static IReadOnlyList<string> BuildCompletionTerms(SemanticModel? model)
