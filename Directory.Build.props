@@ -21,22 +21,19 @@
     Programs (ThIDE, the CLI, the LSP and MCP servers, the askpass helper, tools and benchmarks) and
     the tests that run them build for `TherionAppTargetFramework`, net10.0.
 
-    The reusable libraries build for `TherionLibraryTargetFrameworks`, still net8.0 by default.
-    Consumers that build them from source (SilexGIS references them through a submodule) therefore
-    compile exactly what they did before, and the app runs those same binaries on .NET 10. Pass
-    `-p:TherionMultiTargetNet10=true` (or set the env var of the same name) to also produce net10.0
-    library binaries.
+    The reusable libraries build for `TherionLibraryTargetFrameworks`: net8.0 and net10.0. A consumer
+    on .NET 10 (the app; SilexGIS, which references them through a submodule) gets the net10.0 build;
+    one on .NET 8 or 9 still gets the net8.0 build.
 
-    Library tests build for `TherionTestTargetFrameworks`: net10.0 by default, so they run the net8.0
-    libraries on the .NET 10 runtime, the way the app and SilexGIS run them. With the switch above
-    they build for net8.0;net10.0 and test both library builds (the "libraries" leg in CI).
+    Library tests build for `TherionTestTargetFrameworks`: net10.0 by default. Pass
+    `-p:TherionTestNet8=true` (or set the env var of the same name) to also test the net8.0 builds on
+    the .NET 8 runtime (the "libraries" leg in CI).
   -->
   <PropertyGroup>
     <TherionAppTargetFramework Condition="'$(TherionAppTargetFramework)' == ''">net10.0</TherionAppTargetFramework>
-    <TherionMultiTargetNet10 Condition="'$(TherionMultiTargetNet10)' == ''">false</TherionMultiTargetNet10>
-    <TherionLibraryTargetFrameworks Condition="'$(TherionMultiTargetNet10)' == 'true'">net8.0;net10.0</TherionLibraryTargetFrameworks>
-    <TherionLibraryTargetFrameworks Condition="'$(TherionLibraryTargetFrameworks)' == ''">net8.0</TherionLibraryTargetFrameworks>
-    <TherionTestTargetFrameworks Condition="'$(TherionMultiTargetNet10)' == 'true'">net8.0;net10.0</TherionTestTargetFrameworks>
+    <TherionLibraryTargetFrameworks Condition="'$(TherionLibraryTargetFrameworks)' == ''">net8.0;net10.0</TherionLibraryTargetFrameworks>
+    <TherionTestNet8 Condition="'$(TherionTestNet8)' == ''">false</TherionTestNet8>
+    <TherionTestTargetFrameworks Condition="'$(TherionTestTargetFrameworks)' == '' and '$(TherionTestNet8)' == 'true'">net8.0;net10.0</TherionTestTargetFrameworks>
     <TherionTestTargetFrameworks Condition="'$(TherionTestTargetFrameworks)' == ''">net10.0</TherionTestTargetFrameworks>
   </PropertyGroup>
 

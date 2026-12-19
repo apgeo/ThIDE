@@ -164,11 +164,10 @@ jobs:
       - name: Run the page spec
         run: npx playwright test
 
-  # Libraries leg. The libraries build for net8.0 by default, so a consumer that builds them from
-  # source (SilexGIS, through a submodule) compiles exactly what it did; the matrix above runs those
-  # builds on .NET 10, the way the app and SilexGIS run them. Here they also build for net10.0, and
-  # every library test project runs against both builds: net8.0 on the .NET 8 runtime, net10.0 on
-  # .NET 10. Test projects pinned to the app's framework are left to the matrix.
+  # Libraries leg. The libraries build for net8.0 and net10.0; the matrix above tests the net10.0
+  # builds. Here every library test project also runs against the net8.0 builds, on the .NET 8
+  # runtime, for consumers still on .NET 8 or 9. Test projects pinned to the app's framework are left
+  # to the matrix.
   build-test-net10:
     name: libraries, net8.0 + net10.0 (ubuntu)
     runs-on: ubuntu-latest
@@ -184,10 +183,10 @@ jobs:
             10.0.x
 
       - name: Restore
-        run: dotnet restore ThIDE.sln -p:TherionMultiTargetNet10=true
+        run: dotnet restore ThIDE.sln -p:TherionTestNet8=true
 
-      - name: Build (libraries for net8.0 + net10.0)
-        run: dotnet build ThIDE.sln -m:1 --no-restore -c Release -p:TherionMultiTargetNet10=true
+      - name: Build (library tests for net8.0 + net10.0)
+        run: dotnet build ThIDE.sln -m:1 --no-restore -c Release -p:TherionTestNet8=true
 
       - name: Test (net8.0 and net10.0)
         shell: bash
@@ -195,7 +194,7 @@ jobs:
           set -uo pipefail
           rc=0
           for proj in $(grep -l 'TherionTestTargetFrameworks' tests/*/*.csproj); do
-            dotnet test "$proj" --no-build -c Release --verbosity normal -p:TherionMultiTargetNet10=true \
+            dotnet test "$proj" --no-build -c Release --verbosity normal -p:TherionTestNet8=true \
               --logger "trx;LogFilePrefix=$(basename "$proj" .csproj)" --results-directory TestResults || rc=1
           done
           exit $rc

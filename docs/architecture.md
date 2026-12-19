@@ -39,4 +39,4 @@ The codebase is split into **fully decoupled** layers. The lower layers have **n
 
 The `src/**` libraries are designed to be reused independently of the desktop app — parse Therion files, build a cross-file model, run analytics, or export GIS from your own .NET program. They are licensed under **MPL-2.0** (file-level copyleft), so they can be embedded in closed-source or differently-licensed tools, and remain compatible with GPL-3.0 / AGPL-3.0 projects. See [LICENSING.md](../LICENSING.md).
 
-The libraries build for **.NET 8** (`net8.0`), so any program on .NET 8 or later can reference them; the app and its tools run them on .NET 10. `-p:TherionMultiTargetNet10=true` builds them for `net10.0` as well ([Directory.Build.props](../Directory.Build.props)).
+The libraries build for **.NET 10** and **.NET 8** (`net10.0`, `net8.0`): a program on .NET 10 gets the `net10.0` build, one on .NET 8 or 9 the `net8.0` build ([Directory.Build.props](../Directory.Build.props)).

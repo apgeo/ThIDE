@@ -1,5 +1,16 @@
 # Therion.Blender — changes for consumers
 
+## 2026-12 — built for .NET 10 as well as .NET 8
+
+### Build change
+- The library now builds for `net10.0` and `net8.0` (it was `net8.0` only). A consumer on .NET 10
+  gets the `net10.0` build; one on .NET 8 or 9 still gets the `net8.0` build. The public API, the
+  type names and the behaviour are the same in both.
+- Migration: none in code. A consumer that builds the library from source (a `ProjectReference`)
+  compiles the `net10.0` build from now on, and its restore also covers the `net8.0` one. A
+  consumer that audits packages sees the graph of the `net10.0` build: packages that .NET 10
+  already contains are left out of it.
+
 ## 2026-12-05 — player 1.17: OptiX falls back to CUDA
 
 The plan stays **version 1**; this is player **1.17**.
