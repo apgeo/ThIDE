@@ -92,7 +92,9 @@ dinainte:
    în vigoare se schimbă doar pentru acest proiect (pagina arată atunci profilul *cu modificările dvs.*).
 
 Straturile 3–5 sunt păstrate tot în `settings.json`, pe dosar de proiect; în proiect nu se scrie
-nimic. Trecerea de la un proiect la altul schimbă profilul în vigoare, dar nu vă rescrie setările.
+nimic. Trecerea de la un proiect la altul schimbă profilul în vigoare, dar nu vă rescrie setările,
+iar fără un proiect deschis se aplică setările dvs. O setare marcată pe care o schimbați aici se schimbă doar
+pentru proiectul deschis; **Folosește setarea mea**, de lângă ea, readuce valoarea dvs.
 O setare controlată de un profil este marcată în această fereastră, iar pagina Performanță listează
 tot ce schimbă profilul în vigoare.
 

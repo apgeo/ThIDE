@@ -72,6 +72,7 @@ Rules the desktop app follows so large projects stay usable; new panels should f
 **effective** settings (`Current`) built at read time: built-in defaults → the user's settings → the
 default profile (`DefaultPerformanceProfile`; `Auto` = *Large project* for a large project) → the
 project's own profile → the project's own changes (`ProjectPerformance`, keyed by project folder).
+With no project open only the first two layers apply.
 Profiles and the settings they may override (`PerformanceKnob`) are in
 `ThIDE/Services/Performance/PerformanceProfiles.cs`. Code reads `Current` as before; writing settings
 back goes through `PerformanceProfiles.Split`, so a setting a profile controls that the caller left

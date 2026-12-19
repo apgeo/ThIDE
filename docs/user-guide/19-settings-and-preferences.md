@@ -89,7 +89,8 @@ before:
 
 Layers 3–5 are stored in your `settings.json` too, per project folder; nothing is written into the
 project. Switching between projects changes which profile is in force; it never rewrites your own
-settings. A setting a profile controls is marked in this window, and the Performance page lists
+settings, and with no project open your own settings apply. Changing a marked setting here changes it
+for the open project only; **Use my setting** next to it brings back your own value. A setting a profile controls is marked in this window, and the Performance page lists
 everything the profile in force changes.
 
 **Suggestions.** When a project opens and is large, or when the interface freezes or typing becomes
