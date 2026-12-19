@@ -1,6 +1,7 @@
 // After a parse the document view model does as little as it can on the UI thread: the Measurements
-// rows are computed apart from the grid (and only while the Measurements tab is shown) and the
-// completion terms come with the parse. All text is synthetic.
+// rows are computed apart from the grid (and only while the Measurements tab is shown), the
+// completion terms come with the parse, and a superseded parse stops between its phases. All text is
+// synthetic.
 
 using Avalonia.Threading;
 using ThIDE.Services;
@@ -34,6 +35,15 @@ public sealed class DocumentApplyCostTests
         var loaded = new MeasurementsViewModel();
         loaded.Load(parsed.Semantics!);
         Assert.Equal(3, loaded.TotalCount);
+    }
+
+    [Fact]
+    public void A_cancelled_parse_stops()
+    {
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        Assert.Throws<OperationCanceledException>(() =>
+            DocumentParser.Parse("/synthetic/cave.th", Cave, cancel: cts.Token));
     }
 
     private static async Task WaitFor(Func<bool> done, string what)

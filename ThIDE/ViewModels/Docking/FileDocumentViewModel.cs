@@ -660,7 +660,7 @@ public sealed partial class FileDocumentViewModel : Document, IDockContent, IDis
 
         Task.Run(() =>
         {
-            var parsed = DocumentParser.Parse(FilePath, snapshot, _commands);
+            var parsed = DocumentParser.Parse(FilePath, snapshot, _commands, cancel: token);
             if (token.IsCancellationRequested) return;
             var separatorFixes = FindPathSeparatorFixes(snapshot);
             // A pure function of the model: built here so the UI thread only assigns it.
