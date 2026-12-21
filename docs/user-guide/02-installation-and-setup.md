@@ -40,6 +40,16 @@ On first launch you'll see the **Welcome** page. From here you can create a new 
 file/`thconfig`/folder, jump to recent items, reach the external-tools settings, or open the Therion
 Book. (You can reopen it any time with **View → Welcome**, and turn off "Show this page on startup".)
 
+> **Linux: if ThIDE closes by itself a few seconds after its first start.** ThIDE 0.5.0-alpha.1 and
+> earlier could stop at the very first start on a system whose font cache had not been built yet
+> (a new user account, a fresh install, a container); the message `free(): invalid pointer` shows
+> when it is started from a terminal. Later versions guard against this. If it happens, build the
+> font cache once and start ThIDE again:
+>
+> ```sh
+> fc-cache -f
+> ```
+
 ## 4. Point ThIDE at your external tools
 
 ThIDE auto-detects tools on your `PATH` and in the usual install locations, but you can set explicit
