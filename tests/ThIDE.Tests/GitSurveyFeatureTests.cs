@@ -2,7 +2,8 @@
 // Therion projects (a local bare repository is the remote; nothing is pushed anywhere else): the
 // commit message from the survey content and its language, the check before a commit (listed, then
 // Commit anyway), the coordinates guard before a push to a public remote and the project's rule, the
-// "what changed" report after a pull and from History, and the moved-station tolerance setting.
+// "what changed" report after a pull and from History, the moved-station tolerance setting, and the
+// stations the working tree moved (for Mapiah).
 
 using System.Collections.ObjectModel;
 using System.Text;
@@ -608,6 +609,27 @@ public sealed partial class GitSyncServiceTests
         Assert.Equal(1, strict.Totals.StationsMoved);   // default 0.05 m
         Assert.Equal(0, loose.Totals.StationsMoved);
         Assert.Equal(1, loose.Totals.ShotsChanged);
+    }
+
+    [GitFactHere]
+    public async Task Moved_stations_of_the_working_tree_have_the_numbers_of_the_report()
+    {
+        var (_, _, b) = SurveyTeam();
+        var head = Git(b, "rev-parse", "HEAD").Trim();
+        Write(b, "entrance.th", EntranceTh(length: "10.42"));   // not committed: station 2 moves by 0.42 m
+        var git = await GitAt(b);
+        var survey = Survey(git, b);
+
+        var moved = await survey.MovedStationsAsync(head, CancellationToken.None);
+        Assert.Equal(0.42, Assert.Single(moved!, kv => kv.Key == "2@entrance.cave").Value, 3);
+
+        Git(b, "commit", "-q", "-am", "Corrected");
+        var report = await survey.BuildReportAsync((await survey.ContextAsync())!, head, "HEAD", CancellationToken.None);
+        Assert.Equal(report.Totals.StationsMoved, moved!.Count);
+
+        // A survey that does not read: nothing.
+        Write(b, "entrance.th", EntranceTh(length: "10.42").Replace("  endcentreline\n", ""));
+        Assert.Empty((await survey.MovedStationsAsync(head, CancellationToken.None))!);
     }
 
     [GitFactHere]

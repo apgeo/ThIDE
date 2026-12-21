@@ -67,6 +67,8 @@ public sealed class JsonKeyboardShortcutService : IKeyboardShortcutService
             [ShellCommandIds.CloseTab]                = "Ctrl+W",
             [ShellCommandIds.OpenPreferences]         = "Ctrl+OemComma",
             [ShellCommandIds.OpenKeyboardShortcuts]   = "",
+            [ShellCommandIds.NextMapiahChange]        = "Alt+F5",
+            [ShellCommandIds.PreviousMapiahChange]    = "Shift+Alt+F5",
 
             // ---- Editor scope (matched by the focused TherionTextEditor) ----
             [ShellCommandIds.GoToDefinition]          = "F12",

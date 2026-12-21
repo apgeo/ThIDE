@@ -63,6 +63,8 @@ public static class BridgeProtocol
 
     /// <summary>The named highlight layers ThIDE sends.</summary>
     public const string LayerGit = "git";
+    /// <summary>Station points whose station the survey data moved against the git base (Mapiah takes any layer name).</summary>
+    public const string LayerGitStations = "git-stations";
     public const string LayerStations = "stations";
     public const string LayerDiagnostics = "diagnostics";
 

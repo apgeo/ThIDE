@@ -4003,7 +4003,15 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="MapiahLink_GitSinceBranch" xml:space="preserve"><value>the branch point</value></data>
   <data name="MapiahLink_GitAdded" xml:space="preserve"><value>Added since {0}</value></data>
   <data name="MapiahLink_GitModified" xml:space="preserve"><value>Changed since {0}</value></data>
+  <data name="MapiahLink_GitReordered" xml:space="preserve"><value>Drawing order changed since {0}</value></data>
   <data name="MapiahLink_GitRemoved" xml:space="preserve"><value>Lines removed here since {1}: {0}</value></data>
+  <data name="MapiahLink_GitStationMoved" xml:space="preserve"><value>{0} moved {1} m since {2} — this scrap will morph</value></data>
+  <data name="MapiahLink_GitOptions" xml:space="preserve"><value>Options: {0} → {1}</value></data>
+  <data name="MapiahLink_GitShape" xml:space="preserve"><value>Shape changed ({0} points)</value></data>
+  <data name="MapiahLink_GitShapeOne" xml:space="preserve"><value>Shape changed (1 point)</value></data>
+  <data name="MapiahLink_GitRemovedLine" xml:space="preserve"><value>Removed: {0} … ({1} points)</value></data>
+  <data name="MapiahLink_GitRemovedLineOne" xml:space="preserve"><value>Removed: {0} … (1 point)</value></data>
+  <data name="MapiahLink_GitRemovedText" xml:space="preserve"><value>Removed: {0}</value></data>
   <data name="MapiahLink_StationUnresolved" xml:space="preserve"><value>Station “{0}” is not defined in the project</value></data>
   <data name="MapiahLink_StationAmbiguous" xml:space="preserve"><value>“{0}” matches {1} stations; the survey that inputs this sketch does not say which</value></data>
   <data name="MapiahLink_StationFixed" xml:space="preserve"><value>Fixed station {0}</value></data>
@@ -4024,6 +4032,15 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="MapiahLink_GitBase" xml:space="preserve"><value>Compare Git Changes With</value></data>
   <data name="MapiahLink_GitBaseHead" xml:space="preserve"><value>Last Commit (HEAD)</value></data>
   <data name="MapiahLink_GitBaseMergeBase" xml:space="preserve"><value>Branch Point (Default Branch)</value></data>
+  <data name="MapiahLink_GitBaseRef" xml:space="preserve"><value>Branch or Commit…</value></data>
+  <data name="MapiahLink_GitBaseRefChosen" xml:space="preserve"><value>Branch or Commit: {0}…</value></data>
+  <data name="MapiahLink_GitBaseRefTitle" xml:space="preserve"><value>Compare Git Changes With</value></data>
+  <data name="MapiahLink_GitBaseRefIntro" xml:space="preserve"><value>Pick a local or remote branch, or type any branch, tag or commit id.</value></data>
+  <data name="MapiahLink_GitBaseRefField" xml:space="preserve"><value>Branch, tag or commit</value></data>
+  <data name="MapiahLink_GitBaseRefPlaceholder" xml:space="preserve"><value>main, v1.2, a1b2c3d …</value></data>
+  <data name="MapiahLink_GitBaseRefInvalid" xml:space="preserve"><value>“{0}” is not a branch, tag or commit in this repository.</value></data>
+  <data name="MapiahLink_GitRefGone" xml:space="preserve"><value>The git base “{0}” no longer exists, so no git changes are shown. Choose another one under Tools ▸ Mapiah Link ▸ Compare Git Changes With.</value></data>
+  <data name="MapiahLink_GitRefGoneShort" xml:space="preserve"><value>git base missing</value></data>
   <data name="MapiahLink_FocusMapiah" xml:space="preserve"><value>Bring Mapiah to Front</value></data>
   <data name="MapiahLink_Disconnect" xml:space="preserve"><value>Disconnect</value></data>
   <data name="MapiahLink_OverwriteTitle" xml:space="preserve"><value>Unsaved changes in Mapiah</value></data>
@@ -4033,4 +4050,13 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="MapiahLink_Enable" xml:space="preserve"><value>Link ThIDE and Mapiah (live selection and highlights)</value></data>
   <data name="MapiahLink_StationClickLabel" xml:space="preserve"><value>A station point picked in Mapiah:</value></data>
   <data name="MapiahLink_Help" xml:space="preserve"><value>Selecting in one application shows the same place in the other, and Mapiah highlights git changes, station checks and problems ThIDE found. Needs Mapiah 1.5.0 or later; older versions open as before. The link is a local connection on this computer (127.0.0.1) only.</value></data>
+  <data name="MapiahLink_NextChange" xml:space="preserve"><value>Next Change in Mapiah</value></data>
+  <data name="MapiahLink_PreviousChange" xml:space="preserve"><value>Previous Change in Mapiah</value></data>
+  <data name="Kb_Cmd_NextMapiahChange" xml:space="preserve"><value>Next Change in Mapiah</value></data>
+  <data name="Kb_Cmd_PreviousMapiahChange" xml:space="preserve"><value>Previous Change in Mapiah</value></data>
+  <data name="MapiahLink_ChangeAt" xml:space="preserve"><value>Git change {0}</value></data>
+  <data name="MapiahLink_NoChanges" xml:space="preserve"><value>No git changes in this sketch</value></data>
+  <data name="MapiahLink_ChangesOff" xml:space="preserve"><value>Show Git Changes is off, so there are no changes to go through</value></data>
+  <data name="Git_ShowChangesInMapiah" xml:space="preserve"><value>Show Changes in Mapiah</value></data>
+  <data name="MapiahLink_ShowChangesFailed" xml:space="preserve"><value>Mapiah could not show the sketch. Check that it is installed (Settings → External Tools).</value></data>
 </root>

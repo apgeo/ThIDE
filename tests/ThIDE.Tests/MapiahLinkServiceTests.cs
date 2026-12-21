@@ -20,7 +20,7 @@ public sealed class MapiahLinkServiceTests
     private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
 
     private const string Thconfig = "encoding utf-8\nsource cave.th\n";
-    private const string CaveTh = """
+    private static readonly string CaveTh = """
         encoding utf-8
         survey cave
           centreline
@@ -31,9 +31,9 @@ public sealed class MapiahLinkServiceTests
           endcentreline
           input plan.th2
         endsurvey
-        """;
+        """.ReplaceLineEndings("\n");
     // Lines: 1 encoding, 2 scrap, 3 station 1 (fixed), 4 station 3, 5 station 77 (unknown), 6 wall, 7 endline, 8 endscrap.
-    private const string PlanTh2 = """
+    private static readonly string PlanTh2 = """
         encoding utf-8
         scrap s1 -projection plan
           point 10 20 station -name 1
@@ -42,7 +42,7 @@ public sealed class MapiahLinkServiceTests
           line wall -id w1
           endline
         endscrap
-        """;
+        """.ReplaceLineEndings("\n");
 
     private sealed class Harness : IAsyncDisposable
     {
@@ -55,8 +55,14 @@ public sealed class MapiahLinkServiceTests
         public string Plan { get; }
         public string Cave { get; }
         public List<string> GitCalls { get; } = new();
+        /// <summary>What the scripted <c>git diff</c> answers: by default one changed line, 6.</summary>
+        public string Diff { get; set; } = "@@ -6 +6 @@\n-line wall\n+line wall -id w1\n";
+        /// <summary>What the scripted <c>git show &lt;rev&gt;:&lt;path&gt;</c> answers (the sketch as it was); null: it fails.</summary>
+        public string? Show { get; set; }
+        /// <summary>The commits git knows by name (for <c>rev-parse --verify name^{commit}</c>); a name not in here does not exist.</summary>
+        public Dictionary<string, string> Refs { get; } = new();
 
-        public Harness(TimeSpan? linkWait = null, IGitService? gitService = null)
+        public Harness(TimeSpan? linkWait = null, IGitService? gitService = null, IGitSurveyService? survey = null)
         {
             Dir.Write("cave.thconfig", Thconfig);
             Cave = Dir.Write("cave.th", CaveTh);
@@ -68,9 +74,12 @@ public sealed class MapiahLinkServiceTests
                 lock (GitCalls) GitCalls.Add(string.Join(' ', args));
                 var answer = args[0] switch
                 {
+                    "rev-parse" when args.Contains("--verify") =>
+                        Refs.TryGetValue(args[^1].Replace("^{commit}", ""), out var oid) ? (0, oid + "\n") : (1, ""),
                     "rev-parse" => (0, "true\n"),
                     "ls-files" => (0, "plan.th2\n"),
-                    _ => args.Contains("diff") ? (0, "@@ -6 +6 @@\n-line wall\n+line wall -id w1\n") : (1, ""),
+                    "show" => Show is null ? (1, "") : (0, Show),
+                    _ => args.Contains("diff") ? (0, Diff) : (1, ""),
                 };
                 return Task.FromResult<(int, string)?>(answer);
             };
@@ -83,7 +92,7 @@ public sealed class MapiahLinkServiceTests
                 LinkWait = linkWait ?? TimeSpan.FromSeconds(30),
                 Git = new GitLineChangeReader(git),
                 GitRefreshDelay = TimeSpan.FromMilliseconds(20),
-            }, git: gitService);
+            }, git: gitService, survey: survey);
         }
 
         public async Task<FakeLinkedMapiah> LaunchAndLinkAsync()
@@ -209,6 +218,113 @@ public sealed class MapiahLinkServiceTests
     }
 
     [Fact]
+    public async Task A_named_ref_is_the_diff_base_and_its_tooltips_say_since_that_ref()
+    {
+        await using var h = new Harness();
+        h.Refs["release/1"] = "aaa111";
+        h.Settings.Save(h.Settings.Current with { MapiahGitBase = GitDiffBase.Ref, MapiahGitBaseRef = "release/1" });
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        var git = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        Assert.Contains("-U0 aaa111 --", string.Join('\n', h.GitCalls));
+        Assert.Contains("since release/1", git["params"]!.ToJsonString());
+        Assert.Null(h.Link.GitNote);
+    }
+
+    [Fact]
+    public async Task A_git_tooltip_says_what_changed_under_the_since_line()
+    {
+        await using var h = new Harness();
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        var git = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        // The scripted diff turns "line wall" (line 6) into "line wall -id w1".
+        var item = Assert.Single(git["params"]!["items"]!.AsArray());
+        Assert.Equal("Changed since the last commit\nOptions: — → `-id w1`", (string?)item!["tooltip"]);
+    }
+
+    [Fact]
+    public async Task A_point_that_only_moved_in_the_file_is_an_info_item_saying_the_drawing_order_changed()
+    {
+        await using var h = new Harness();
+        // The last commit had stations 3 and 1 the other way round; the file on disk has 1 (line 3) before 3 (line 4).
+        h.Show = PlanTh2.Replace("point 10 20 station -name 1\n  point 30 40 station -name 3", "point 30 40 station -name 3\n  point 10 20 station -name 1");
+        Assert.NotEqual(PlanTh2, h.Show);
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        var git = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+
+        var item = Assert.Single(git["params"]!["items"]!.AsArray());
+        Assert.Equal(3, (int)item!["firstLine"]!);
+        Assert.Equal(3, (int)item["lastLine"]!);
+        Assert.Equal("info", (string?)item["style"]);
+        Assert.Equal("Drawing order changed since the last commit", (string?)item["tooltip"]);
+        Assert.Contains(h.GitCalls, c => c == "show --no-textconv HEAD:plan.th2");
+        Assert.DoesNotContain(h.GitCalls, c => c.Contains(" diff "));
+
+        // Moving between changes works on the element-aware items.
+        Assert.Equal("Git change 1 / 1", await h.Link.GoToGitChangeAsync(forward: true));
+        Assert.Equal((3, 3), Lines(await NextRevealAsync(mapiah)));
+    }
+
+    [Fact]
+    public async Task A_base_version_that_does_not_parse_falls_back_to_the_line_diff()
+    {
+        await using var h = new Harness();
+        h.Show = "scrap s1\n  line wall\n    0 0\n";   // no endline, no endscrap
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        var git = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+
+        var item = Assert.Single(git["params"]!["items"]!.AsArray());
+        Assert.Equal(6, (int)item!["firstLine"]!);
+        Assert.Equal("modified", (string?)item["style"]);
+        Assert.Contains(h.GitCalls, c => c.StartsWith("show "));
+        Assert.Contains(h.GitCalls, c => c.Contains(" diff "));
+    }
+
+    [Fact]
+    public async Task The_git_layer_is_read_again_when_the_named_branch_moves()
+    {
+        var repo = new SourceControlViewModelTests.FakeGit { Current = GitSnapshot.Nothing with { State = GitRepoState.Ready } };
+        await using var h = new Harness(gitService: repo);
+        h.Refs["topic"] = "aaa111";
+        h.Settings.Save(h.Settings.Current with { MapiahGitBase = GitDiffBase.Ref, MapiahGitBaseRef = "topic" });
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        int Diffs(string oid) { lock (h.GitCalls) return h.GitCalls.Count(c => c.Contains(" diff ") && c.Contains(" " + oid + " ")); }
+
+        repo.Raise();   // nothing moved
+        await Task.Delay(150);
+        Assert.Equal(1, Diffs("aaa111"));
+
+        h.Refs["topic"] = "bbb222";   // the branch moves; HEAD and status stay as they are
+        repo.Raise();
+        await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        Assert.Equal(1, Diffs("bbb222"));
+    }
+
+    [Fact]
+    public async Task A_deleted_base_ref_empties_the_git_layer_and_leaves_a_note()
+    {
+        var repo = new SourceControlViewModelTests.FakeGit { Current = GitSnapshot.Nothing with { State = GitRepoState.Ready } };
+        await using var h = new Harness(gitService: repo);
+        h.Refs["topic"] = "aaa111";
+        h.Settings.Save(h.Settings.Current with { MapiahGitBase = GitDiffBase.Ref, MapiahGitBaseRef = "topic" });
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+
+        h.Refs.Remove("topic");
+        repo.Raise();
+        var empty = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        Assert.Empty((JsonArray)empty["params"]!["items"]!);
+        Assert.Contains("topic", h.Link.GitNote);
+        Assert.Null(await h.Link.ResolveGitRefAsync("topic", h.Plan));
+    }
+
+    [Fact]
     public async Task A_commit_or_branch_switch_resends_the_git_layer_but_a_plain_status_refresh_does_not()
     {
         var repo = new SourceControlViewModelTests.FakeGit { Current = GitSnapshot.Nothing with { State = GitRepoState.Ready } };
@@ -229,6 +345,214 @@ public sealed class MapiahLinkServiceTests
         repo.Raise();
         await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
         await h.WaitFor(() => Diffs() > before);
+    }
+
+    /// <summary>The moved stations the survey comparison gives, the same for every base; counts the computations.</summary>
+    private sealed class FakeSurvey : IGitSurveyService
+    {
+        private readonly List<string> _calls = new();
+        public Dictionary<string, double> Moved { get; } = new();
+        public string[] Calls { get { lock (_calls) return [.. _calls]; } }
+
+        public Task<IReadOnlyDictionary<string, double>?> MovedStationsAsync(string revision, CancellationToken ct)
+        {
+            lock (_calls) _calls.Add(revision);
+            return Task.FromResult<IReadOnlyDictionary<string, double>?>(new Dictionary<string, double>(Moved));
+        }
+
+        public Task<GitSurveyContext?> ContextAsync() => throw new NotSupportedException();
+        public Task<string?> SuggestCommitMessageAsync(GitSurveyContext ctx, IReadOnlyList<Therion.Vcs.CommitCandidate> files, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task<CommitCheck> CheckBeforeCommitAsync(IReadOnlyList<string> fullPaths, CancellationToken ct) => throw new NotSupportedException();
+        public Task<Therion.Workspace.History.SensitiveScan> ScanPushAsync(GitSurveyContext ctx, string? before, string after, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public Task<Therion.Workspace.History.ChangeReport> BuildReportAsync(GitSurveyContext ctx, string from, string to, CancellationToken ct) =>
+            throw new NotSupportedException();
+        public System.Globalization.CultureInfo MessageCulture => System.Globalization.CultureInfo.InvariantCulture;
+    }
+
+    private static bool IsLayer(JsonNode m, string layer) => (string?)m["params"]!["layer"] == layer;
+
+    [Fact]
+    public async Task Stations_the_survey_data_moved_are_warnings_in_the_git_stations_layer()
+    {
+        var survey = new FakeSurvey();
+        survey.Moved["3@cave"] = 0.4243;
+        survey.Moved["9@cave"] = 1.5;   // not drawn in this sketch
+        await using var h = new Harness(survey: survey);
+        h.Refs["HEAD"] = "head01";
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+
+        var layer = await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+        Assert.Equal(h.Plan, (string?)layer["params"]!["file"]);
+        var item = Assert.Single(layer["params"]!["items"]!.AsArray());
+        Assert.Equal(4, (int)item!["firstLine"]!);
+        Assert.Equal("warning", (string?)item["style"]);
+        Assert.Equal("3 moved 0.42 m since the last commit — this scrap will morph", (string?)item["tooltip"]);
+        Assert.Equal(["head01"], survey.Calls);
+    }
+
+    [Fact]
+    public async Task Moved_stations_are_computed_once_per_base_and_model_and_again_when_either_changes()
+    {
+        var survey = new FakeSurvey();
+        survey.Moved["3@cave"] = 0.5;
+        await using var h = new Harness(survey: survey);
+        h.Refs["HEAD"] = "head01";
+        h.Refs["topic"] = "topic01";
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+
+        // Sending the layers again (a save, another sketch) uses what was computed.
+        await h.Link.RefreshOverlaysAsync(h.Plan, MapiahOverlayLayers.All);
+        await h.Link.RefreshOverlaysAsync(h.Plan, MapiahOverlayLayers.GitStations);
+        await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+        await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+        Assert.Equal(["head01"], survey.Calls);
+
+        // Another base: computed for its commit, and the tooltip says since when.
+        h.Settings.Save(h.Settings.Current with { MapiahGitBase = GitDiffBase.Ref, MapiahGitBaseRef = "topic" });
+        var layer = await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+        Assert.Equal("3 moved 0.50 m since topic — this scrap will morph", (string?)Assert.Single(layer["params"]!["items"]!.AsArray())!["tooltip"]);
+        Assert.Equal(["head01", "topic01"], survey.Calls);
+
+        // The survey data changed (a .th file re-read): computed again for the new model.
+        await h.Session.ReloadFilesFromDiskAsync([h.Cave]);
+        await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations") && survey.Calls.Length == 3);
+        Assert.Equal(["head01", "topic01", "topic01"], survey.Calls);
+    }
+
+    [Fact]
+    public async Task Turning_git_changes_off_clears_the_git_stations_layer_and_without_a_base_it_is_empty()
+    {
+        var survey = new FakeSurvey();
+        survey.Moved["3@cave"] = 0.5;
+        await using var h = new Harness(survey: survey);   // no commit: HEAD names nothing
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+
+        var empty = await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations"));
+        Assert.Empty(empty["params"]!["items"]!.AsArray());
+        Assert.Empty(survey.Calls);
+
+        h.Settings.Save(h.Settings.Current with { MapiahShowGitChanges = false });
+        var clear = await mapiah.ReadUntilAsync("overlay/clear", m => IsLayer(m, "git-stations"));
+        Assert.Equal("""{"layer":"git-stations"}""", clear["params"]!.ToJsonString());
+    }
+
+    // Three changes in plan.th2: line 3 modified, line 6 modified, lines 8-9 added.
+    private const string ThreeChanges = "@@ -3 +3 @@\n-a\n+b\n@@ -6 +6 @@\n-line wall\n+line wall -id w1\n@@ -7,0 +8,2 @@\n+x\n+y\n";
+
+    private static async Task<JsonNode> NextRevealAsync(FakeLinkedMapiah mapiah)
+    {
+        var reveal = await mapiah.ReadUntilAsync("reveal");
+        return reveal["params"]!;
+    }
+
+    private static (int First, int Last) Lines(JsonNode reveal)
+    {
+        var t = Assert.Single(reveal["targets"]!.AsArray());
+        return ((int)t!["firstLine"]!, (int)t["lastLine"]!);
+    }
+
+    [Fact]
+    public async Task Next_and_previous_change_reveal_the_git_hunks_in_order_and_wrap_around()
+    {
+        await using var h = new Harness { Diff = ThreeChanges };
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        var messages = new List<string>();
+        h.Link.ChangeNavigated += (_, m) => messages.Add(m);
+
+        var seen = new List<(int, int)>();
+        foreach (var forward in new[] { true, true, true, true })   // 3 hunks, then around to the first
+        {
+            Assert.NotNull(await h.Link.GoToGitChangeAsync(forward));
+            var reveal = await NextRevealAsync(mapiah);
+            Assert.Equal(h.Plan, (string?)reveal["targets"]![0]!["file"]);
+            Assert.True((bool)reveal["open"]!);
+            Assert.False((bool)reveal["focus"]!);
+            seen.Add(Lines(reveal));
+        }
+        Assert.Equal([(3, 3), (6, 6), (8, 9), (3, 3)], seen);
+        Assert.Equal(["Git change 1 / 3", "Git change 2 / 3", "Git change 3 / 3", "Git change 1 / 3"], messages);
+
+        // Backwards from the first one wraps to the last, then steps back.
+        await h.Link.GoToGitChangeAsync(forward: false);
+        Assert.Equal((8, 9), Lines(await NextRevealAsync(mapiah)));
+        await h.Link.GoToGitChangeAsync(forward: false);
+        Assert.Equal((6, 6), Lines(await NextRevealAsync(mapiah)));
+    }
+
+    [Fact]
+    public async Task The_next_change_starts_from_the_line_the_user_selected_in_Mapiah()
+    {
+        await using var h = new Harness { Diff = ThreeChanges };
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+
+        await h.Link.OnSelectionChangedAsync(Selection(h.Plan, "user", 5, 7));
+        await h.Link.GoToGitChangeAsync(forward: true);
+        Assert.Equal((6, 6), Lines(await NextRevealAsync(mapiah)));
+
+        // The echo of that reveal (Mapiah selects the whole element, starting earlier) does not move the position.
+        await h.Link.OnSelectionChangedAsync(Selection(h.Plan, "reveal", 5, 7));
+        await h.Link.GoToGitChangeAsync(forward: true);
+        Assert.Equal((8, 9), Lines(await NextRevealAsync(mapiah)));
+    }
+
+    [Fact]
+    public async Task Without_git_changes_or_with_the_layer_off_navigation_says_so_and_reveals_nothing()
+    {
+        await using var h = new Harness { Diff = "" };
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+
+        Assert.Equal("No git changes in this sketch", await h.Link.GoToGitChangeAsync(forward: true));
+
+        h.Settings.Save(h.Settings.Current with { MapiahShowGitChanges = false });
+        await mapiah.ReadUntilAsync("overlay/clear");
+        Assert.Contains("Show Git Changes is off", await h.Link.GoToGitChangeAsync(forward: false));
+    }
+
+    [Fact]
+    public async Task Navigation_without_a_link_does_nothing()
+    {
+        await using var h = new Harness { Diff = ThreeChanges };
+        Assert.Null(await h.Link.GoToGitChangeAsync(forward: true));
+    }
+
+    [Fact]
+    public async Task Show_Changes_in_Mapiah_opens_the_sketch_turns_the_git_layer_on_and_reveals_the_first_change()
+    {
+        await using var h = new Harness { Diff = ThreeChanges };
+        h.Settings.Save(h.Settings.Current with { MapiahShowGitChanges = false });
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await h.WaitFor(() => h.Link.IsOpenInMapiah(h.Plan));
+
+        var shown = h.Link.ShowGitChangesAsync(h.Plan);
+        var open = await mapiah.ReadUntilAsync("document/open");
+        Assert.Equal(h.Plan, (string?)open["params"]!["file"]);
+        await mapiah.AnswerAsync(open, new JsonObject { ["ok"] = true });
+        Assert.True(await shown.WaitAsync(Wait));
+
+        Assert.True(h.Settings.Current.MapiahShowGitChanges);
+        var layer = await mapiah.ReadUntilAsync("overlay/set", m => (string?)m["params"]!["layer"] == "git");
+        Assert.Equal(3, layer["params"]!["items"]!.AsArray().Count);
+        Assert.Equal((3, 3), Lines(await NextRevealAsync(mapiah)));
+    }
+
+    [Fact]
+    public async Task Show_Changes_in_Mapiah_is_for_sketches_only()
+    {
+        await using var h = new Harness { Diff = ThreeChanges };
+        Assert.False(await h.Link.ShowGitChangesAsync(h.Cave));
     }
 
     [Fact]
