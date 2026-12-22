@@ -2,8 +2,10 @@
 // gets the same service, and a second render waits for the first instead of being refused. Exports
 // start no Blender and do not wait. Each render keeps its frames in a folder of the queue's, so that
 // a render a restart cut short goes on with them when the queue starts it again. The job's record
-// keeps the render's options whole, so that it goes on as it was asked for; the folder goes when
-// the job ends, however it was started.
+// keeps the render's options whole, so that it goes on as it was asked for. What the folder keeps
+// when the job ends is the one table's (JobCleanup), however the job was started: a job that
+// succeeded takes it with it; a cancelled or failed one keeps its frames, to go on with
+// (RenderQueue.GoOn) or to be discarded (RenderQueue.Discard), which takes them away.
 
 using Therion.Blender.Sources;
 using Therion.Cave3D;
@@ -15,7 +17,6 @@ public sealed class QueuedRenderService : IBlenderRenderService, IRenderEstimato
 {
     private readonly IBlenderRenderService _inner;
     private readonly string? _framesRoot;
-    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> _folders = new(StringComparer.Ordinal);
 
     /// <param name="inner">The service that renders.</param>
     /// <param name="queue">The queue the renders wait in.</param>
@@ -28,7 +29,10 @@ public sealed class QueuedRenderService : IBlenderRenderService, IRenderEstimato
         _inner = inner;
         Queue = queue;
         _framesRoot = framesRoot;
-        Queue.JobEnded += (_, job) => RemoveFolder(job.Id);
+        Queue.Replayer = Replay;
+        Queue.JobEnded += (_, job) => Clean(job, Ending(job));
+        Queue.JobRemoved += (_, job) => Clean(job, JobEnding.Discarded);
+        RemoveStrayFolders();
     }
 
     public RenderQueue Queue { get; }
@@ -78,75 +82,107 @@ public sealed class QueuedRenderService : IBlenderRenderService, IRenderEstimato
     /// model is still there: a scene or a film of an external model file, with its frames. Returns
     /// how many were started; the queue says how each ends.
     /// </summary>
-    public int ResumeInterrupted()
+    public int ResumeInterrupted() => Queue.Resume(Replay).Count;
+
+    /// <summary>The render a job's request asks for, again; null when it can no longer be made:
+    /// its model is gone, or what it renders can no longer be read.</summary>
+    private Func<IProgress<RenderProgress>?, CancellationToken, Task<RenderResult>>? Replay(RenderJobRequest request)
     {
-        // The jobs' frames folders are the queue's as before: they go when the jobs end.
-        foreach (var job in Queue.Interrupted)
-            if (job.Request.FramesDirectory is { } frames) Own(job.Id, frames, job.Request.KeepFrames);
-        var tasks = Queue.Resume(request =>
-        {
-            if (request.Model is not { } model || !File.Exists(model)) return null;
-            var format = model.EndsWith(".3d", StringComparison.OrdinalIgnoreCase) ? CaveSourceFormat.Survex3d : CaveSourceFormat.Lox;
-            var source = new RenderSource(
-                new ResolvedModelSource { Path = model, Format = format, Kind = ModelSourceKind.ExternalFile }, request.Leads);
-            // A record from before the options were kept whole has only some of them.
-            var options = request.Options is { } kept
-                ? kept with { FramesDirectory = request.FramesDirectory }
-                : new RenderOptions
-                {
-                    Draft = request.Draft,
-                    KeepFrames = request.KeepFrames,
-                    FramesDirectory = request.FramesDirectory,
-                    JobName = request.Name,
-                    Owner = request.Owner,
-                };
-            try
+        if (request.Model is not { } model || !File.Exists(model)) return null;
+        var format = model.EndsWith(".3d", StringComparison.OrdinalIgnoreCase) ? CaveSourceFormat.Survex3d : CaveSourceFormat.Lox;
+        var source = new RenderSource(
+            new ResolvedModelSource { Path = model, Format = format, Kind = ModelSourceKind.ExternalFile }, request.Leads);
+        // A record from before the options were kept whole has only some of them.
+        var options = request.Options is { } kept
+            ? kept with { FramesDirectory = request.FramesDirectory }
+            : new RenderOptions
             {
-                if (request.Spec is { } spec)
-                {
-                    var scene = SceneSpecSerializer.Read(spec);
-                    return (p, t) => _inner.RenderAsync(scene, source, options, p, t);
-                }
-                if (request.Storyboard is { } text)
-                {
-                    var film = StoryboardSerializer.Read(text);
-                    return (p, t) => _inner.RenderStoryboardAsync(film, source, options, p, t);
-                }
+                Draft = request.Draft,
+                KeepFrames = request.KeepFrames,
+                FramesDirectory = request.FramesDirectory,
+                JobName = request.Name,
+                Owner = request.Owner,
+            };
+        try
+        {
+            if (request.Spec is { } spec)
+            {
+                var scene = SceneSpecSerializer.Read(spec);
+                return (p, t) => _inner.RenderAsync(scene, source, options, p, t);
             }
-            catch (Exception ex) when (ex is ArgumentException or FormatException or System.Text.Json.JsonException
-                                           or StoryboardFormatException) { }
-            return null;
-        });
-        return tasks.Count;
+            if (request.Storyboard is { } text)
+            {
+                var film = StoryboardSerializer.Read(text);
+                return (p, t) => _inner.RenderStoryboardAsync(film, source, options, p, t);
+            }
+        }
+        catch (Exception ex) when (ex is ArgumentException or FormatException or System.Text.Json.JsonException
+                                       or StoryboardFormatException) { }
+        return null;
     }
 
     private Task<RenderResult> RunAsync(
         string id, RenderJobRequest request, RenderOptions options,
         Func<IProgress<RenderProgress>?, CancellationToken, Task<RenderResult>> work, IProgress<RenderProgress>? progress, CancellationToken ct)
     {
-        if (options.FramesDirectory is { } frames) Own(id, frames, options.KeepFrames);
         return Queue.RunAsync(request, work, progress, ct, id);
     }
 
-    /// <summary>Notes the folder the queue gave the job's frames, to remove it when the job ends;
-    /// frames the caller keeps, or keeps elsewhere, are not the queue's.</summary>
-    private void Own(string id, string frames, bool keepFrames)
+    /// <summary>The folder the queue gave a job's frames (<c>&lt;framesRoot&gt;/&lt;id&gt;</c>); null
+    /// for frames the caller keeps, or keeps elsewhere, which are not the queue's.</summary>
+    private string? FolderOf(RenderJobRecord job)
+        => _framesRoot is not null && !job.Request.KeepFrames && job.Request.FramesDirectory is { } frames
+           && Path.GetDirectoryName(frames) is { } parent && IsUnder(parent, _framesRoot) ? parent : null;
+
+    /// <summary>How a job of the queue ended: a cancel while the queue shuts down is the app
+    /// closing (the job goes on at the next start, when the queue keeps its jobs in a file; in
+    /// memory only, nothing can go on with it); a job that cannot be made again was refused.</summary>
+    private JobEnding Ending(RenderJobRecord job) => job.State switch
     {
-        if (_framesRoot is not null && !keepFrames && Path.GetDirectoryName(frames) is { } parent && IsUnder(parent, _framesRoot))
-            _folders[id] = parent;
+        RenderJobState.Succeeded => JobEnding.Succeeded,
+        RenderJobState.Cancelled when Queue.IsShutDown => Queue.KeepsJobs ? JobEnding.WorkerStopped : JobEnding.Discarded,
+        RenderJobState.Cancelled => JobEnding.CancelledByUser,
+        _ when RenderQueue.CannotGoOn(job.Result) => JobEnding.Refused,
+        _ => JobEnding.Failed,
+    };
+
+    /// <summary>Applies the cleanup table (<see cref="JobCleanup"/>) to the folder the queue gave
+    /// a job's frames.</summary>
+    private void Clean(RenderJobRecord job, JobEnding ending)
+    {
+        if (FolderOf(job) is not { } folder) return;
+        if (JobCleanup.KeepsFrames(ending, JobMode.App)) return;
+        JobCleanup.Apply(JobEnding.Discarded, JobMode.App, folder);
     }
 
-    /// <summary>The folder the queue gave a job's frames goes once the job has ended; a job that a
-    /// restart cuts short, or that the queue stopped for the next start to go on with, keeps it.</summary>
-    private void RemoveFolder(string id)
+    /// <summary>
+    /// Removes the folders under the queue's frames folder that belong to no job the queue knows
+    /// (left by a crash, by a second ThIDE whose queue was in memory only, or by a ThIDE from
+    /// before jobs kept their frames) and that nothing has written to for
+    /// <see cref="StrayAfter"/>: nothing can go on with them. Only the queue that keeps the state
+    /// file does, and a folder written to lately is left: a second ThIDE may be rendering into it.
+    /// </summary>
+    private void RemoveStrayFolders()
     {
-        if (!_folders.TryRemove(id, out string? folder) || (Queue.IsShutDown && Queue.KeepsJobs)) return;
+        if (_framesRoot is null || !Queue.KeepsJobs || !Directory.Exists(_framesRoot)) return;
+        var known = Queue.Jobs.Concat(Queue.Interrupted).Select(FolderOf).OfType<string>()
+            .Select(Path.GetFullPath).ToHashSet(StringComparer.Ordinal);
+        var before = DateTime.UtcNow - StrayAfter;
         try
         {
-            if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
+            foreach (var folder in new DirectoryInfo(_framesRoot).EnumerateDirectories())
+            {
+                if (known.Contains(Path.GetFullPath(folder.FullName))) continue;
+                // The folder and its frames folder: a frame written changes the latter.
+                var newest = folder.EnumerateDirectories().Select(d => d.LastWriteTimeUtc).Append(folder.LastWriteTimeUtc).Max();
+                if (newest < before) JobCleanup.Apply(JobEnding.Discarded, JobMode.App, folder.FullName);
+            }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
+
+    /// <summary>How long a folder of no job is left untouched before the queue removes it.</summary>
+    public static readonly TimeSpan StrayAfter = TimeSpan.FromDays(1);
 
     private RenderOptions WithFrames(RenderOptions options, string id)
         => _framesRoot is null || options.FramesDirectory is not null || options.ComposeOnly || options.KeepFrames

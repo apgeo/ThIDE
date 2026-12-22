@@ -235,6 +235,70 @@ public class BlenderStoryboardTabTests
         Assert.Equal(Tr.Get("Blender_Status_Cancelled"), Assert.Single(vm.QueueRows).State);
     }
 
+    /// <summary>A render that runs until it is cancelled, the first time; then one that succeeds.</summary>
+    private sealed class CancelledOnce : IBlenderRenderService
+    {
+        public int Calls;
+
+        public async Task<RenderResult> RenderAsync(SceneSpec spec, RenderSource source, RenderOptions options, IProgress<RenderProgress>? progress = null, CancellationToken ct = default)
+        {
+            if (options.FramesDirectory is { } frames) Directory.CreateDirectory(frames);
+            if (Interlocked.Increment(ref Calls) == 1) await Task.Delay(Timeout.Infinite, ct);
+            return new RenderResult { Succeeded = true };
+        }
+
+        public Task<string> ExportScriptAsync(SceneSpec spec, RenderSource source, string outputDir, IProgress<RenderProgress>? progress = null, CancellationToken ct = default, bool interactive = false)
+            => throw new System.NotSupportedException();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_cancelled_render_keeps_its_frames_and_its_row_goes_on_or_discards_them(bool goOn)
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"thide-queue-row-{System.Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string model = Path.Combine(dir, "invented.lox");
+            File.WriteAllText(model, "invented");
+            var queue = new RenderQueue();
+            var inner = new CancelledOnce();
+            var service = new QueuedRenderService(inner, queue, Path.Combine(dir, "queue"));
+            var vm = Vm(queue: queue);
+            var source = new RenderSource(new ResolvedModelSource { Path = model, Format = CaveSourceFormat.Lox, Kind = ModelSourceKind.ExternalFile }, []);
+            var render = service.RenderAsync(BuiltInPresets.OrbitShowcase().Spec, source, new RenderOptions { Owner = "agent" });
+            for (int i = 0; i < 200 && inner.Calls == 0; i++) await Task.Delay(10);
+            vm.CancelQueuedCommand.Execute(Assert.Single(vm.QueueRows));
+            try { await render; } catch (System.OperationCanceledException) { }
+            for (int i = 0; i < 200 && !vm.QueueRows.Single().CanGoOn; i++) await Task.Delay(10);
+
+            var row = Assert.Single(vm.QueueRows);
+            Assert.True(row.CanGoOn && row.CanDiscard && !row.CanCancel);
+            Assert.Equal(string.Format(System.Globalization.CultureInfo.CurrentCulture, Tr.Get("Blender_Queue_FramesKept"), Tr.Get("Blender_Status_Cancelled")), row.State);
+            Assert.Equal(("Blender.Queue.1.GoOn", "Blender.Queue.1.Discard"), (row.GoOnId, row.DiscardId));
+            string folder = Directory.GetDirectories(Path.Combine(dir, "queue")).Single();
+
+            if (goOn)
+            {
+                vm.GoOnQueuedCommand.Execute(row);
+                for (int i = 0; i < 200 && vm.QueueRows.Single().State != Tr.Get("Blender_Status_Done"); i++) await Task.Delay(10);
+                Assert.Equal((Tr.Get("Blender_Status_Done"), Tr.Get("Blender_Queue_OwnerRestart")), (vm.QueueRows.Single().State, vm.QueueRows.Single().Owner));
+                Assert.Equal(2, inner.Calls);
+            }
+            else
+            {
+                vm.DiscardQueuedCommand.Execute(row);
+                Assert.Empty(vm.QueueRows);
+            }
+            Assert.False(Directory.Exists(folder));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     private sealed class ToleranceComparer : IEqualityComparer<(double, double)>
     {
         public bool Equals((double, double) a, (double, double) b) => System.Math.Abs(a.Item1 - b.Item1) < 1e-9 && System.Math.Abs(a.Item2 - b.Item2) < 1e-9;

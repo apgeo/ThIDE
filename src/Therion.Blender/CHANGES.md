@@ -1,5 +1,29 @@
 # Therion.Blender — changes for consumers
 
+## 2026-12-22 — both scene builders stay; what the script generator leaves out is named; tours are *parcurs* in Romanian
+
+The plan stays **version 1** and the player stays **1.17**: nothing of the player changed.
+
+### Breaking changes
+- **`SceneBuilders.GeneratorRemovalReview` is removed.** The script generator has no removal date:
+  it stays as the old builder, deprecated and kept for testing and reference (bug fixes only), with
+  the player as the default; new features go only into the player. Migration: drop any use of the
+  constant; there is no replacement.
+- **`SceneBuilders.GeneratorDeprecation`** says so instead of naming a removal: a caller that
+  compared its text with a copy of its own compares with the constant.
+- **`SceneBuilders.NotDrawnByTheGenerator`** also names `surface.cutaway` for a spec with a terrain
+  and a cut-away, which the generator draws without the hole. A render by the generator lists it
+  in `RenderResult.LeftOut` (an export in `RenderExport.LeftOut`).
+- **A tour in Romanian** (`TourSpec.Language` `ro`) is named `{cave}: parcurs` (it was
+  `{cave}: tur`): *tur* is the survey's word.
+
+### Additive API
+- **`SceneBuilders.GeneratorLeavesOut`**: every field path `NotDrawnByTheGenerator` may name. The
+  rule that keeps the two builders honest: a spec field or feature added from now on that the
+  generator does not draw is added there and to `NotDrawnByTheGenerator`, so that a render by the
+  generator names it rather than leaving it out unsaid. A test walks the spec's fields and fails on
+  one that was added since the generator was frozen and is neither drawn by it nor named.
+
 ## 2026-12 — built for .NET 10 as well as .NET 8
 
 ### Build change
@@ -53,10 +77,11 @@ The plan stays **version 1**; this is player **1.16**.
 
 ### Deprecated
 - **The script generator** (`SceneBuilder.Generator`, `--builder generator`, the panel's *Script
-  generator*, MCP `builder: generator`) is deprecated and will be removed after the review of
-  2026-12-15. A render by it says so first in `RenderResult.Warnings`, an export in
-  `RenderExport.Notices` (`SceneBuilders.GeneratorDeprecation`, `GeneratorRemovalReview`). Nothing
-  else changes until then. Migrate: choose `auto` or `player`, which build every scene.
+  generator*, MCP `builder: generator`) is deprecated. A render by it says so first in
+  `RenderResult.Warnings`, an export in `RenderExport.Notices` (`SceneBuilders.GeneratorDeprecation`).
+  Migrate: choose `auto` or `player`, which build every scene. (This entry first named a removal
+  after the review of 2026-12-15; that date was withdrawn on 2026-12-22: the generator stays, see
+  that entry.)
 
 ### Additive API
 - **`PlanCounter.Unit`** (`PlanCounterUnit.Number`, the default, or `Month`): a counter of months

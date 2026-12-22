@@ -2594,6 +2594,11 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Blender_UI_RenderFilm" xml:space="preserve"><value>Randează filmul</value></data>
   <data name="Blender_UI_Queue" xml:space="preserve"><value>Coada de randare</value></data>
   <data name="Blender_UI_QueueCancel" xml:space="preserve"><value>Renunță</value></data>
+  <data name="Blender_UI_QueueGoOn" xml:space="preserve"><value>Continuă</value></data>
+  <data name="Blender_UI_QueueGoOnTip" xml:space="preserve"><value>O randează din nou pornind de la cadrele păstrate: se randează doar cadrele care încă lipsesc.</value></data>
+  <data name="Blender_UI_QueueDiscard" xml:space="preserve"><value>Elimină</value></data>
+  <data name="Blender_UI_QueueDiscardTip" xml:space="preserve"><value>Șterge cadrele păstrate și o scoate din listă.</value></data>
+  <data name="Blender_Queue_FramesKept" xml:space="preserve"><value>{0} Cadrele sunt păstrate.</value></data>
   <data name="Blender_Storyboard_Estimate" xml:space="preserve"><value>{0} cadre, cam {1}; {2:0.##} GB pe disc, {3:0.##} GB de memorie.</value></data>
   <data name="Blender_Shot_Tour" xml:space="preserve"><value>parcurs</value></data>
   <data name="Blender_Shot_Cut" xml:space="preserve"><value>tăietură</value></data>
@@ -2883,8 +2888,8 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Opt_Blender_Gpu_CpuOnly" xml:space="preserve"><value>Doar procesorul (CPU)</value></data>
   <data name="Opt_Blender_Builder_Auto" xml:space="preserve"><value>Automat</value></data>
   <data name="Opt_Blender_Builder_Player" xml:space="preserve"><value>Player</value></data>
-  <data name="Opt_Blender_Builder_Generator" xml:space="preserve"><value>Generator de scripturi (învechit)</value></data>
-  <data name="Blender_Builder_Deprecated" xml:space="preserve"><value>Generatorul de scripturi este învechit și va fi eliminat după evaluarea din 15.12.2026. Alegeți Automat sau Player, care realizează orice scenă.</value></data>
+  <data name="Opt_Blender_Builder_Generator" xml:space="preserve"><value>Generator de scripturi (vechi, învechit)</value></data>
+  <data name="Blender_Builder_Deprecated" xml:space="preserve"><value>Generatorul de scripturi este constructorul vechi, învechit și păstrat pentru testare și referință: primește doar remedieri de erori, iar funcțiile noi intră doar în player. O randare făcută de el numește ce nu desenează. Alegeți Automat sau Player, care realizează orice scenă.</value></data>
   <data name="Opt_Blender_Reveal_Off" xml:space="preserve"><value>Fără</value></data>
   <data name="Opt_Blender_Reveal_Distance" xml:space="preserve"><value>După distanță</value></data>
   <data name="Opt_Blender_Reveal_Order" xml:space="preserve"><value>În ordinea topografierii</value></data>

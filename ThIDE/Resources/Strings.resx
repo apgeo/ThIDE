@@ -2594,6 +2594,11 @@ This cannot be undone.</value></data>
   <data name="Blender_UI_RenderFilm" xml:space="preserve"><value>Render film</value></data>
   <data name="Blender_UI_Queue" xml:space="preserve"><value>Render queue</value></data>
   <data name="Blender_UI_QueueCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Blender_UI_QueueGoOn" xml:space="preserve"><value>Go on</value></data>
+  <data name="Blender_UI_QueueGoOnTip" xml:space="preserve"><value>Render it again from the frames it kept: only the frames still missing are rendered.</value></data>
+  <data name="Blender_UI_QueueDiscard" xml:space="preserve"><value>Discard</value></data>
+  <data name="Blender_UI_QueueDiscardTip" xml:space="preserve"><value>Delete the frames it kept and take it off the list.</value></data>
+  <data name="Blender_Queue_FramesKept" xml:space="preserve"><value>{0} Frames kept.</value></data>
   <data name="Blender_Storyboard_Estimate" xml:space="preserve"><value>{0} frames, about {1}; {2:0.##} GB of disk, {3:0.##} GB of memory.</value></data>
   <data name="Blender_Shot_Tour" xml:space="preserve"><value>tour</value></data>
   <data name="Blender_Shot_Cut" xml:space="preserve"><value>cut</value></data>
@@ -2883,8 +2888,8 @@ This cannot be undone.</value></data>
   <data name="Opt_Blender_Gpu_CpuOnly" xml:space="preserve"><value>CPU only</value></data>
   <data name="Opt_Blender_Builder_Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Opt_Blender_Builder_Player" xml:space="preserve"><value>Player</value></data>
-  <data name="Opt_Blender_Builder_Generator" xml:space="preserve"><value>Script generator (deprecated)</value></data>
-  <data name="Blender_Builder_Deprecated" xml:space="preserve"><value>The script generator is deprecated and will be removed after the review of 2026-12-15. Choose Auto or Player, which make every scene.</value></data>
+  <data name="Opt_Blender_Builder_Generator" xml:space="preserve"><value>Script generator (old, deprecated)</value></data>
+  <data name="Blender_Builder_Deprecated" xml:space="preserve"><value>The script generator is the old builder, deprecated and kept for testing and reference: it gets bug fixes only, and new features go only into the player. A render by it names what it does not draw. Choose Auto or Player, which make every scene.</value></data>
   <data name="Opt_Blender_Reveal_Off" xml:space="preserve"><value>Off</value></data>
   <data name="Opt_Blender_Reveal_Distance" xml:space="preserve"><value>By distance</value></data>
   <data name="Opt_Blender_Reveal_Order" xml:space="preserve"><value>By survey order</value></data>

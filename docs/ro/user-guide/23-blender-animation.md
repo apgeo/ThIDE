@@ -474,6 +474,10 @@ therion-cli blender cave.lox --hdri skies/evening.hdr --hdri-rotation 90 --hdri-
   256 MiB, de 16.384 de pixeli pe o latură sau de 16.384 × 8.192 pixeli. O imagine lată de 4.096
   de pixeli luminează o scenă la fel de bine ca una mai mare; una mai mare face doar fundalul mai
   clar.
+- **O panoramă de 360° JPEG sau PNG** se convertește întâi în `.exr`: în GIMP deschideți-o și
+  folosiți **File → Export As…** cu un nume care se termină în `.exr`; sau, în **Image Editor** din
+  Blender, deschideți-o și folosiți **Image → Save As…** cu **File Format** *OpenEXR*. Luminează
+  scena la fel ca în JPEG; doar fișierul este mai mare.
 - **`hdriRotation`** rotește imaginea în jurul verticalei, în grade, în sens invers acelor de
   ceasornic văzut de sus: folosiți-o ca să aduceți soarele din imagine acolo de unde vreți să
   vină lumina. Nerotită, imaginea are mijlocul spre est.
@@ -524,7 +528,7 @@ deschidă, iar `openSeconds` cât durează (ambele implicit 0: deschis tot timpu
 deschide dintr-odată în acel moment). Într-un storyboard suprafața e una pentru tot filmul
 (`defaults.surface`), iar fiecare cadru deschide golul din nou, în timpul lui. Decupajul îl
 desenează doar playerul: generatorul de scripturi (**Constructor de scenă** *Generator*) desenează
-terenul fără el.
+terenul fără el și numește `surface.cutaway` ca lăsat deoparte.
 
 ## O peșteră privită de departe: bătaia lămpii
 
@@ -621,15 +625,17 @@ ThIDE are două moduri de a construi scena în Blender, iar **Constructor de sce
 - **Player** — constructorul mai nou. ThIDE scrie scena ca date (un *plan de scenă*), iar un
   program fix din Blender o redă. El scrie textele în a doua etapă, randează previzualizările și
   poate continua o randare care a fost oprită.
-- **Generator de scripturi** — constructorul mai vechi, păstrat așa cum era, pentru comparație. Este
-  **învechit** și va fi eliminat după evaluarea din 15 decembrie 2026; panoul spune asta sub listă
-  când este ales, iar o randare sau un export făcut de el o spune în avertismentele sale. Este folosit
-  doar când îl alegeți aici. Scrie câte un script Python pentru fiecare scenă. Desenează titlul,
-  scara grafică, săgeata nordului și legenda adâncimii ca obiecte în scenă (unde un perete le
-  poate ascunde) și nu desenează un cadru de titlu, linia de credite, subtitrările, cadrul de
-  final, estompările, [adnotările](#adnotări-etichete-note-cu-linie-marcaje-și-fotografii) sau o
-  [dezvăluire](#dezvăluirea-peșterii-parte-cu-parte) și nu rotește o
-  [imagine HDRI](#iluminarea-cu-o-imagine-hdri). Rezultatul spune ce a lăsat deoparte.
+- **Generator de scripturi** — constructorul vechi, marcat **învechit**: este păstrat pentru testare
+  și referință și poate fi ales în continuare, dar primește doar remedieri de erori. Funcțiile noi
+  intră doar în player. Panoul spune asta sub listă când este ales, iar o randare sau un export
+  făcut de el o spune în avertismentele sale. Este folosit doar când îl alegeți aici. Scrie câte un
+  script Python pentru fiecare scenă. Desenează titlul, scara grafică, săgeata nordului și legenda
+  adâncimii ca obiecte în scenă (unde un perete le poate ascunde) și nu desenează un cadru de
+  titlu, linia de credite, subtitrările, cadrul de final, estompările,
+  [adnotările](#adnotări-etichete-note-cu-linie-marcaje-și-fotografii), o
+  [dezvăluire](#dezvăluirea-peșterii-parte-cu-parte) sau decupajul terenului și nu rotește o
+  [imagine HDRI](#iluminarea-cu-o-imagine-hdri). Tot ce cere o scenă și el nu desenează, rezultatul
+  numește ca lăsat deoparte, așa că o imagine nu este niciodată incompletă fără să se spună.
 
 O previzualizare este mereu a playerului, orice s-ar alege aici. **Randează**, **Exportă
 scriptul…** și **Deschide în Blender…** folosesc toate constructorul ales aici, așa că toate trei
@@ -709,8 +715,9 @@ randării, `2` la o eroare de utilizare sau de specificație.
 - `--draft` randează previzualizarea rapidă în locul randării, ca butonul **Previzualizare** al
   panoului.
 - `--builder` alege constructorul de scenă; `auto` este implicit și înseamnă playerul.
-  `generator` cere constructorul mai vechi, care este **învechit** și va fi eliminat după
-  evaluarea din 15 decembrie 2026: comanda avertizează despre asta.
+  `generator` cere constructorul vechi, care este **învechit** (păstrat pentru testare și
+  referință, doar remedieri de erori): comanda avertizează despre asta și numește ce cere scena și
+  el nu desenează.
 - `--title`, `--credits`, `--end-card` (cu `--end-card-seconds`) și `--caption` adaugă texte la
   cele ale presetării sau ale specificației. O subtitrare este un singur argument, cu timpii în
   secunde de la începutul filmului: `--caption "2.5-6:Sala Mare"`; dați opțiunea o dată pentru
@@ -1118,7 +1125,9 @@ Panoul are două file deasupra setărilor. **Scenă** este o singură randare, c
   selectată, **Estimare** spune câte cadre, cât timp, cât spațiu pe disc și câtă memorie cere filmul, iar **Randează
   filmul** arată estimarea și randează. Randările își așteaptă rândul în coada de randare, listată
   sub butoane, fiecare cu un buton **Renunță**; o randare în mijlocul căreia ThIDE a fost închis continuă la
-  pornirea următoare și apare ca *reluată* (vedeți *O randare odată* mai jos).
+  pornirea următoare și apare ca *reluată* (vedeți *O randare odată* mai jos). O randare anulată,
+  sau una care a eșuat, își păstrează cadrele: **Continuă** o randează din nou de la ele, iar
+  **Elimină** le șterge.
 
 ## Parcursuri pe ramuri
 
@@ -1308,13 +1317,22 @@ secvență, randați doar acea secvență (`--shot`).
 **O singură randare la un moment dat.** În ThIDE randările rulează pe rând, oricine le pornește: o randare pornită din
 panou în timp ce randează un agent (sau invers) își așteaptă rândul, iar panoul afișează acest lucru. Randarea
 unui agent care s-a terminat apare în istoricul panoului. Dacă ThIDE se oprește în mijlocul unei
-randări (nu când aceasta este anulată), randarea continuă cu cadrele ei la următoarea pornire a
-ThIDE.
+randări, randarea continuă cu cadrele ei la următoarea pornire a ThIDE.
 
+- **O anulare păstrează cadrele.** O randare pe care o anulați (în panou, sau a unui agent)
+  oprește Blender și păstrează cadrele randate până atunci; la fel o randare care a eșuat în
+  Blender. Rândul ei din coada de randare spune *Cadrele sunt păstrate.* și are două butoane:
+  **Continuă** o randează din nou de la acele cadre (se randează doar cadrele care încă lipsesc),
+  iar **Elimină** le șterge și scoate rândul din listă. Cadrele sunt șterse fără întrebare doar
+  când nimic nu mai poate continua de la ele: când randarea a reușit, când ce randează nu mai poate
+  fi citit (modelul nu mai există) și când coada uită cea mai veche dintre cele 20 de randări
+  încheiate pe care le listează. Aceeași regulă se aplică [executorului de
+  randări](#executorul-de-randări) și unui [nod de randare](#randarea-pentru-un-server).
 - **Închiderea ThIDE cât timp randări rulează sau așteaptă** (a panoului, a unui agent sau una
   reluată după o repornire) cere mai întâi confirmarea. Închiderea oprește Blender, iar fiecare
-  dintre aceste randări continuă de la cadrele ei la următoarea pornire a ThIDE. Pentru a renunța
-  la o randare, anulați-o în coadă înainte de închidere.
+  dintre aceste randări continuă de la cadrele ei la următoarea pornire a ThIDE. O randare anulată
+  înainte de închidere este listată și după repornire, cu cadrele ei, ca să continue sau să fie
+  eliminată. Pentru a renunța la o randare, anulați-o și apăsați **Elimină**.
 - Niciun Blender nu supraviețuiește ThIDE: dacă ThIDE se blochează sau este oprit forțat, Blender
   se oprește odată cu el (pe Windows și Linux; pe macOS doar când ThIDE se închide normal).
 - Un film randat prin coadă își păstrează cadrele până când este gata, ca să poată continua: se
@@ -1347,8 +1365,9 @@ dosar partajat sincronizat, un dosar SFTP) rămâne la alegerea dumneavoastră.
   `<lucrare>.status.json` din dosarul de ieșire spune cât a avansat: secvența, cadrul, secundele pe
   cadru și timpul rămas. La final, dosarul de ieșire conține `<lucrare>.mp4` (sau imaginile),
   subtitrările și `<lucrare>.log`.
-- Pentru a opri o lucrare, puneți un fișier gol `<lucrare>.cancel` lângă arhiva ei. Cadrele ei sunt
-  păstrate; ștergeți fișierul și lucrarea continuă cu ele. Un executor oprit (Ctrl+C sau SIGTERM
+- Pentru a opri o lucrare, puneți un fișier gol `<lucrare>.cancel` lângă arhiva ei. Arhiva și
+  cadrele ei sunt păstrate; ștergeți fișierul și lucrarea continuă cu ele. Pentru a renunța la ea,
+  ștergeți arhiva și lăsați fișierul `.cancel`: executorul îi șterge atunci cadrele. Un executor oprit (Ctrl+C sau SIGTERM
   de la un manager de servicii) oprește Blender și continuă cu cadrele lucrării la următoarea
   pornire. Un executor oprit forțat sau blocat ia Blender cu el (pe Windows și Linux). Un film se
   randează în două etape, ca să existe cadre de la care să continue.
@@ -1361,8 +1380,10 @@ dosar partajat sincronizat, un dosar SFTP) rămâne la alegerea dumneavoastră.
   partajat în rețea: fiecare ține `<lucrare>.zip.lock` lângă arhiva pe care o randează, iar
   celălalt o sare. Un dosar sincronizat (Dropbox, Syncthing) nu poate deosebi două calculatoare:
   dați fiecărui calculator propriul dosar de intrare.
-- Dosarul de lucru al unei lucrări care nu s-a încheiat aici (a eșuat în Blender sau a depășit
-  timpul) este păstrat pentru același pachet trimis din nou și șters după 14 zile neatins. Împreună,
+- O lucrare reușită, sau al cărei pachet a fost refuzat, nu lasă nimic în dosarul de lucru.
+  Dosarul de lucru al unei lucrări care nu s-a încheiat aici (a eșuat în Blender sau a depășit
+  timpul; arhiva ei iese din dosarul de intrare) își păstrează cadrele pentru același pachet trimis
+  din nou și este șters după 14 zile neatins. Împreună,
   aceste dosare țin cel mult 20 GiB (`--scratch-gb`, 0 pentru nicio limită): peste atât, cele mai
   vechi sunt șterse primele, niciodată cel mai nou.
 - `--once` se oprește când dosarul de intrare este gol; `--poll <secunde>` (5) spune cât de des se
@@ -1437,7 +1458,8 @@ serverul. Protocolul este descris în
 - Filmul este scris în containerul cerut de lucrare: implicit MP4 (H.264) sau WebM, pe care un
   server îl poate prefera pentru că H.264 vine cu condițiile unui consorțiu de brevete.
 - O lucrare anulată pe server oprește Blender la următorul semnal de prezență (o treime din durata
-  rezervării, 40 s pentru o rezervare de 2 minute). După o cădere a rețelei se reîncearcă, cu
+  rezervării, 40 s pentru o rezervare de 2 minute), iar dosarul ei de lucru este șters: serverul nu
+  o mai dă înapoi. După o cădere a rețelei se reîncearcă, cu
   pauze tot mai lungi; dacă serverul nu poate fi contactat pe durata unei rezervări întregi, lucrarea este
   oprită, iar serverul o dă altcuiva. Cadrele ei rămân: dacă aceeași lucrare revine la acest
   calculator, continuă de la ele, timp de 14 zile. O descărcare sau o încărcare în care nu se mișcă

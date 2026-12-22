@@ -516,8 +516,14 @@ public sealed partial class BlenderAnimationViewModel
         foreach (var job in _queue.Jobs)
         {
             n++;
-            QueueRows.Add(new QueueRowViewModel(job.Id, n, job.Request.Name, OwnerText(job.Request.Owner), StateText(job.State),
-                job.State is RenderJobState.Queued or RenderJobState.Running));
+            bool kept = _queue.CanGoOn(job.Id);
+            QueueRows.Add(new QueueRowViewModel(job.Id, n, job.Request.Name, OwnerText(job.Request.Owner),
+                kept ? string.Format(CultureInfo.CurrentCulture, Tr.Get("Blender_Queue_FramesKept"), StateText(job.State)) : StateText(job.State),
+                job.State is RenderJobState.Queued or RenderJobState.Running)
+            {
+                CanGoOn = kept,
+                CanDiscard = kept,
+            });
         }
     }
 
@@ -541,6 +547,20 @@ public sealed partial class BlenderAnimationViewModel
     private void CancelQueued(QueueRowViewModel? row)
     {
         if (row is not null) _queue?.Cancel(row.Id);
+    }
+
+    /// <summary>Starts again a cancelled or failed render of the queue, from the frames it kept.</summary>
+    [RelayCommand]
+    private void GoOnQueued(QueueRowViewModel? row)
+    {
+        if (row is not null) _queue?.GoOn(row.Id);
+    }
+
+    /// <summary>Discards a cancelled or failed render of the queue: its kept frames are deleted.</summary>
+    [RelayCommand]
+    private void DiscardQueued(QueueRowViewModel? row)
+    {
+        if (row is not null) _queue?.Discard(row.Id);
     }
 
     /// <summary>Another ThIDE holds the render queue: this one's renders run beside its renders
@@ -662,5 +682,13 @@ public sealed record CompositeItem(CompositePreset Composite)
 /// <summary>A job of the render queue as a row of the tab.</summary>
 public sealed record QueueRowViewModel(string Id, int Number, string Name, string Owner, string State, bool CanCancel)
 {
+    /// <summary>The job was cancelled or failed and kept its frames: it can go on from them.</summary>
+    public bool CanGoOn { get; init; }
+
+    /// <summary>The job kept frames that can be discarded.</summary>
+    public bool CanDiscard { get; init; }
+
     public string CancelId => $"Blender.Queue.{Number}.Cancel";
+    public string GoOnId => $"Blender.Queue.{Number}.GoOn";
+    public string DiscardId => $"Blender.Queue.{Number}.Discard";
 }

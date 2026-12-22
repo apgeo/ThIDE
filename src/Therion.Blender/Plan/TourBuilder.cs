@@ -363,7 +363,7 @@ public static class TourBuilder
 
             var storyboard = new Storyboard
             {
-                Name = _spec.Name ?? T("{cave}: tour", "{cave}: tur"),
+                Name = _spec.Name ?? T("{cave}: tour", "{cave}: parcurs"),
                 Fps = _spec.Fps,
                 // The look of the preset, said once for every shot; and none of the cave's own
                 // labels: a tour marks the leads on its way itself.

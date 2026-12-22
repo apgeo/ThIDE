@@ -110,8 +110,9 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
         bool draft = false,
         [Description("What builds the scene in Blender: auto (the default: the player when it carries the whole "
                    + "scene, otherwise the script generator; render_status says which and why), player, or "
-                   + "generator (deprecated: it will be removed after the review of 2026-12-15, and render_status "
-                   + "warns of it). A draft is always the player's.")]
+                   + "generator (the old builder, deprecated and kept for testing and reference: bug fixes only, new "
+                   + "features go only into the player; render_status warns of it and names what it leaves out). "
+                   + "A draft is always the player's.")]
         string? builder = null,
         [Description("A title written over the picture; {cave} in it stands for the cave's name, taken from the "
                    + "model. Omit to keep the preset's (the built-in presets write the cave's name); an empty "
@@ -266,7 +267,9 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
     [McpServerTool(Name = "cancel_render", Title = "Cancel a Blender render",
         ReadOnly = false, Destructive = false, Idempotent = true)]
     [Description("Stops a render started with start_render, Blender included, and answers with its status. "
-               + "Outputs already written stay. Cancelling a render that has finished changes nothing.")]
+               + "Outputs already written stay. In ThIDE the frames rendered so far stay too: the render can go "
+               + "on from them, or be discarded, in the render queue of the Blender panel. Cancelling a render "
+               + "that has finished changes nothing.")]
     public async Task<ToolResult<RenderJobStatus>> CancelRender(
         [Description("The job id start_render returned. Defaults to the latest render.")]
         string? jobId = null,
@@ -315,8 +318,9 @@ public sealed partial class BlenderRenderTools(IWorkspaceHost host, IBlenderRend
         [Description("Export the project's model with Therion first when its build output is missing or out of date. Defaults to true.")]
         bool reExport = true,
         [Description("What builds the scene when the script runs: auto or player (the default: the scene a "
-                   + "render shows), or generator (the earlier generated script; deprecated: it will be removed "
-                   + "after the review of 2026-12-15, and the result's warnings say so).")]
+                   + "render shows), or generator (the old generated script, deprecated and kept for testing and "
+                   + "reference: bug fixes only, new features go only into the player; the result's warnings say "
+                   + "so, and leftOut names what it does not draw).")]
         string? builder = null,
         [Description("True writes one render.py that carries everything it needs (the scene, the player, the "
                    + "meshes and the images) instead of a folder: larger, and it renders anywhere.")]
