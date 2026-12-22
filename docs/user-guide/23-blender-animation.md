@@ -449,8 +449,8 @@ therion-cli blender cave.lox --hdri skies/evening.hdr --hdri-rotation 90 --hdri-
   An image 4,096 pixels wide lights a scene as well as a larger one; a larger one only makes the
   background sharper.
 - **A JPEG or PNG 360° panorama** is converted to `.exr` first: in GIMP open it and use
-  **File → Export As…** with a name ending in `.exr`; or in Blender's **Image Editor** open it and
-  use **Image → Save As…** with **File Format** *OpenEXR*. It lights the scene as it would have as
+  *File → Export As…* with a name ending in `.exr`; or in Blender's *Image Editor* open it and
+  use *Image → Save As…* with *File Format* set to *OpenEXR*. It lights the scene as it would have as
   a JPEG; only the file is larger.
 - **`hdriRotation`** turns the image about the vertical, in degrees, anticlockwise seen from
   above: use it to bring the sun of the picture round to where you want the light to come from.

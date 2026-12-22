@@ -475,8 +475,8 @@ therion-cli blender cave.lox --hdri skies/evening.hdr --hdri-rotation 90 --hdri-
   de pixeli luminează o scenă la fel de bine ca una mai mare; una mai mare face doar fundalul mai
   clar.
 - **O panoramă de 360° JPEG sau PNG** se convertește întâi în `.exr`: în GIMP deschideți-o și
-  folosiți **File → Export As…** cu un nume care se termină în `.exr`; sau, în **Image Editor** din
-  Blender, deschideți-o și folosiți **Image → Save As…** cu **File Format** *OpenEXR*. Luminează
+  folosiți *File → Export As…* cu un nume care se termină în `.exr`; sau, în *Image Editor* din
+  Blender, deschideți-o și folosiți *Image → Save As…* cu *File Format* pus pe *OpenEXR*. Luminează
   scena la fel ca în JPEG; doar fișierul este mai mare.
 - **`hdriRotation`** rotește imaginea în jurul verticalei, în grade, în sens invers acelor de
   ceasornic văzut de sus: folosiți-o ca să aduceți soarele din imagine acolo de unde vreți să
