@@ -289,6 +289,8 @@ public class BlenderStoryboardTabTests
             else
             {
                 vm.DiscardQueuedCommand.Execute(row);
+                // The rows are listed again on the UI thread, as the queue tells.
+                for (int i = 0; i < 200 && vm.QueueRows.Count > 0; i++) await Task.Delay(10);
                 Assert.Empty(vm.QueueRows);
             }
             Assert.False(Directory.Exists(folder));
