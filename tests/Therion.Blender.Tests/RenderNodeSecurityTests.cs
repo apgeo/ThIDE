@@ -513,15 +513,6 @@ public sealed class RenderNodeSecurityTests(ITestOutputHelper output) : IDisposa
             => throw new InvalidOperationException("no Blender in this test");
     }
 
-    private static int FreePort()
-    {
-        var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        int port = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-        return port;
-    }
-
     /// <summary>Sends every request as a plain handler does, but fails the download of a bundle
     /// as a refused connection does, in the words that name its address.</summary>
     private sealed class FailingDownloads(int port) : DelegatingHandler(new SocketsHttpHandler { AllowAutoRedirect = false, UseProxy = false })
@@ -587,7 +578,7 @@ public sealed class RenderNodeSecurityTests(ITestOutputHelper output) : IDisposa
             // A free port may be taken by another test before it is listened on: another one then.
             for (int tries = 1; ; tries++)
             {
-                Port = FreePort();
+                Port = Therion.Tests.Shared.FreePorts.Next();
                 _listener = new HttpListener();
                 _listener.Prefixes.Add($"http://127.0.0.1:{Port}/");
                 try

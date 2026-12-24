@@ -32,4 +32,8 @@
                       SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=$(TherionAppTargetFramework)" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\FreePorts.cs" Link="Shared\FreePorts.cs" />
+  </ItemGroup>
+
 </Project>

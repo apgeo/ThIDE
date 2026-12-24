@@ -148,8 +148,8 @@ public sealed partial class GitSyncServiceTests : IDisposable
     /// <summary>Counts every process the runner would start (and starts none).</summary>
     private sealed class Spy : IGitProcessStarter
     {
-        public readonly List<ProcessSpec> Started = [];
-        public Task<GitResult> StartAsync(ProcessSpec spec, CancellationToken ct) { Started.Add(spec); return Task.FromResult(new GitResult(0, [], "")); }
+        public readonly System.Collections.Concurrent.ConcurrentQueue<ProcessSpec> Started = new();
+        public Task<GitResult> StartAsync(ProcessSpec spec, CancellationToken ct) { Started.Enqueue(spec); return Task.FromResult(new GitResult(0, [], "")); }
     }
 
     private GitRunner RealRunner() => new(GitBin.Executable!, _trust.IsGitAllowed)

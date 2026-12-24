@@ -37,13 +37,14 @@ public sealed class GitServiceTests : IDisposable
     /// <summary>Answers rev-parse, status and show the way git would for <c>_root</c>.</summary>
     private sealed class Spy(string root) : IGitProcessStarter
     {
-        public readonly List<ProcessSpec> Started = [];
+        // Runs start on the service's own threads, also while a test reads the list.
+        public readonly System.Collections.Concurrent.ConcurrentQueue<ProcessSpec> Started = new();
         public string Status = "# branch.oid 0123456789abcdef0123456789abcdef01234567\0# branch.head main\0";
         public byte[] Show = [];
 
         public Task<GitResult> StartAsync(ProcessSpec spec, CancellationToken ct)
         {
-            lock (Started) Started.Add(spec);
+            Started.Enqueue(spec);
             var args = spec.Args;
             byte[] Utf8(string s) => Encoding.UTF8.GetBytes(s);
             if (args.Contains("rev-parse"))
@@ -128,9 +129,9 @@ public sealed class GitServiceTests : IDisposable
         var spy = new Spy(_root);
         using var service = Service(spy);
         Assert.Equal(GitRepoState.Ready, (await Open(service)).State);
-        int before = spy.Started.Count;
 
         _permission.DisallowGit(_root);
+        int before = spy.Started.Count;   // read now: a refresh of the opening may still have run until here
         var snap = await service.RefreshAsync();
 
         Assert.Equal(GitRepoState.NotAllowed, snap.State);

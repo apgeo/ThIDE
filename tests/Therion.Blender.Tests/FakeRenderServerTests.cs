@@ -4,6 +4,7 @@
 
 using System.Net;
 using System.Net.Sockets;
+using Therion.Tests.Shared;
 
 namespace Therion.Blender.Tests;
 
@@ -25,7 +26,7 @@ public sealed class FakeRenderServerTests
         int tries = 0;
         try
         {
-            using var server = new FakeRenderServer(() => ++tries == 1 ? busy : FakeRenderServer.FreePort());
+            using var server = new FakeRenderServer(() => ++tries == 1 ? busy : FreePorts.Next());
             Assert.NotEqual(busy, server.Port);
             Assert.Equal(2, tries);
             using var http = new HttpClient();

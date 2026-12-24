@@ -30,7 +30,7 @@ internal sealed class LocalHttpGitServer : IDisposable
         // A free port can be taken by a parallel test between finding it and listening on it: try again.
         for (int attempt = 0; ; attempt++)
         {
-            Port = FreePort();
+            Port = Therion.Tests.Shared.FreePorts.Next();
             _listener.Prefixes.Clear();
             _listener.Prefixes.Add($"http://127.0.0.1:{Port}/");
             try
@@ -52,15 +52,6 @@ internal sealed class LocalHttpGitServer : IDisposable
     /// <summary>Requests answered 401 (no or wrong sign-in).</summary>
     public int Unauthorized => Volatile.Read(ref _unauthorized);
     public int Authorized => Volatile.Read(ref _authorized);
-
-    private static int FreePort()
-    {
-        var l = new TcpListener(IPAddress.Loopback, 0);
-        l.Start();
-        var port = ((IPEndPoint)l.LocalEndpoint).Port;
-        l.Stop();
-        return port;
-    }
 
     private async Task LoopAsync()
     {
