@@ -105,8 +105,9 @@ public interface IWorkspaceSession : IAsyncDisposable
     /// <summary>True when <paramref name="filePath"/> participates in the active object graph (#4).</summary>
     bool Covers(string filePath);
     /// <summary>
-    /// Marks a path we are about to write ourselves, so it isn't flagged as external (#6). The write ends
-    /// with <see cref="SelfWriteDone"/>; <see cref="WorkspaceSessionExtensions.WriteOwn"/> does both.
+    /// Marks a path we are about to write ourselves, so it isn't flagged as external (#6). Do not call it
+    /// alone: until <see cref="SelfWriteDone"/> every change of the file is taken for ours. Writers use
+    /// <see cref="WorkspaceSessionExtensions.WriteOwn"/>, which does both.
     /// </summary>
     void SuppressSelfWrite(string filePath);
     /// <summary>
@@ -636,7 +637,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
             mark.Writing--;
             var now = StampOf(full);
             // A write that failed part-way still left its own bytes there.
-            if (written || now != mark.Before) mark.Own = now;
+            if (written || now != mark.Before) (mark.Own, mark.OwnHash) = (now, ContentHash(full));
             else if (mark.Own is null && mark.Writing == 0) _selfWrites.Remove(full);
         }
     }
@@ -901,6 +902,9 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         public (long Length, DateTime WriteUtc) Before;
         /// <summary>The same after our last finished write; null before the first one.</summary>
         public (long Length, DateTime WriteUtc)? Own;
+        /// <summary>What the file held then; null when it could not be read. Two writes within one tick of the
+        /// file system's clock, of the same length, differ only in this.</summary>
+        public byte[]? OwnHash;
         /// <summary>An event of our write has come.</summary>
         public bool Seen;
     }
@@ -911,7 +915,11 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         {
             if (!_selfWrites.TryGetValue(full, out var mark)) return false;
             var now = StampOf(full);   // read under the lock, so it is never older than a finished write's
-            if (mark.Own == now) { mark.Seen = true; return true; }
+            if (mark.Own == now && (mark.OwnHash is not { } own || ContentHash(full) is not { } held || held.AsSpan().SequenceEqual(own)))
+            {
+                mark.Seen = true;
+                return true;
+            }
             if (mark.Writing > 0)
             {
                 // Not touched since the write was announced: a late event of somebody's earlier change.

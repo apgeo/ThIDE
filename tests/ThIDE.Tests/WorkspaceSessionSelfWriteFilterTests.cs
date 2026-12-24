@@ -121,11 +121,27 @@ public class WorkspaceSessionSelfWriteFilterTests
         session.FileEventForTests(tracked);
         lock (reported) Assert.Equal(["survey a\n# theirs\nendsurvey\n"], reported);
 
-        // One event for both writes, the save's and the one right after it.
+        // One event for both writes, the save's and the one right after it: of the same length, and within
+        // one tick of the file system's clock (some 15 ms on Windows).
         session.WriteOwn(tracked, () => File.WriteAllText(tracked, "survey a\n# saved by the IDE\nendsurvey\n"));
+        var saved = File.GetLastWriteTimeUtc(tracked);
         File.WriteAllText(tracked, "survey a\n# a hook's version\nendsurvey\n");
+        File.SetLastWriteTimeUtc(tracked, saved);
         session.FileEventForTests(tracked);
         lock (reported) Assert.Equal("survey a\n# a hook's version\nendsurvey\n", reported[^1]);
+    }
+
+    /// <summary>A write announced and never ended would hide every later outside change of the file.</summary>
+    [Fact]
+    public void Writers_announce_their_writes_through_WriteOwn_only()
+    {
+        var app = Path.Combine(Path.GetDirectoryName(Here())!, "..", "..", "ThIDE");
+        var alone = Directory.EnumerateFiles(app, "*.cs", SearchOption.AllDirectories)
+            .Where(f => Path.GetFileName(f) != "WorkspaceSessionService.cs" && File.ReadAllText(f).Contains("SuppressSelfWrite(", StringComparison.Ordinal))
+            .Select(Path.GetFileName);
+        Assert.Empty(alone);
+
+        static string Here([System.Runtime.CompilerServices.CallerFilePath] string here = "") => here;
     }
 
     // A chmod fires inotify's attribute event, which the watcher reports like a write; it used to raise
