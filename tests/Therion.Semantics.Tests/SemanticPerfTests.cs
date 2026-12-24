@@ -1,10 +1,10 @@
 // M3 performance spike (§15 risk mitigation): parse + bind a synthetic
 // 20 000-leg survey under a generous budget on developer machines.
 
-using System.Diagnostics;
 using System.Text;
 using Therion.Semantics;
 using Therion.Syntax;
+using Therion.Tests.Shared;
 
 namespace Therion.Semantics.Tests;
 
@@ -24,13 +24,10 @@ public class SemanticPerfTests
         sb.AppendLine("endsurvey");
         var src = sb.ToString();
 
-        var sw = Stopwatch.StartNew();
-        var parse = new ThParser().Parse("big.th", src);
-        var parseMs = sw.ElapsedMilliseconds;
-
-        sw.Restart();
-        var model = new SemanticBinder().Bind(parse.Value);
-        var bindMs = sw.ElapsedMilliseconds;
+        // The thread's own processor time: the budget is for the code, not for how busy the machine is.
+        var (parse, parseTime) = ThreadCpuClock.Measure(() => new ThParser().Parse("big.th", src));
+        var (model, bindTime) = ThreadCpuClock.Measure(() => new SemanticBinder().Bind(parse.Value));
+        var (parseMs, bindMs) = (parseTime.TotalMilliseconds, bindTime.TotalMilliseconds);
 
         Assert.Equal(legCount, model.Shots.Length);
         // Budget per §11: < 1500 ms parse, semantic build comfortably under 500 ms.

@@ -1,7 +1,6 @@
 // Hand-built glb files, XYZ/PTS text, format detection and the one-million-triangle STL.
 
 using System.Buffers.Binary;
-using System.Diagnostics;
 using System.Text;
 using Therion.Cave3D;
 using Therion.Cave3D.Parsing;
@@ -173,11 +172,10 @@ public sealed class GlbXyzDetectTests : ReaderTestBase
                 }
         }
 
-        var sw = Stopwatch.StartNew();
-        var file = ModelReader.Read(path);
-        sw.Stop();
+        // The thread's own processor time: the budget is for the reader, not for how busy the machine is.
+        var (file, time) = Therion.Tests.Shared.ThreadCpuClock.Measure(() => ModelReader.Read(path));
         Assert.Equal(2 * n * n, file.Mesh!.Triangles.Count);
         Assert.Equal((n + 1) * (n + 1), file.Mesh.Vertices.Count);
-        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(5), $"took {sw.Elapsed}");
+        Assert.True(time < TimeSpan.FromSeconds(5), $"took {time}");
     }
 }

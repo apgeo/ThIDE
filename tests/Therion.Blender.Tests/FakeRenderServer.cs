@@ -78,13 +78,13 @@ internal sealed class FakeRenderServer : IDisposable
 
     /// <summary>A bundle served at <c>/bundles/{name}</c>, and the job that names it.</summary>
     public RenderNodeJob Offer(string jobId, string zipPath, string plan = "full", string? container = null, int lease = 6,
-        string? sha256 = null, RenderNodeLimits? limits = null, int attempt = 1, string? host = null)
+        string? sha256 = null, RenderNodeLimits? limits = null, int attempt = 1, string? host = null, int? heartbeat = null)
     {
         byte[] bytes = File.ReadAllBytes(zipPath);
         Bundles[jobId + ".zip"] = bytes;
         var job = new RenderNodeJob
         {
-            JobId = jobId, Attempt = attempt, LeaseSeconds = lease, Plan = plan, Container = container, Limits = limits,
+            JobId = jobId, Attempt = attempt, LeaseSeconds = lease, HeartbeatSeconds = heartbeat, Plan = plan, Container = container, Limits = limits,
             Bundle = new RenderNodeBundle
             {
                 Url = host is null ? $"/bundles/{jobId}.zip" : $"http://{host}:{Port}/bundles/{jobId}.zip",

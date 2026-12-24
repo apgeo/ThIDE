@@ -38,4 +38,8 @@
     <None Include="Readers\LasFixtures\*.las;Readers\LasFixtures\*.laz" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\ThreadCpuClock.cs" Link="Shared\ThreadCpuClock.cs" />
+  </ItemGroup>
+
 </Project>

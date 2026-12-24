@@ -254,6 +254,9 @@ public sealed class RenderNodeTests : IDisposable
     {
         public int Started;
         public int Killed;
+        /// <summary>Frames written so far. A server that is to end a render in the middle waits for one: how
+        /// long a node takes to get a job as far as Blender depends on the machine.</summary>
+        public int Frames;
         public string? Container;
         public int FramesThereAtStart = -1;
 
@@ -284,6 +287,7 @@ public sealed class RenderNodeTests : IDisposable
                     if (delayMs > 0) await Task.Delay(delayMs, ct);
                     ct.ThrowIfCancellationRequested();
                     File.WriteAllBytes(Path.Combine(framesDir, $"frame_{i:0000}.png"), [1]);
+                    Interlocked.Increment(ref owner.Frames);
                     yield return $"THIDE:frame={i}/{frames}";
                 }
                 // A Blender that fails: it stops after its frames, with an error and its exit code.
@@ -436,9 +440,9 @@ public sealed class RenderNodeTests : IDisposable
     [Fact]
     public async Task ACancelAtAHeartbeat_KillsBlender_SaysSo_AndUploadsNothing()
     {
-        _server.Offer("104", Bundle(), lease: 3);
-        _server.Heartbeat = n => (200, n >= 2 ? RenderNodeProtocol.Cancel : RenderNodeProtocol.Continue);
+        _server.Offer("104", Bundle(), lease: 60, heartbeat: 1);
         var blender = new FakeBlender(frames: 600, delayMs: 100);
+        _server.Heartbeat = _ => (200, Volatile.Read(ref blender.Frames) > 0 ? RenderNodeProtocol.Cancel : RenderNodeProtocol.Continue);
         using var worker = Worker(blender);
         await worker.RunAsync(once: true, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
         Assert.True(blender.Killed > 0, "Blender was not stopped");
@@ -455,10 +459,11 @@ public sealed class RenderNodeTests : IDisposable
     public async Task ALostLease_KillsBlender_KeepsTheFrames_AndAJobTakenAgainGoesOnWithThem(int heartbeat)
     {
         string zip = Bundle();
-        _server.Offer("105", zip, lease: 3);
-        // 409: the server gave the job to another; 503 for every heartbeat: the lease runs out.
-        _server.Heartbeat = _ => (heartbeat, RenderNodeProtocol.Continue);
+        _server.Offer("105", zip, lease: heartbeat == 409 ? 60 : 3, heartbeat: 1);
+        // 409: the server gave the job to another; 503 for every heartbeat: the lease runs out. Either
+        // once Blender has rendered something: a lease lost before that leaves nothing to kill or keep.
         var blender = new FakeBlender(frames: 600, delayMs: 100);
+        _server.Heartbeat = _ => (Volatile.Read(ref blender.Frames) > 0 ? heartbeat : 200, RenderNodeProtocol.Continue);
         using var worker = Worker(blender);
         await worker.RunAsync(once: true, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
         Assert.True(blender.Killed > 0, "Blender was not stopped");
@@ -471,7 +476,7 @@ public sealed class RenderNodeTests : IDisposable
         // The same job comes back to this node: its claim says it holds frames of it, and the
         // render starts with them there (the player goes on from them).
         _server.Heartbeat = _ => (200, RenderNodeProtocol.Continue);
-        _server.Offer("105", zip, lease: 3, attempt: 2);
+        _server.Offer("105", zip, lease: 60, attempt: 2);
         var again = new FakeBlender(frames: 8);
         using var second = Worker(again);
         await second.RunAsync(once: true, CancellationToken.None);

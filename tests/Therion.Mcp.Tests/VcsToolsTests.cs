@@ -64,7 +64,10 @@ public sealed class VcsToolsTests : IDisposable
     {
         var psi = new ProcessStartInfo(GitPath!) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
         foreach (var a in new[] { "-C", dir, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
-                     "-c", "init.defaultBranch=main", "-c", "core.autocrlf=false" }.Concat(args))
+                     "-c", "init.defaultBranch=main", "-c", "core.autocrlf=false",
+                     // A commit otherwise starts `git maintenance` detached, which can still be writing in .git when the
+                     // commit has returned: a test that checks that a tool wrote nothing there then sees its lock file.
+                     "-c", "maintenance.auto=false", "-c", "gc.auto=0" }.Concat(args))
             psi.ArgumentList.Add(a);
         psi.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
         psi.Environment["GIT_CONFIG_GLOBAL"] = OperatingSystem.IsWindows() ? "NUL" : "/dev/null";
