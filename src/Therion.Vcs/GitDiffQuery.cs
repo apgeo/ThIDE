@@ -1,9 +1,10 @@
 // Read-only questions about changes, for callers that must never change the repository (the
 // assistant's tools): a revision checked to be a commit, the files that differ (name and status) and
 // the unified diff, between a commit and the working tree or two commits. Every run is a background
-// run (no optional locks, so not even the index is written back), external diff and text conversion
-// programs are switched off, and the paths come back relative to the folder git runs in (--relative),
-// so a project inside a larger repository sees only its own files.
+// run, external diff and text conversion programs are switched off, and the paths come back relative to
+// the folder git runs in (--relative), so a project inside a larger repository sees only its own files.
+// One thing git diff may still write, also without optional locks: the index's record of file times, when
+// a tracked file was touched but not changed. What is staged and the history stay as they are.
 
 using System.Text;
 
