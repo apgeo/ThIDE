@@ -1,6 +1,6 @@
 // Phase 2 — pure centreline geometry: world station positions + the cave main-line.
 //
-// Replicates the spanning-tree solve from LivePreviewViewModel.ComputeLayout (same polar→cartesian
+// Replicates the spanning-tree solve from LivePreviewScene.ComputeLayout (same polar→cartesian
 // convention) but free of Avalonia/UI types, so the core lib can co-locate fitted planes with the
 // cave line. Stations are keyed by their equate representative so equated endpoints merge into one
 // node (surveys draw in continuation). Disconnected components are each rooted at the origin; callers

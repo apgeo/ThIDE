@@ -119,7 +119,7 @@ public sealed partial class SearchViewModel : ViewModelBase
         var openText = _documents.Documents
             .Where(d => !string.IsNullOrEmpty(d.FilePath))
             .GroupBy(d => d.FilePath, FilePaths.Comparer)
-            .ToDictionary(g => g.Key, g => g.First().DocumentText, FilePaths.Comparer);
+            .ToDictionary(g => g.Key, g => g.First().TextIfLoaded, FilePaths.Comparer);   // null: a tab not loaded yet, read from disk
 
         var scope = Scope;
         var dir = Directory;
@@ -146,7 +146,7 @@ public sealed partial class SearchViewModel : ViewModelBase
 
     private (List<SearchHit> Hits, int Files) Run(
         Regex regex, string scope, string dir, string mask,
-        Dictionary<string, string> openText, IReadOnlyCollection<string>? projectFiles)
+        Dictionary<string, string?> openText, IReadOnlyCollection<string>? projectFiles)
     {
         var hits = new List<SearchHit>();
         int files = 0;
@@ -161,7 +161,7 @@ public sealed partial class SearchViewModel : ViewModelBase
         foreach (var path in paths.Distinct(FilePaths.Comparer))
         {
             if (hits.Count >= MaxResults) break;
-            string? text = openText.TryGetValue(path, out var t) ? t : ReadFile(path);
+            string? text = openText.TryGetValue(path, out var t) && t is not null ? t : ReadFile(path);
             if (text is null) continue;
             files++;
             ScanText(path, text, regex, hits);

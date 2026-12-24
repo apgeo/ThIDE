@@ -876,9 +876,13 @@
   <data name="File_ParseAnyway" xml:space="preserve"><value>Analizează oricum</value></data>
   <data name="File_SettingsBtn" xml:space="preserve"><value>Setări…</value></data>
   <data name="File_HighlightAnyway" xml:space="preserve"><value>Evidențiază oricum</value></data>
+  <data name="File_LargeFileModeLines" xml:space="preserve"><value>Mod pentru fișiere mari: {0:N0} linii depășesc limita de {1:N0} linii, așa că evidențierea sintaxei, plierea, perechile de blocuri, calea de navigare, verificarea fișierelor lipsă și minimapa sunt oprite.</value></data>
+  <data name="File_LargeFileModeKB" xml:space="preserve"><value>Mod pentru fișiere mari: {0:N0} KB depășesc limita de {1:N0} KB, așa că evidențierea sintaxei, plierea, perechile de blocuri, calea de navigare, verificarea fișierelor lipsă și minimapa sunt oprite.</value></data>
   <data name="File_Compare" xml:space="preserve"><value>Compară</value></data>
   <data name="File_KeepMineSave" xml:space="preserve"><value>Păstrează versiunea mea (salvează)</value></data>
   <data name="File_Dismiss" xml:space="preserve"><value>Închide</value></data>
+  <data name="File_ReadFailed" xml:space="preserve"><value>{0} nu a putut fi citit: {1} Fila rămâne goală și nu poate fi editată, deci nu se scrie nimic peste fișier. Încercați din nou când fișierul poate fi citit.</value></data>
+  <data name="File_RetryRead" xml:space="preserve"><value>Încearcă din nou</value></data>
   <data name="File_DiscardReload" xml:space="preserve"><value>Renunță &amp; reîncarcă</value></data>
   <data name="File_KeepMine" xml:space="preserve"><value>Păstrează versiunea mea</value></data>
   <data name="File_ConfirmDiscard" xml:space="preserve"><value>Reîncărcarea va renunța la modificările nesalvate. Continuați?</value></data>
@@ -1731,6 +1735,7 @@ Aplici modificările? Pașii care nu au putut fi previzualizați rulează acum.<
   <data name="Notif_SaveEncoding" xml:space="preserve"><value>{0}: „{1}” nu poate fi scris în {2}, codificarea declarată de fișier. Schimbați caracterul sau linia `encoding` a fișierului (de exemplu în utf-8) și salvați din nou.</value></data>
   <data name="Notif_SaveFailedTitle" xml:space="preserve"><value>Salvare eșuată</value></data>
   <data name="Notif_SaveFailedMsg" xml:space="preserve"><value>{0} nu a putut fi scris: {1} Modificările sunt încă în editor, nesalvate.</value></data>
+  <data name="Notif_SaveUnreadable" xml:space="preserve"><value>{0} nu a fost salvat: fișierul nu a putut fi citit, deci fila nu are niciun text de scris.</value></data>
   <data name="Exit_SaveAll" xml:space="preserve"><value>Salvează tot</value></data>
   <data name="Exit_RenderRunningTitle" xml:space="preserve"><value>Randare Blender în curs</value></data>
   <data name="Exit_RenderRunningMsg" xml:space="preserve"><value>O randare Blender este încă în curs sau așteaptă (a panoului, a unui agent sau una reluată după o repornire). Închiderea ThIDE oprește Blender; fiecare randare continuă de la cadrele ei la următoarea pornire a ThIDE (anulați-o în panoul Blender pentru a renunța la ea). Închideți totuși?</value></data>
@@ -4083,6 +4088,79 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="MapiahLink_Enable" xml:space="preserve"><value>Leagă ThIDE și Mapiah (selecție și evidențieri în timp real)</value></data>
   <data name="MapiahLink_StationClickLabel" xml:space="preserve"><value>Un punct de stație ales în Mapiah:</value></data>
   <data name="MapiahLink_Help" xml:space="preserve"><value>Selecția dintr-o aplicație arată același loc în cealaltă, iar Mapiah evidențiază modificările git, verificările stațiilor și problemele găsite de ThIDE. Necesită Mapiah 1.5.0 sau mai nou; versiunile mai vechi se deschid ca înainte. Legătura este o conexiune locală, doar pe acest calculator (127.0.0.1).</value></data>
+  <data name="Perf_Title" xml:space="preserve"><value>Performanță</value></data>
+  <data name="Menu_Help_Performance" xml:space="preserve"><value>_Performanță…</value></data>
+  <data name="Perf_Window" xml:space="preserve"><value>Ultimele {0} minute, măsurate pe acest calculator. Doar nume de funcții și durate; fără nume sau conținut de fișiere.</value></data>
+  <data name="Perf_Stalls" xml:space="preserve"><value>Blocări ale interfeței (momente în care nu a răspuns)</value></data>
+  <data name="Perf_StallCounts" xml:space="preserve"><value>{0} sacadări (peste 0,1 s) · {1} înghețări (peste 0,5 s) · {2} blocaje (peste 2 s)</value></data>
+  <data name="Perf_StallLine" xml:space="preserve"><value>{0}  {1} ms, ocupată cu: {2}</value></data>
+  <data name="Perf_BusyNone" xml:space="preserve"><value>nicio funcție cronometrată</value></data>
+  <data name="Perf_None" xml:space="preserve"><value>Niciuna.</value></data>
+  <data name="Perf_TopUi" xml:space="preserve"><value>Cel mai mult timp pe firul interfeței</value></data>
+  <data name="Perf_TopBackground" xml:space="preserve"><value>Cel mai mult timp în fundal</value></data>
+  <data name="Perf_CostLine" xml:space="preserve"><value>{0}: {1} ms în {2} rulări (cea mai lungă {3} ms)</value></data>
+  <data name="Perf_Keys" xml:space="preserve"><value>Tastare (de la apăsarea unei taste la următorul cadru)</value></data>
+  <data name="Perf_KeysLine" xml:space="preserve"><value>mediană {0} ms · 95 % sub {1} ms · pentru ultimele {2} taste</value></data>
+  <data name="Perf_KeysNone" xml:space="preserve"><value>Nicio tastă apăsată încă.</value></data>
+  <data name="Perf_Project" xml:space="preserve"><value>Proiectul deschis</value></data>
+  <data name="Perf_ProjectLine" xml:space="preserve"><value>{0} fișiere · {1} stații · {2} vize · {3} diagnostice</value></data>
+  <data name="Perf_NoProject" xml:space="preserve"><value>Niciun proiect deschis.</value></data>
+  <data name="Perf_Refresh" xml:space="preserve"><value>Reîmprospătează</value></data>
+  <data name="Perf_ChipSlow" xml:space="preserve"><value>Lent</value></data>
+  <data name="Perf_ChipSlowTip" xml:space="preserve"><value>Interfața s-a blocat recent. Clic pentru a vedea ce a ocupat-o.</value></data>
+  <data name="Perf_Profile_Standard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Perf_Profile_LargeProject" xml:space="preserve"><value>Proiect mare</value></data>
+  <data name="Perf_Profile_LowResources" xml:space="preserve"><value>Resurse puține</value></data>
+  <data name="Perf_Profile_Auto" xml:space="preserve"><value>Automat (Proiect mare pentru proiectele mari)</value></data>
+  <data name="Perf_Profile_Custom" xml:space="preserve"><value>cu modificările dvs.</value></data>
+  <data name="Perf_ProfileForProject" xml:space="preserve"><value>Profil pentru acest proiect:</value></data>
+  <data name="Perf_DefaultForAll" xml:space="preserve"><value>Implicit pentru proiectele fără profil propriu:</value></data>
+  <data name="Perf_ProfileDefault" xml:space="preserve"><value>Implicit ({0})</value></data>
+  <data name="Perf_ProfileInForce" xml:space="preserve"><value>Profil activ: {0}</value></data>
+  <data name="Perf_ProfileChanges" xml:space="preserve"><value>Modifică, doar pentru acest proiect (setările dvs. rămân neschimbate):</value></data>
+  <data name="Perf_ProfileNoChanges" xml:space="preserve"><value>Nu modifică nimic: se aplică setările dvs.</value></data>
+  <data name="Perf_On" xml:space="preserve"><value>pornit</value></data>
+  <data name="Perf_Off" xml:space="preserve"><value>oprit</value></data>
+  <data name="Perf_Knob_ValidateOnType" xml:space="preserve"><value>Verifică tot proiectul în timpul tastării</value></data>
+  <data name="Perf_Knob_AutoRecalcLeads" xml:space="preserve"><value>Piste actualizate în timpul tastării</value></data>
+  <data name="Perf_Knob_EnableProjectAnalytics" xml:space="preserve"><value>Statistici și grafice ale proiectului</value></data>
+  <data name="Perf_Knob_EnableObjectBrowserEntities" xml:space="preserve"><value>Filele de entități din Object Browser</value></data>
+  <data name="Perf_Knob_EnableTodoScan" xml:space="preserve"><value>Căutarea TODO</value></data>
+  <data name="Perf_Knob_EnableMediaScan" xml:space="preserve"><value>Căutarea fișierelor media</value></data>
+  <data name="Perf_Knob_EnableModel3DAutoPreview" xml:space="preserve"><value>Încarcă modelul 3D după compilare</value></data>
+  <data name="Perf_Knob_EditorShowMinimap" xml:space="preserve"><value>Minimapa editorului</value></data>
+  <data name="Perf_Knob_DiagnosticsWorkspaceScope" xml:space="preserve"><value>Diagnostice pentru tot proiectul</value></data>
+  <data name="Perf_Knob_EnableLivePreview" xml:space="preserve"><value>Previzualizarea liniei principale</value></data>
+  <data name="Perf_Knob_EnableMapAutoPreview" xml:space="preserve"><value>Previzualizarea hărții după compilare</value></data>
+  <data name="Perf_Knob_EditorShowIndentGuides" xml:space="preserve"><value>Ghidaje de indentare</value></data>
+  <data name="Perf_Knob_GitFetchOnOpen" xml:space="preserve"><value>Git fetch la deschiderea proiectului</value></data>
+  <data name="Perf_Knob_MaxHighlightLines" xml:space="preserve"><value>Colorează fișierele de până la (linii)</value></data>
+  <data name="Perf_Knob_MaxHighlightKB" xml:space="preserve"><value>Colorează fișierele de până la (KB)</value></data>
+  <data name="Perf_Knob_MaxParseLines" xml:space="preserve"><value>Verifică fișierele de până la (linii)</value></data>
+  <data name="Perf_Knob_MaxParseKB" xml:space="preserve"><value>Verifică fișierele de până la (KB)</value></data>
+  <data name="Perf_SuggestLargeTitle" xml:space="preserve"><value>Acesta este un proiect mare</value></data>
+  <data name="Perf_SuggestLargeMsg" xml:space="preserve"><value>{0} fișiere și {1} stații. Profilul Proiect mare oprește verificarea întregului proiect în timpul tastării, pistele actualizate live, statisticile, căutarea TODO și media și încărcarea modelului 3D după compilare, doar pentru acest proiect.</value></data>
+  <data name="Perf_SuggestSlowTitle" xml:space="preserve"><value>Interfața este lentă pe acest proiect</value></data>
+  <data name="Perf_SuggestSlowMsg" xml:space="preserve"><value>S-a blocat de {0} ori în ultimele două minute, mai ales în {1}. Profilul {2} oprește funcțiile cele mai costisitoare, doar pentru acest proiect.</value></data>
+  <data name="Perf_SuggestTypingMsg" xml:space="preserve"><value>Tastarea durează până la {0} ms pe tastă aici. Profilul {1} oprește funcțiile cele mai costisitoare, doar pentru acest proiect.</value></data>
+  <data name="Perf_Apply" xml:space="preserve"><value>Aplică</value></data>
+  <data name="Perf_ShowDetails" xml:space="preserve"><value>Arată detalii</value></data>
+  <data name="Perf_NotNow" xml:space="preserve"><value>Nu acum</value></data>
+  <data name="Perf_DontSuggest" xml:space="preserve"><value>Nu mai sugera pentru acest proiect</value></data>
+  <data name="Perf_Applied" xml:space="preserve"><value>Profilul {0} este activ pentru acest proiect. Ajutor ▸ Performanță îl schimbă.</value></data>
+  <data name="Perf_AppliedReplaced" xml:space="preserve"><value>Profilul {0} este activ pentru acest proiect, în locul modificărilor proprii ale proiectului. Ajutor ▸ Performanță îl schimbă.</value></data>
+  <data name="Perf_ReplacesOwnChanges" xml:space="preserve"><value>Acest proiect are modificări proprii ale profilului; dacă alegeți aici un profil, acesta le înlocuiește.</value></data>
+  <data name="Pref_Src_Profile" xml:space="preserve"><value>Profilul {0}</value></data>
+  <data name="Pref_Src_Project" xml:space="preserve"><value>Setare a proiectului</value></data>
+  <data name="Pref_Src_DefaultProfileTip" xml:space="preserve"><value>Setată de profilul {0}, cel implicit pentru proiectele fără profil propriu.</value></data>
+  <data name="Pref_Src_ProjectProfileTip" xml:space="preserve"><value>Setată de profilul {0}, ales pentru acest proiect.</value></data>
+  <data name="Pref_Src_ProjectTip" xml:space="preserve"><value>Modificată doar pentru acest proiect.</value></data>
+  <data name="Pref_Src_ProfileSets" xml:space="preserve"><value>Valoarea profilului {0}: {1}.</value></data>
+  <data name="Pref_Src_Yours" xml:space="preserve"><value>Setarea dvs.: {0}.</value></data>
+  <data name="Pref_Src_EditTip" xml:space="preserve"><value>Dacă o modificați aici, se schimbă doar pentru acest proiect; setarea dvs. rămâne neschimbată.</value></data>
+  <data name="Pref_Src_UseMine" xml:space="preserve"><value>Folosește setarea mea</value></data>
+  <data name="Pref_SourceNote_Profile" xml:space="preserve"><value>Profilul {0} este activ pentru acest proiect; setările marcate vin din el sau din modificările proprii ale proiectului, iar dacă le modificați aici se schimbă doar pentru acest proiect. Ajutor ▸ Performanță schimbă profilul.</value></data>
+  <data name="Pref_SourceNote_Project" xml:space="preserve"><value>Acest proiect are valori proprii pentru setările marcate; dacă le modificați aici, se schimbă doar pentru acest proiect. Ajutor ▸ Performanță schimbă profilul.</value></data>
   <data name="MapiahLink_NextChange" xml:space="preserve"><value>Modificarea următoare în Mapiah</value></data>
   <data name="MapiahLink_PreviousChange" xml:space="preserve"><value>Modificarea anterioară în Mapiah</value></data>
   <data name="Kb_Cmd_NextMapiahChange" xml:space="preserve"><value>Modificarea următoare în Mapiah</value></data>

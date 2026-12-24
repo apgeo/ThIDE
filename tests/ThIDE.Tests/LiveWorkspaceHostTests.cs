@@ -38,7 +38,8 @@ public class LiveWorkspaceHostTests
     // Hands the live host a fixed set of "unsaved" buffers instead of the real document list.
     private sealed class FakeBuffers(IReadOnlyList<(string Path, string Text)> buffers) : IUnsavedBufferProvider
     {
-        public IReadOnlyList<(string Path, string Text)> DirtyBuffers() => buffers;
+        public IReadOnlyList<Therion.Workspace.BufferOverlay> DirtyBuffers() =>
+            buffers.Select(b => new Therion.Workspace.BufferOverlay(b.Path, b.Text)).ToList();
     }
 
     private const string ValidCave =

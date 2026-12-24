@@ -78,64 +78,143 @@ internal static class TherionBlocks
     /// Pairs block openers with their closers by 1-based line number (both directions),
     /// tolerant of malformed nesting (an <c>end…</c> closes the innermost block it names).
     /// </summary>
-    public static Dictionary<int, int> BuildPairs(TextDocument document)
+    public static Dictionary<int, int> BuildPairs(TextDocument document) =>
+        BlockStructure.Build(new DocumentLineTexts(document)).Pairs;
+
+    /// <summary>The editor breadcrumb for a caret line: <paramref name="fileLabel"/> (pointing at line 1)
+    /// followed by each block opener enclosing the line, outermost first. Never empty.</summary>
+    public static List<(string Label, int Line)> BreadcrumbPath(TextDocument doc, int caretLine, string fileLabel) =>
+        BlockStructure.Build(new DocumentLineTexts(doc)).BreadcrumbPath(caretLine, fileLabel);
+
+    internal static string BlockLabel(string type, string lineText)
+    {
+        var parts = lineText.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return parts.Length >= 2 && !parts[1].StartsWith('-') ? $"{type} {parts[1]}" : type;
+    }
+
+    // The lines of a live document, read one at a time (for the synchronous callers).
+    private sealed class DocumentLineTexts(TextDocument doc) : IReadOnlyList<string>
+    {
+        public int Count => doc.LineCount;
+        public string this[int index] => doc.GetText(doc.GetLineByNumber(index + 1));
+        public IEnumerator<string> GetEnumerator()
+        {
+            for (int i = 0; i < Count; i++) yield return this[i];
+        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+}
+
+/// <summary>
+/// The block structure of a text snapshot, built in one pass over its lines: the opener↔closer line
+/// pairs (for block matching and smart Enter) and the openers with the line range each one encloses
+/// (for the breadcrumb). Immutable, so it is built off the UI thread and read on it; a breadcrumb
+/// lookup is a binary search plus a walk up the enclosing blocks, not a scan from line 1.
+/// </summary>
+internal sealed class BlockStructure
+{
+    public static readonly BlockStructure Empty = new(new Dictionary<int, int>(), [], [], [], []);
+
+    // Per opener, in line order: its line, the first line it no longer encloses (int.MaxValue when it
+    // is never closed), the index of the opener enclosing it (-1 at the top) and its label.
+    private readonly int[] _openLine;
+    private readonly int[] _endLine;
+    private readonly int[] _parent;
+    private readonly string[] _label;
+
+    private BlockStructure(Dictionary<int, int> pairs, int[] openLine, int[] endLine, int[] parent, string[] label)
+    {
+        Pairs = pairs;
+        _openLine = openLine;
+        _endLine = endLine;
+        _parent = parent;
+        _label = label;
+    }
+
+    /// <summary>Opener↔closer pairs by 1-based line number, both directions.</summary>
+    public Dictionary<int, int> Pairs { get; }
+
+    public static BlockStructure Build(IReadOnlyList<string> lines)
     {
         var pairs = new Dictionary<int, int>();
-        var stack = new Stack<(string Type, int Line)>();
-        foreach (var line in document.Lines)
+        // Pairing: an end… closes the innermost block of its type, dropping unclosed blocks above it
+        // (and every open block when none of its type is open).
+        var pairStack = new Stack<(string Type, int Line)>();
+        // Breadcrumb: an end… closes the innermost block of its type and everything opened inside it;
+        // an end… with no open block of its type closes nothing.
+        var open = new List<int>();               // indices of the openers enclosing the current line
+        var openLine = new List<int>();
+        var endLine = new List<int>();
+        var parent = new List<int>();
+        var label = new List<string>();
+        var types = new List<string>();
+
+        for (int i = 0; i < lines.Count; i++)
         {
-            var text = document.GetText(line);
-            var fw = FirstWord(text);
+            int lineNo = i + 1;
+            var text = lines[i];
+            var fw = TherionBlocks.FirstWord(text);
             if (fw.Length == 0) continue;
 
-            if (IsBlockOpenerLine(text, out var otype))
+            if (TherionBlocks.IsBlockOpenerLine(text, out var otype))
             {
-                stack.Push((otype, line.LineNumber));
+                pairStack.Push((otype, lineNo));
+                parent.Add(open.Count > 0 ? open[^1] : -1);
+                open.Add(openLine.Count);
+                openLine.Add(lineNo);
+                endLine.Add(int.MaxValue);
+                label.Add(TherionBlocks.BlockLabel(otype, text));
+                types.Add(otype);
             }
-            else if (CloserType(fw) is { } ctype)
+            else if (TherionBlocks.CloserType(fw) is { } ctype)
             {
-                while (stack.Count > 0 && stack.Peek().Type != ctype) stack.Pop();
-                if (stack.Count > 0)
+                while (pairStack.Count > 0 && pairStack.Peek().Type != ctype) pairStack.Pop();
+                if (pairStack.Count > 0)
                 {
-                    var open = stack.Pop();
-                    pairs[open.Line] = line.LineNumber;
-                    pairs[line.LineNumber] = open.Line;
+                    var o = pairStack.Pop();
+                    pairs[o.Line] = lineNo;
+                    pairs[lineNo] = o.Line;
+                }
+
+                for (int k = open.Count - 1; k >= 0; k--)
+                {
+                    if (types[open[k]] != ctype) continue;
+                    for (int j = k; j < open.Count; j++) endLine[open[j]] = lineNo;
+                    open.RemoveRange(k, open.Count - k);
+                    break;
                 }
             }
         }
-        return pairs;
+        return new BlockStructure(pairs, openLine.ToArray(), endLine.ToArray(), parent.ToArray(), label.ToArray());
+    }
+
+    /// <summary>The block openers enclosing 1-based <paramref name="caretLine"/>, outermost first. A
+    /// block encloses its opener line and the lines up to (not including) the closer that ends it.</summary>
+    public List<(string Label, int Line)> EnclosingBlocks(int caretLine)
+    {
+        // The last opener at or above the caret; the innermost block enclosing the caret is it or one
+        // of the blocks it sits in (blocks nest, so the walk is at most the nesting depth).
+        int lo = 0, hi = _openLine.Length - 1, idx = -1;
+        while (lo <= hi)
+        {
+            int mid = (lo + hi) >>> 1;
+            if (_openLine[mid] <= caretLine) { idx = mid; lo = mid + 1; }
+            else hi = mid - 1;
+        }
+        while (idx >= 0 && _endLine[idx] <= caretLine) idx = _parent[idx];
+
+        var path = new List<(string Label, int Line)>();
+        for (; idx >= 0; idx = _parent[idx]) path.Add((_label[idx], _openLine[idx]));
+        path.Reverse();
+        return path;
     }
 
     /// <summary>The editor breadcrumb for a caret line: <paramref name="fileLabel"/> (pointing at line 1)
     /// followed by each block opener enclosing the line, outermost first. Never empty.</summary>
-    public static List<(string Label, int Line)> BreadcrumbPath(TextDocument doc, int caretLine, string fileLabel)
+    public List<(string Label, int Line)> BreadcrumbPath(int caretLine, string fileLabel)
     {
-        var path = EnclosingBlocks(doc, caretLine);
+        var path = EnclosingBlocks(caretLine);
         path.Insert(0, (fileLabel, 1));
         return path;
-    }
-
-    private static List<(string Label, int Line)> EnclosingBlocks(TextDocument doc, int caretLine)
-    {
-        var stack = new List<(string Label, int Line, string Type)>();
-        int max = Math.Min(caretLine, doc.LineCount);
-        for (int i = 1; i <= max; i++)
-        {
-            var text = doc.GetText(doc.GetLineByNumber(i));
-            var fw = FirstWord(text);
-            if (fw.Length == 0) continue;
-            if (IsBlockOpenerLine(text, out var type))
-                stack.Add((BlockLabel(type, text), i, type));
-            else if (CloserType(fw) is { } ctype)
-                for (int k = stack.Count - 1; k >= 0; k--)
-                    if (stack[k].Type == ctype) { stack.RemoveRange(k, stack.Count - k); break; }
-        }
-        return stack.ConvertAll(s => (s.Label, s.Line));
-    }
-
-    private static string BlockLabel(string type, string lineText)
-    {
-        var parts = lineText.Trim().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length >= 2 && !parts[1].StartsWith('-') ? $"{type} {parts[1]}" : type;
     }
 }

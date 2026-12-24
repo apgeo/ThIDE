@@ -12,6 +12,7 @@ public partial class DiagnosticsToolView : UserControl
     public DiagnosticsToolView()
     {
         InitializeComponent();
+        PanelShownTracker.Track(this, dc => (dc as DiagnosticsToolViewModel)?.Diagnostics.Gate);
         // The full Path column is hidden by default (#3); apply once the columns exist.
         AttachedToVisualTree += (_, _) => SetColumnVisible("Path", false);
         // Enter opens the selected diagnostic. Tunnel, because the grid itself handles Enter on the

@@ -419,13 +419,17 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     public void LoadModel(string path)
     {
         if (_host is null || string.IsNullOrEmpty(path)) return;
-        var name = _host.StageModel(path);
+        string? name;
+        using (ThIDE.Services.Performance.PerfProbe.Measure("3D.Stage")) name = _host.StageModel(path);
         if (name is null)
         {
             Status = $"Can’t load {Path.GetFileName(path)} — only .lox / .3d models are supported.";
             return;
         }
         CurrentModelPath = path;
+        _modelConfig = _session?.ActiveThconfig?.FullPath;
+        _modelStamp = StampOf(path);
+        _reloadWhenShown = false;
         Status = $"Loading {Path.GetFileName(path)}…";
         GeneratedNotice = GeneratedNoticeFor(path);
         SyncSelectedModel(path);
@@ -917,17 +921,54 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     }
 
     /// <summary>
-    /// #4: a workspace/thconfig switch unloads the previous project's model first, then opens the new
-    /// project's default model. This runs even before the panel has been shown — <see cref="LoadModel"/>
-    /// only stages the model then (exactly like the after-build auto-preview), so it appears the moment
-    /// the 3D Viewer is opened, and replaces the old model immediately when the panel is already visible.
+    /// The session raises Changed for a thconfig switch and for every tracked file saved or changed on
+    /// disk. Only a switch to another project unloads the model (#4) and opens the new project's
+    /// default one; within the same project the shown model, and its camera, stay unless the model
+    /// file itself changed on disk. A model is staged (copied for the viewer page) only while the
+    /// panel is shown — otherwise when it is next shown — as staging a large model costs seconds.
     /// </summary>
     private void OnSessionChanged()
     {
+        var cfg = _session?.ActiveThconfig?.FullPath;
+        if (HasModel && PathsEqual(cfg, _modelConfig) && File.Exists(CurrentModelPath))
+        {
+            RefreshModels();
+            if (StampOf(CurrentModelPath) == _modelStamp) return;
+            if (_panelShown) LoadModel(CurrentModelPath!);
+            else _reloadWhenShown = true;
+            return;
+        }
         ForgetHighlightOfOtherProject();
         UnloadCurrentModel();
         RefreshModels();
-        OpenDefaultModel();
+        if (_panelShown) OpenDefaultModel();
+    }
+
+    private bool _panelShown;
+    private bool _reloadWhenShown;
+    private string? _modelConfig;
+    private (long Length, DateTime WriteUtc)? _modelStamp;
+
+    /// <summary>The view reports whether the panel is on screen; a model waiting for it is staged then.</summary>
+    public void SetPanelShown(bool shown)
+    {
+        if (_panelShown == shown) return;
+        _panelShown = shown;
+        if (!shown) return;
+        if (_reloadWhenShown && CurrentModelPath is { } p && File.Exists(p)) LoadModel(p);
+        _reloadWhenShown = false;
+        if (!HasModel) { RefreshModels(); OpenDefaultModel(); }
+    }
+
+    private static (long, DateTime)? StampOf(string? path)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(path)) return null;
+            var fi = new FileInfo(path);
+            return fi.Exists ? (fi.Length, fi.LastWriteTimeUtc) : null;
+        }
+        catch { return null; }
     }
 
     /// <summary>Opens the first existing model in the populated list when nothing is loaded yet.
@@ -944,6 +985,9 @@ public sealed partial class Model3DViewerViewModel : ObservableObject
     private void UnloadCurrentModel()
     {
         CurrentModelPath = null;
+        _modelConfig = null;
+        _modelStamp = null;
+        _reloadWhenShown = false;
         IsStale = false;
         GeneratedNotice = string.Empty;
         _pendingModelName = null;

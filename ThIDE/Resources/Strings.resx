@@ -876,9 +876,13 @@
   <data name="File_ParseAnyway" xml:space="preserve"><value>Parse anyway</value></data>
   <data name="File_SettingsBtn" xml:space="preserve"><value>Settings…</value></data>
   <data name="File_HighlightAnyway" xml:space="preserve"><value>Highlight anyway</value></data>
+  <data name="File_LargeFileModeLines" xml:space="preserve"><value>Large-file mode: {0:N0} lines exceeds the {1:N0}-line limit, so syntax highlighting, folding, block matching, the breadcrumb, the missing-file check and the minimap are off.</value></data>
+  <data name="File_LargeFileModeKB" xml:space="preserve"><value>Large-file mode: {0:N0} KB exceeds the {1:N0} KB limit, so syntax highlighting, folding, block matching, the breadcrumb, the missing-file check and the minimap are off.</value></data>
   <data name="File_Compare" xml:space="preserve"><value>Compare</value></data>
   <data name="File_KeepMineSave" xml:space="preserve"><value>Keep mine (save)</value></data>
   <data name="File_Dismiss" xml:space="preserve"><value>Dismiss</value></data>
+  <data name="File_ReadFailed" xml:space="preserve"><value>{0} could not be read: {1} The tab stays empty and cannot be edited, so nothing is written over the file. Try again once the file can be read.</value></data>
+  <data name="File_RetryRead" xml:space="preserve"><value>Try again</value></data>
   <data name="File_DiscardReload" xml:space="preserve"><value>Discard &amp; reload</value></data>
   <data name="File_KeepMine" xml:space="preserve"><value>Keep mine</value></data>
   <data name="File_ConfirmDiscard" xml:space="preserve"><value>Reloading will discard your unsaved changes. Continue?</value></data>
@@ -1731,6 +1735,7 @@ Apply the changes? Steps that could not preview run now.</value></data>
   <data name="Notif_SaveEncoding" xml:space="preserve"><value>{0}: '{1}' cannot be written in {2}, the encoding the file declares. Change the character, or the file's `encoding` line (for example to utf-8), and save again.</value></data>
   <data name="Notif_SaveFailedTitle" xml:space="preserve"><value>Save failed</value></data>
   <data name="Notif_SaveFailedMsg" xml:space="preserve"><value>{0} could not be written: {1} Your edits are still in the editor, unsaved.</value></data>
+  <data name="Notif_SaveUnreadable" xml:space="preserve"><value>{0} was not saved: its file could not be read, so the tab holds no text to write.</value></data>
   <data name="Exit_SaveAll" xml:space="preserve"><value>Save all</value></data>
   <data name="Exit_RenderRunningTitle" xml:space="preserve"><value>Blender render running</value></data>
   <data name="Exit_RenderRunningMsg" xml:space="preserve"><value>A Blender render is still running or waiting (the panel's, an agent's, or one that went on after a restart). Closing ThIDE stops Blender; each render goes on from its frames the next time ThIDE starts (cancel it in the Blender panel to drop it). Close anyway?</value></data>
@@ -4083,6 +4088,79 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="MapiahLink_Enable" xml:space="preserve"><value>Link ThIDE and Mapiah (live selection and highlights)</value></data>
   <data name="MapiahLink_StationClickLabel" xml:space="preserve"><value>A station point picked in Mapiah:</value></data>
   <data name="MapiahLink_Help" xml:space="preserve"><value>Selecting in one application shows the same place in the other, and Mapiah highlights git changes, station checks and problems ThIDE found. Needs Mapiah 1.5.0 or later; older versions open as before. The link is a local connection on this computer (127.0.0.1) only.</value></data>
+  <data name="Perf_Title" xml:space="preserve"><value>Performance</value></data>
+  <data name="Menu_Help_Performance" xml:space="preserve"><value>_Performance…</value></data>
+  <data name="Perf_Window" xml:space="preserve"><value>The last {0} minutes, measured on this computer. Only feature names and times; no file names or contents.</value></data>
+  <data name="Perf_Stalls" xml:space="preserve"><value>Interface stalls (moments it did not react to input)</value></data>
+  <data name="Perf_StallCounts" xml:space="preserve"><value>{0} stutters (over 0.1 s) · {1} freezes (over 0.5 s) · {2} hangs (over 2 s)</value></data>
+  <data name="Perf_StallLine" xml:space="preserve"><value>{0}  {1} ms, busy in: {2}</value></data>
+  <data name="Perf_BusyNone" xml:space="preserve"><value>no timed feature</value></data>
+  <data name="Perf_None" xml:space="preserve"><value>None.</value></data>
+  <data name="Perf_TopUi" xml:space="preserve"><value>Most time on the interface thread</value></data>
+  <data name="Perf_TopBackground" xml:space="preserve"><value>Most time in the background</value></data>
+  <data name="Perf_CostLine" xml:space="preserve"><value>{0}: {1} ms in {2} runs (longest {3} ms)</value></data>
+  <data name="Perf_Keys" xml:space="preserve"><value>Typing (from a key press to the next frame)</value></data>
+  <data name="Perf_KeysLine" xml:space="preserve"><value>median {0} ms · 95 % under {1} ms · over the last {2} keys</value></data>
+  <data name="Perf_KeysNone" xml:space="preserve"><value>No keys typed yet.</value></data>
+  <data name="Perf_Project" xml:space="preserve"><value>Open project</value></data>
+  <data name="Perf_ProjectLine" xml:space="preserve"><value>{0} files · {1} stations · {2} legs · {3} diagnostics</value></data>
+  <data name="Perf_NoProject" xml:space="preserve"><value>No project open.</value></data>
+  <data name="Perf_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Perf_ChipSlow" xml:space="preserve"><value>Slow</value></data>
+  <data name="Perf_ChipSlowTip" xml:space="preserve"><value>The interface froze recently. Click for what kept it busy.</value></data>
+  <data name="Perf_Profile_Standard" xml:space="preserve"><value>Standard</value></data>
+  <data name="Perf_Profile_LargeProject" xml:space="preserve"><value>Large project</value></data>
+  <data name="Perf_Profile_LowResources" xml:space="preserve"><value>Low resources</value></data>
+  <data name="Perf_Profile_Auto" xml:space="preserve"><value>Auto (Large project for large projects)</value></data>
+  <data name="Perf_Profile_Custom" xml:space="preserve"><value>with your own changes</value></data>
+  <data name="Perf_ProfileForProject" xml:space="preserve"><value>Profile for this project:</value></data>
+  <data name="Perf_DefaultForAll" xml:space="preserve"><value>Default for projects without their own:</value></data>
+  <data name="Perf_ProfileDefault" xml:space="preserve"><value>Default ({0})</value></data>
+  <data name="Perf_ProfileInForce" xml:space="preserve"><value>Profile in force: {0}</value></data>
+  <data name="Perf_ProfileChanges" xml:space="preserve"><value>It changes, for this project only (your own settings stay as they are):</value></data>
+  <data name="Perf_ProfileNoChanges" xml:space="preserve"><value>It changes nothing: your own settings apply.</value></data>
+  <data name="Perf_On" xml:space="preserve"><value>on</value></data>
+  <data name="Perf_Off" xml:space="preserve"><value>off</value></data>
+  <data name="Perf_Knob_ValidateOnType" xml:space="preserve"><value>Check the whole project while typing</value></data>
+  <data name="Perf_Knob_AutoRecalcLeads" xml:space="preserve"><value>Live leads while typing</value></data>
+  <data name="Perf_Knob_EnableProjectAnalytics" xml:space="preserve"><value>Project statistics and charts</value></data>
+  <data name="Perf_Knob_EnableObjectBrowserEntities" xml:space="preserve"><value>Object Browser entity tabs</value></data>
+  <data name="Perf_Knob_EnableTodoScan" xml:space="preserve"><value>TODO scan</value></data>
+  <data name="Perf_Knob_EnableMediaScan" xml:space="preserve"><value>Media scan</value></data>
+  <data name="Perf_Knob_EnableModel3DAutoPreview" xml:space="preserve"><value>Load the 3D model after compiling</value></data>
+  <data name="Perf_Knob_EditorShowMinimap" xml:space="preserve"><value>Editor minimap</value></data>
+  <data name="Perf_Knob_DiagnosticsWorkspaceScope" xml:space="preserve"><value>Diagnostics for the whole project</value></data>
+  <data name="Perf_Knob_EnableLivePreview" xml:space="preserve"><value>Mainline preview</value></data>
+  <data name="Perf_Knob_EnableMapAutoPreview" xml:space="preserve"><value>Map preview after compiling</value></data>
+  <data name="Perf_Knob_EditorShowIndentGuides" xml:space="preserve"><value>Indent guides</value></data>
+  <data name="Perf_Knob_GitFetchOnOpen" xml:space="preserve"><value>Git fetch when a project opens</value></data>
+  <data name="Perf_Knob_MaxHighlightLines" xml:space="preserve"><value>Highlight files up to (lines)</value></data>
+  <data name="Perf_Knob_MaxHighlightKB" xml:space="preserve"><value>Highlight files up to (KB)</value></data>
+  <data name="Perf_Knob_MaxParseLines" xml:space="preserve"><value>Check files up to (lines)</value></data>
+  <data name="Perf_Knob_MaxParseKB" xml:space="preserve"><value>Check files up to (KB)</value></data>
+  <data name="Perf_SuggestLargeTitle" xml:space="preserve"><value>This is a large project</value></data>
+  <data name="Perf_SuggestLargeMsg" xml:space="preserve"><value>{0} files and {1} stations. The Large project profile turns off the whole-project check while typing, live leads, statistics, the TODO and media scans and loading the 3D model after compiling, for this project only.</value></data>
+  <data name="Perf_SuggestSlowTitle" xml:space="preserve"><value>The interface is slow on this project</value></data>
+  <data name="Perf_SuggestSlowMsg" xml:space="preserve"><value>It froze {0} times in the last two minutes, mostly in {1}. The {2} profile turns off the costliest features for this project only.</value></data>
+  <data name="Perf_SuggestTypingMsg" xml:space="preserve"><value>Typing takes up to {0} ms per key here. The {1} profile turns off the costliest features for this project only.</value></data>
+  <data name="Perf_Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="Perf_ShowDetails" xml:space="preserve"><value>Show details</value></data>
+  <data name="Perf_NotNow" xml:space="preserve"><value>Not now</value></data>
+  <data name="Perf_DontSuggest" xml:space="preserve"><value>Don't suggest for this project</value></data>
+  <data name="Perf_Applied" xml:space="preserve"><value>The {0} profile is on for this project. Help ▸ Performance changes it.</value></data>
+  <data name="Perf_AppliedReplaced" xml:space="preserve"><value>The {0} profile is on for this project, in place of the project's own changes. Help ▸ Performance changes it.</value></data>
+  <data name="Perf_ReplacesOwnChanges" xml:space="preserve"><value>This project has its own changes to its profile; choosing a profile here replaces them.</value></data>
+  <data name="Pref_Src_Profile" xml:space="preserve"><value>{0} profile</value></data>
+  <data name="Pref_Src_Project" xml:space="preserve"><value>Project setting</value></data>
+  <data name="Pref_Src_DefaultProfileTip" xml:space="preserve"><value>Set by the {0} profile, the default for projects without a profile of their own.</value></data>
+  <data name="Pref_Src_ProjectProfileTip" xml:space="preserve"><value>Set by the {0} profile, chosen for this project.</value></data>
+  <data name="Pref_Src_ProjectTip" xml:space="preserve"><value>Changed for this project only.</value></data>
+  <data name="Pref_Src_ProfileSets" xml:space="preserve"><value>The {0} profile's value: {1}.</value></data>
+  <data name="Pref_Src_Yours" xml:space="preserve"><value>Your setting: {0}.</value></data>
+  <data name="Pref_Src_EditTip" xml:space="preserve"><value>Changing it here changes it for this project only; your own setting stays as it is.</value></data>
+  <data name="Pref_Src_UseMine" xml:space="preserve"><value>Use my setting</value></data>
+  <data name="Pref_SourceNote_Profile" xml:space="preserve"><value>The {0} profile is on for this project; the marked settings come from it or from the project's own changes, and changing them here changes this project only. Help ▸ Performance changes the profile.</value></data>
+  <data name="Pref_SourceNote_Project" xml:space="preserve"><value>This project has its own values for the marked settings; changing them here changes this project only. Help ▸ Performance changes the profile.</value></data>
   <data name="MapiahLink_NextChange" xml:space="preserve"><value>Next Change in Mapiah</value></data>
   <data name="MapiahLink_PreviousChange" xml:space="preserve"><value>Previous Change in Mapiah</value></data>
   <data name="Kb_Cmd_NextMapiahChange" xml:space="preserve"><value>Next Change in Mapiah</value></data>
