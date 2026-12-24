@@ -72,7 +72,8 @@ race the UI.
 
 `GitHistoryUiTests` and `GitPolishUiTests` build throw-away repositories from the invented fixture
 (identity set in the repository, never globally) and drive the git features end to end: the diff
-editor, History, blame, the check before a commit and its **Go to** (`#Git.Commit.CheckItem.GoTo`), the
+editor, History and its graph (`#History.Branches`, `#History.Filter.*`; a row's name says what the graph
+shows), blame, the check before a commit and its **Go to** (`#Git.Commit.CheckItem.GoTo`), the
 Git log naming each operation (`#GitLog.Row.Operation`), the coordinates guard before a push
 (`#Git.Guard.*`), What changed from a commit (`#History.WhatChanged`, `#ChangeReport.*`) and
 **Combine additions** on a conflict (`#SourceControl.Conflict.Combine`). Git is allowed in the folder

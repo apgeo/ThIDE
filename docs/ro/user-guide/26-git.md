@@ -812,6 +812,7 @@ diferențele fișierului.
 Pentru commitul selectat:
 
 - **Revert**: face un commit nou care îl anulează (vezi [Revert pentru un commit](#revert-pentru-un-commit)).
+  Se oferă pentru commiturile ramurii curente.
 - **Etichetă…**: numește commitul cu o etichetă (vezi [Etichetele](#etichetele)).
 - **Ramură nouă…**: pornește o ramură de la acest commit (vezi [Ramurile](#ramurile)).
 - **Copiază hash-ul**: pune identificatorul complet al commitului în clipboard.
@@ -821,8 +822,38 @@ Pentru commitul selectat:
 - **Compilează cum era aici**: compilează proiectul cum era la acest commit și îl compară cu cel de
   azi (vezi [Proiectul așa cum era](#proiectul-așa-cum-era)).
 
-Istoricul este o listă simplă; îmbinările apar ca un singur commit (fișierele lor se compară cu
-primul părinte).
+Fișierele unei îmbinări se compară cu primul ei părinte.
+
+### Graficul
+
+În stânga listei, fiecare commit este un semn pe o linie, iar linia coboară spre commitul pe care se
+bazează. Cât timp s-a lucrat pe rând, este o singură linie. Acolo unde doi oameni au lucrat în același
+timp sau pe ramuri separate, liniile se despart și se întâlnesc din nou la îmbinare.
+
+- Fiecare coloană are culoarea și semnul ei (cerc, pătrat, romb, triunghi), o **îmbinare** are semnul
+  gol, iar commitul la care se află fișierele dumneavoastră are un inel în jur.
+- Etichetele arată **ramurile** și **etichetele git** de la un commit: o bifurcație pentru o ramură de
+  pe acest calculator, un nor pentru o ramură din depozitul la distanță, un semn de etichetă pentru o
+  etichetă git. Ramura curentă este marcată cu ●.
+- **↑** marchează un commit care nu este încă în niciun depozit la distanță (netrimis), **↓** unul pe
+  care ramura la distanță îl are, iar ramura dumneavoastră nu l-a primit încă (neadus; apare cu **Toate
+  ramurile**).
+- Țineți indicatorul pe un rând ca să citiți același lucru în cuvinte. Cititoarele de ecran îl citesc
+  odată cu rândul.
+
+**Ramura curentă** arată ce conține ramura curentă; alegeți **Toate ramurile** pentru a vedea toate
+ramurile și etichetele. Ramura curentă păstrează coloana din stânga.
+
+### Filtrarea istoricului
+
+**Filtru** deschide trei casete: un **fișier sau dosar** (o cale din proiect), un **autor** (o parte din
+nume sau din adresa de e-mail) și **text din mesaj**. Un commit se arată când corespunde tuturor
+casetelor completate. Majusculele și diacriticele nu contează: *stefan* găsește *Ștefan*. Rândul de
+dedesubt spune câte commituri se arată.
+
+Cu un filtru pus, o linie continuă înseamnă tot „se bazează direct pe”. O **linie întreruptă** trece
+peste commituri pe care filtrul le lasă deoparte. **Golește** golește casetele, iar închiderea
+rândului **Filtru** scoate filtrele.
 
 ## Ce s-a schimbat
 

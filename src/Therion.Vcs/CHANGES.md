@@ -8,6 +8,25 @@
   without downloading Git LFS files. `RevisionExport.Gaps` names what could not be written: LFS
   pointers, submodules, symbolic links that leave the version. Migration: none.
 
+## 2026-12 — the history graph
+
+### Additive API
+- `CommitGraphLayout`: puts commits (`GraphCommit`, newest first, each before its parents) in lanes and
+  gives the lines of each row (`GraphRow`, `GraphLine`). Pure and deterministic; `Append` lays out a
+  history a page at a time without changing earlier rows.
+- `CommitGraphFold`: leaves out the commits a filter hides and links the shown ones to their nearest
+  shown ancestors; such a link has `SkipsCommits` set, so it is never taken for a parent link.
+- `HistoryGraph`: the commits of the current branch or of every branch and tag (`HistoryQuery`: file or
+  folder, author, message text; they combine), as a `HistoryIndex` read a page at a time (`PageAsync`);
+  where the branches and tags are (`GitRefSnapshot`, `GitRef`); what is not pushed, not pulled or not on
+  the current branch (`HistoryMarks`). `MergeSubject` reads the branch names from a merge's subject.
+- `GitRunner.RunWithInputAsync` has an overload that takes `GitRunOptions`. Migration: none.
+
+### Fixed
+- `GitLog.ReadAsync` for a file repeated commits on its second and later pages when other commits lay in
+  between (git's `--skip` counts every commit with `--follow`). Pages now follow each other. Migration:
+  none; a consumer that dropped the repeated commits itself no longer has to.
+
 ## 2026-12 — built for .NET 10 as well as .NET 8
 
 ### Build change

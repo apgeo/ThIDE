@@ -751,7 +751,8 @@ editor. In a file's history, double-clicking a commit shows the file's diff dire
 
 For the selected commit:
 
-- **Revert**: make a new commit that undoes it (see [Revert a commit](#revert-a-commit)).
+- **Revert**: make a new commit that undoes it (see [Revert a commit](#revert-a-commit)). Offered for
+  commits of the current branch.
 - **Tag…**: name this commit with a tag (see [Tags](#tags)).
 - **New branch…**: start a branch at this commit (see [Branches](#branches)).
 - **Copy hash**: put the commit's full id on the clipboard.
@@ -761,8 +762,35 @@ For the selected commit:
 - **Compile as It Was Here**: compile the project as it was at this commit and compare it with today's
   (see [The project as it was](#the-project-as-it-was)).
 
-History is a plain list; merges show as single commits (their files are compared with their first
-parent).
+A merge's files are compared with its first parent.
+
+### The graph
+
+At the left of the list each commit is a sign on a line, and the line leads down to the commit it
+builds on. As long as everybody worked one after the other this is a single line. Where two people
+worked at the same time, or on separate branches, the lines part, and they come together again at the
+merge.
+
+- Each column has its own colour and its own sign (circle, square, diamond, triangle), a **merge** is
+  hollow, and the commit your files are at has a ring around it.
+- The labels name the **branches** and **tags** at a commit: a fork for a branch on this computer, a
+  cloud for a branch on the remote, a tag for a tag. The current branch is marked with ●.
+- **↑** marks a commit that is on no remote yet (not pushed), **↓** one that the remote branch has and
+  your branch has not received yet (not pulled; it shows with **All branches**).
+- Rest the pointer on a row to read the same in words. Screen readers read it with the row.
+
+**Current branch** shows what the current branch contains; choose **All branches** to see every branch
+and tag. The current branch keeps the leftmost column.
+
+### Filter the history
+
+**Filter** opens three boxes: a **file or folder** (a path in the project), an **author** (part of the
+name or e-mail address) and **text in the message**. A commit is shown when it meets all the boxes you
+filled in. Capitals and diacritics do not matter: *stefan* finds *Ștefan*. The line below says how many
+commits are shown.
+
+With a filter on, a solid line still means "builds directly on". A **dashed line** passes over commits
+that the filter leaves out. **Clear** empties the boxes, and closing **Filter** takes the filters off.
 
 ## What changed
 

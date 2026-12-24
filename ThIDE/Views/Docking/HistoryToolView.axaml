@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:ThIDE.ViewModels.Docking"
              xmlns:l="using:ThIDE.Resources"
+             xmlns:views="using:ThIDE.Views"
              x:Class="ThIDE.Views.Docking.HistoryToolView"
              x:CompileBindings="False"
              AutomationProperties.AutomationId="History.View"
@@ -11,6 +12,16 @@
         <Border DockPanel.Dock="Top" BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="8,4">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+                    <ComboBox SelectedIndex="{Binding History.BranchChoice}" ToolTip.Tip="{l:Loc Git_History_BranchChoiceTip}"
+                              FontSize="12" Padding="8,2" MinHeight="0" VerticalAlignment="Stretch"
+                              AutomationProperties.Name="{l:Loc Git_History_BranchChoice}"
+                              AutomationProperties.AutomationId="History.Branches">
+                        <ComboBoxItem Content="{l:Loc Git_History_CurrentBranch}" />
+                        <ComboBoxItem Content="{l:Loc Git_History_AllBranches}" />
+                    </ComboBox>
+                    <ToggleButton Content="{l:Loc Git_History_Filter}" ToolTip.Tip="{l:Loc Git_History_FilterTip}"
+                                  IsChecked="{Binding History.IsFilterOpen}"
+                                  AutomationProperties.AutomationId="History.Filter" />
                     <Button Content="{l:Loc Git_History_WholeRepository}" ToolTip.Tip="{l:Loc Git_History_WholeRepositoryTip}"
                             Command="{Binding History.ShowRepositoryCommand}" IsVisible="{Binding History.IsFiltered}"
                             AutomationProperties.AutomationId="History.WholeRepository" />
@@ -23,6 +34,25 @@
                            AutomationProperties.AutomationId="History.Scope" />
             </DockPanel>
         </Border>
+        <!-- The filters: a commit is listed when it meets all of them. Applied while typing; Enter applies at once. -->
+        <Border DockPanel.Dock="Top" BorderBrush="Gray" BorderThickness="0,0,0,1" Padding="8,4" IsVisible="{Binding History.IsFilterOpen}">
+            <Grid ColumnDefinitions="*,*,*,Auto" ColumnSpacing="6">
+                <Grid.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding History.ApplyFiltersCommand}" />
+                </Grid.KeyBindings>
+                <TextBox Grid.Column="0" Text="{Binding History.FilterPath}" PlaceholderText="{l:Loc Git_History_FilterPath}"
+                         AutomationProperties.Name="{l:Loc Git_History_FilterPath}" AutomationProperties.AutomationId="History.Filter.Path" />
+                <TextBox Grid.Column="1" Text="{Binding History.FilterAuthor}" PlaceholderText="{l:Loc Git_History_FilterAuthor}"
+                         AutomationProperties.Name="{l:Loc Git_History_FilterAuthor}" AutomationProperties.AutomationId="History.Filter.Author" />
+                <TextBox Grid.Column="2" Text="{Binding History.FilterText}" PlaceholderText="{l:Loc Git_History_FilterText}"
+                         AutomationProperties.Name="{l:Loc Git_History_FilterText}" AutomationProperties.AutomationId="History.Filter.Text" />
+                <Button Grid.Column="3" Content="{l:Loc Git_History_FilterClear}" ToolTip.Tip="{l:Loc Git_History_FilterClearTip}"
+                        Command="{Binding History.ClearFiltersCommand}" AutomationProperties.AutomationId="History.Filter.Clear" />
+            </Grid>
+        </Border>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding History.FilterStatus}" IsVisible="{Binding History.HasFilterStatus}"
+                   FontSize="11" Foreground="Gray" Margin="8,3" TextWrapping="Wrap"
+                   AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="History.FilterStatus" />
         <TextBlock DockPanel.Dock="Top" Text="{Binding History.Message}" IsVisible="{Binding History.HasMessage}"
                    TextWrapping="Wrap" Margin="8,4" Foreground="Gray" AutomationProperties.AutomationId="History.Message" />
 
@@ -59,17 +89,41 @@
                     </ListBox.ContextMenu>
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <StackPanel Spacing="1" Margin="0,1" ToolTip.Tip="{Binding Oid}">
-                                <DockPanel>
-                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ShortOid}" FontFamily="Cascadia Mono,Consolas,Menlo,monospace"
-                                               FontSize="11" Foreground="Gray" Margin="8,0,0,0" VerticalAlignment="Center" />
-                                    <Border DockPanel.Dock="Right" IsVisible="{Binding HasRefs}" Background="#331F6FEB" CornerRadius="3" Padding="4,0" Margin="6,0,0,0">
-                                        <TextBlock Text="{Binding Refs}" FontSize="11" />
-                                    </Border>
-                                    <TextBlock Text="{Binding Subject}" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="History.Row.Subject" />
-                                </DockPanel>
-                                <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="Gray" TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
+                            <DockPanel ToolTip.Tip="{Binding Tip}">
+                                <!-- Outside the row's margin: the lines of one row meet those of the next. -->
+                                <views:HistoryGraphCell DockPanel.Dock="Left" Row="{Binding Row}" IsMerge="{Binding IsMerge}" IsHead="{Binding IsHead}" />
+                                <StackPanel Spacing="1" Margin="4,4,0,4">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding ShortOid}" FontFamily="Cascadia Mono,Consolas,Menlo,monospace"
+                                                   FontSize="11" Foreground="Gray" Margin="8,0,0,0" VerticalAlignment="Center" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Mark}" IsVisible="{Binding HasMark}" ToolTip.Tip="{Binding MarkText}"
+                                                   FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                   AutomationProperties.AutomationId="History.Row.Mark" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding MoreLabels}" IsVisible="{Binding HasMoreLabels}"
+                                                   FontSize="11" Margin="4,0,0,0" VerticalAlignment="Center" />
+                                        <ItemsControl DockPanel.Dock="Right" ItemsSource="{Binding ShownLabels}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Classes="historyLabel" Classes.current="{Binding IsCurrent}" ToolTip.Tip="{Binding Description}">
+                                                        <StackPanel Orientation="Horizontal" Spacing="3">
+                                                            <PathIcon Data="{DynamicResource Icon.Branch}" IsVisible="{Binding IsLocal}" Width="10" Height="10" />
+                                                            <PathIcon Data="{DynamicResource Icon.Cloud}" IsVisible="{Binding IsRemote}" Width="10" Height="10" />
+                                                            <PathIcon Data="{DynamicResource Icon.Tag}" IsVisible="{Binding IsTag}" Width="10" Height="10" />
+                                                            <TextBlock Text="{Binding Text}" FontSize="11" MaxWidth="160" TextTrimming="CharacterEllipsis"
+                                                                       AutomationProperties.AutomationId="History.Row.Label" />
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <TextBlock Text="{Binding Subject}" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="History.Row.Subject" />
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="Gray" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </DockPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
@@ -131,9 +185,24 @@
     </DockPanel>
 
     <UserControl.Styles>
-        <!-- Screen readers (and UI tests) name each commit by its subject, and each file by its name. -->
+        <!-- Screen readers (and UI tests) name each commit by its subject and what the graph shows, and each file by its name. -->
         <Style Selector="ListBox#Commits > ListBoxItem">
-            <Setter Property="AutomationProperties.Name" Value="{Binding Subject}" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+            <!-- No space above and below: the graph's lines run on from row to row. -->
+            <Setter Property="Padding" Value="4,0,8,0" />
+            <Setter Property="MinHeight" Value="0" />
+        </Style>
+        <Style Selector="Border.historyLabel">
+            <Setter Property="Background" Value="#331F6FEB" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="3" />
+            <Setter Property="Padding" Value="4,0" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+        </Style>
+        <Style Selector="Border.historyLabel.current">
+            <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+            <Setter Property="TextElement.FontWeight" Value="SemiBold" />
         </Style>
         <Style Selector="ListBox.historyFiles > ListBoxItem">
             <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
