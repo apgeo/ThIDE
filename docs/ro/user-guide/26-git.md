@@ -888,7 +888,7 @@ hărțile lângă cele de azi. Porniți de la una dintre acestea:
 Când versiunea veche are mai multe thconfig-uri, ThIDE întreabă pe care să-l compileze și îl propune
 pe cel activ, dacă exista atunci. Compilarea rulează în fundal, într-un dosar temporar. Fișierele
 dumneavoastră, ultima compilare și proiectul deschis rămân cum sunt, iar dumneavoastră puteți lucra și
-compila mai departe. Vizualizarea **Cum era** (implicit jos) arată progresul, cu **Anulează**, apoi:
+compila mai departe. Vizualizarea **Cum era** (implicit jos) arată progresul, cu **Renunță**, apoi:
 
 - lungimea, topografiile, vizele și stațiile de atunci și de azi, cu diferența. Se arată două lungimi:
   cea calculată de ThIDE și cea raportată de Therion în jurnalul lui. Lungimea de azi dată de Therion
@@ -904,10 +904,10 @@ compila mai departe. Vizualizarea **Cum era** (implicit jos) arată progresul, c
 Numerele de azi se citesc din fișiere așa cum sunt salvate. Fără Therion pe acest calculator,
 numerele se arată oricum, fără hărți.
 
-**Comenzile versiunii vechi.** Hook-urile, sarcinile și macrocomenzile nu rulează niciodată. Când
+**Comenzile versiunii vechi.** Hook-urile, sarcinile și macrourile nu rulează niciodată. Când
 fișierele vechi conțin linii `system` sau când `therion.ini` numește programe de rulat, ThIDE le
 enumeră și întreabă de fiecare dată: **Compilează fără ele** (alegerea obișnuită), **Rulează-le** sau
-**Anulează**. Încrederea acordată proiectului de azi nu le acoperă. Comenzile pe care le lăsați să
+**Renunță**. Încrederea acordată proiectului de azi nu le acoperă. Comenzile pe care le lăsați să
 ruleze au drepturile dumneavoastră și pot schimba fișiere din afara dosarului temporar.
 
 **Ieșiri care duc în altă parte.** Un thconfig vechi poate scrie la o cale absolută, în `../` sau

@@ -4065,29 +4065,29 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Git_ShowChangesInMapiah" xml:space="preserve"><value>Show Changes in Mapiah</value></data>
   <data name="MapiahLink_ShowChangesFailed" xml:space="preserve"><value>Mapiah could not show the sketch. Check that it is installed (Settings → External Tools).</value></data>
   <data name="Tool_PastBuild" xml:space="preserve"><value>As It Was</value></data>
-  <data name="Past_Menu" xml:space="preserve"><value>Build the Project as It Was…</value></data>
-  <data name="Past_FromCommit" xml:space="preserve"><value>Build as It Was Here</value></data>
-  <data name="Past_FromCommitTip" xml:space="preserve"><value>Builds the project as it was at this commit with Therion, in a temporary folder, and compares its lengths and maps with today's. Your files are not changed.</value></data>
-  <data name="Git_Tag_BuildAsItWas" xml:space="preserve"><value>Build as it was</value></data>
-  <data name="Git_Tag_BuildAsItWasTip" xml:space="preserve"><value>Builds the project as it was at this tag with Therion, in a temporary folder, and compares its lengths and maps with today's.</value></data>
-  <data name="GitLog_Op_PastBuild" xml:space="preserve"><value>Build as it was</value></data>
-  <data name="Past_Hint" xml:space="preserve"><value>Builds an older version of the project with Therion in a temporary folder and compares its lengths and maps with today's. Start it from a commit in History, from a tag, or with Choose a Version.</value></data>
+  <data name="Past_Menu" xml:space="preserve"><value>Compile the Project as It Was…</value></data>
+  <data name="Past_FromCommit" xml:space="preserve"><value>Compile as It Was Here</value></data>
+  <data name="Past_FromCommitTip" xml:space="preserve"><value>Compiles the project as it was at this commit with Therion, in a temporary folder, and compares its lengths and maps with today's. Your files are not changed.</value></data>
+  <data name="Git_Tag_BuildAsItWas" xml:space="preserve"><value>Compile as it was</value></data>
+  <data name="Git_Tag_BuildAsItWasTip" xml:space="preserve"><value>Compiles the project as it was at this tag with Therion, in a temporary folder, and compares its lengths and maps with today's.</value></data>
+  <data name="GitLog_Op_PastBuild" xml:space="preserve"><value>Compile as it was</value></data>
+  <data name="Past_Hint" xml:space="preserve"><value>Compiles an older version of the project with Therion in a temporary folder and compares its lengths and maps with today's. Start it from a commit in History, from a tag, or with Choose a Version.</value></data>
   <data name="Past_TitleFmt" xml:space="preserve"><value>The project as it was: {0}</value></data>
   <data name="Past_Step_Reading" xml:space="preserve"><value>Reading the version…</value></data>
   <data name="Past_Step_Copying" xml:space="preserve"><value>Writing its files to a temporary folder…</value></data>
   <data name="Past_Step_Comparing" xml:space="preserve"><value>Comparing the survey data with today's…</value></data>
-  <data name="Past_Step_Building" xml:space="preserve"><value>Therion is building the old version…</value></data>
-  <data name="Past_DoneFmt" xml:space="preserve"><value>Built with Therion {0}.</value></data>
-  <data name="Past_Cancelled" xml:space="preserve"><value>Cancelled.</value></data>
+  <data name="Past_Step_Building" xml:space="preserve"><value>Therion is compiling the old version…</value></data>
+  <data name="Past_DoneFmt" xml:space="preserve"><value>Compiled with Therion {0}.</value></data>
+  <data name="Past_Cancelled" xml:space="preserve"><value>Canceled.</value></data>
   <data name="Past_Problem" xml:space="preserve"><value>Problem</value></data>
-  <data name="Past_FailedFmt" xml:space="preserve"><value>The version could not be built: {0}</value></data>
+  <data name="Past_FailedFmt" xml:space="preserve"><value>The version could not be compiled: {0}</value></data>
   <data name="Past_NoTherion" xml:space="preserve"><value>Therion was not found, so there are no maps to show. The numbers below are computed by ThIDE. Set the path in Settings ▸ External Tools.</value></data>
   <data name="Past_TherionFailedFmt" xml:space="preserve"><value>Therion ended with an error (exit code {0}). The Log tab shows why.</value></data>
   <data name="Past_NotStarted" xml:space="preserve"><value>Therion was not started: the old version needs files that git does not have. They are listed below.</value></data>
   <data name="Past_NoSuchVersionFmt" xml:space="preserve"><value>There is no commit, tag or branch named “{0}”.</value></data>
-  <data name="Past_NoConfiguration" xml:space="preserve"><value>That version has no thconfig, so there is nothing to build.</value></data>
-  <data name="Past_CannotCheckFmt" xml:space="preserve"><value>{0} was not built: ThIDE cannot make sure that building it would leave the files outside the temporary folder alone.</value></data>
-  <data name="Past_BuildAnyway" xml:space="preserve"><value>Build Anyway</value></data>
+  <data name="Past_NoConfiguration" xml:space="preserve"><value>That version has no thconfig, so there is nothing to compile.</value></data>
+  <data name="Past_CannotCheckFmt" xml:space="preserve"><value>{0} was not compiled: ThIDE cannot make sure that compiling it would leave the files outside the temporary folder alone.</value></data>
+  <data name="Past_BuildAnyway" xml:space="preserve"><value>Compile Anyway</value></data>
   <data name="Past_BuildAnywayTip" xml:space="preserve"><value>Starts Therion although files are missing. It will probably stop at the first one.</value></data>
   <data name="Past_PickButton" xml:space="preserve"><value>Choose a Version…</value></data>
   <data name="Past_Remove" xml:space="preserve"><value>Remove</value></data>
@@ -4097,7 +4097,7 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Past_NoLog" xml:space="preserve"><value>Therion has not run.</value></data>
   <data name="Past_MissingTitle" xml:space="preserve"><value>Missing from the old version</value></data>
   <data name="Past_MissingFmt" xml:space="preserve"><value>{0} ({1}, line {2}): {3}.</value></data>
-  <data name="Past_MissingOptionalFmt" xml:space="preserve"><value>{0} ({1}, line {2}): {3}. A picture or sketch, so the build goes on.</value></data>
+  <data name="Past_MissingOptionalFmt" xml:space="preserve"><value>{0} ({1}, line {2}): {3}. A picture or sketch, so the compile goes on.</value></data>
   <data name="Past_Missing_NotInVersion" xml:space="preserve"><value>not in git at that version (never added, or ignored)</value></data>
   <data name="Past_Missing_OutsideRepository" xml:space="preserve"><value>outside the repository, and not on this computer</value></data>
   <data name="Past_Missing_LfsPointer" xml:space="preserve"><value>kept with Git LFS, and not downloaded here</value></data>
@@ -4110,7 +4110,7 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Past_MetresFmt" xml:space="preserve"><value>{0} m</value></data>
   <data name="Past_Total_Length" xml:space="preserve"><value>Length (computed by ThIDE)</value></data>
   <data name="Past_Total_LengthTherion" xml:space="preserve"><value>Length (reported by Therion)</value></data>
-  <data name="Past_OldLogFmt" xml:space="preserve"><value>{0} (from a build older than today's files)</value></data>
+  <data name="Past_OldLogFmt" xml:space="preserve"><value>{0} (from a compile older than today's files)</value></data>
   <data name="Past_Total_Surveys" xml:space="preserve"><value>Surveys</value></data>
   <data name="Past_Total_Shots" xml:space="preserve"><value>Shots</value></data>
   <data name="Past_Total_Stations" xml:space="preserve"><value>Stations</value></data>
@@ -4123,11 +4123,11 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Past_OpenTodayNameFmt" xml:space="preserve"><value>Open today's {0}</value></data>
   <data name="Past_Output_NoToday" xml:space="preserve"><value>Today's project has no such file.</value></data>
   <data name="Past_Output_Today" xml:space="preserve"><value>Today's is up to date.</value></data>
-  <data name="Past_Output_TodayOld" xml:space="preserve"><value>Today's is older than today's survey files: build the project to compare.</value></data>
+  <data name="Past_Output_TodayOld" xml:space="preserve"><value>Today's is older than today's survey files: compile the project to compare.</value></data>
   <data name="Past_SurveysTitle" xml:space="preserve"><value>What changed from then to today, per survey</value></data>
   <data name="Past_NoSurveyChanges" xml:space="preserve"><value>The survey data is the same as today's.</value></data>
   <data name="Past_NotesTitle" xml:space="preserve"><value>Notes</value></data>
-  <data name="Past_Note_EntryFmt" xml:space="preserve"><value>Built from {0}.</value></data>
+  <data name="Past_Note_EntryFmt" xml:space="preserve"><value>Compiled from {0}.</value></data>
   <data name="Past_Note_OtherEntryFmt" xml:space="preserve"><value>Today's project has no such thconfig, so its numbers are those of {0}.</value></data>
   <data name="Past_Note_NoToday" xml:space="preserve"><value>Today's project has no thconfig to compare with.</value></data>
   <data name="Past_Note_Saved" xml:space="preserve"><value>Today's numbers are read from the files as they are saved.</value></data>
@@ -4138,17 +4138,17 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Past_Note_ExternalFmt" xml:space="preserve"><value>{0} is outside the repository and was read as it is today.</value></data>
   <data name="Past_Note_UnreadThenFmt" xml:space="preserve"><value>Not read completely in the old version, so its numbers may be too small: {0}</value></data>
   <data name="Past_Note_UnreadTodayFmt" xml:space="preserve"><value>Not read completely today, so today's numbers may be too small: {0}</value></data>
-  <data name="Past_Build" xml:space="preserve"><value>Build</value></data>
-  <data name="Past_PickTitle" xml:space="preserve"><value>Build the project as it was</value></data>
+  <data name="Past_Build" xml:space="preserve"><value>Compile</value></data>
+  <data name="Past_PickTitle" xml:space="preserve"><value>Compile the project as it was</value></data>
   <data name="Past_PickIntro" xml:space="preserve"><value>Choose a tag or a commit:</value></data>
   <data name="Past_PickOther" xml:space="preserve"><value>Or type a commit, a tag or a branch:</value></data>
   <data name="Past_PickTagFmt" xml:space="preserve"><value>Tag {0}</value></data>
   <data name="Past_ConfigurationTitle" xml:space="preserve"><value>Which thconfig?</value></data>
-  <data name="Past_ConfigurationFmt" xml:space="preserve"><value>{0} has several. Choose the one to build:</value></data>
+  <data name="Past_ConfigurationFmt" xml:space="preserve"><value>{0} has several. Choose the one to compile:</value></data>
   <data name="Past_CommandsTitle" xml:space="preserve"><value>The old version runs commands</value></data>
-  <data name="Past_CommandsFmt" xml:space="preserve"><value>Building {0} would run these commands on your computer:</value></data>
-  <data name="Past_CommandsWarning" xml:space="preserve"><value>They run with your permissions and can change files outside the temporary folder, today's maps too. Trusting today's project does not cover them. Without them, the maps and models are built all the same.</value></data>
-  <data name="Past_CommandsWithout" xml:space="preserve"><value>Build Without Them</value></data>
+  <data name="Past_CommandsFmt" xml:space="preserve"><value>Compiling {0} would run these commands on your computer:</value></data>
+  <data name="Past_CommandsWarning" xml:space="preserve"><value>They run with your permissions and can change files outside the temporary folder, today's maps too. Trusting today's project does not cover them. Without them, the maps and models are compiled all the same.</value></data>
+  <data name="Past_CommandsWithout" xml:space="preserve"><value>Compile Without Them</value></data>
   <data name="Past_CommandsRun" xml:space="preserve"><value>Run Them</value></data>
   <data name="Past_TrustReason" xml:space="preserve"><value>you asked to run the commands of an older version of it</value></data>
 </root>
