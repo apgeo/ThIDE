@@ -46,6 +46,8 @@
                             <MenuItem Header="{Binding History.WhatChangedLabel}" Command="{Binding History.WhatChangedCommand}"
                                       IsEnabled="{Binding History.CanShowWhatChanged}"
                                       AutomationProperties.AutomationId="History.Menu.WhatChanged" />
+                            <MenuItem Header="{l:Loc Past_FromCommit}" Command="{Binding History.BuildAsItWasCommand}" IsEnabled="{Binding History.HasSelection}"
+                                      AutomationProperties.AutomationId="History.Menu.BuildAsItWas" />
                             <Separator />
                             <MenuItem Header="{l:Loc Git_History_Revert}" Command="{Binding History.RevertCommand}" IsEnabled="{Binding History.CanRevert}"
                                       AutomationProperties.AutomationId="History.Menu.Revert" />
@@ -96,6 +98,8 @@
                     <Button Content="{Binding History.WhatChangedLabel}" ToolTip.Tip="{l:Loc Git_History_WhatChangedTip}"
                             Command="{Binding History.WhatChangedCommand}" IsEnabled="{Binding History.CanShowWhatChanged}"
                             AutomationProperties.AutomationId="History.WhatChanged" />
+                    <Button Content="{l:Loc Past_FromCommit}" ToolTip.Tip="{l:Loc Past_FromCommitTip}" Command="{Binding History.BuildAsItWasCommand}"
+                            AutomationProperties.AutomationId="History.BuildAsItWas" />
                 </WrapPanel>
                 <ListBox Grid.Row="2" Classes="historyFiles" ItemsSource="{Binding History.Files}" AutomationProperties.AutomationId="History.Files"
                          ToolTip.Tip="{l:Loc Git_History_FilesTip}">

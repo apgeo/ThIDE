@@ -271,6 +271,8 @@ public sealed partial class GitSyncService
 
     // ---- tags ----------------------------------------------------------------------------------
 
+    public event EventHandler<PastVersionChoice>? PastBuildRequested;
+
     public Task ShowTagsAsync() => RunCoreAsync(GitOperationNames.Tags, quiet: false, async ctx =>
     {
         var tags = new GitTags(ctx.Runner, ctx.Repository);
@@ -297,6 +299,10 @@ public sealed partial class GitSyncService
                 break;
             case TagAction.OpenReadOnly when choice.Tag is { } tag:
                 await OpenAtTagCoreAsync(ctx, tags, tag).ConfigureAwait(true);
+                break;
+            case TagAction.BuildAsItWas when choice.Tag is { } tag:
+                // Runs on its own: this git operation ends now.
+                PastBuildRequested?.Invoke(this, new PastVersionChoice("refs/tags/" + tag.Name, tag.Name, tag.Subject, true));
                 break;
         }
     });

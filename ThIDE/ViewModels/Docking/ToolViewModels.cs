@@ -326,6 +326,15 @@ public sealed class GitLogToolViewModel : ToolViewModelBase
         : base("GitLog", "Tool_GitLog", lang) => GitLog = gitLog;
 }
 
+/// <summary>As it was: an old version of the project built with Therion, beside today's.</summary>
+public sealed class PastBuildToolViewModel : ToolViewModelBase
+{
+    [JsonIgnore] public PastBuildViewModel Past { get; }
+    public PastBuildToolViewModel() : base("PastBuild", "Tool_PastBuild") => Past = new PastBuildViewModel();
+    public PastBuildToolViewModel(PastBuildViewModel past, ILanguageService? lang = null)
+        : base("PastBuild", "Tool_PastBuild", lang) => Past = past;
+}
+
 /// <summary>History: the commits of the repository, or of one file or folder, and what each changed.</summary>
 public sealed class HistoryToolViewModel : ToolViewModelBase
 {

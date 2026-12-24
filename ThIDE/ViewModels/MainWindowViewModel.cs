@@ -530,7 +530,8 @@ public partial class MainWindowViewModel : ViewModelBase
         SourceControlViewModel? sourceControl = null,
         HistoryViewModel? history = null,
         ChangeReportViewModel? changeReport = null,
-        MapiahLinkViewModel? mapiahLink = null)
+        MapiahLinkViewModel? mapiahLink = null,
+        PastBuildViewModel? pastBuild = null)
     {
         MapiahLink = mapiahLink;
         SourceControl = sourceControl ?? new SourceControlViewModel();
@@ -545,6 +546,8 @@ public partial class MainWindowViewModel : ViewModelBase
         ChangeReport = changeReport ?? new ChangeReportViewModel();
         ChangeReport.ShowRequested += (_, _) => OnUiThread(() => _factory.ShowToolById("ChangeReport"));
         History.WhatChangedRequested += (_, r) => OnUiThread(() => _ = ChangeReport.ShowAsync(r));
+        PastBuild = pastBuild ?? new PastBuildViewModel();
+        WirePastBuild(session);
         // A merge found in progress (a Sync that stopped on conflicts, or a project opened mid-merge):
         // the Merge Conflicts view shows itself.
         SourceControl.Conflicts.ShowRequested += (_, _) => OnUiThread(ToggleConflicts);

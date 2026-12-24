@@ -95,7 +95,7 @@ public enum OverwriteChoice { Cancel, Commit, PutAside }
 public enum StashAction { Apply, Restore, Drop }
 public sealed record StashChoice(StashEntry Entry, StashAction Action);
 
-public enum TagAction { Create, PushAll, Push, Delete, OpenReadOnly }
+public enum TagAction { Create, PushAll, Push, Delete, OpenReadOnly, BuildAsItWas }
 
 public enum BranchAction { Switch, Create, Delete }
 public sealed record BranchChoice(BranchAction Action, BranchInfo? Branch = null);
@@ -188,6 +188,8 @@ public interface IGitSyncService
     ChangeRange? LastIncoming { get; }
     /// <summary>Raised (on the UI thread) to show the "what changed" report for a range.</summary>
     event EventHandler<ChangeRange>? WhatChangedRequested;
+    /// <summary>Raised (on the UI thread) to build the project as it was at a tag.</summary>
+    event EventHandler<PastVersionChoice>? PastBuildRequested;
     /// <summary>Shows the report of what the last Sync or Pull brought in.</summary>
     void ShowLastIncoming();
 

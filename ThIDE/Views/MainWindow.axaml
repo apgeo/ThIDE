@@ -482,6 +482,7 @@
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.FileHistory" Header="{l:Loc Git_History_FileMenu}" Command="{Binding FileHistoryActiveCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Blame" Header="{l:Loc Git_Blame_Menu}" Command="{Binding ToggleBlameActiveCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.WhatChanged" Header="{l:Loc Git_Report_Menu}" Command="{Binding ToggleChangeReportCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.Git.BuildAsItWas" Header="{l:Loc Past_Menu}" Command="{Binding PastBuild.PickCommand}" IsEnabled="{Binding SourceControl.IsReady}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.GitLog" Header="{l:Loc GitLog_Menu}" Command="{Binding ToggleGitLogCommand}" />
                 <Separator />
                 <MenuItem AutomationProperties.AutomationId="Menu.Git.Branches" Header="{l:Loc Git_Branch_ShowMenu}" Command="{Binding SourceControl.ShowBranchesCommand}" IsEnabled="{Binding SourceControl.IsReady}" />

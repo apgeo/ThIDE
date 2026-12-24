@@ -4064,4 +4064,91 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="MapiahLink_ChangesOff" xml:space="preserve"><value>„Arată modificările git” este oprit, deci nu sunt modificări de parcurs</value></data>
   <data name="Git_ShowChangesInMapiah" xml:space="preserve"><value>Arată modificările în Mapiah</value></data>
   <data name="MapiahLink_ShowChangesFailed" xml:space="preserve"><value>Mapiah nu a putut afișa schița. Verifică dacă este instalat (Setări → Unelte externe).</value></data>
+  <data name="Tool_PastBuild" xml:space="preserve"><value>Cum era</value></data>
+  <data name="Past_Menu" xml:space="preserve"><value>Construiește proiectul așa cum era…</value></data>
+  <data name="Past_FromCommit" xml:space="preserve"><value>Construiește cum era aici</value></data>
+  <data name="Past_FromCommitTip" xml:space="preserve"><value>Construiește cu Therion proiectul așa cum era la acest commit, într-un folder temporar, și îi compară lungimile și hărțile cu cele de azi. Fișierele dumneavoastră nu se schimbă.</value></data>
+  <data name="Git_Tag_BuildAsItWas" xml:space="preserve"><value>Construiește cum era</value></data>
+  <data name="Git_Tag_BuildAsItWasTip" xml:space="preserve"><value>Construiește cu Therion proiectul așa cum era la această etichetă, într-un folder temporar, și îi compară lungimile și hărțile cu cele de azi.</value></data>
+  <data name="GitLog_Op_PastBuild" xml:space="preserve"><value>Construire cum era</value></data>
+  <data name="Past_Hint" xml:space="preserve"><value>Construiește cu Therion o versiune mai veche a proiectului, într-un folder temporar, și îi compară lungimile și hărțile cu cele de azi. Porniți de la un commit din Istoric, de la o etichetă sau cu „Alege o versiune”.</value></data>
+  <data name="Past_TitleFmt" xml:space="preserve"><value>Proiectul așa cum era: {0}</value></data>
+  <data name="Past_Step_Reading" xml:space="preserve"><value>Se citește versiunea…</value></data>
+  <data name="Past_Step_Copying" xml:space="preserve"><value>Se scriu fișierele ei într-un folder temporar…</value></data>
+  <data name="Past_Step_Comparing" xml:space="preserve"><value>Se compară datele topografice cu cele de azi…</value></data>
+  <data name="Past_Step_Building" xml:space="preserve"><value>Therion construiește versiunea veche…</value></data>
+  <data name="Past_DoneFmt" xml:space="preserve"><value>Construit cu Therion {0}.</value></data>
+  <data name="Past_Cancelled" xml:space="preserve"><value>Anulat.</value></data>
+  <data name="Past_Problem" xml:space="preserve"><value>Problemă</value></data>
+  <data name="Past_FailedFmt" xml:space="preserve"><value>Versiunea nu a putut fi construită: {0}</value></data>
+  <data name="Past_NoTherion" xml:space="preserve"><value>Therion nu a fost găsit, deci nu există hărți de arătat. Numerele de mai jos sunt calculate de ThIDE. Indicați calea în Setări ▸ Instrumente externe.</value></data>
+  <data name="Past_TherionFailedFmt" xml:space="preserve"><value>Therion s-a oprit cu o eroare (cod de ieșire {0}). Fila Jurnal arată de ce.</value></data>
+  <data name="Past_NotStarted" xml:space="preserve"><value>Therion nu a fost pornit: versiunea veche are nevoie de fișiere pe care git nu le are. Ele sunt enumerate mai jos.</value></data>
+  <data name="Past_NoSuchVersionFmt" xml:space="preserve"><value>Nu există niciun commit, nicio etichetă și nicio ramură cu numele „{0}”.</value></data>
+  <data name="Past_NoConfiguration" xml:space="preserve"><value>Versiunea aceea nu are niciun thconfig, deci nu este nimic de construit.</value></data>
+  <data name="Past_CannotCheckFmt" xml:space="preserve"><value>{0} nu a fost construit: ThIDE nu se poate asigura că fișierele din afara folderului temporar rămân neatinse la construire.</value></data>
+  <data name="Past_BuildAnyway" xml:space="preserve"><value>Construiește oricum</value></data>
+  <data name="Past_BuildAnywayTip" xml:space="preserve"><value>Pornește Therion deși lipsesc fișiere. Probabil se va opri la primul dintre ele.</value></data>
+  <data name="Past_PickButton" xml:space="preserve"><value>Alege o versiune…</value></data>
+  <data name="Past_Remove" xml:space="preserve"><value>Elimină</value></data>
+  <data name="Past_RemoveTip" xml:space="preserve"><value>Golește rezultatul și șterge folderul temporar cu fișierele și hărțile versiunii vechi.</value></data>
+  <data name="Past_Tab_Result" xml:space="preserve"><value>Rezultat</value></data>
+  <data name="Past_Tab_Log" xml:space="preserve"><value>Jurnal</value></data>
+  <data name="Past_NoLog" xml:space="preserve"><value>Therion nu a rulat.</value></data>
+  <data name="Past_MissingTitle" xml:space="preserve"><value>Lipsesc din versiunea veche</value></data>
+  <data name="Past_MissingFmt" xml:space="preserve"><value>{0} ({1}, linia {2}): {3}.</value></data>
+  <data name="Past_MissingOptionalFmt" xml:space="preserve"><value>{0} ({1}, linia {2}): {3}. Este o imagine sau o schiță, așa că se construiește mai departe.</value></data>
+  <data name="Past_Missing_NotInVersion" xml:space="preserve"><value>nu era în git la versiunea aceea (neadăugat sau ignorat)</value></data>
+  <data name="Past_Missing_OutsideRepository" xml:space="preserve"><value>în afara depozitului și inexistent pe acest calculator</value></data>
+  <data name="Past_Missing_LfsPointer" xml:space="preserve"><value>păstrat cu Git LFS și nedescărcat aici</value></data>
+  <data name="Past_Missing_Submodule" xml:space="preserve"><value>într-un submodul, care nu face parte din copie</value></data>
+  <data name="Past_Missing_SymbolicLink" xml:space="preserve"><value>o legătură simbolică ce duce în afara versiunii, neurmată</value></data>
+  <data name="Past_MissingButToday" xml:space="preserve"><value>Proiectul de azi are fișierul, dar acesta poate fi diferit de cel de atunci.</value></data>
+  <data name="Past_Col_Then" xml:space="preserve"><value>Atunci</value></data>
+  <data name="Past_Col_Today" xml:space="preserve"><value>Azi</value></data>
+  <data name="Past_Col_Difference" xml:space="preserve"><value>Diferență</value></data>
+  <data name="Past_MetresFmt" xml:space="preserve"><value>{0} m</value></data>
+  <data name="Past_Total_Length" xml:space="preserve"><value>Lungime (calculată de ThIDE)</value></data>
+  <data name="Past_Total_LengthTherion" xml:space="preserve"><value>Lungime (raportată de Therion)</value></data>
+  <data name="Past_OldLogFmt" xml:space="preserve"><value>{0} (dintr-o construire mai veche decât fișierele de azi)</value></data>
+  <data name="Past_Total_Surveys" xml:space="preserve"><value>Ridicări</value></data>
+  <data name="Past_Total_Shots" xml:space="preserve"><value>Vize</value></data>
+  <data name="Past_Total_Stations" xml:space="preserve"><value>Stații</value></data>
+  <data name="Past_Total_Splays" xml:space="preserve"><value>Vize splay</value></data>
+  <data name="Past_Total_Entrances" xml:space="preserve"><value>Intrări</value></data>
+  <data name="Past_OutputsTitle" xml:space="preserve"><value>Hărțile și modelele versiunii vechi</value></data>
+  <data name="Past_OpenThen" xml:space="preserve"><value>Deschide-o pe cea veche</value></data>
+  <data name="Past_OpenToday" xml:space="preserve"><value>Deschide-o pe cea de azi</value></data>
+  <data name="Past_OpenThenNameFmt" xml:space="preserve"><value>Deschide versiunea veche a fișierului {0}</value></data>
+  <data name="Past_OpenTodayNameFmt" xml:space="preserve"><value>Deschide versiunea de azi a fișierului {0}</value></data>
+  <data name="Past_Output_NoToday" xml:space="preserve"><value>Proiectul de azi nu are acest fișier.</value></data>
+  <data name="Past_Output_Today" xml:space="preserve"><value>Cea de azi este la zi.</value></data>
+  <data name="Past_Output_TodayOld" xml:space="preserve"><value>Cea de azi este mai veche decât fișierele topografice de azi: construiți proiectul pentru a compara.</value></data>
+  <data name="Past_SurveysTitle" xml:space="preserve"><value>Ce s-a schimbat de atunci până azi, pe ridicări</value></data>
+  <data name="Past_NoSurveyChanges" xml:space="preserve"><value>Datele topografice sunt aceleași ca azi.</value></data>
+  <data name="Past_NotesTitle" xml:space="preserve"><value>Note</value></data>
+  <data name="Past_Note_EntryFmt" xml:space="preserve"><value>Construit din {0}.</value></data>
+  <data name="Past_Note_OtherEntryFmt" xml:space="preserve"><value>Proiectul de azi nu are acest thconfig, așa că numerele lui sunt cele din {0}.</value></data>
+  <data name="Past_Note_NoToday" xml:space="preserve"><value>Proiectul de azi nu are niciun thconfig cu care să se compare.</value></data>
+  <data name="Past_Note_Saved" xml:space="preserve"><value>Numerele de azi sunt citite din fișiere, așa cum sunt salvate.</value></data>
+  <data name="Past_Note_RedirectedFmt" xml:space="preserve"><value>{0} ({1}, linia {2}) duce în afara copiei proiectului; fișierul a fost scris în folderul temporar.</value></data>
+  <data name="Past_Note_CommandsLeftOutFmt" xml:space="preserve"><value>Comenzi omise: {0}.</value></data>
+  <data name="Past_Note_CommandsRunFmt" xml:space="preserve"><value>Comenzi ale versiunii vechi care au rulat: {0}.</value></data>
+  <data name="Past_Note_TemporaryFolder" xml:space="preserve"><value>Folderul temporar stabilit în therion.ini al proiectului nu a fost folosit.</value></data>
+  <data name="Past_Note_ExternalFmt" xml:space="preserve"><value>{0} este în afara depozitului și a fost citit așa cum este azi.</value></data>
+  <data name="Past_Note_UnreadThenFmt" xml:space="preserve"><value>Necitite complet în versiunea veche, deci numerele ei pot fi prea mici: {0}</value></data>
+  <data name="Past_Note_UnreadTodayFmt" xml:space="preserve"><value>Necitite complet azi, deci numerele de azi pot fi prea mici: {0}</value></data>
+  <data name="Past_Build" xml:space="preserve"><value>Construiește</value></data>
+  <data name="Past_PickTitle" xml:space="preserve"><value>Construiește proiectul așa cum era</value></data>
+  <data name="Past_PickIntro" xml:space="preserve"><value>Alegeți o etichetă sau un commit:</value></data>
+  <data name="Past_PickOther" xml:space="preserve"><value>Sau scrieți un commit, o etichetă sau o ramură:</value></data>
+  <data name="Past_PickTagFmt" xml:space="preserve"><value>Eticheta {0}</value></data>
+  <data name="Past_ConfigurationTitle" xml:space="preserve"><value>Care thconfig?</value></data>
+  <data name="Past_ConfigurationFmt" xml:space="preserve"><value>{0} are mai multe. Alegeți-l pe cel de construit:</value></data>
+  <data name="Past_CommandsTitle" xml:space="preserve"><value>Versiunea veche rulează comenzi</value></data>
+  <data name="Past_CommandsFmt" xml:space="preserve"><value>Construirea versiunii {0} ar rula aceste comenzi pe calculatorul dumneavoastră:</value></data>
+  <data name="Past_CommandsWarning" xml:space="preserve"><value>Ele rulează cu drepturile dumneavoastră și pot schimba fișiere din afara folderului temporar, inclusiv hărțile de azi. Încrederea acordată proiectului de azi nu le acoperă. Fără ele, hărțile și modelele se construiesc la fel.</value></data>
+  <data name="Past_CommandsWithout" xml:space="preserve"><value>Construiește fără ele</value></data>
+  <data name="Past_CommandsRun" xml:space="preserve"><value>Rulează-le</value></data>
+  <data name="Past_TrustReason" xml:space="preserve"><value>ați cerut rularea comenzilor unei versiuni mai vechi a lui</value></data>
 </root>
