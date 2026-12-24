@@ -292,8 +292,8 @@ public sealed partial class PastBuildViewModel : ObservableObject, IDisposable
         Add("Past_Total_Surveys", then.Surveys, today?.Surveys, Count);
         Add("Past_Total_Shots", then.Shots, today?.Shots, Count);
         Add("Past_Total_Stations", then.Stations, today?.Stations, Count);
-        Add("Past_Total_Splays", then.Splays, today?.Splays, Count);
-        Add("Past_Total_Entrances", then.Entrances, today?.Entrances, Count);
+        if (then.Splays + (today?.Splays ?? 0) > 0) Add("Past_Total_Splays", then.Splays, today?.Splays, Count);
+        if (then.Entrances + (today?.Entrances ?? 0) > 0) Add("Past_Total_Entrances", then.Entrances, today?.Entrances, Count);
         HasTotals = true;
     }
 

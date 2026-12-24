@@ -4,6 +4,17 @@ What a consumer of this library can notice, newest first. Each entry says what c
 and what to do. Entries also cover behaviour that reaches you through `Therion.Syntax` and
 `Therion.Semantics`, which this library is built on.
 
+## 2026-12 — totals of a survey snapshot
+
+### Additive API
+- `SurveyTotals.Of(SurveySnapshot)` (`Therion.Workspace.History`): length, surveys, shots, splays,
+  stations and entrances of one version of the data. Migration: none.
+
+### Behaviour changes
+- The survey diff (`SurveySnapshot`) leaves shots flagged `artificial` out of the lengths, as Therion
+  6.4.1 and `ProjectStatistics` already do; before, the two disagreed. Migration: none; only projects
+  using the flag change.
+
 ## 2026-12 — built for .NET 10 as well as .NET 8
 
 ### Build change

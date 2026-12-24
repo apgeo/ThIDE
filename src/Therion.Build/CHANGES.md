@@ -1,5 +1,16 @@
 # Therion.Build — changes for consumers
 
+## 2026-12 — a copy of a project built apart
+
+### Additive API
+- `IsolatedProject` (`Therion.Build.Isolation`): `Read(IsolationSource)` reads a copy of a project the
+  way Therion does (configuration, `source`/`input`, `therion.ini`) and lists its `Commands`, the
+  outputs that would be written outside the copy, and the inputs that are missing with the reason;
+  `Apply(runCommands)` rewrites the copy so that every output stays inside it, and leaves the commands
+  out unless asked to keep them. A copy it cannot make sure of is refused. Migration: none.
+- `TherionCommandLines`: splits a Therion configuration into command lines and arguments as Therion
+  does (continuation lines, quotes, brackets, comments). Migration: none.
+
 ## 2026-12 — built for .NET 10 as well as .NET 8
 
 ### Build change

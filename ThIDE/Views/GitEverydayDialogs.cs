@@ -38,7 +38,13 @@ internal static class GitListParts
     public static ListBox List(IEnumerable<Control> rows, string automationId, double height)
     {
         var list = new ListBox { Height = height, SelectionMode = SelectionMode.Single };
-        foreach (var r in rows) list.Items.Add(r);
+        foreach (var r in rows)
+        {
+            // The item takes the row's name; otherwise a screen reader reads the row's type.
+            var item = new ListBoxItem { Content = r };
+            AutomationProperties.SetName(item, AutomationProperties.GetName(r) ?? (r as TextBlock)?.Text);
+            list.Items.Add(item);
+        }
         AutomationProperties.SetAutomationId(list, automationId);
         if (list.ItemCount > 0) list.SelectedIndex = 0;
         return list;
