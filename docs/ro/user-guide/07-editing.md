@@ -144,6 +144,11 @@ Proiectele Therion sunt arbori de includeri `input`/`source`. În editor:
 - Antetul fișierului oferă **Mergi la fișierul părinte** (fișierul care îl include pe acesta).
 - **Salt la blocul pereche** — **Ctrl+]** sare între începutul unui bloc și `end…`-ul său.
 
+## Versiunile anterioare ale unui fișier
+
+Fiecare salvare păstrează versiunea anterioară. **Fișier → Istoric local…** le arată, le compară cu textul
+de acum și readuce una dintre ele. Vedeți [Istoricul local](27-local-history.md).
+
 ## Predarea unei schițe către Mapiah
 
 Pentru fișierele `.th2`, antetul are **Editează cu Mapiah** — deschide schița în

@@ -468,7 +468,8 @@ public sealed partial class GitSyncService
         {
             var existing = File.Exists(ignoreFile) ? await File.ReadAllTextAsync(ignoreFile).ConfigureAwait(true) : null;
             var text = GitIgnoreEditor.Append(existing, pattern, out added);
-            if (added) await File.WriteAllTextAsync(ignoreFile, text).ConfigureAwait(true);
+            if (added)
+                using (FileChanges.Track(ignoreFile)) await File.WriteAllTextAsync(ignoreFile, text).ConfigureAwait(true);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

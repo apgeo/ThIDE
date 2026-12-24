@@ -340,7 +340,8 @@ public sealed partial class MeshSurveyViewModel : ObservableObject
             bool layers = WriteDebugLayers;
             await Task.Run(() =>
             {
-                File.WriteAllText(target, result.Therion);
+                using (Therion.Workspace.Editing.FileChanges.Track(target, Therion.Workspace.Editing.FileChangeCause.Import))
+                    File.WriteAllText(target, result.Therion);
                 File.WriteAllText(MeshSurveyImport.ReportPath(target), result.ReportJson);
                 if (layers) MeshSurveyImport.WriteDebugLayers(result, target);
             }).ConfigureAwait(true);

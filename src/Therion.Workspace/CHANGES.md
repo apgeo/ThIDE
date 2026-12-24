@@ -15,6 +15,20 @@ and what to do. Entries also cover behaviour that reaches you through `Therion.S
   6.4.1 and `ProjectStatistics` already do; before, the two disagreed. Migration: none; only projects
   using the flag change.
 
+## 2026-12 — local history
+
+### Additions
+- `Therion.Workspace.LocalHistory`: a store of file versions outside the project (`LocalHistoryArchive`,
+  `LocalHistoryStore`), the rules for what is kept, and `LocalHistoryRecorder`, which fills it.
+  **Nothing is recorded unless you create a recorder.**
+- `Therion.Workspace.Editing.FileChanges`: `Observe` tells a listener about every write made through
+  `SourceFileIo` (and the server map files); `Track` announces a write or delete made by other means;
+  `Because` gives the cause. Without an observer nothing happens, and an observer cannot fail a write.
+- `SourceFileIo.CreateBytes`: as `Create`, for exact bytes.
+
+### Behaviour changes
+- None. `SourceFileIo.WriteOver` and `Create` write as before.
+
 ## 2026-12 — faster loading and re-checking
 
 No public type or member was removed or retyped. What you can notice:

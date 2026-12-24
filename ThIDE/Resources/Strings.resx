@@ -350,6 +350,81 @@
   <data name="Quality_ShowInBrowser" xml:space="preserve"><value>Show these in the Object Browser</value></data>
   <!-- Main window: extra menus -->
   <data name="Menu_File_ReopenTab" xml:space="preserve"><value>Reopen Closed Tab</value></data>
+  <!-- Local history -->
+  <data name="LocalHistory_Title" xml:space="preserve"><value>Local History</value></data>
+  <data name="LocalHistory_Menu" xml:space="preserve"><value>Local History…</value></data>
+  <data name="LocalHistory_MissingMenu" xml:space="preserve"><value>Deleted or Renamed Files…</value></data>
+  <data name="LocalHistory_WindowTitleFmt" xml:space="preserve"><value>Local History: {0}</value></data>
+  <data name="LocalHistory_HeaderFmt" xml:space="preserve"><value>Versions of {0}</value></data>
+  <data name="LocalHistory_Rows" xml:space="preserve"><value>Versions, newest first</value></data>
+  <data name="LocalHistory_IsCurrent" xml:space="preserve"><value>The file now</value></data>
+  <data name="LocalHistory_CompareCurrent" xml:space="preserve"><value>Compare with Current</value></data>
+  <data name="LocalHistory_ComparePair" xml:space="preserve"><value>Compare the Two Selected</value></data>
+  <data name="LocalHistory_ComparePairTip" xml:space="preserve"><value>Select two versions with Ctrl+click.</value></data>
+  <data name="LocalHistory_Restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="LocalHistory_RestoreTip" xml:space="preserve"><value>Puts this version back. What the file holds now is kept as a version first.</value></data>
+  <data name="LocalHistory_BringBack" xml:space="preserve"><value>Bring Back</value></data>
+  <data name="LocalHistory_ShowVersions" xml:space="preserve"><value>Show Versions…</value></data>
+  <data name="LocalHistory_Now" xml:space="preserve"><value>Now</value></data>
+  <data name="LocalHistory_NowGone" xml:space="preserve"><value>Now (the file is gone)</value></data>
+  <data name="LocalHistory_Empty" xml:space="preserve"><value>No versions of this file yet. One is kept at every save, unless local history is off or the file is over the size limit (Settings ▸ Local History).</value></data>
+  <data name="LocalHistory_Binary" xml:space="preserve"><value>This version is not text, so it cannot be compared. It can be restored.</value></data>
+  <data name="LocalHistory_ReadFailedFmt" xml:space="preserve"><value>The local history could not be read: {0}</value></data>
+  <data name="LocalHistory_NoProject" xml:space="preserve"><value>Open a project first.</value></data>
+  <data name="LocalHistory_NoneMissing" xml:space="preserve"><value>No file with a local history is missing from this project.</value></data>
+  <data name="LocalHistory_MissingTitle" xml:space="preserve"><value>Deleted or Renamed Files</value></data>
+  <data name="LocalHistory_MissingIntro" xml:space="preserve"><value>Files of this project that have a local history and are no longer there. A file with the same content elsewhere in the project was probably renamed or moved.</value></data>
+  <data name="LocalHistory_GoneFmt" xml:space="preserve"><value>Gone since {0}</value></data>
+  <data name="LocalHistory_GoneUnknown" xml:space="preserve"><value>When it went is not known</value></data>
+  <data name="LocalHistory_LastFmt" xml:space="preserve"><value>Last version {0}</value></data>
+  <data name="LocalHistory_NowAtFmt" xml:space="preserve"><value>Same content now in {0}</value></data>
+  <data name="LocalHistory_UnsavedMessageFmt" xml:space="preserve"><value>{0} has unsaved changes in the editor. They are kept as a version first, then replaced by the version you restore.</value></data>
+  <data name="LocalHistory_NotRecordedFmt" xml:space="preserve"><value>Versions are not being kept: {0}. Your files are saved as usual.</value></data>
+  <data name="LocalHistory_UnreadableFmt" xml:space="preserve"><value>This version of {0} is missing or damaged in the local history. Nothing was changed.</value></data>
+  <data name="LocalHistory_FailedFmt" xml:space="preserve"><value>{0} could not be restored: {1}</value></data>
+  <data name="LocalHistory_UnsavedNotKeptFmt" xml:space="preserve"><value>The unsaved text of {0} has characters its encoding cannot hold, so it could not be kept. Nothing was changed: save or undo your edits first.</value></data>
+  <data name="LocalHistory_NotKeptFmt" xml:space="preserve"><value>What {0} holds now could not be kept first, so nothing was changed: {1}.</value></data>
+  <data name="LocalHistory_RestoredFmt" xml:space="preserve"><value>{0} is back to the version of {1}. To undo, restore the version below it.</value></data>
+  <data name="LocalHistory_BroughtBackFmt" xml:space="preserve"><value>{0} is back, with the version of {1}.</value></data>
+  <data name="Pref_LocalHistory" xml:space="preserve"><value>Local History</value></data>
+  <data name="Pref_LocalHistory_Enabled" xml:space="preserve"><value>Keep a version of the project's files at every save</value></data>
+  <data name="Pref_LocalHistory_Help" xml:space="preserve"><value>Also before ThIDE overwrites or deletes a file, and before git changes it. It works with or without git. Open it with Local History in the File menu or in a file's context menu. Turning it off keeps the versions there are.</value></data>
+  <data name="Pref_LocalHistory_Privacy" xml:space="preserve"><value>The versions are full copies of your survey files, including coordinates and notes. They are kept outside the project, unencrypted, on this computer, and stay there after you delete or move the project, until they are too old or you delete them here.</value></data>
+  <data name="Pref_LocalHistory_FolderFmt" xml:space="preserve"><value>Kept in: {0}</value></data>
+  <data name="Pref_LocalHistory_Days" xml:space="preserve"><value>Keep versions for (days)</value></data>
+  <data name="Pref_LocalHistory_MaxMb" xml:space="preserve"><value>Space for all projects together (MB)</value></data>
+  <data name="Pref_LocalHistory_MaxFileMb" xml:space="preserve"><value>Skip files larger than (MB)</value></data>
+  <data name="Pref_LocalHistory_LimitsHelp" xml:space="preserve"><value>Over the space limit, the oldest versions go first. The newest version of a file that still exists stays until it is too old.</value></data>
+  <data name="Pref_LocalHistory_UsedFmt" xml:space="preserve"><value>Space used: {0} for this project, {1} for all projects.</value></data>
+  <data name="Pref_LocalHistory_UsedAllFmt" xml:space="preserve"><value>Space used: {0} for all projects.</value></data>
+  <data name="Pref_LocalHistory_Delete" xml:space="preserve"><value>Delete Local History</value></data>
+  <data name="Pref_LocalHistory_DeleteOk" xml:space="preserve"><value>Delete</value></data>
+  <data name="Pref_LocalHistory_DeleteProject" xml:space="preserve"><value>Delete Local History of This Project…</value></data>
+  <data name="Pref_LocalHistory_DeleteAll" xml:space="preserve"><value>Delete Local History of All Projects…</value></data>
+  <data name="Pref_LocalHistory_DeleteProjectFmt" xml:space="preserve"><value>All kept versions of the files in {0} are deleted, also those of files you deleted. The files themselves stay as they are. This cannot be undone.</value></data>
+  <data name="Pref_LocalHistory_DeleteAllMessage" xml:space="preserve"><value>All kept versions of the files of every project are deleted, also those of files you deleted. The files themselves stay as they are. This cannot be undone.</value></data>
+  <data name="Pref_LocalHistory_DeleteFailedFmt" xml:space="preserve"><value>Not everything could be deleted: {0}</value></data>
+  <data name="LocalHistory_Cause_Edit" xml:space="preserve"><value>Changed by ThIDE</value></data>
+  <data name="LocalHistory_Before_Edit" xml:space="preserve"><value>Before ThIDE changed it</value></data>
+  <data name="LocalHistory_Cause_Save" xml:space="preserve"><value>Saved</value></data>
+  <data name="LocalHistory_Before_Save" xml:space="preserve"><value>Before a save</value></data>
+  <data name="LocalHistory_Cause_Undo" xml:space="preserve"><value>Undo or redo in the project</value></data>
+  <data name="LocalHistory_Before_Undo" xml:space="preserve"><value>Before undo or redo in the project</value></data>
+  <data name="LocalHistory_Cause_Assistant" xml:space="preserve"><value>Changed by the assistant</value></data>
+  <data name="LocalHistory_Before_Assistant" xml:space="preserve"><value>Before the assistant changed it</value></data>
+  <data name="LocalHistory_Cause_Import" xml:space="preserve"><value>Imported</value></data>
+  <data name="LocalHistory_Before_Import" xml:space="preserve"><value>Before an import</value></data>
+  <data name="LocalHistory_Cause_Export" xml:space="preserve"><value>Exported</value></data>
+  <data name="LocalHistory_Before_Export" xml:space="preserve"><value>Before an export wrote over it</value></data>
+  <data name="LocalHistory_Cause_Git" xml:space="preserve"><value>Changed by git</value></data>
+  <data name="LocalHistory_Before_Git" xml:space="preserve"><value>Before git changed it</value></data>
+  <data name="LocalHistory_Cause_Restore" xml:space="preserve"><value>Restored</value></data>
+  <data name="LocalHistory_Before_Restore" xml:space="preserve"><value>Before a restore</value></data>
+  <data name="LocalHistory_Cause_Delete" xml:space="preserve"><value>Deleted</value></data>
+  <data name="LocalHistory_Before_Delete" xml:space="preserve"><value>Before it was deleted</value></data>
+  <data name="LocalHistory_Cause_Unsaved" xml:space="preserve"><value>Unsaved text of the editor</value></data>
+  <data name="LocalHistory_Before_Unsaved" xml:space="preserve"><value>Unsaved text of the editor</value></data>
+  <!-- Main window: extra menus, continued -->
   <data name="Menu_File_RecentDirectories" xml:space="preserve"><value>Recent _Directories</value></data>
   <data name="Menu_View_Project" xml:space="preserve"><value>Overview (Dashboard / Surveys / Audit)</value></data>
   <data name="Tool_Project" xml:space="preserve"><value>Overview</value></data>

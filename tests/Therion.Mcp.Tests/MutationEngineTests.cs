@@ -60,6 +60,33 @@ public class MutationEngineTests
         Assert.Equal(0, result.Data.NewErrors);
     }
 
+    /// <summary>What listens to the writes (local history) hears of each change with the assistant as its cause.</summary>
+    [Fact]
+    public async Task Apply_announces_the_write_as_the_assistants()
+    {
+        using var fixture = FixtureWorkspace.Create();
+        var (engine, _) = await EngineAsync(fixture);
+        var target = fixture.PathTo("caves", "upper.th");
+        var before = File.ReadAllText(target);
+        var listener = new WriteListener(target);
+
+        using (FileChanges.Observe(listener))
+        {
+            await engine.ApplyAsync(RenameSurvey(target, "upper", "lower"), dryRun: true);
+            Assert.Empty(listener.Seen);
+            await engine.ApplyAsync(RenameSurvey(target, "upper", "lower"), dryRun: false);
+        }
+
+        Assert.Equal([(FileChangeCause.Assistant, before), (FileChangeCause.Assistant, File.ReadAllText(target))], listener.Seen);
+    }
+
+    private sealed class WriteListener(string file) : IFileChangeObserver
+    {
+        public List<(FileChangeCause Cause, string Content)> Seen { get; } = [];
+        public void Changing(string path, FileChangeCause cause) { if (path == file) Seen.Add((cause, File.ReadAllText(path))); }
+        public void Changed(string path, byte[]? content, FileChangeCause cause) { if (path == file) Seen.Add((cause, Encoding.UTF8.GetString(content!))); }
+    }
+
     /// <summary>The result has to carry its own evidence, or the caller must ask again to learn it broke something.</summary>
     [Fact]
     public async Task Apply_reports_the_errors_it_introduced()
