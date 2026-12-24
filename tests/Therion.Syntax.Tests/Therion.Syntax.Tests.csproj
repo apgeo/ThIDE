@@ -40,4 +40,8 @@
     </AssemblyAttribute>
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\ThreadCpuClock.cs" Link="Shared\ThreadCpuClock.cs" />
+  </ItemGroup>
+
 </Project>
