@@ -346,7 +346,7 @@ public sealed class JobCleanupTests : IDisposable
     public async Task Folder_AJobThatRunsOutOfTime_LeavesTheInbox_AndKeepsItsFrames()
     {
         string zip = BundleInInbox("slow");
-        var record = await Worker(new RenderNodeTests.FakeBlender(frames: 600, delayMs: 20), maxTime: TimeSpan.FromSeconds(1))
+        var record = await Worker(new RenderNodeTests.FakeBlender(frames: 600, delayMs: 20), maxTime: TimeSpan.FromSeconds(5))
             .ProcessAsync(zip, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
         Assert.Equal(RenderNodeFailure.TimedOut, record.Result!.FailureKind);
         Assert.False(File.Exists(zip));
