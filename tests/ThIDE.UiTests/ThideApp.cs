@@ -160,7 +160,12 @@ public sealed class ThideApp : IAsyncDisposable
         // ThIDE starts Blender with an allow-list of its environment: a stub Blender's own
         // variables (THIDE_STUB_BLENDER_*) reach it only when they are named.
         var stub = environment.Keys.Where(k => k.StartsWith("THIDE_STUB_", StringComparison.Ordinal)).ToList();
-        if (stub.Count > 0) psi.Environment["THIDE_BLENDER_PASS_ENV"] = string.Join(",", stub);
+        if (stub.Count > 0)
+        {
+            // The stub is a .NET program: where .NET is not in its default place, it needs DOTNET_ROOT.
+            stub.AddRange(psi.Environment.Keys.Where(k => k.StartsWith("DOTNET_ROOT", StringComparison.OrdinalIgnoreCase)));
+            psi.Environment["THIDE_BLENDER_PASS_ENV"] = string.Join(",", stub);
+        }
 
         Process process;
         try

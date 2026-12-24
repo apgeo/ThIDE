@@ -1,27 +1,17 @@
 using System.Diagnostics;
+using System.Reflection;
 
 namespace ThIDE.UiTests;
 
 /// <summary>
 /// The Blender Animation panel, driven like a user drives it: open it from the Tools menu, pick
 /// the workspace's model, set the output folder, render, and see the result. A stub Blender
-/// (tests/ui-fixtures/stub-blender) stands in for the real one, so the flow runs wherever
+/// (tests/StubBlender) stands in for the real one, so the flow runs wherever
 /// Therion does; it keeps the scene plans and scripts it was given so the test can check what the
 /// app made. The real-Blender variant runs when THIDE_BLENDER_SMOKE=1 as well.
 /// </summary>
 public class BlenderPanelTests
 {
-    /// <summary>A <see cref="UiFactAttribute"/> for a test whose render goes to the stub
-    /// Blender. Windows cannot start the stub (a script) as <c>blender.exe</c>, so the test says
-    /// it was skipped there.</summary>
-    private sealed class StubBlenderFactAttribute : FactAttribute
-    {
-        public StubBlenderFactAttribute()
-            => Skip = UiFactAttribute.SkipReason(Environment.GetEnvironmentVariable("THIDE_UI_TESTS"),
-                   Environment.GetEnvironmentVariable("DISPLAY"), OperatingSystem.IsLinux())
-               ?? (OperatingSystem.IsWindows() ? "UI test: the stub Blender does not run on Windows." : null);
-    }
-
     private static bool OnPath(string tool) =>
         (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator)
             .Any(d => File.Exists(Path.Combine(d, OperatingSystem.IsWindows() ? tool + ".exe" : tool)));
@@ -61,12 +51,13 @@ public class BlenderPanelTests
         return dir;
     }
 
+    /// <summary>The folder of the built stub: <c>blender</c>, or <c>blender.exe</c> on Windows.</summary>
     private static string StubBlenderDirectory()
     {
-        var dir = ThideApp.CopyFixture("stub-blender"); // copying drops the executable bit
-        if (!OperatingSystem.IsWindows())
-            File.SetUnixFileMode(Path.Combine(dir, "blender"),
-                UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        var dir = Path.GetFullPath(typeof(BlenderPanelTests).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .First(a => a.Key == "StubBlenderDir").Value!);
+        Assert.True(File.Exists(Path.Combine(dir, OperatingSystem.IsWindows() ? "blender.exe" : "blender")),
+            "The stub Blender is not built: " + dir);
         return dir;
     }
 
@@ -86,7 +77,7 @@ public class BlenderPanelTests
         await app.WaitAsync("#Blender.Render;state:enabled");
     }
 
-    [StubBlenderFact]
+    [UiFact]
     public async Task Render_with_a_stub_Blender_writes_the_output_and_marks_the_workspace_lead()
     {
         var dir = await BuiltDemoCaveAsync();
@@ -125,7 +116,7 @@ public class BlenderPanelTests
         });
     }
 
-    [StubBlenderFact]
+    [UiFact]
     public async Task A_failed_render_keeps_its_log_in_the_cache_folder_the_test_gave_the_app()
     {
         var dir = await BuiltDemoCaveAsync();
@@ -151,7 +142,7 @@ public class BlenderPanelTests
         Assert.True(File.Exists(log), log);
     }
 
-    [StubBlenderFact]
+    [UiFact]
     public async Task A_title_and_captions_typed_into_the_panel_are_written_over_the_movie_and_as_subtitles()
     {
         var dir = await BuiltDemoCaveAsync();
@@ -218,7 +209,7 @@ public class BlenderPanelTests
         });
     }
 
-    [StubBlenderFact]
+    [UiFact]
     public async Task Preview_writes_a_draft_and_the_script_generator_can_still_be_chosen()
     {
         var dir = await BuiltDemoCaveAsync();
@@ -332,7 +323,7 @@ public class BlenderPanelTests
         return [.. head, .. Enumerable.Repeat(new byte[] { 128, 128, 128, 129 }, 8).SelectMany(pixel => pixel)];
     }
 
-    [StubBlenderFact]
+    [UiFact]
     public async Task The_light_the_reveal_the_annotations_and_the_texts_set_in_the_panel_are_in_the_scene_that_is_rendered()
     {
         var dir = await BuiltDemoCaveAsync();
@@ -431,7 +422,7 @@ public class BlenderPanelTests
         });
     }
 
-    [StubBlenderFact]
+    [UiFact]
     public async Task Export_and_Open_in_Blender_give_the_scene_that_Render_shows()
     {
         var dir = await BuiltDemoCaveAsync();
