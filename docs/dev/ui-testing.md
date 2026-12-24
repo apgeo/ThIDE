@@ -86,6 +86,12 @@ Git log naming each operation (`#GitLog.Row.Operation`), the coordinates guard b
 **Combine additions** on a conflict (`#SourceControl.Conflict.Combine`). Git is allowed in the folder
 first through `#StatusBar.Git` and `#Confirm.Ok`.
 
+`PastBuildUiTests` builds an old version of the project (`#History.BuildAsItWas`, `#PastBuild.*`) with
+`tests/StubTherion`, a small program named `therion` that writes the outputs a thconfig asks for and a
+log. The profile names it in `external-tools.json`, because an installed Therion is found before PATH.
+`THIDE_UI_TEST_THERION` (a path) runs the scenario with a real Therion instead, and
+`THIDE_TEST_THERION` does the same for the real-Therion test in `ThIDE.Tests`.
+
 A test that needs more in the throw-away profile than settings writes it with
 `ThideApp.StartWithProfileAsync` (file name → content in the profile's ThIDE folder). The push guard
 test uses it to record its local bare remote as public in `git-remotes.json`, so no network check runs.

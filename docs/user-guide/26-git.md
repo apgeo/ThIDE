@@ -351,6 +351,8 @@ tag). **Git → Tags…** lists the tags, newest first, with:
 
 - **New…**;
 - **Open read-only**: opens the project as it was at that tag, in a read-only copy (below);
+- **Compile as it was**: compiles the project as it was at that tag and compares it with today's (see
+  [The project as it was](#the-project-as-it-was));
 - **Push** sends the selected tag to the remote, and **Push all** sends every tag; both go to the
   remote of your upstream branch, after the same checks as a push (see
   [Coordinates in a push](#coordinates-in-a-push));
@@ -757,6 +759,8 @@ For the selected commit:
 - **What changed since this commit**: the survey report from this commit to the branch's last
   commit. Ctrl+click a second commit and the button becomes **What changed between these commits**
   (see [What changed](#what-changed)).
+- **Compile as It Was Here**: compile the project as it was at this commit and compare it with today's
+  (see [The project as it was](#the-project-as-it-was)).
 
 A merge's files are compared with its first parent.
 
@@ -832,6 +836,52 @@ those legs. The 3D Viewer shows the model last compiled: when some legs are not 
 line says how many and asks you to compile the project again. A leg is drawn while both of its
 stations are on the screen. The Mainline Preview draws a removed leg only where both of its stations
 are still in the sketch.
+
+## The project as it was
+
+ThIDE can compile an older version of the project with Therion and set its lengths and maps beside
+today's. Start from one of these:
+
+- **Compile as It Was Here** for a commit selected in [History](#history);
+- **Compile as it was** for a tag in **Git → Tags…**;
+- **Git → Compile the Project as It Was…**, also in the command palette: choose a tag or a recent
+  commit, or type a commit, a tag or a branch.
+
+When the old version has several thconfigs, ThIDE asks which one to compile and proposes the active
+one if it existed then. Therion runs in the background, in a temporary folder. Your files, your
+last compile and the open project stay as they are, and you can go on working and compiling. The
+**As It Was** view (at the bottom, by default) shows the progress, with **Cancel**, and then:
+
+- the length, surveys, shots and stations then and today, with the difference. Two lengths are
+  shown: the one ThIDE calculates, and the one Therion reports in its log. Today's Therion length
+  comes from your last compile, and is marked when that compile is older than today's files;
+- the maps and models of the old version, each with a button that opens it and, when today's project
+  has the same file, a button that opens today's. ThIDE says when today's is older than today's
+  survey files: compile the project first to compare like with like;
+- what changed from then to today, one row per survey, as in [What changed](#what-changed);
+- notes on anything handled differently from an ordinary compile;
+- the **Log** tab, with what Therion wrote.
+
+Today's numbers are read from the files as they are saved. Without Therion on this computer the
+numbers are still shown, without maps.
+
+**Commands of the old version.** Hooks, tasks and macros never run. When the old files hold `system`
+lines, or its `therion.ini` names programs to run, ThIDE lists them and asks, every time: **Compile
+Without Them** (the usual choice), **Run Them** or **Cancel**. Trust given to today's project does not
+cover them. Commands you let run have your rights and can change files outside the temporary folder.
+
+**Outputs that point elsewhere.** An old thconfig may write to an absolute path, to `../` or through a
+symbolic link. Those files are written in the temporary folder instead, and a note says so. If ThIDE
+cannot make sure of that, it does not compile.
+
+**Missing files.** Git may not have everything the old version needs: files that were ignored or never
+added, files outside the repository, files kept with Git LFS and not downloaded, submodules. ThIDE
+names each one, with the file and line that ask for it, and does not start Therion when a file it needs
+is missing; **Compile Anyway** starts it all the same. A missing scan or sketch is only noted. A file
+outside the repository that exists on this computer is read as it is today, and noted.
+
+The temporary folder is deleted with **Remove**, when you compile another old version, open another
+project or close ThIDE (or, if ThIDE stopped unexpectedly, at a later start).
 
 ## Branches
 

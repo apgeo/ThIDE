@@ -87,6 +87,8 @@ public partial class App : Application
 
             // Whatever way the app ends, no Blender it started renders on without it.
             desktop.Exit += (_, _) => services.GetService<Therion.Blender.Execution.RenderQueue>()?.Shutdown(System.TimeSpan.FromSeconds(5));
+            // The temporary copy of an old version that was built goes with the app.
+            desktop.Exit += (_, _) => services.GetService<ViewModels.PastBuildViewModel>()?.Dispose();
             // The versions written for an external compare program go with the app.
             desktop.Exit += (_, _) => (services.GetService<Services.IExternalCompareService>() as System.IDisposable)?.Dispose();
             // The project's symbol index is written at most once in a while; the last one is written now.

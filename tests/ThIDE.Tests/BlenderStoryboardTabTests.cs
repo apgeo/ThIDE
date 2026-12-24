@@ -271,7 +271,8 @@ public class BlenderStoryboardTabTests
             for (int i = 0; i < 200 && inner.Calls == 0; i++) await Task.Delay(10);
             vm.CancelQueuedCommand.Execute(Assert.Single(vm.QueueRows));
             try { await render; } catch (System.OperationCanceledException) { }
-            for (int i = 0; i < 200 && !vm.QueueRows.Single().CanGoOn; i++) await Task.Delay(10);
+            // The list is emptied and filled again on every change, so it can be seen empty in between.
+            for (int i = 0; i < 200 && vm.QueueRows.FirstOrDefault() is not { CanGoOn: true }; i++) await Task.Delay(10);
 
             var row = Assert.Single(vm.QueueRows);
             Assert.True(row.CanGoOn && row.CanDiscard && !row.CanCancel);
@@ -282,7 +283,7 @@ public class BlenderStoryboardTabTests
             if (goOn)
             {
                 vm.GoOnQueuedCommand.Execute(row);
-                for (int i = 0; i < 200 && vm.QueueRows.Single().State != Tr.Get("Blender_Status_Done"); i++) await Task.Delay(10);
+                for (int i = 0; i < 200 && vm.QueueRows.FirstOrDefault()?.State != Tr.Get("Blender_Status_Done"); i++) await Task.Delay(10);
                 Assert.Equal((Tr.Get("Blender_Status_Done"), Tr.Get("Blender_Queue_OwnerRestart")), (vm.QueueRows.Single().State, vm.QueueRows.Single().Owner));
                 Assert.Equal(2, inner.Calls);
             }

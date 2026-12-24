@@ -433,6 +433,9 @@ public partial class BuildViewModel : ViewModelBase
         NavigateRequested?.Invoke(this, span);
     }
 
+    /// <summary>Opens a map, model or other output as a click on it does.</summary>
+    public void OpenArtifact(string path) => OpenArtifactByPath(path, forceInternal: null);
+
     /// <summary>
     /// Opens a generated artifact by path (#1). <c>.lox</c>/<c>.3d</c> open in the embedded 3D viewer
     /// when that's enabled (else the external Loch/Aven tool, else the OS default app); <c>.pdf</c> opens

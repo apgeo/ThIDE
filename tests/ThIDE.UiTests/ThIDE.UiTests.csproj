@@ -31,6 +31,9 @@
     <ProjectReference Include="..\..\ThIDE\ThIDE.csproj" ReferenceOutputAssembly="false" />
     <!-- The stand-in Blender of the render panel's tests; started from its own output folder. -->
     <ProjectReference Include="..\StubBlender\StubBlender.csproj" ReferenceOutputAssembly="false" />
+    <!-- The stand-in Therion of the "build the project as it was" test. Private=false: its launcher must
+         not land beside these tests, where starting "therion" would find it before the installed one. -->
+    <ProjectReference Include="..\StubTherion\StubTherion.csproj" ReferenceOutputAssembly="false" Private="false" />
     <!-- McpEndpoint: the discovery-file format the automation server writes. -->
     <ProjectReference Include="..\..\src\Therion.Mcp\Therion.Mcp.csproj" />
   </ItemGroup>
@@ -47,6 +50,10 @@
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>StubBlenderDir</_Parameter1>
       <_Parameter2>$(MSBuildThisFileDirectory)../StubBlender/bin/$(Configuration)/$(TherionAppTargetFramework)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>StubTherionDir</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../StubTherion/bin/$(Configuration)/$(TherionAppTargetFramework)</_Parameter2>
     </AssemblyAttribute>
   </ItemGroup>
 

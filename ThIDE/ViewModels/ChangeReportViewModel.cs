@@ -22,7 +22,15 @@ namespace ThIDE.ViewModels;
 
 /// <param name="Key">The survey's full name as the report gives it (empty for the top level).</param>
 /// <param name="CanShow3D">The survey has new or removed legs to frame in the 3D viewer.</param>
-public sealed record ReportSurveyItem(string Survey, string Title, string Change, string Shots, string Length, string Net, string Stations, string Team, string Dates, string Key = "", bool CanShow3D = false);
+public sealed record ReportSurveyItem(string Survey, string Title, string Change, string Shots, string Length, string Net, string Stations, string Team, string Dates, string Key = "", bool CanShow3D = false)
+{
+    public static ReportSurveyItem From(SurveyReportRow s, bool canShow3D = false) => new(
+        s.Survey.Length == 0 ? Tr.Get("Git_Report_TopLevel") : s.Survey, s.Title ?? "", ChangeReportViewModel.Kind(s.Kind),
+        "+" + ChangeReportViewModel.N(s.ShotsAdded) + " / −" + ChangeReportViewModel.N(s.ShotsRemoved) + (s.ShotsChanged > 0 ? " / " + string.Format(Tr.Culture, Tr.Get("Git_Report_CorrectedFmt"), s.ShotsChanged) : ""),
+        "+" + ChangeReportViewModel.M(s.LengthAdded) + " / −" + ChangeReportViewModel.M(s.LengthRemoved), ChangeReportViewModel.Signed(s.LengthChange),
+        "+" + ChangeReportViewModel.N(s.StationsAdded) + (s.StationsMoved > 0 ? " / " + string.Format(Tr.Culture, Tr.Get("Git_Report_MovedFmt"), s.StationsMoved) : ""),
+        string.Join(", ", s.Team), IsoDates.Range(s.Dates) ?? "", s.Survey, canShow3D);
+}
 public sealed record ReportTeamItem(string Name, string Shots, string Length, string Surveys, bool CanShow3D = false);
 public sealed record ReportCommitItem(string Id, string Author, string Date, string Subject, string Shots, string Length, string Net);
 public sealed record ReportLineItem(string Text);
@@ -155,11 +163,11 @@ public sealed partial class ChangeReportViewModel : ObservableObject
         HasMessage = text.Length > 0;
     }
 
-    private static string M(double metres) => metres.ToString("0.0", Tr.Culture);
-    private static string Signed(double metres) => (metres > 0 ? "+" : "") + M(metres);
-    private static string N(int n) => n.ToString(Tr.Culture);
+    internal static string M(double metres) => metres.ToString("0.0", Tr.Culture);
+    internal static string Signed(double metres) => (metres > 0 ? "+" : "") + M(metres);
+    internal static string N(int n) => n.ToString(Tr.Culture);
     private static string Short(string rev) => rev.Length == 40 ? rev[..7] : rev;
-    private static string Kind(ChangeKind k) => Tr.Get("Git_Report_" + k);
+    internal static string Kind(ChangeKind k) => Tr.Get("Git_Report_" + k);
 
     private void Fill(ChangeReport report)
     {
@@ -169,13 +177,7 @@ public sealed partial class ChangeReportViewModel : ObservableObject
             N(t.SurveysAdded), N(t.SurveysChanged), N(t.SurveysRemoved), N(t.ShotsAdded), M(t.LengthAdded),
             N(t.ShotsRemoved), M(t.LengthRemoved), N(t.ShotsChanged), Signed(t.LengthChange), N(t.StationsAdded), N(t.StationsMoved));
         foreach (var s in report.Surveys)
-            Surveys.Add(new ReportSurveyItem(
-                s.Survey.Length == 0 ? Tr.Get("Git_Report_TopLevel") : s.Survey, s.Title ?? "", Kind(s.Kind),
-                "+" + N(s.ShotsAdded) + " / −" + N(s.ShotsRemoved) + (s.ShotsChanged > 0 ? " / " + string.Format(Tr.Culture, Tr.Get("Git_Report_CorrectedFmt"), s.ShotsChanged) : ""),
-                "+" + M(s.LengthAdded) + " / −" + M(s.LengthRemoved), Signed(s.LengthChange),
-                "+" + N(s.StationsAdded) + (s.StationsMoved > 0 ? " / " + string.Format(Tr.Culture, Tr.Get("Git_Report_MovedFmt"), s.StationsMoved) : ""),
-                string.Join(", ", s.Team), IsoDates.Range(s.Dates) ?? "", s.Survey,
-                _highlight is not null && PassageHighlight.OfSurvey(report.Legs, s.Survey).Any()));
+            Surveys.Add(ReportSurveyItem.From(s, _highlight is not null && PassageHighlight.OfSurvey(report.Legs, s.Survey).Any()));
         foreach (var r in report.Team)
             Team.Add(new ReportTeamItem(r.Name, N(r.ShotsAdded), M(r.LengthAdded), string.Join(", ", r.Surveys),
                 _highlight is not null && PassageHighlight.OfTeamMember(report.Legs, r.Name).Any()));

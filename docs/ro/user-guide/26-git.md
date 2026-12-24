@@ -378,6 +378,8 @@ descriere (etichetă adnotată). **Git → Etichete…** arată etichetele, cele
 - **Nouă…**;
 - **Deschide doar pentru citire**: deschide proiectul cum era la acea etichetă, într-o copie doar
   pentru citire (mai jos);
+- **Compilează cum era**: compilează proiectul cum era la acea etichetă și îl compară cu cel de azi
+  (vedeți [Proiectul așa cum era](#proiectul-așa-cum-era));
 - **Trimite** trimite eticheta aleasă în depozitul la distanță, iar **Trimite toate** le trimite pe
   toate; amândouă merg la depozitul la distanță al ramurii din amonte, după aceleași verificări ca o
   trimitere (vedeți [Coordonatele dintr-o trimitere](#coordonatele-dintr-o-trimitere));
@@ -817,6 +819,8 @@ Pentru commitul selectat:
 - **Ce s-a schimbat de la acest commit**: raportul topografic de la acest commit până la ultimul
   commit al ramurii. Ctrl+clic pe un al doilea commit, iar butonul devine **Ce s-a schimbat între
   aceste commituri** (vezi [Ce s-a schimbat](#ce-s-a-schimbat)).
+- **Compilează cum era aici**: compilează proiectul cum era la acest commit și îl compară cu cel de
+  azi (vezi [Proiectul așa cum era](#proiectul-așa-cum-era)).
 
 Fișierele unei îmbinări se compară cu primul ei părinte.
 
@@ -901,6 +905,55 @@ Vizualizatorul 3D și încadrează acele vize. Vizualizatorul 3D arată modelul 
 când unele vize nu sunt în el, rândul de stare spune câte și vă cere să compilați din nou proiectul. O
 viză este desenată cât timp ambele ei stații sunt pe ecran. Previzualizarea drumuirii desenează o viză
 scoasă doar dacă ambele ei stații sunt încă în schiță.
+
+## Proiectul așa cum era
+
+ThIDE poate compila cu Therion o versiune mai veche a proiectului și îi poate pune lungimile și
+hărțile lângă cele de azi. Porniți de la una dintre acestea:
+
+- **Compilează cum era aici**, pentru un commit selectat în [Istoric](#istoricul);
+- **Compilează cum era**, pentru o etichetă din **Git → Etichete…**;
+- **Git → Compilează proiectul așa cum era…**, și din paleta de comenzi: alegeți o etichetă sau un
+  commit recent ori scrieți un commit, o etichetă sau o ramură.
+
+Când versiunea veche are mai multe thconfig-uri, ThIDE întreabă pe care să-l compileze și îl propune
+pe cel activ, dacă exista atunci. Compilarea rulează în fundal, într-un dosar temporar. Fișierele
+dumneavoastră, ultima compilare și proiectul deschis rămân cum sunt, iar dumneavoastră puteți lucra și
+compila mai departe. Vizualizarea **Cum era** (implicit jos) arată progresul, cu **Renunță**, apoi:
+
+- lungimea, topografiile, vizele și stațiile de atunci și de azi, cu diferența. Se arată două lungimi:
+  cea calculată de ThIDE și cea raportată de Therion în jurnalul lui. Lungimea de azi dată de Therion
+  vine din ultima compilare și este marcată când acea compilare este mai veche decât fișierele de azi;
+- hărțile și modelele versiunii vechi, fiecare cu un buton care o deschide și, când proiectul de azi
+  are același fișier, cu un buton pentru cea de azi. ThIDE spune când cea de azi este mai veche decât
+  fișierele topografice de azi: compilați întâi proiectul, ca să comparați lucruri comparabile;
+- ce s-a schimbat de atunci până azi, câte un rând pentru fiecare topografie, ca în
+  [Ce s-a schimbat](#ce-s-a-schimbat);
+- note despre tot ce s-a făcut altfel decât la o compilare obișnuită;
+- fila **Jurnal**, cu ce a scris Therion.
+
+Numerele de azi se citesc din fișiere așa cum sunt salvate. Fără Therion pe acest calculator,
+numerele se arată oricum, fără hărți.
+
+**Comenzile versiunii vechi.** Hook-urile, sarcinile și macrourile nu rulează niciodată. Când
+fișierele vechi conțin linii `system` sau când `therion.ini` numește programe de rulat, ThIDE le
+enumeră și întreabă de fiecare dată: **Compilează fără ele** (alegerea obișnuită), **Rulează-le** sau
+**Renunță**. Încrederea acordată proiectului de azi nu le acoperă. Comenzile pe care le lăsați să
+ruleze au drepturile dumneavoastră și pot schimba fișiere din afara dosarului temporar.
+
+**Ieșiri care duc în altă parte.** Un thconfig vechi poate scrie la o cale absolută, în `../` sau
+printr-o legătură simbolică. Acele fișiere se scriu în dosarul temporar, iar o notă spune acest lucru.
+Dacă ThIDE nu poate asigura asta, nu compilează.
+
+**Fișiere lipsă.** Git poate să nu aibă tot ce îi trebuie versiunii vechi: fișiere ignorate sau
+niciodată adăugate, fișiere din afara depozitului, fișiere păstrate cu Git LFS și nedescărcate,
+submodule. ThIDE îl numește pe fiecare, cu fișierul și linia care îl cer, și nu pornește Therion când
+lipsește un fișier necesar; **Compilează oricum** îl pornește totuși. O scanare sau o schiță care
+lipsește este doar notată. Un fișier din afara depozitului care există pe acest calculator este citit
+așa cum este azi, cu o notă.
+
+Dosarul temporar se șterge cu **Elimină**, când compilați altă versiune veche, deschideți alt proiect
+sau închideți ThIDE (sau, dacă ThIDE s-a oprit neașteptat, la o pornire ulterioară).
 
 ## Ramurile
 

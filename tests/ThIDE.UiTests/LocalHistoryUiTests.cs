@@ -14,8 +14,11 @@ public class LocalHistoryUiTests
 
     private static async Task UntilAsync(Func<bool> done, string what)
     {
-        for (var i = 0; i < 100 && !done(); i++) await Task.Delay(100);
-        Assert.True(done(), what);
+        for (var i = 0; i < 100 && !Now(); i++) await Task.Delay(100);
+        Assert.True(Now(), what);
+
+        // A file ThIDE is creating is there, and locked, before its text is.
+        bool Now() { try { return done(); } catch (IOException) { return false; } }
     }
 
     [UiFact]
