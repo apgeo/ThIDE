@@ -50,4 +50,7 @@ public sealed class CommandRegistry : ICommandRegistry
 
     public void Register(ICommandHandler handler)
         => _map[handler.Keyword] = handler;
+
+    /// <summary>True when no handler is registered: a parse with this registry equals one without.</summary>
+    public bool IsEmpty => _map.IsEmpty;
 }

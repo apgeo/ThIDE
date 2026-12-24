@@ -18,6 +18,10 @@ public sealed class SemanticModel : ISymbolIndex
     public FrozenDictionary<QualifiedName, StationSymbol> Stations { get; }
     public FrozenDictionary<QualifiedName, SurveySymbol> Surveys { get; }
     public ImmutableArray<ShotSymbol> Shots { get; }
+    /// <summary>
+    /// The file's equate classes. Frozen (read-only, safe to read from several threads):
+    /// <see cref="EquateGraph.Union"/> or <see cref="EquateGraph.Add"/> of a new name throws.
+    /// </summary>
     public EquateGraph Equates { get; }
     public ImmutableArray<Diagnostic> Diagnostics { get; }
     /// <summary>
@@ -109,6 +113,12 @@ public sealed class SemanticModel : ISymbolIndex
         return local.Contains(r.StationQuery) || local.Contains(WorkspaceSemanticModel.SurveyPointKey(survey, r.Point));
     }
 
+    /// <param name="equates">
+    /// The file's equate classes. The model keeps a frozen copy (<see cref="EquateGraph.ToFrozen"/>),
+    /// so the caller's graph stays editable; a graph that is already frozen is kept as is. The
+    /// model's <see cref="Equates"/> is read-only: to extend it, union its
+    /// <see cref="EquateGraph.Groups"/> into a new graph.
+    /// </param>
     public SemanticModel(
         FrozenDictionary<QualifiedName, StationSymbol> stations,
         FrozenDictionary<QualifiedName, SurveySymbol> surveys,
@@ -119,7 +129,8 @@ public sealed class SemanticModel : ISymbolIndex
         Stations = stations;
         Surveys = surveys;
         Shots = shots;
-        Equates = equates;
+        // A model is read by several panels on pool threads at once; a frozen graph's lookups don't write.
+        Equates = equates.ToFrozen();
         Diagnostics = diagnostics;
     }
 

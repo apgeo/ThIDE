@@ -37,9 +37,10 @@ public readonly record struct ThconfigActivation(
 /// </summary>
 public interface IUnsavedBufferProvider
 {
-    /// <summary>Path/text of every open document that is dirty and part of the active object graph.
-    /// Reads the UI-bound document list, so callers must be on the UI thread.</summary>
-    System.Collections.Generic.IReadOnlyList<(string Path, string Text)> DirtyBuffers();
+    /// <summary>Path/text of every open document that is dirty and part of the active object graph, with
+    /// the editor's parse of that text when the workspace can take it as is. Reads the UI-bound document
+    /// list, so callers must be on the UI thread.</summary>
+    System.Collections.Generic.IReadOnlyList<BufferOverlay> DirtyBuffers();
 }
 
 public interface IDocumentService
@@ -74,6 +75,13 @@ public interface IDocumentService
     event EventHandler? DocumentChanged;
 
     Task OpenFileAsync(string absolutePath, CancellationToken ct = default);
+    /// <summary>
+    /// Opens a tab for a file without reading or parsing it yet (session restore): the tab loads when
+    /// it is first activated or shown, or reads the file from disk when something asks for its text.
+    /// Otherwise it is an ordinary open — in a batch it is the one activated when the batch ends,
+    /// should it be the last opened.
+    /// </summary>
+    Task OpenFileDeferredAsync(string absolutePath, CancellationToken ct = default) => OpenFileAsync(absolutePath, ct);
     /// <summary>opens a file bypassing the binary/huge-file guard (the "Open anyway" path).</summary>
     Task ForceOpenFileAsync(string absolutePath, CancellationToken ct = default);
 
@@ -309,6 +317,16 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         _session.BuffersRevalidated += (_, _) => PropagateWorkspaceToDocuments();
         // A tracked file changed on disk while open → drive the editor reload banner (#6).
         _session.ExternalFileChanged += (_, e) => OnExternalFileChanged(e);
+        // Live leads re-check only while the Leads panel is shown: when it comes on screen with unsaved
+        // edits not yet checked, check them now so it does not show the last save's leads.
+        PanelPresence.Changed += OnPanelPresenceChanged;
+    }
+
+    private void OnPanelPresenceChanged(string key, bool shown)
+    {
+        if (!shown || key != PanelPresence.Leads) return;
+        if (_settings?.Current is not { AutoRecalcLeads: true, ValidateOnType: false }) return;
+        if (Documents.Any(d => d.IsDirty) || _session.HasOverlays) ScheduleValidateOnType();
     }
 
     public Task OpenFileAsync(string absolutePath, CancellationToken ct = default) => OpenFileAsync(absolutePath, force: false, ct);
@@ -359,6 +377,33 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         public void Dispose() { _owner?.EndBatchOpen(); _owner = null; }
     }
 
+    public async Task OpenFileDeferredAsync(string absolutePath, CancellationToken ct = default)
+    {
+        if (string.IsNullOrEmpty(absolutePath)) return;
+        var full = Path.GetFullPath(absolutePath);
+        // Open as usual what is not a plain restore of a file not open yet: it is open already, or the
+        // binary/huge-file guard wants a say, or an open of it is under way.
+        bool pending;
+        lock (_loading) pending = _loading.ContainsKey(full);
+        if (!File.Exists(full) || FindOpen(full) is not null || pending || FileGuard.ShouldBlockTextOpen(full) is not null)
+        {
+            await OpenFileAsync(full, force: false, ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (IsBatchOpenActive) _batchRecents.Add(full);
+        else RecordRecent(full);
+        var doc = Wire(FileDocumentViewModel.Deferred(full, new ViewModels.MeasurementsViewModel(), _commands, _settings, WorkspaceParseOf));
+        FileDocumentViewModel? existing = null;
+        OnUiSync(() => { existing = FindOpen(full); if (existing is null) Documents.Add(doc); });
+        if (existing is not null) { doc.Dispose(); ShowOpened(existing); return; }
+        await _session.EnsureCoversAsync(full, ct).ConfigureAwait(false);
+        doc.SetWorkspace(Workspace);
+        UpdateMembership(doc);
+        ShowOpened(doc);
+        _hooks?.Run(ScriptHookEvent.Open, full);
+    }
+
     private async Task OpenFileAsync(string absolutePath, bool force, CancellationToken ct = default)
     {
         if (string.IsNullOrEmpty(absolutePath)) return;
@@ -403,7 +448,9 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         {
             // Decoded the way Therion reads it (an `encoding` line, a BOM, else UTF-8), and saved back the same way.
             var file = await Task.Run(() => SourceFileIo.Read(full), ct).ConfigureAwait(false);
-            var created = CreateDocument(full, file.Text);
+            // The workspace usually parsed this very text already (session restore, a file of the
+            // project): the document takes that parse rather than making its own.
+            var created = CreateDocument(full, file.Text, WorkspaceParseOf(full, file.Text));
             created.Format = SourceFileIo.FormatOf(file);
             // Re-check on the UI thread: an open that began before this one registered may have added it.
             FileDocumentViewModel? existing = null;
@@ -546,28 +593,37 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
     private void ScheduleValidateOnType()
     {
         var s = _settings?.Current;
-        if (s is null || (!s.ValidateOnType && !s.AutoRecalcLeads)) return;
+        if (s is null) return;
+        // Live leads alone justify a re-check only while the Leads panel is on screen; otherwise the
+        // leads catch up on save, or when the panel is next shown (see OnPanelPresenceChanged).
+        bool live = s.ValidateOnType || (s.AutoRecalcLeads && PanelPresence.IsShown(PanelPresence.Leads));
+        // Off, no buffer is overlaid any more, but one left from when it was on is still dropped: the
+        // graph goes back to the files on disk instead of keeping a buffer that was closed, reverted or
+        // has been typed on since.
+        if (!live && !_session.HasOverlays) return;
         _validateOnTypeCts?.Cancel();
         var cts = _validateOnTypeCts = new CancellationTokenSource();
-        _ = RunValidateOnTypeAsync(cts.Token);
+        _ = RunValidateOnTypeAsync(live, cts.Token);
     }
 
-    private async Task RunValidateOnTypeAsync(CancellationToken ct)
+    private async Task RunValidateOnTypeAsync(bool overlay, CancellationToken ct)
     {
         try { await Task.Delay(600, ct).ConfigureAwait(false); } catch { return; }
         if (ct.IsCancellationRequested) return;
 
-        // Overlay every open, dirty, in-graph document; the session restores the rest from disk.
-        var buffers = DirtyBuffers();
+        // Overlay every open, dirty, in-graph document; the session restores the rest from disk. The
+        // delay resumed on a pool thread, and the document list is read on the UI thread only.
+        System.Collections.Generic.IReadOnlyList<BufferOverlay> buffers = [];
+        if (overlay)
+        {
+            try { OnUiSync(() => buffers = DirtyBuffers()); }
+            catch { return; }
+        }
+        if (ct.IsCancellationRequested) return;
         try { await _session.RevalidateBuffersAsync(buffers, ct).ConfigureAwait(false); }
         catch { /* best-effort live validation */ }
     }
 
-    /// <summary>
-    /// The open, dirty, in-graph buffers to overlay — the same set live validation uses. Also read by the
-    /// in-app MCP host so an agent sees the editor's unsaved state, not the last save (T-03.2). Enumerates
-    /// the UI-bound document list, so it must be called on the UI thread.
-    /// </summary>
     // ---- ISnippetEditor (assistant code-block actions, CAP-03) --------------
     // The active document raises an event its editor view handles, so the insert/replace runs through
     // the normal document pipeline: native undo, dirty tracking, and the existing re-parse/re-lint.
@@ -587,11 +643,38 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         return SnippetOutcome.Applied;
     }
 
-    public System.Collections.Generic.IReadOnlyList<(string Path, string Text)> DirtyBuffers() =>
-        Documents
-            .Where(d => d.IsDirty && !string.IsNullOrEmpty(d.FilePath) && _session.Covers(d.FilePath))
-            .Select(d => (d.FilePath, d.DocumentText))
-            .ToList();
+    /// <summary>
+    /// The open, dirty, in-graph buffers to overlay — the same set live validation uses. Also read by the
+    /// in-app MCP host so an agent sees the editor's unsaved state, not the last save. Enumerates
+    /// the UI-bound document list, so it must be called on the UI thread. A buffer carries the editor's own
+    /// parse while that parse is of its current text, so the workspace does not parse it a second time.
+    /// </summary>
+    public System.Collections.Generic.IReadOnlyList<BufferOverlay> DirtyBuffers()
+    {
+        bool shareParses = DocumentParser.ParsesLikeWorkspace(_commands);
+        var buffers = new System.Collections.Generic.List<BufferOverlay>();
+        foreach (var d in Documents)
+        {
+            if (!d.IsDirty || string.IsNullOrEmpty(d.FilePath) || !_session.Covers(d.FilePath)) continue;
+            var text = d.DocumentText;
+            buffers.Add(shareParses && d.LastParse is { } last && last.Parsed.Parse is { } parse
+                        && string.Equals(last.Text, text, StringComparison.Ordinal)
+                ? new BufferOverlay(d.FilePath, text, parse, last.Parsed.Options)
+                : new BufferOverlay(d.FilePath, text));
+        }
+        return buffers;
+    }
+
+    // The workspace's parse of `path` when it was made from exactly `text`, with the options and
+    // commands this document would parse it with; else null (the document parses it itself).
+    private (ParseResult<TherionFile>, ParserOptions)? WorkspaceParseOf(string path, string text)
+    {
+        if (!DocumentParser.ParsesLikeWorkspace(_commands)) return null;
+        var (type, parseable) = DocumentParser.Classify(path, text);
+        if (!parseable || type == SourceFileType.PlainText) return null;
+        var options = ParserOptionsHost.Current;
+        return _session.TryGetParse(path, text, options) is { } parse ? (parse, options) : null;
+    }
 
     /// <summary>Flags a document's orphan banner: true when it isn't in the active graph (#4).</summary>
     private void UpdateMembership(FileDocumentViewModel doc)
@@ -605,6 +688,8 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
     private void OnExternalFileChanged(ExternalFileChange change)
     {
         if (FindOpen(change.Path) is not { } doc) return;
+        // A restored tab not loaded yet only forgets what it read: no banner, no toast.
+        if (!doc.IsLoaded) { doc.NotifyExternalChange(change.TimeUtc.ToLocalTime(), change.Deleted, autoReload: true); return; }
         bool autoReload = _settings?.Current.AutoReloadExternalChanges ?? true;
         doc.NotifyExternalChange(change.TimeUtc.ToLocalTime(), change.Deleted, autoReload);
 
@@ -801,6 +886,7 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         if (FilePaths.Comparer.Equals(full, TryFull(document.FilePath)))
             return await SaveDocumentAsync(document, ct).ConfigureAwait(true) ? document : null;
 
+        if (!HasTextToWrite(document)) return null;
         document.RequestSaveCleanup();
         var text = EditorTextCleanup.ApplyOnSave(document.DocumentText, _settings?.Current);
         byte[] bytes;
@@ -851,12 +937,25 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
     /// </summary>
     private async Task<bool> SaveTextAsync(FileDocumentViewModel doc, string text, CancellationToken ct)
     {
+        if (!HasTextToWrite(doc)) return false;
         var before = doc.DocumentText;
         if (!await WriteAsync(doc, text, ct).ConfigureAwait(true)) return false;
         if (string.Equals(doc.DocumentText, before, StringComparison.Ordinal)) doc.SetText(text, reparse: true);
         else doc.MarkSaved(text);
         DocumentSaved?.Invoke(this, doc.FilePath);
         return true;
+    }
+
+    /// <summary>
+    /// False, after telling the user, for a restored tab that holds no text of its file (it could not be
+    /// read): its empty buffer must never be written over the file.
+    /// </summary>
+    private bool HasTextToWrite(FileDocumentViewModel doc)
+    {
+        if (doc.HasText) return true;
+        _notifications?.Error(ThIDE.Resources.Tr.Get("Notif_SaveFailedTitle"),
+            string.Format(ThIDE.Resources.Tr.Get("Notif_SaveUnreadable"), Path.GetFileName(doc.FilePath)));
+        return false;
     }
 
     /// <summary>
@@ -894,9 +993,12 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         return true;
     }
 
-    private FileDocumentViewModel CreateDocument(string path, string text)
+    private FileDocumentViewModel CreateDocument(string path, string text,
+        (ParseResult<TherionFile> Parse, ParserOptions Options)? initialParse = null)
+        => Wire(new FileDocumentViewModel(path, text, new ViewModels.MeasurementsViewModel(), _commands, _settings, initialParse));
+
+    private FileDocumentViewModel Wire(FileDocumentViewModel doc)
     {
-        var doc = new FileDocumentViewModel(path, text, new ViewModels.MeasurementsViewModel(), _commands, _settings);
         doc.Reparsed += (_, _) => { if (ReferenceEquals(doc, Active)) Raise(); };
         // ValidateOnType: after a per-file re-parse, (debounced) re-validate the whole object graph
         // against every unsaved buffer, so cross-file/project diagnostics track typing, not just saves.
@@ -968,6 +1070,9 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
     public void SetActive(FileDocumentViewModel? doc)
     {
         if (ReferenceEquals(Active, doc)) return;
+        // A restored tab loads the first time it comes to the front — while tabs are being closed, only
+        // the one still in front once they are (see _closingTabs).
+        if (!_closingTabs) doc?.EnsureLoaded();
         Active = doc;
         OnUi(() => ActiveDocumentChanged?.Invoke(this, EventArgs.Empty));
         Raise();
@@ -1004,12 +1109,33 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         else Avalonia.Threading.Dispatcher.UIThread.Invoke(action);
     }
 
+    // Closing tabs brings others to the front: the service picks the last tab, the dock the next one —
+    // which a Close All or Close Others closes next. Until the UI thread has drained, an activation
+    // therefore does not load its tab; the one in front afterwards loads then.
+    private bool _closingTabs;
+
+    /// <summary>Whether closing tabs holds back loading the tabs brought to the front meanwhile (the
+    /// app does; a test without a UI loop sets it where it drains the dispatcher itself).</summary>
+    internal bool HoldLoadsWhileClosing { get; set; } = !NoUiLoop;
+
+    private void HoldLoadsUntilIdle()
+    {
+        if (_closingTabs || !HoldLoadsWhileClosing || !Avalonia.Threading.Dispatcher.UIThread.CheckAccess()) return;
+        _closingTabs = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _closingTabs = false;
+            Active?.EnsureLoaded();   // its parse then refreshes the tools (Reparsed)
+        }, Avalonia.Threading.DispatcherPriority.Background);
+    }
+
     private void OnClosed(FileDocumentViewModel doc)
     {
         bool removed = false;
         OnUiSync(() => removed = Documents.Remove(doc));
         if (removed)
         {
+            HoldLoadsUntilIdle();
             RecordRecentlyClosed(doc.FilePath);   // enable Ctrl+Shift+T reopen
             doc.Dispose(); // stop its debounced re-parse timer
             if (ReferenceEquals(Active, doc))

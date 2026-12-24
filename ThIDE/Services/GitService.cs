@@ -55,6 +55,11 @@ public sealed record GitSnapshot(
     /// attribute is not git's default, by repository path.</summary>
     public IReadOnlyDictionary<string, int> MarkerSizes { get; init; } = new Dictionary<string, int>();
 
+    /// <summary>Length and write time of each file in conflict, by repository path (missing: length -1):
+    /// editing out the markers leaves the status as it was, and this tells the two states apart.</summary>
+    public IReadOnlyDictionary<string, (long Length, DateTime WriteTimeUtc)> ConflictStamps { get; init; } =
+        new Dictionary<string, (long, DateTime)>();
+
     /// <summary>The conflict marker size git uses for the file at <paramref name="fullPath"/>, when it is in conflict.</summary>
     public int MarkerSizeOf(string? fullPath)
     {
@@ -210,11 +215,37 @@ public sealed class GitService : IGitService, IDisposable
         try
         {
             var next = await EvaluateAsync(refreshIndex).ConfigureAwait(false);
-            lock (_gate) _current = next;
+            // Most refreshes (a file saved, a watcher burst, a focus change) find the repository as it
+            // was: keep the old snapshot and raise nothing, so the explorer badges, the status bar and
+            // the Git panels do not rebuild for no change.
+            lock (_gate)
+            {
+                if (SameState(_current, next)) return _current;
+                _current = next;
+            }
             Changed?.Invoke(this, EventArgs.Empty);
             return next;
         }
         finally { _refreshing.Release(); }
+    }
+
+    /// <summary>True when two snapshots describe the same repository state (content, not identity).</summary>
+    internal static bool SameState(GitSnapshot a, GitSnapshot b)
+    {
+        if (ReferenceEquals(a, b)) return true;
+        if (a.State != b.State || a.Root != b.Root || a.Message != b.Message || a.GitVersionText != b.GitVersionText) return false;
+        if (!Equals(a.Repository, b.Repository)) return false;
+        if (a.Status.Branch != b.Status.Branch || a.Status.Operation != b.Status.Operation) return false;
+        if (!a.Status.Entries.SequenceEqual(b.Status.Entries)) return false;
+        return SameEntries(a.MarkerSizes, b.MarkerSizes) && SameEntries(a.ConflictStamps, b.ConflictStamps);
+    }
+
+    private static bool SameEntries<T>(IReadOnlyDictionary<string, T> a, IReadOnlyDictionary<string, T> b)
+    {
+        if (a.Count != b.Count) return false;
+        foreach (var (k, v) in a)
+            if (!b.TryGetValue(k, out var w) || !EqualityComparer<T>.Default.Equals(v, w)) return false;
+        return true;
     }
 
     private async Task<GitSnapshot> EvaluateAsync(bool refreshIndex)
@@ -245,10 +276,13 @@ public sealed class GitService : IGitService, IDisposable
                 lock (_gate) { if (FilePaths.Comparer.Equals(_root ?? "", root)) _repo = repo; }
                 WatchGitDir(repo);
             }
+            var started = System.Diagnostics.Stopwatch.GetTimestamp();
             var status = await runner.StatusAsync(repo, includeIgnored: true, refreshIndex).ConfigureAwait(false);
+            ThIDE.Services.Performance.PerfProbe.Record(new("Git.Status", started, System.Diagnostics.Stopwatch.GetTimestamp() - started, false));
             return new GitSnapshot(GitRepoState.Ready, root, repo, status, new GitStatusIndex(repo.TopLevel, status), null, tool.Version)
             {
                 MarkerSizes = await MarkerSizesAsync(runner, repo, status).ConfigureAwait(false),
+                ConflictStamps = ConflictStampsOf(repo, status),
             };
         }
         catch (GitNotAllowedException)
@@ -270,6 +304,22 @@ public sealed class GitService : IGitService, IDisposable
         if (conflicted.Count == 0) return new Dictionary<string, int>();
         var sizes = await GitAttributes.ConflictMarkerSizesAsync(runner, repo, conflicted).ConfigureAwait(false);
         return sizes.Where(kv => kv.Value != ConflictMarkerScanner.MarkerSize).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+    }
+
+    private static IReadOnlyDictionary<string, (long, DateTime)> ConflictStampsOf(GitRepository repo, RepoStatus status)
+    {
+        var stamps = new Dictionary<string, (long, DateTime)>(StringComparer.Ordinal);
+        foreach (var e in status.Entries)
+        {
+            if (e.State != GitFileState.Conflicted) continue;
+            try
+            {
+                var info = new FileInfo(GitChangeGroups.FullPath(repo.TopLevel, e.Path));
+                stamps[e.Path] = info.Exists ? (info.Length, info.LastWriteTimeUtc) : (-1, default);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { stamps[e.Path] = (-1, default); }
+        }
+        return stamps;
     }
 
     /// <summary>The runner for <paramref name="tool"/>, made anew when the git program changed.</summary>

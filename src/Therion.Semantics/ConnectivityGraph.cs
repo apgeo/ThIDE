@@ -56,6 +56,9 @@ public sealed class ConnectivityGraph
         ImmutableArray<QualifiedName> deadEnds,
         int edgeCount)
     {
+        // The graph is a model's (already frozen) or was built for this one: freezing it makes the
+        // lookups below write nothing, so a graph shared between threads stays safe.
+        equates.Freeze();
         _equates = equates;
         _adjacency = adjacency;
         _componentOf = componentOf;

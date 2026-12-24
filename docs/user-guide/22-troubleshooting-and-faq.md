@@ -78,6 +78,11 @@ or use **Load model…**. See
 ## Performance
 
 **Everything is slow on a big project.**
+- Switch the project to the **Large project** or **Low resources** profile (**Help → Performance…**;
+  see [Performance profiles](19-settings-and-preferences.md#performance-profiles)). ThIDE suggests
+  it itself when a project is large or the interface freezes on it.
+- The **Performance** page also shows what kept the interface busy — open it from **Help →
+  Performance…** or by clicking **Slow** in the status bar.
 - Turn off previews/analytics you aren't using
   ([Settings → Visualization](19-settings-and-preferences.md#visualization), including its *Survey
   analytics* group).

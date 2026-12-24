@@ -176,7 +176,7 @@ public sealed partial class ReplaceInFilesViewModel : ViewModelBase
             var list = new List<ReplaceEdit>();
             foreach (var path in paths.Distinct(FilePaths.Comparer))
             {
-                string? text = openText.TryGetValue(path, out var t) ? t : ReadFile(path);
+                string? text = openText.TryGetValue(path, out var t) && t is not null ? t : ReadFile(path);
                 if (text is null) continue;
                 var newText = ReplaceLines(text, regex, replacement, useRegexReplacement, out int count);
                 if (count == 0) continue;
@@ -318,12 +318,12 @@ public sealed partial class ReplaceInFilesViewModel : ViewModelBase
 
     // ---- target resolution + scan ------------------------------------------
 
-    private (IEnumerable<string> Paths, Dictionary<string, string> OpenText) ResolveTargets()
+    private (IEnumerable<string> Paths, Dictionary<string, string?> OpenText) ResolveTargets()
     {
         var openText = _documents.Documents
             .Where(d => !string.IsNullOrEmpty(d.FilePath))
             .GroupBy(d => d.FilePath, FilePaths.Comparer)
-            .ToDictionary(g => g.Key, g => g.First().DocumentText, FilePaths.Comparer);
+            .ToDictionary(g => g.Key, g => g.First().TextIfLoaded, FilePaths.Comparer);   // null: a tab not loaded yet, read from disk
 
         IEnumerable<string> paths = Scope switch
         {
@@ -335,14 +335,14 @@ public sealed partial class ReplaceInFilesViewModel : ViewModelBase
     }
 
     private (List<SearchHit> Hits, int Files) Scan(
-        Regex regex, IEnumerable<string> paths, Dictionary<string, string> openText)
+        Regex regex, IEnumerable<string> paths, Dictionary<string, string?> openText)
     {
         var hits = new List<SearchHit>();
         int files = 0;
         foreach (var path in paths.Distinct(FilePaths.Comparer))
         {
             if (hits.Count >= MaxResults) break;
-            string? text = openText.TryGetValue(path, out var t) ? t : ReadFile(path);
+            string? text = openText.TryGetValue(path, out var t) && t is not null ? t : ReadFile(path);
             if (text is null) continue;
             int before = hits.Count;
             ScanText(path, text, regex, hits);

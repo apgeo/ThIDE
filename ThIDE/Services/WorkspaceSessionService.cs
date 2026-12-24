@@ -81,16 +81,25 @@ public interface IWorkspaceSession : IAsyncDisposable
     /// <summary>
     /// Live "validate on type": rebuilds the object graph with the given unsaved editor buffers overlaid
     /// on the on-disk files (only files already in the graph are overlaid). Files previously overlaid but
-    /// no longer supplied here (saved / closed) are restored from disk. Raises
-    /// <see cref="BuffersRevalidated"/> rather than <see cref="Changed"/>.
+    /// no longer supplied here (saved / closed) are restored from disk. Only buffers whose text changed
+    /// since the last call are overlaid again, and when nothing changed the graph in place is kept.
+    /// Raises <see cref="BuffersRevalidated"/> rather than <see cref="Changed"/>, after a rebuild only.
     /// </summary>
-    Task RevalidateBuffersAsync(IReadOnlyList<(string Path, string Text)> buffers, CancellationToken ct = default);
+    Task RevalidateBuffersAsync(IReadOnlyList<BufferOverlay> buffers, CancellationToken ct = default);
+    /// <summary>True while the active graph holds an unsaved buffer in place of a file on disk
+    /// (set by <see cref="RevalidateBuffersAsync"/>, undone by the next call without that buffer).</summary>
+    bool HasOverlays { get; }
     /// <summary>
     /// Re-parses <paramref name="paths"/> from disk and rebuilds the graph now, without waiting for the
     /// file watcher — for a writer (the in-app MCP host) that must read back what it just wrote. A file
     /// overlaid with an unsaved buffer keeps the buffer. Raises <see cref="Changed"/>.
     /// </summary>
     Task ReloadFilesFromDiskAsync(IReadOnlyCollection<string> paths, CancellationToken ct = default);
+    /// <summary>
+    /// The active workspace's parse of <paramref name="filePath"/> when it was made from exactly
+    /// <paramref name="text"/> with <paramref name="options"/>, for an editor opening that text; else null.
+    /// </summary>
+    Therion.Syntax.ParseResult<Therion.Syntax.TherionFile>? TryGetParse(string filePath, string text, Therion.Syntax.ParserOptions options);
     /// <summary>Adds an open thconfig located outside the root to the candidate list (#3).</summary>
     void RegisterExternalThconfig(string thconfigPath);
     /// <summary>True when <paramref name="filePath"/> participates in the active object graph (#4).</summary>
@@ -148,7 +157,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
     private readonly IAppSettingsService? _settings;
     private readonly IWorkspaceSymbolIndexStore? _symbolIndexStore;
     private readonly object _gate = new();
-    // Serializes the buffer-overlay revalidation. Its mutation of the workspace + _bufferOverlaid runs
+    // Serializes the buffer-overlay revalidation. Its mutation of the workspace's overlays runs
     // on a threadpool thread; with two callers now (the editor's live validation AND the in-app MCP
     // host) it must not run concurrently, or the plain HashSet/workspace tears (code review, 2026-07-11).
     private readonly SemaphoreSlim _revalidateGate = new(1, 1);
@@ -175,6 +184,10 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
     public event EventHandler? IndexingChanged;
 
     public WorkspaceSymbolIndex? SymbolIndex { get; private set; }
+
+    // The workspace Version the published Model was built from (-1: unknown). Equal to the workspace's
+    // current Version, a rebuild would see the same files, so it is skipped. Under _gate.
+    private long _modelVersion = -1;
 
     private void BeginIndexing()
     {
@@ -251,7 +264,10 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         // warm symbol search from the persisted index immediately, before the (background)
         // graph build replaces it — so "Go to Symbol in Workspace" works the instant a project opens.
         if (_symbolIndexStore is not null)
+        {
+            FlushSymbolIndex();   // re-opening the same root: the index waiting to be saved is newer than the file
             try { SymbolIndex = _symbolIndexStore.Load(full); } catch { /* best-effort */ }
+        }
 
         WatchRoot(full);
         RescanCandidates();
@@ -272,8 +288,10 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
             if (old is not null) old.WorkspaceChanged -= OnWorkspaceChanged;
             _workspace = null;
             Model = null;
+            _modelVersion = -1;
         }
         ActiveThconfig = null;
+        FlushSymbolIndex();   // the pending index is the old root's
         if (old is not null) { try { await old.DisposeAsync().ConfigureAwait(false); } catch { /* best-effort */ } }
     }
 
@@ -384,10 +402,12 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         // build the (potentially heavy) cross-file semantic model on a background thread
         // with a "ready" indicator, so a large project never blocks the UI while it indexes.
         WorkspaceSemanticModel model;
+        long version;
         BeginIndexing();
         try
         {
             if (ActivationLoadedForTests is { } hold) await hold(full).ConfigureAwait(false);
+            version = ws.Version;
             model = await Task.Run(() => ws.BuildSemanticModel(), ct).ConfigureAwait(false);
         }
         catch { await ws.DisposeAsync().ConfigureAwait(false); throw; }
@@ -409,12 +429,12 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
                 catch { await ws.DisposeAsync().ConfigureAwait(false); throw; }
             }
 
-        if (!TrySwapWorkspace(ws, model, full, generation, out var old))
+        if (!TrySwapWorkspace(ws, model, version, full, generation, out var old))
         {
             await ws.DisposeAsync().ConfigureAwait(false);
             return true;
         }
-        UpdateSymbolIndex(model);
+        UpdateSymbolIndex(ws, model);
         if (old is not null) await old.DisposeAsync().ConfigureAwait(false);
 
         EnsureCandidate(full);
@@ -424,56 +444,83 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         return true;
     }
 
-    // Files currently overlaid with an unsaved buffer (so they can be restored from disk later).
-    private readonly HashSet<string> _bufferOverlaid = new(FilePaths.Comparer);
-
-    public async Task RevalidateBuffersAsync(IReadOnlyList<(string Path, string Text)> buffers, CancellationToken ct = default)
+    public async Task RevalidateBuffersAsync(IReadOnlyList<BufferOverlay> buffers, CancellationToken ct = default)
     {
         TherionWorkspace? ws;
         lock (_gate) ws = _workspace;
         if (ws is null) return;
 
         // Serialize with the app's own live validation: both this and the in-app MCP host drive this
-        // method, and its body mutates `ws` + the plain `_bufferOverlaid` HashSet on a threadpool thread
-        // with no lock. Running two of them at once tears that state (code review, 2026-07-11).
+        // method, and its body mutates `ws` on a threadpool thread. Running two of them at once would
+        // build from a half-applied set of overlays (code review, 2026-07-11).
         await _revalidateGate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            if (buffers.Count == 0 && _bufferOverlaid.Count == 0) return;   // nothing dirty and no overlay to undo
+            if (buffers.Count == 0 && !ws.HasOverlays) return;   // nothing dirty and no overlay to undo
 
             BeginIndexing();
             try
             {
-                WorkspaceSemanticModel model;
+                WorkspaceSemanticModel? model;
+                long version;
                 try
                 {
-                    model = await Task.Run(() =>
+                    (model, version) = await Task.Run(() =>
                     {
-                        var loaded = new HashSet<string>(ws.LoadedFiles, FilePaths.Comparer);
-                        var current = new HashSet<string>(FilePaths.Comparer);
-                        foreach (var (path, _) in buffers) current.Add(TryFull(path));
-
-                        // Drop overlays no longer supplied (the buffer was saved or its tab closed).
-                        foreach (var prev in _bufferOverlaid.ToList())
-                            if (!current.Contains(prev)) { ws.ReloadFileFromDisk(prev); _bufferOverlaid.Remove(prev); }
-
-                        foreach (var (path, text) in buffers)
-                        {
-                            var full = TryFull(path);
-                            if (loaded.Contains(full)) { ws.UpdateFileFromText(full, text); _bufferOverlaid.Add(full); }
-                        }
-                        return ws.BuildSemanticModel();
+                        // Only buffers whose text changed are parsed (or take the editor's parse); the
+                        // overlays of buffers no longer supplied go back to disk.
+                        ws.OverlayBuffers(buffers);
+                        long v = ws.Version;
+                        return (IsModelCurrent(ws, v) ? null : ws.BuildSemanticModel(), v);
                     }, ct).ConfigureAwait(false);
                 }
                 catch { return; }
+                if (model is null) return;   // the graph in place was built from these very files
 
-                lock (_gate) { if (!ReferenceEquals(_workspace, ws)) return; Model = model; }
-                UpdateSymbolIndex(model);
+                if (!TryPublishModel(ws, model, version)) return;
+                UpdateSymbolIndex(ws, model);
                 BuffersRevalidated?.Invoke(this, EventArgs.Empty);
             }
             finally { EndIndexing(); }
         }
         finally { _revalidateGate.Release(); }
+    }
+
+    public bool HasOverlays
+    {
+        get
+        {
+            TherionWorkspace? ws;
+            lock (_gate) ws = _workspace;
+            return ws?.HasOverlays == true;
+        }
+    }
+
+    public Therion.Syntax.ParseResult<Therion.Syntax.TherionFile>? TryGetParse(string filePath, string text, Therion.Syntax.ParserOptions options)
+    {
+        TherionWorkspace? ws;
+        lock (_gate) ws = _workspace;
+        if (ws is null || string.IsNullOrEmpty(filePath)) return null;
+        try { return ws.TryGetParse(filePath, text, options); }
+        catch (ArgumentException) { return null; }
+    }
+
+    // True when the published model is `ws`'s and was built from its snapshot at `version`.
+    private bool IsModelCurrent(TherionWorkspace ws, long version)
+    {
+        lock (_gate) return ReferenceEquals(_workspace, ws) && Model is not null && _modelVersion == version;
+    }
+
+    // Publishes a model built from `ws` at `version`, unless another workspace has replaced it meanwhile.
+    private bool TryPublishModel(TherionWorkspace ws, WorkspaceSemanticModel model, long version)
+    {
+        lock (_gate)
+        {
+            if (!ReferenceEquals(_workspace, ws)) return false;
+            Model = model;
+            _modelVersion = version;
+            return true;
+        }
     }
 
     public async Task ReloadFilesFromDiskAsync(IReadOnlyCollection<string> paths, CancellationToken ct = default)
@@ -482,31 +529,37 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         lock (_gate) ws = _workspace;
         if (ws is null || paths.Count == 0) return;
 
-        // Same gate as the buffer overlay: both re-parse files in `ws` and read `_bufferOverlaid`.
+        // Same gate as the buffer overlay: both re-parse files in `ws` and read its overlays.
         await _revalidateGate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
             BeginIndexing();
             try
             {
-                WorkspaceSemanticModel model;
+                WorkspaceSemanticModel? model;
+                long version;
                 try
                 {
-                    model = await Task.Run(() =>
+                    (model, version) = await Task.Run(() =>
                     {
                         var loaded = new HashSet<string>(ws.LoadedFiles, FilePaths.Comparer);
                         foreach (var path in paths)
                         {
                             var full = TryFull(path);
-                            if (loaded.Contains(full) && !_bufferOverlaid.Contains(full)) ws.ReloadFileFromDisk(full);
+                            if (loaded.Contains(full) && !ws.IsOverlaid(full)) ws.ReloadFileFromDisk(full);
                         }
-                        return ws.BuildSemanticModel();
+                        long v = ws.Version;
+                        return (IsModelCurrent(ws, v) ? null : ws.BuildSemanticModel(), v);
                     }, ct).ConfigureAwait(false);
                 }
                 catch { return; }
 
-                lock (_gate) { if (!ReferenceEquals(_workspace, ws)) return; Model = model; }
-                UpdateSymbolIndex(model);
+                // Unchanged files (a write of what was already there) leave the graph as it is.
+                if (model is not null)
+                {
+                    if (!TryPublishModel(ws, model, version)) return;
+                    UpdateSymbolIndex(ws, model);
+                }
                 Raise();
             }
             finally { EndIndexing(); }
@@ -617,8 +670,8 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
 
     // Swaps in an activation's workspace unless a newer activation was requested meanwhile (checked
     // under the gate, so two activations cannot both pass the check and publish in the wrong order).
-    private bool TrySwapWorkspace(TherionWorkspace ws, WorkspaceSemanticModel model, string activePath, int generation,
-        out TherionWorkspace? replaced)
+    private bool TrySwapWorkspace(TherionWorkspace ws, WorkspaceSemanticModel model, long modelVersion, string activePath,
+        int generation, out TherionWorkspace? replaced)
     {
         TherionWorkspace? old;
         replaced = null;
@@ -630,6 +683,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
             _workspace = ws;
             ws.WorkspaceChanged += OnWorkspaceChanged;
             Model = model;
+            _modelVersion = modelVersion;
             ActiveThconfig = new ThconfigCandidate(activePath, DisplayFor(activePath), !IsUnderRoot(activePath));
         }
         replaced = ReferenceEquals(old, ws) ? null : old;
@@ -701,27 +755,100 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         await _revalidateGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            WorkspaceSemanticModel model;
-            try { model = await Task.Run(() => ws.BuildSemanticModel()).ConfigureAwait(false); }
+            WorkspaceSemanticModel? model;
+            long version;
+            try
+            {
+                (model, version) = await Task.Run(() =>
+                {
+                    long v = ws.Version;
+                    return (IsModelCurrent(ws, v) ? null : ws.BuildSemanticModel(), v);
+                }).ConfigureAwait(false);
+            }
             catch { return; }
-            lock (_gate) { if (!ReferenceEquals(_workspace, ws)) return; Model = model; }
-            UpdateSymbolIndex(model);
+            // A change that left every file as it was parsed (our own save of an overlaid buffer) is
+            // still announced, without building the same graph again.
+            if (model is not null)
+            {
+                if (!TryPublishModel(ws, model, version)) return;
+                UpdateSymbolIndex(ws, model);
+            }
+            else if (!IsModelCurrent(ws, version)) return;
             Raise();
         }
         finally { _revalidateGate.Release(); EndIndexing(); }
     }
 
-    /// <summary>rebuilds the persistent symbol index from the new model and persists it.</summary>
-    private void UpdateSymbolIndex(WorkspaceSemanticModel model)
+    /// <summary>
+    /// Rebuilds the symbol index from the new model at once, and persists it: the first index of a session
+    /// straight away, later ones at most once per <see cref="SymbolIndexSaveInterval"/> (a re-check after
+    /// every typing pause would otherwise rewrite the file each time), and the last one on
+    /// <see cref="FlushSymbolIndex"/> — root change, dispose, app exit.
+    /// </summary>
+    private void UpdateSymbolIndex(TherionWorkspace ws, WorkspaceSemanticModel model)
     {
         if (_symbolIndexStore is null) return;
-        try
+        // The root is read together with the check that `ws` is still the active workspace: a model of
+        // the project open before a root change must not become the new root's index.
+        string? root;
+        lock (_gate)
         {
-            var index = _symbolIndexStore.Build(RootPath, model);
-            SymbolIndex = index;
-            _symbolIndexStore.Save(index);
+            if (!ReferenceEquals(_workspace, ws)) return;
+            root = RootPath;
         }
-        catch { /* best-effort — symbol search still works from the live model */ }
+        WorkspaceSymbolIndex index;
+        try { index = _symbolIndexStore.Build(root, model); }
+        catch { return; /* best-effort — symbol search still works from the live model */ }
+        lock (_gate)
+            if (!ReferenceEquals(_workspace, ws)) return;
+        SymbolIndex = index;
+
+        lock (_indexSaveGate)
+        {
+            if (_indexSaveDisposed) return;
+            _pendingIndex = index;
+            if (_indexSaveScheduled) return;   // the save already due takes this newer index
+            _indexSaveScheduled = true;
+            var wait = _lastIndexSaveUtc + SymbolIndexSaveInterval - DateTime.UtcNow;
+            _indexSaveTimer ??= new Timer(_ => SavePendingIndex());
+            _indexSaveTimer.Change(wait > TimeSpan.Zero ? wait : TimeSpan.Zero, Timeout.InfiniteTimeSpan);
+        }
+    }
+
+    // Settable for tests only.
+    internal TimeSpan SymbolIndexSaveInterval { get; set; } = TimeSpan.FromSeconds(45);
+    private readonly object _indexSaveGate = new();
+    private readonly object _indexSaveIo = new();   // one writer at a time
+    private WorkspaceSymbolIndex? _pendingIndex;
+    private bool _indexSaveScheduled;
+    private DateTime _lastIndexSaveUtc = DateTime.MinValue;
+    private Timer? _indexSaveTimer;
+    private bool _indexSaveDisposed;
+
+    // Writes the index waiting to be saved, if any (on a timer thread, or the caller's for a flush).
+    private void SavePendingIndex()
+    {
+        lock (_indexSaveIo)
+        {
+            WorkspaceSymbolIndex? index;
+            lock (_indexSaveGate)
+            {
+                index = _pendingIndex;
+                _pendingIndex = null;
+                _indexSaveScheduled = false;
+                if (index is null) return;
+                _lastIndexSaveUtc = DateTime.UtcNow;
+            }
+            try { _symbolIndexStore?.Save(index); }
+            catch { /* best-effort */ }
+        }
+    }
+
+    /// <summary>Writes the symbol index now if a newer one is waiting to be saved (app exit, root change).</summary>
+    public void FlushSymbolIndex()
+    {
+        lock (_indexSaveGate) _indexSaveTimer?.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        SavePendingIndex();
     }
 
     private void WatchRoot(string? root)
@@ -741,6 +868,9 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
     private void OnRootFileChanged(string path)
     {
         var full = TryFull(path);
+        // Git writes objects, the index and lock files inside .git on every status, commit and fetch;
+        // none of it is a project file, and the Git service watches what it needs there itself.
+        if (IsInsideGitDir(full)) return;
 
         // File-explorer + candidate list reflect every add/delete/rename/move (#5b).
         FileSystemChanged?.Invoke(this, EventArgs.Empty);
@@ -751,6 +881,13 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         if (IsSelfWrite(full)) return; // our own Save — not an external edit
         if (!tracked || unchanged) return;
         ExternalFileChanged?.Invoke(this, new ExternalFileChange(full, DateTime.UtcNow, !File.Exists(full)));
+    }
+
+    internal static bool IsInsideGitDir(string full)
+    {
+        foreach (var part in full.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar))
+            if (part.Equals(".git", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     // ThIDE's own writes of one file. The watcher's event says only that the file changed, and it can come
@@ -901,6 +1038,8 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
 
     public async ValueTask DisposeAsync()
     {
+        FlushSymbolIndex();
+        lock (_indexSaveGate) { _indexSaveDisposed = true; _indexSaveTimer?.Dispose(); _indexSaveTimer = null; }
         _rootWatcher?.Dispose();
         TherionWorkspace? ws;
         lock (_gate) { ws = _workspace; _workspace = null; }

@@ -13,6 +13,7 @@ public partial class OutlineToolView : UserControl
     public OutlineToolView()
     {
         InitializeComponent();
+        PanelShownTracker.Track(this, dc => (dc as OutlineToolViewModel)?.Outline.Gate);
         // handledEventsToo: the tree item marks the release handled once it has selected and focused.
         this.FindControl<TreeView>("Tree")?.AddHandler(PointerReleasedEvent, OnTreePointerReleased,
             Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);

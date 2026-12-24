@@ -28,6 +28,7 @@ public partial class WorkspaceExplorerToolView : UserControl
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        PanelShownTracker.Track(this, dc => (dc as WorkspaceExplorerToolViewModel)?.Explorer.FileListGate);
     }
 
     private void OnDataContextChanged(object? sender, System.EventArgs e)

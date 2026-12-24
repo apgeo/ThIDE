@@ -437,7 +437,9 @@ public sealed class MapiahLinkServiceTests
         Assert.Equal("3 moved 0.50 m since topic — this scrap will morph", (string?)Assert.Single(layer["params"]!["items"]!.AsArray())!["tooltip"]);
         Assert.Equal(["head01", "topic01"], survey.Calls);
 
-        // The survey data changed (a .th file re-read): computed again for the new model.
+        // The survey data changed (a .th file edited outside and re-read): computed again for the new
+        // model. Re-reading a file whose text did not change keeps the model as it is.
+        File.AppendAllText(h.Cave, "# edited outside\n");
         await h.Session.ReloadFilesFromDiskAsync([h.Cave]);
         await mapiah.ReadUntilAsync("overlay/set", m => IsLayer(m, "git-stations") && survey.Calls.Length == 3);
         Assert.Equal(["head01", "topic01", "topic01"], survey.Calls);

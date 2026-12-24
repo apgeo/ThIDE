@@ -266,6 +266,7 @@ public sealed class DiagnosticTextTests
         {
             var vm = new ThIDE.ViewModels.DiagnosticsViewModel();
             vm.Load(new[] { D(DiagnosticCodes.UnknownCommand, "Unknown command 'frob'.") });
+            vm.Gate.RefreshNow();
             Assert.Equal("Comandă necunoscută „frob”.", Assert.Single(vm.Rows).Message);
         });
     }

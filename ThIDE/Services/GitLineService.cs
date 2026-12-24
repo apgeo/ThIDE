@@ -96,7 +96,8 @@ public sealed class GitLineService : IGitLineService, IDisposable
         }
         doc.PropertyChanged += OnDocumentPropertyChanged;
         ApplyMarkerSize(doc);
-        Schedule(doc, reloadHead: true, reblame: false, immediate: true);
+        // A restored tab not loaded yet shows no markers: they are worked out when it loads.
+        if (doc.IsLoaded) Schedule(doc, reloadHead: true, reblame: false, immediate: true);
     }
 
     private void Detach(FileDocumentViewModel doc)
@@ -112,7 +113,10 @@ public sealed class GitLineService : IGitLineService, IDisposable
 
     private void OnDocumentPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(FileDocumentViewModel.DocumentText) && sender is FileDocumentViewModel doc)
+        if (sender is not FileDocumentViewModel { IsLoaded: true } doc) return;
+        if (e.PropertyName == nameof(FileDocumentViewModel.IsLoaded))
+            Schedule(doc, reloadHead: true, reblame: false, immediate: true);
+        else if (e.PropertyName == nameof(FileDocumentViewModel.DocumentText))
             Schedule(doc, reloadHead: false, reblame: false);
     }
 
@@ -129,7 +133,7 @@ public sealed class GitLineService : IGitLineService, IDisposable
         foreach (var t in Snapshot())
         {
             ApplyMarkerSize(t.Doc);
-            if (KeyOf(t.Doc) != t.HeadKey)
+            if (t.Doc.IsLoaded && KeyOf(t.Doc) != t.HeadKey)
                 Schedule(t.Doc, reloadHead: true, reblame: t.Doc.IsBlameShown);
         }
     }

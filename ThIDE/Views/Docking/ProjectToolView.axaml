@@ -37,7 +37,7 @@
     </UserControl.Styles>
 
   <Grid>
-    <TabControl AutomationProperties.AutomationId="Project.Tabs">
+    <TabControl x:Name="Tabs" AutomationProperties.AutomationId="Project.Tabs">
         <!-- Dashboard -->
         <TabItem AutomationProperties.AutomationId="Project.Tab.Dashboard" Header="{l:Loc Proj_Tab_Dashboard}">
             <ScrollViewer VerticalScrollBarVisibility="Auto">

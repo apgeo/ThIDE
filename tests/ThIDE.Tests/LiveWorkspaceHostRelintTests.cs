@@ -34,7 +34,7 @@ public class LiveWorkspaceHostRelintTests
 
     private sealed class NoDirtyBuffers : IUnsavedBufferProvider
     {
-        public IReadOnlyList<(string Path, string Text)> DirtyBuffers() => [];
+        public IReadOnlyList<Therion.Workspace.BufferOverlay> DirtyBuffers() => [];
     }
 
     private const string ValidCave =
