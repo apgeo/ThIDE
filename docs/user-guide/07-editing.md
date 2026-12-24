@@ -134,6 +134,11 @@ Therion projects are trees of `input`/`source` includes. In the editor:
 - The file header offers **Go to the parent file** (the file that includes this one).
 - **Go to Matching Block** — **Ctrl+]** jumps between a block opener and its `end…`.
 
+## Earlier versions of a file
+
+Every save keeps the earlier version. **File → Local History…** lists them, compares them with the text
+you have now and puts one back. See [Local history](27-local-history.md).
+
 ## Handing a scrap to Mapiah
 
 For `.th2` files, the header has **Edit with Mapiah** — it launches the sketch in

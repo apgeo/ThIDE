@@ -155,6 +155,7 @@ public sealed class WorkspaceUndoService(IDocumentService documents, IWorkspaceS
 
         // Disk first, each write with a rollback; buffers last (they cannot fail).
         var rollback = new Stack<Action>();
+        using var cause = FileChanges.Because(FileChangeCause.Undo);
         try
         {
             foreach (var step in steps)
@@ -163,12 +164,12 @@ public sealed class WorkspaceUndoService(IDocumentService documents, IWorkspaceS
                 var path = step.Change.Path;
                 var original = File.Exists(path) ? File.ReadAllBytes(path) : null;
                 session?.SuppressSelfWrite(path);
-                if (step.Bytes is null) File.Delete(path);
+                if (step.Bytes is null) DeleteFile(path);
                 else SourceFileIo.WriteOver(path, step.Bytes);
                 rollback.Push(() =>
                 {
                     session?.SuppressSelfWrite(path);
-                    if (original is null) File.Delete(path);
+                    if (original is null) DeleteFile(path);
                     else SourceFileIo.WriteOver(path, original);
                 });
             }
@@ -209,6 +210,11 @@ public sealed class WorkspaceUndoService(IDocumentService documents, IWorkspaceS
 
         return new(WorkspaceUndoStatus.Done, record, record.Files.Count,
             Tr.Plural(undo ? "WsUndo_Done" : "WsUndo_Redone", record.Files.Count, record.Label, record.FileNames()));
+    }
+
+    private static void DeleteFile(string path)
+    {
+        using (FileChanges.Track(path)) File.Delete(path);
     }
 
     // Whether the file is in the state the step starts from: the state the operation left (undo) or

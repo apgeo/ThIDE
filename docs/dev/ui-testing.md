@@ -68,6 +68,13 @@ controls also need a localized `AutomationProperties.Name` (usually the tooltip'
 Tools that act on an element wait up to 5 s for it to appear, so a call right after a click doesn't
 race the UI.
 
+## Local history scenario
+
+`LocalHistoryUiTests` works in a folder without git: a save, the timeline (`#LocalHistory.Window`, rows
+as `role:ListItem;name~:Before a save`), Compare, Restore, a file deleted outside ThIDE and brought back
+(`#MissingFiles.BringBack`), and Delete in Preferences (`#Preferences.LocalHistory.*`). The versions land in
+the throw-away profile.
+
 ## Git scenarios
 
 `GitHistoryUiTests` and `GitPolishUiTests` build throw-away repositories from the invented fixture

@@ -167,6 +167,16 @@ public sealed record AppSettings
     /// <summary>The Git log file; empty for logs/git.log in the user data folder.</summary>
     public string GitLogFilePath { get; init; } = "";
 
+    // ---- local history (Preferences ▸ Local History) ----
+    /// <summary>Keep a copy of the project's files at every save, in ThIDE's own data folder (on by default).</summary>
+    public bool LocalHistoryEnabled { get; init; } = true;
+    /// <summary>Versions older than this many days are removed.</summary>
+    public int LocalHistoryDays { get; init; } = 30;
+    /// <summary>All local histories together may take this many megabytes.</summary>
+    public int LocalHistoryMaxMb { get; init; } = 500;
+    /// <summary>Files larger than this many megabytes are not kept.</summary>
+    public int LocalHistoryMaxFileMb { get; init; } = 10;
+
     // ---- plugins ----
     /// <summary>Load external plugin assemblies (custom semantic rules) from the plugins folder.
     /// Plugin rules run during analysis, so this can be disabled for performance (default on).</summary>

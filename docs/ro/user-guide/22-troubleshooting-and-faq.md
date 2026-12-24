@@ -119,6 +119,9 @@ ThIDE face tot posibilul să nu vă piardă munca:
   tăcute. O modificare care atinge doar permisiunile fișierului nu afișează niciun banner.
   (Reîncărcarea automată a fișierelor modificate extern este o opțiune din
   [Setări → Performanță](19-settings-and-preferences.md#performanță).)
+- **Istoricul local.** Fiecare salvare păstrează versiunea anterioară a fișierului, cu sau fără git.
+  **Fișier → Istoric local…** le compară și le restaurează, iar **Fișier → Fișiere șterse sau
+  redenumite…** readuce un fișier care nu mai există. Vedeți [Istoricul local](27-local-history.md).
 - **Confirmare la ștergere.** Ștergerea unui fișier din Exploratorul spațiului de lucru cere mai întâi
   confirmare (coș de gunoi sau ștergere definitivă).
 - **Uneltele care modifică mai multe fișiere pot fi anulate.** Redenumirea, Înlocuiește în fișiere,

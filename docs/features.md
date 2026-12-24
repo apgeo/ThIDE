@@ -15,6 +15,7 @@
 - **Workspace Explorer** (nested source/input tree), **Object Browser** (stations / shots / scraps / maps / XVI references and entity tables), and an **Outline** of centrelines and their stations.
 - **Command palette** (`Ctrl+Shift+P`), quick-open, and go-to-symbol.
 - **Relational Map** — an interactive diagram of object relationships (surveys, scraps, maps).
+- **Local history** — earlier versions of every project file, kept at each save and before ThIDE or git replaces or deletes a file, with or without git: compare, restore, bring back deleted files. Stored outside the project, with limits by age and size. See [user guide 27](user-guide/27-local-history.md).
 - Find / replace and find / replace **in files**; drag-and-drop and "open with" file arguments.
 
 ## Build & visualization

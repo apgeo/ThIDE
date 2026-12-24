@@ -145,6 +145,8 @@ public partial class WorkspaceExplorerToolView : UserControl
                         case "setactive": mi.IsVisible = IsThconfigNode(Ctx()); break;
                         case "githead": mi.IsVisible = Ctx() is { Kind: not "folder" } n && SourceControlViewModel.HasHeadVersion(n.GitState); break;
                         case "gitignore": ShowIgnoreItems(mi); break;
+                        case "localhistory": mi.IsVisible = Ctx() is { Kind: not "folder", FullPath.Length: > 0 }; break;
+                        case "missingfiles": mi.IsVisible = Ctx() is { Kind: "folder" }; break;
                         case "githistory": mi.IsVisible = Ctx()?.FullPath is not null && Service<SourceControlViewModel>() is { IsReady: true }; break;
                     }
     }
@@ -199,6 +201,16 @@ public partial class WorkspaceExplorerToolView : UserControl
         if (Ctx()?.FullPath is { } path && Service<SourceControlViewModel>() is { } sc)
             sc.FileHistoryCommand.Execute(path);
     }
+
+    // ThIDE's own versions of the file, without git; for a folder, the project's files that are gone.
+    private void OnCtxLocalHistory(object? sender, RoutedEventArgs e)
+    {
+        if (Ctx()?.FullPath is { } path && TopLevel.GetTopLevel(this)?.DataContext is MainWindowViewModel main)
+            main.LocalHistoryCommand.Execute(path);
+    }
+
+    private void OnCtxMissingFiles(object? sender, RoutedEventArgs e) =>
+        (TopLevel.GetTopLevel(this)?.DataContext as MainWindowViewModel)?.MissingFilesCommand.Execute(null);
 
     /// <summary>True when the node is a .thconfig file (drives the "set active" entry, #7).</summary>
     private static bool IsThconfigNode(WorkspaceTreeNode? node)
@@ -309,7 +321,8 @@ public partial class WorkspaceExplorerToolView : UserControl
 
         // Confirm before deleting, and again before a delete for good when the trash refuses it.
         var deleted = await ExplorerDelete.RunAsync(path, Service<IFileOperations>(),
-            (message, label) => new ConfirmDialog(ThIDE.Resources.Tr.Get("Ctx_Delete"), message, label).ShowAsync(owner)).ConfigureAwait(true);
+            (message, label) => new ConfirmDialog(ThIDE.Resources.Tr.Get("Ctx_Delete"), message, label).ShowAsync(owner),
+            Service<ILocalHistoryService>()).ConfigureAwait(true);
         if (deleted) Explorer?.Refresh();
     }
 

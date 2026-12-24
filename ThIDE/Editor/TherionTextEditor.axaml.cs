@@ -3630,11 +3630,21 @@ public partial class TherionTextEditor : UserControl
             UpdateGitMenuItems();
             gitSeparator.IsVisible = _gitShowChangeMenuItem.IsVisible || _blameCommitMenuItem.IsVisible;
         };
+        menu.Items.Add(MakeItem(L("LocalHistory_Menu"), RequestLocalHistory, "Editor.Ctx.LocalHistory"));
+        menu.Items.Add(new Separator());
         menu.Items.Add(MakeItem(L("Menu_Edit_FoldAll"),   () => SetAllFoldings(folded: true)));
         menu.Items.Add(MakeItem(L("Menu_Edit_UnfoldAll"), () => SetAllFoldings(folded: false)));
         menu.Items.Add(new Separator());
         menu.Items.Add(MakeItem(L("Menu_Edit_AddBookmark"), () => _ = AddBookmarkAsync()));
         return menu;
+    }
+
+    /// <summary>Raised to show ThIDE's own versions of a file (the main window owns the view).</summary>
+    public static event EventHandler<string>? LocalHistoryRequested;
+
+    private void RequestLocalHistory()
+    {
+        if (CurrentFilePath is { Length: > 0 } path) LocalHistoryRequested?.Invoke(this, path);
     }
 
     private void RequestShowInMapiah()
