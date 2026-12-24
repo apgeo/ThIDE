@@ -114,6 +114,8 @@ public sealed record MapiahLinkOptions
     public GitLineChangeReader? Git { get; init; }
     /// <summary>How long after HEAD or a branch moved the git layer is read again.</summary>
     public TimeSpan GitRefreshDelay { get; init; } = TimeSpan.FromMilliseconds(500);
+    /// <summary>How long Mapiah has to answer a request; null: the bridge's own limit.</summary>
+    public TimeSpan? AnswerWait { get; init; }
     /// <summary>The clock <see cref="LinkWait"/> and the end of a reveal's echo are measured by.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 }
@@ -281,7 +283,8 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     private MapiahBridgeServer EnsureServer()
     {
         if (_server is not null) return _server;
-        var server = new MapiahBridgeServer(BridgeToken.Create(), "ThIDE", AppEnvironmentInfo.AppVersion());
+        var server = new MapiahBridgeServer(BridgeToken.Create(), "ThIDE", AppEnvironmentInfo.AppVersion(),
+            handshakeTimeout: _options.AnswerWait, requestTimeout: _options.AnswerWait);
         server.ConnectionChanged += (_, _) => _post(OnConnectionChanged);
         server.SelectionChanged += (_, e) => _post(() => _ = OnSelectionChangedAsync(e));
         server.DocumentOpened += (_, e) => _post(() => OnDocumentOpened(e.File));

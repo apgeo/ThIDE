@@ -95,6 +95,7 @@ public sealed class MapiahLinkServiceTests
                 // the timers each post from a thread of their own.
                 Post = a => { lock (_posted) a(); },
                 Time = Time,
+                AnswerWait = Wait,
                 FollowDelay = TimeSpan.FromMilliseconds(20),
                 ReloadDelay = TimeSpan.FromMilliseconds(20),
                 ModelRefreshDelay = TimeSpan.FromMilliseconds(20),
