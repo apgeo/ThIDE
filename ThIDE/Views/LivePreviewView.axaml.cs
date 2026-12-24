@@ -36,6 +36,8 @@ public partial class LivePreviewView : UserControl
     public LivePreviewView()
     {
         InitializeComponent();
+        // The sketch rebuilds from the project only while some view shows it.
+        Docking.PanelShownTracker.Track(this, dc => (dc as LivePreviewViewModel)?.Gate);
         _sketch = this.FindControl<LivePreviewControl>("Sketch");
         if (_sketch is not null)
         {

@@ -36,7 +36,7 @@ public class LivePreviewLayoutTests
     [Fact]
     public void Disconnected_surveys_become_separate_components_stacked_at_the_origin()
     {
-        var layout = LivePreviewViewModel.ComputeLayout(TwoDisconnectedSurveys());
+        var layout = LivePreviewScene.ComputeLayout(TwoDisconnectedSurveys());
 
         Assert.Equal(2, layout.ComponentCount);
 
@@ -60,7 +60,7 @@ public class LivePreviewLayoutTests
         var eq = new EquateGraph();
         eq.Union(QualifiedName.Parse("cave.a3"), QualifiedName.Parse("deep.b1")); // stitch the two surveys
 
-        var layout = LivePreviewViewModel.ComputeLayout(shots, eq);
+        var layout = LivePreviewScene.ComputeLayout(shots, eq);
 
         Assert.Equal(1, layout.ComponentCount);                       // no longer disconnected
         var repA = eq.Find(QualifiedName.Parse("cave.a3")).ToString();
@@ -72,13 +72,13 @@ public class LivePreviewLayoutTests
     [Fact]
     public void TileComponents_separates_overlapping_pieces()
     {
-        var layout = LivePreviewViewModel.ComputeLayout(TwoDisconnectedSurveys());
+        var layout = LivePreviewScene.ComputeLayout(TwoDisconnectedSurveys());
 
         // Project to plan (X=E, Y=-N) like the view-model does.
         var p2d = layout.Positions.ToDictionary(
             kv => kv.Key, kv => (X: kv.Value.E, Y: -kv.Value.N), System.StringComparer.Ordinal);
 
-        LivePreviewViewModel.TileComponents(p2d, layout.Components, layout.ComponentCount);
+        LivePreviewScene.TileComponents(p2d, layout.Components, layout.ComponentCount);
 
         var box0 = BBox(p2d, layout.Components, 0);
         var box1 = BBox(p2d, layout.Components, 1);
@@ -114,8 +114,8 @@ public class LivePreviewLayoutTests
         var models = ws.PerFile.Values.ToList();
         var shots = models.SelectMany(m => m.Shots).ToList();
 
-        var equates = LivePreviewViewModel.BuildEquateGraph(models);
-        var layout = LivePreviewViewModel.ComputeLayout(shots, equates);
+        var equates = LivePreviewScene.BuildEquateGraph(models);
+        var layout = LivePreviewScene.ComputeLayout(shots, equates);
 
         Assert.Equal(1, layout.ComponentCount);   // a.0 and b.0 merged across files (via the @ equate)
         Assert.Equal(
@@ -152,8 +152,8 @@ public class LivePreviewLayoutTests
         var models = ws.PerFile.Values.ToList();
         var shots = models.SelectMany(m => m.Shots).ToList();
 
-        var equates = LivePreviewViewModel.BuildEquateGraph(models);
-        var layout = LivePreviewViewModel.ComputeLayout(shots, equates);
+        var equates = LivePreviewScene.BuildEquateGraph(models);
+        var layout = LivePreviewScene.ComputeLayout(shots, equates);
 
         Assert.Equal(1, layout.ComponentCount);
         Assert.Equal(
@@ -191,8 +191,8 @@ public class LivePreviewLayoutTests
         var models = ws.PerFile.Values.ToList();
         var shots = models.SelectMany(m => m.Shots).ToList();
 
-        var equates = LivePreviewViewModel.BuildEquateGraph(models);
-        var layout = LivePreviewViewModel.ComputeLayout(shots, equates);
+        var equates = LivePreviewScene.BuildEquateGraph(models);
+        var layout = LivePreviewScene.ComputeLayout(shots, equates);
 
         Assert.Equal(1, layout.ComponentCount);   // both surveys merged via the dotted-name equate
         var a = models.SelectMany(m => m.Stations.Keys).First(q => q.ToString() == "a.N32.23");
@@ -215,7 +215,7 @@ public class LivePreviewLayoutTests
             ["y0"] = (150, 200, 5, null),
         };
 
-        LivePreviewViewModel.AnchorByFixes(pos, comp, 2, fixes);
+        LivePreviewScene.AnchorByFixes(pos, comp, 2, fixes);
 
         Assert.Equal((0.0, 0.0, 0.0), pos["x0"]);     // reference component anchored at the origin
         Assert.Equal((50.0, 0.0, 0.0), pos["y0"]);    // second system 50 m east — no longer overlapping
@@ -236,7 +236,7 @@ public class LivePreviewLayoutTests
             ["y0"] = (45, 25, 0, "long-lat"),   // different cs → must not be folded into x0's frame
         };
 
-        LivePreviewViewModel.AnchorByFixes(pos, comp, 2, fixes);
+        LivePreviewScene.AnchorByFixes(pos, comp, 2, fixes);
 
         Assert.Equal((0.0, 0.0, 0.0), pos["x0"]);   // reference anchored
         Assert.Equal((0.0, 0.0, 0.0), pos["y0"]);   // incompatible cs → left at its relative origin
@@ -252,7 +252,7 @@ public class LivePreviewLayoutTests
             new(QualifiedName.Parse("s.2"), QualifiedName.Parse("s.y"), 5, 0, 0, SourceSpan.None) { Flags = ShotFlags.Splay },
         };
 
-        var layout = LivePreviewViewModel.ComputeLayout(shots);
+        var layout = LivePreviewScene.ComputeLayout(shots);
 
         Assert.Equal(1, layout.ComponentCount);
         Assert.True(layout.Positions.ContainsKey("s.1"));
@@ -265,13 +265,13 @@ public class LivePreviewLayoutTests
     public void ShotVector_resolves_compass_clino_into_east_north_up()
     {
         // East-pointing, level, 10 m → straight east.
-        var (e, n, z) = LivePreviewViewModel.ShotVector(Leg("a.1", "a.2", length: 10, compass: 90, clino: 0));
+        var (e, n, z) = LivePreviewScene.ShotVector(Leg("a.1", "a.2", length: 10, compass: 90, clino: 0));
         Assert.Equal(10, e, 6);
         Assert.Equal(0, n, 6);
         Assert.Equal(0, z, 6);
 
         // Straight up, 5 m → all in Z.
-        var up = LivePreviewViewModel.ShotVector(Leg("a.1", "a.2", length: 5, compass: 0, clino: 90));
+        var up = LivePreviewScene.ShotVector(Leg("a.1", "a.2", length: 5, compass: 0, clino: 90));
         Assert.Equal(0, up.E, 6);
         Assert.Equal(0, up.N, 6);
         Assert.Equal(5, up.Z, 6);
@@ -281,10 +281,10 @@ public class LivePreviewLayoutTests
     public void ProjectVector_drops_north_in_plan_and_up_in_profile()
     {
         var v = (E: 3.0, N: 4.0, Z: 5.0);
-        var plan = LivePreviewViewModel.ProjectVector(v, isElevation: false); // plan: east vs north
+        var plan = LivePreviewScene.ProjectVector(v, isElevation: false); // plan: east vs north
         Assert.Equal(3.0, plan.X, 6);
         Assert.Equal(-4.0, plan.Y, 6);
-        var profile = LivePreviewViewModel.ProjectVector(v, isElevation: true); // profile: east vs up
+        var profile = LivePreviewScene.ProjectVector(v, isElevation: true); // profile: east vs up
         Assert.Equal(3.0, profile.X, 6);   // trig at 90° leaves a sub-ULP residue, so compare with tolerance
         Assert.Equal(-5.0, profile.Y, 6);
     }
@@ -298,7 +298,7 @@ public class LivePreviewLayoutTests
     public void ProjectVector_profile_extends_along_the_given_bearing(double azimuth, double expectedX)
     {
         var v = (E: 3.0, N: 4.0, Z: 5.0);
-        var (x, y) = LivePreviewViewModel.ProjectVector(v, isElevation: true, azimuthDeg: azimuth);
+        var (x, y) = LivePreviewScene.ProjectVector(v, isElevation: true, azimuthDeg: azimuth);
         Assert.Equal(expectedX, x, 6);
         Assert.Equal(-5.0, y, 6);   // up axis is independent of the bearing
     }
@@ -309,20 +309,20 @@ public class LivePreviewLayoutTests
         var origin = (X: 10.0, Y: 20.0);
 
         // East splay in plan lands east of the origin (north component is zero here).
-        var east = LivePreviewViewModel.SplayEndpoint(origin, (E: 5, N: 0, Z: 0), isElevation: false);
+        var east = LivePreviewScene.SplayEndpoint(origin, (E: 5, N: 0, Z: 0), isElevation: false);
         Assert.Equal(15, east.X, 6);
         Assert.Equal(20, east.Y, 6);
 
         // North splay in plan moves "up" the screen (Y negated so north points up).
-        var north = LivePreviewViewModel.SplayEndpoint(origin, (E: 0, N: 5, Z: 0), isElevation: false);
+        var north = LivePreviewScene.SplayEndpoint(origin, (E: 0, N: 5, Z: 0), isElevation: false);
         Assert.Equal(10, north.X, 6);
         Assert.Equal(15, north.Y, 6);
 
         // A vertical splay shows in profile but not in plan.
-        var upProfile = LivePreviewViewModel.SplayEndpoint(origin, (E: 0, N: 0, Z: 5), isElevation: true);
+        var upProfile = LivePreviewScene.SplayEndpoint(origin, (E: 0, N: 0, Z: 5), isElevation: true);
         Assert.Equal(10, upProfile.X, 6);
         Assert.Equal(15, upProfile.Y, 6);
-        var upPlan = LivePreviewViewModel.SplayEndpoint(origin, (E: 0, N: 0, Z: 5), isElevation: false);
+        var upPlan = LivePreviewScene.SplayEndpoint(origin, (E: 0, N: 0, Z: 5), isElevation: false);
         Assert.Equal(origin, upPlan);  // no horizontal extent → coincides with the station in plan
     }
 

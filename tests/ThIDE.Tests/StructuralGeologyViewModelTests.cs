@@ -49,38 +49,40 @@ public class StructuralGeologyViewModelTests
     }
 
     [Fact]
-    public void Unticked_measurement_stays_unticked_after_a_document_change()
+    public void Unticked_measurement_stays_unticked_after_a_document_change() => UiThread.Run(() =>
     {
         var (docs, vm) = Build();
-        vm.OnPanelActivated();
+        vm.Gate.ShowNow();
         var row = Assert.Single(vm.Planes).Rows.First(r => !r.IsOrigin);
         var key = (row.Measurement.From, row.Measurement.To);
 
         row.Include = false;
         docs.RaiseDocumentChanged();   // a tab switch or a re-parse of the active file
+        vm.Gate.Settle();
 
         var same = vm.Measurements.Single(r => (r.Measurement.From, r.Measurement.To) == key);
         Assert.False(same.Include, "the user's exclusion must survive a document change");
-    }
+    });
 
     [Fact]
-    public void Hidden_plane_and_its_type_survive_a_document_change()
+    public void Hidden_plane_and_its_type_survive_a_document_change() => UiThread.Run(() =>
     {
         var (docs, vm) = Build();
-        vm.OnPanelActivated();
+        vm.Gate.ShowNow();
         var plane = Assert.Single(vm.Planes);
 
         plane.Visible = false;
         plane.Type = "Fault";
         docs.RaiseDocumentChanged();
+        vm.Gate.Settle();
 
         var same = Assert.Single(vm.Planes);
         Assert.False(same.Visible, "the plane the user hid must stay hidden");
         Assert.Equal("Fault", same.Type);
-    }
+    });
 
     [Fact]
-    public void Project_scope_wmm_declination_is_evaluated_at_the_survey_date()
+    public void Project_scope_wmm_declination_is_evaluated_at_the_survey_date() => UiThread.Run(() =>
     {
         using var cof = new TestGeoModel();
         var geo = GeoMagneticModelLoader.TryLoadDefault();
@@ -92,14 +94,14 @@ public class StructuralGeologyViewModelTests
 
         var (_, vm) = Build();
         vm.DeclinationSource = DeclinationSource.WmmAuto;
-        vm.OnPanelActivated();
+        vm.Gate.ShowNow();
 
         var plane = Assert.Single(vm.Planes).Plane;
         Assert.True(plane.IsValid, plane.ErrorReason ?? "");
         Assert.True(Math.Abs(expected - plane.DeclinationApplied) < 1e-6,
             $"declination applied {plane.DeclinationApplied:0.000000}; expected {expected:0.000000} for {SurveyDecimalYear}, " +
             $"the value for today's date would be {atToday:0.000000}");
-    }
+    });
 
     // Two files of one project, each declaring its own declination and dated twenty years apart, each
     // with one structural station. Only the first has the fix point.
@@ -152,19 +154,19 @@ public class StructuralGeologyViewModelTests
         Assert.Single(vm.Planes, p => p.Batch.SourceFile == file);
 
     [Fact]
-    public void Project_scope_survey_declared_declination_is_each_files_own()
+    public void Project_scope_survey_declared_declination_is_each_files_own() => UiThread.Run(() =>
     {
         var vm = BuildProject();
         vm.DeclinationSource = DeclinationSource.SurveyDeclared;
-        vm.OnPanelActivated();
+        vm.Gate.ShowNow();
 
         Assert.Equal(2, vm.Planes.Count);
         Assert.Equal(2.0, PlaneOf(vm, "/invented/old.th").Plane.DeclinationApplied, 9);
         Assert.Equal(5.0, PlaneOf(vm, "/invented/young.th").Plane.DeclinationApplied, 9);
-    }
+    });
 
     [Fact]
-    public void Project_scope_wmm_declination_is_evaluated_at_each_surveys_own_date()
+    public void Project_scope_wmm_declination_is_evaluated_at_each_surveys_own_date() => UiThread.Run(() =>
     {
         using var cof = new TestGeoModel();
         var geo = GeoMagneticModelLoader.TryLoadDefault()!;
@@ -173,25 +175,25 @@ public class StructuralGeologyViewModelTests
 
         var vm = BuildProject();
         vm.DeclinationSource = DeclinationSource.WmmAuto;
-        vm.OnPanelActivated();
+        vm.Gate.ShowNow();
 
         Assert.Equal(old, PlaneOf(vm, "/invented/old.th").Plane.DeclinationApplied, 6);
         Assert.Equal(young, PlaneOf(vm, "/invented/young.th").Plane.DeclinationApplied, 6);
-    }
+    });
 
     [Fact]
-    public void A_plane_refit_after_unticking_a_row_keeps_its_own_declination()
+    public void A_plane_refit_after_unticking_a_row_keeps_its_own_declination() => UiThread.Run(() =>
     {
         var vm = BuildProject();
         vm.DeclinationSource = DeclinationSource.SurveyDeclared;
-        vm.OnPanelActivated();
+        vm.Gate.ShowNow();
 
         var young = PlaneOf(vm, "/invented/young.th");
         young.Rows.First(r => !r.IsOrigin).Include = false;
         young.Rows.First(r => !r.IsOrigin).Include = true;   // two refits through the row checkbox
 
         Assert.Equal(5.0, PlaneOf(vm, "/invented/young.th").Plane.DeclinationApplied, 9);
-    }
+    });
 
     /// <summary>Puts a synthetic WMM coefficient file where the loader looks, unless a model is already
     /// available, and removes it afterwards.</summary>

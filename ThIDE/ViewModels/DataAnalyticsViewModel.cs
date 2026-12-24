@@ -51,15 +51,37 @@ public sealed partial class DataAnalyticsViewModel : ObservableObject
     {
         _documents = documents;
         _settings = settings;
-        _documents.DocumentChanged += (_, _) => ProjectFormat.OnUi(Rebuild);
+        // Rebuilt only while one of its tabs is shown (else when next shown).
+        _documents.DocumentChanged += (_, _) => RequestIfModelChanged();
         // The graph rebuilt from unsaved buffers (typing, or a dirty tab closed with "Don't save")
         // raises only BuffersRevalidated: without it the figures kept a discarded edit until Refresh.
-        if (session is not null) session.BuffersRevalidated += (_, _) => ProjectFormat.OnUi(Rebuild);
-        _settings.Changed += (_, _) => ProjectFormat.OnUi(Rebuild);
-        Rebuild();
+        if (session is not null) session.BuffersRevalidated += (_, _) => Gate.Request();
+        _settings.Changed += (_, _) => Gate.Request();
+        Gate.RefreshNow();
     }
 
-    [RelayCommand] private void Refresh() => Rebuild();
+    private RefreshGate? _gate;
+    /// <summary>Holds rebuilds while no analytics tab is shown (the view reports it).</summary>
+    public RefreshGate Gate => _gate ??= RefreshGate.Computed(PrepareRebuild, Apply).Named("Analytics");
+
+    /// <summary>The model the figures describe (set when they are swapped in, so a failed build is retried).</summary>
+    private WorkspaceSemanticModel? _built;
+    /// <summary>The model of the build last started.</summary>
+    private WorkspaceSemanticModel? _building;
+
+    /// <summary>Test seam: runs in the build, before the figures are computed.</summary>
+    internal Action? BeforeCompute { get; set; }
+
+    // A tab switch or a re-parse of the active file raises DocumentChanged without a new project model.
+    private void RequestIfModelChanged()
+    {
+        var ws = _documents?.Workspace;
+        if (ReferenceEquals(ws, _built)) return;
+        if (ReferenceEquals(ws, _building) && !Gate.IsIdle) return;   // being built now
+        Gate.Request();
+    }
+
+    [RelayCommand] private void Refresh() => Gate.RefreshNow();
 
     [RelayCommand] private void CopyStatistics() =>
         ClipboardHelper.SetText(DataExport.ToMarkdown(new[] { "Metric", "Value" },
@@ -80,59 +102,99 @@ public sealed partial class DataAnalyticsViewModel : ObservableObject
         ClipboardHelper.SetText(DataExport.ToCsv(new[] { "Station", "Kind", "Coordinates", "CRS", "Location" },
             FixedPoints.Select(f => (IReadOnlyList<string>)new[] { f.Station, f.Kind, f.Coordinates, f.Cs, f.Location })));
 
-    private void Rebuild()
+    /// <summary>The analytics of one snapshot, computed on a pool thread and swapped in at once.</summary>
+    private sealed class Built
     {
-        IsEnabled = _settings?.Current.EnableProjectAnalytics ?? true;
-        Clear();
-        if (!IsEnabled) { Summary = ThIDE.Resources.Tr.Get("Proj_AnalyticsOff"); return; }
+        public WorkspaceSemanticModel? Model;
+        public bool Enabled;
+        public string Summary = string.Empty;
+        public readonly List<StatLine> Statistics = new();
+        public readonly List<ChartBar> LengthBySurvey = new();
+        public readonly List<ChartBar> LengthByDate = new();
+        public readonly List<TeamRow> Team = new();
+        public readonly List<TripRow> Trips = new();
+        public readonly List<FixedRow> FixedPoints = new();
+        public readonly List<QualityRow> Quality = new();
+    }
 
+    // Captures the snapshot and the switch on the UI thread; the figures are computed on a pool thread.
+    private Func<System.Threading.CancellationToken, Built> PrepareRebuild()
+    {
+        bool enabled = _settings?.Current.EnableProjectAnalytics ?? true;
         var model = _documents?.Workspace;
-        if (model is null || model.PerFile.Count == 0) { Summary = "No project open."; return; }
-
-        BuildStatistics(model);
-        BuildCharts(model);
-        BuildTeam(model);
-        BuildFixedPoints(model);
-        BuildQuality(model);
-        Summary = $"{Statistics.Count} metrics · {Team.Count} people · {FixedPoints.Count} fixed/entrance points";
+        _building = model;
+        var before = BeforeCompute;
+        return ct => { before?.Invoke(); return Compute(enabled, model, ct); };
     }
 
-    private void Clear()
+    private static Built Compute(bool enabled, WorkspaceSemanticModel? model, System.Threading.CancellationToken ct)
     {
-        Statistics.Clear(); LengthBySurvey.Clear(); LengthByDate.Clear();
-        Team.Clear(); Trips.Clear(); FixedPoints.Clear(); Quality.Clear();
+        var b = new Built { Model = model, Enabled = enabled };
+        if (!enabled) { b.Summary = ThIDE.Resources.Tr.Get("Proj_AnalyticsOff"); return b; }
+        if (model is null || model.PerFile.Count == 0) { b.Summary = "No project open."; return b; }
+
+        BuildStatistics(b, model);
+        ct.ThrowIfCancellationRequested();
+        BuildCharts(b, model);
+        ct.ThrowIfCancellationRequested();
+        BuildTeam(b, model);
+        BuildFixedPoints(b, model);
+        ct.ThrowIfCancellationRequested();
+        BuildQuality(b, model);
+        b.Summary = $"{b.Statistics.Count} metrics · {b.Team.Count} people · {b.FixedPoints.Count} fixed/entrance points";
+        return b;
     }
 
-    private void BuildStatistics(WorkspaceSemanticModel model)
+    private void Apply(Built b)
+    {
+        _built = b.Model;
+        IsEnabled = b.Enabled;
+        Fill(Statistics, b.Statistics);
+        Fill(LengthBySurvey, b.LengthBySurvey);
+        Fill(LengthByDate, b.LengthByDate);
+        Fill(Team, b.Team);
+        Fill(Trips, b.Trips);
+        Fill(FixedPoints, b.FixedPoints);
+        Fill(Quality, b.Quality);
+        Summary = b.Summary;
+
+        static void Fill<T>(ObservableCollection<T> target, List<T> rows)
+        {
+            target.Clear();
+            foreach (var r in rows) target.Add(r);
+        }
+    }
+
+    private static void BuildStatistics(Built b, WorkspaceSemanticModel model)
     {
         var t = DataAnalytics.ComputeDetailedTotals(model);
-        Statistics.Add(new("Surveys", t.Surveys.ToString()));
-        Statistics.Add(new("Stations", t.Stations.ToString()));
-        Statistics.Add(new("Legs (shots)", t.Shots.ToString()));
-        Statistics.Add(new("Splay shots", t.SplayShots.ToString()));
-        Statistics.Add(new("Duplicate shots", t.DuplicateShots.ToString()));
-        Statistics.Add(new("Surface shots", t.SurfaceShots.ToString()));
-        Statistics.Add(new("Total length", ProjectFormat.Length(t.TotalLength)));
-        Statistics.Add(new("  underground", ProjectFormat.Length(t.UndergroundLength)));
-        Statistics.Add(new("  surface", ProjectFormat.Length(t.SurfaceLength)));
-        Statistics.Add(new("  duplicate (excl.)", ProjectFormat.Length(t.DuplicateLength)));
-        Statistics.Add(new("  splay (excl.)", ProjectFormat.Length(t.SplayLength)));
-        Statistics.Add(new("Vertical range", ProjectFormat.Length(t.VerticalRange)));
-        if (t.HighestStation is not null) Statistics.Add(new("  highest station", t.HighestStation));
-        if (t.LowestStation is not null) Statistics.Add(new("  lowest station", t.LowestStation));
-        Statistics.Add(new("Horizontal extent", $"{ProjectFormat.Length(t.EastWestExtent)} E–W · {ProjectFormat.Length(t.NorthSouthExtent)} N–S"));
-        Statistics.Add(new("Entrances", t.Entrances.ToString()));
-        Statistics.Add(new("Fixed points", t.FixedPoints.ToString()));
+        b.Statistics.Add(new("Surveys", t.Surveys.ToString()));
+        b.Statistics.Add(new("Stations", t.Stations.ToString()));
+        b.Statistics.Add(new("Legs (shots)", t.Shots.ToString()));
+        b.Statistics.Add(new("Splay shots", t.SplayShots.ToString()));
+        b.Statistics.Add(new("Duplicate shots", t.DuplicateShots.ToString()));
+        b.Statistics.Add(new("Surface shots", t.SurfaceShots.ToString()));
+        b.Statistics.Add(new("Total length", ProjectFormat.Length(t.TotalLength)));
+        b.Statistics.Add(new("  underground", ProjectFormat.Length(t.UndergroundLength)));
+        b.Statistics.Add(new("  surface", ProjectFormat.Length(t.SurfaceLength)));
+        b.Statistics.Add(new("  duplicate (excl.)", ProjectFormat.Length(t.DuplicateLength)));
+        b.Statistics.Add(new("  splay (excl.)", ProjectFormat.Length(t.SplayLength)));
+        b.Statistics.Add(new("Vertical range", ProjectFormat.Length(t.VerticalRange)));
+        if (t.HighestStation is not null) b.Statistics.Add(new("  highest station", t.HighestStation));
+        if (t.LowestStation is not null) b.Statistics.Add(new("  lowest station", t.LowestStation));
+        b.Statistics.Add(new("Horizontal extent", $"{ProjectFormat.Length(t.EastWestExtent)} E–W · {ProjectFormat.Length(t.NorthSouthExtent)} N–S"));
+        b.Statistics.Add(new("Entrances", t.Entrances.ToString()));
+        b.Statistics.Add(new("Fixed points", t.FixedPoints.ToString()));
     }
 
-    private void BuildCharts(WorkspaceSemanticModel model)
+    private static void BuildCharts(Built b, WorkspaceSemanticModel model)
     {
-        Fill(LengthBySurvey, DataAnalytics.LengthBySurvey(model).Take(30)
+        Fill(b.LengthBySurvey, DataAnalytics.LengthBySurvey(model).Take(30)
             .Select(b => (b.Key, b.Length)));
-        Fill(LengthByDate, DataAnalytics.LengthByDate(model)
+        Fill(b.LengthByDate, DataAnalytics.LengthByDate(model)
             .Select(b => (b.Key, b.Length)));
 
-        static void Fill(ObservableCollection<ChartBar> target, IEnumerable<(string Key, double Length)> src)
+        static void Fill(List<ChartBar> target, IEnumerable<(string Key, double Length)> src)
         {
             var list = src.ToList();
             double max = list.Count == 0 ? 0 : list.Max(b => b.Length);
@@ -142,16 +204,16 @@ public sealed partial class DataAnalyticsViewModel : ObservableObject
         }
     }
 
-    private void BuildTeam(WorkspaceSemanticModel model)
+    private static void BuildTeam(Built b, WorkspaceSemanticModel model)
     {
         foreach (var m in DataAnalytics.TeamMembers(model))
-            Team.Add(new TeamRow(m.Name, m.Surveys, ProjectFormat.Length(m.Length)));
+            b.Team.Add(new TeamRow(m.Name, m.Surveys, ProjectFormat.Length(m.Length)));
         foreach (var e in DataAnalytics.Trips(model))
-            Trips.Add(new TripRow(e.Date, e.Surveys, ProjectFormat.Length(e.Length),
+            b.Trips.Add(new TripRow(e.Date, e.Surveys, ProjectFormat.Length(e.Length),
                 string.Join(", ", e.Members)));
     }
 
-    private void BuildFixedPoints(WorkspaceSemanticModel model)
+    private static void BuildFixedPoints(Built b, WorkspaceSemanticModel model)
     {
         foreach (var f in DataAnalytics.FixedPoints(model))
         {
@@ -165,30 +227,30 @@ public sealed partial class DataAnalyticsViewModel : ObservableObject
                 (false, true) => "entrance",
                 _ => "",
             };
-            FixedPoints.Add(new FixedRow(f.Station, kind, coords, f.Cs,
+            b.FixedPoints.Add(new FixedRow(f.Station, kind, coords, f.Cs,
                 $"{System.IO.Path.GetFileName(f.File)}:{f.Line}", f.Span));
         }
     }
 
-    private void BuildQuality(WorkspaceSemanticModel model)
+    private static void BuildQuality(Built b, WorkspaceSemanticModel model)
     {
         var q = DataAnalytics.DataQuality(model);
         // Each metric carries a drill-down filter that reproduces its count in the Object Browser:
         // the same predicate the count is computed from, so the two never diverge.
         // The leg rows leave splays out (they have their own row), so "Total legs" agrees with the
         // "Legs (shots)" figure on Statistics.
-        Quality.Add(Q("Total legs", q.TotalLegs, BrowserTab.Shots, Leg(_ => true)));
-        Quality.Add(Q("Zero-length legs", q.ZeroLength, BrowserTab.Shots, Leg(DataQualityChecks.IsZeroLength)));
-        Quality.Add(Q("Legs missing length", q.MissingLength, BrowserTab.Shots, Leg(DataQualityChecks.IsMissingLength)));
-        Quality.Add(Q("Legs missing compass", q.MissingCompass, BrowserTab.Shots, Leg(DataQualityChecks.IsMissingCompass)));
-        Quality.Add(Q("Legs missing clino", q.MissingClino, BrowserTab.Shots, Leg(DataQualityChecks.IsMissingClino)));
-        Quality.Add(Q("Legs without backsight style", q.NoBacksight, BrowserTab.Shots, Leg(DataQualityChecks.HasNoBacksight)));
-        Quality.Add(Q("Legs without LRUD", q.NoLrud, BrowserTab.Shots, Leg(DataQualityChecks.HasNoLrud)));
-        Quality.Add(Q("Steep legs (80–90°)", q.SteepLegs, BrowserTab.Shots, Leg(DataQualityChecks.IsSteep)));
-        Quality.Add(Q("Splay shots", q.SplayShots, BrowserTab.Shots, Shot(DataQualityChecks.IsSplay)));
-        Quality.Add(Q("Duplicate shots", q.DuplicateShots, BrowserTab.Shots, Shot(DataQualityChecks.IsDuplicate)));
-        Quality.Add(Q("Undated surveys", q.UndatedSurveys, BrowserTab.Surveys, Survey(DataQualityChecks.IsUndated)));
-        Quality.Add(Q("Surveys without team", q.TeamlessSurveys, BrowserTab.Surveys, Survey(DataQualityChecks.IsTeamless)));
+        b.Quality.Add(Q("Total legs", q.TotalLegs, BrowserTab.Shots, Leg(_ => true)));
+        b.Quality.Add(Q("Zero-length legs", q.ZeroLength, BrowserTab.Shots, Leg(DataQualityChecks.IsZeroLength)));
+        b.Quality.Add(Q("Legs missing length", q.MissingLength, BrowserTab.Shots, Leg(DataQualityChecks.IsMissingLength)));
+        b.Quality.Add(Q("Legs missing compass", q.MissingCompass, BrowserTab.Shots, Leg(DataQualityChecks.IsMissingCompass)));
+        b.Quality.Add(Q("Legs missing clino", q.MissingClino, BrowserTab.Shots, Leg(DataQualityChecks.IsMissingClino)));
+        b.Quality.Add(Q("Legs without backsight style", q.NoBacksight, BrowserTab.Shots, Leg(DataQualityChecks.HasNoBacksight)));
+        b.Quality.Add(Q("Legs without LRUD", q.NoLrud, BrowserTab.Shots, Leg(DataQualityChecks.HasNoLrud)));
+        b.Quality.Add(Q("Steep legs (80–90°)", q.SteepLegs, BrowserTab.Shots, Leg(DataQualityChecks.IsSteep)));
+        b.Quality.Add(Q("Splay shots", q.SplayShots, BrowserTab.Shots, Shot(DataQualityChecks.IsSplay)));
+        b.Quality.Add(Q("Duplicate shots", q.DuplicateShots, BrowserTab.Shots, Shot(DataQualityChecks.IsDuplicate)));
+        b.Quality.Add(Q("Undated surveys", q.UndatedSurveys, BrowserTab.Surveys, Survey(DataQualityChecks.IsUndated)));
+        b.Quality.Add(Q("Surveys without team", q.TeamlessSurveys, BrowserTab.Surveys, Survey(DataQualityChecks.IsTeamless)));
 
         static QualityRow Q(string metric, int count, BrowserTab tab, Func<object, bool> predicate) =>
             new(metric, count, new BrowserFilter(tab, metric, predicate));

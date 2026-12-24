@@ -47,12 +47,12 @@ public class StructuralGeologyReturningStationTests
             ImmutableArray<FileGraphEdge>.Empty, ImmutableArray<Diagnostic>.Empty);
         var docs = new StubDocuments { CurrentSemantics = model, Workspace = workspace, CurrentPath = path };
         var vm = new StructuralGeologyViewModel(docs);
-        vm.OnPanelActivated();
+        vm.Gate.ShowNow();
         return (docs, vm);
     }
 
     [Fact]
-    public void Hiding_the_first_plane_of_a_revisited_station_survives_a_document_change()
+    public void Hiding_the_first_plane_of_a_revisited_station_survives_a_document_change() => UiThread.Run(() =>
     {
         var (docs, vm) = Build();
         Assert.Equal(3, vm.Planes.Count);
@@ -61,26 +61,28 @@ public class StructuralGeologyReturningStationTests
         first.Visible = false;
         first.Type = "Fault";
         docs.RaiseDocumentChanged();   // a tab switch or a re-parse of the active file
+        vm.Gate.Settle();
 
         Assert.False(vm.Planes[0].Visible, "the plane the user hid must stay hidden");
         Assert.Equal("Fault", vm.Planes[0].Type);
         Assert.True(vm.Planes[2].Visible, "the other plane from the same station was not touched");
-    }
+    });
 
     [Fact]
-    public void Unticked_splay_in_the_first_plane_of_a_revisited_station_stays_unticked()
+    public void Unticked_splay_in_the_first_plane_of_a_revisited_station_stays_unticked() => UiThread.Run(() =>
     {
         var (docs, vm) = Build();
         Assert.Equal(3, vm.Planes.Count);
         vm.Planes[0].Rows.First(r => !r.IsOrigin).Include = false;
 
         docs.RaiseDocumentChanged();
+        vm.Gate.Settle();
 
         Assert.False(vm.Planes[0].Rows.First(r => !r.IsOrigin).Include,
             "the user's exclusion in the first plane must survive a document change");
         Assert.True(vm.Planes[2].Rows.First(r => !r.IsOrigin).Include,
             "the other plane from the same station was not touched");
-    }
+    });
 
 #pragma warning disable CS0067 // events the view-model never raises in these tests
     private sealed class StubDocuments : IDocumentService

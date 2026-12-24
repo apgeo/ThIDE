@@ -266,7 +266,9 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
         // through DocumentService's session-changed handler, which runs after SetActiveThconfigAsync's
         // off-thread continuation). Refresh() rebuilds the UI-bound tree, so running it off-thread would
         // throw and abort the rest of the change propagation — leaving the dropdown/selection stale.
-        _documents.DocumentChanged += (_, _) => OnUi(() => { Refresh(); MaybeRevealActive(); });
+        // Typing and tab switches do not change any folder's contents: the file view is only re-listed on
+        // file-system events (below), and the relational view skips the rebuild for an unchanged snapshot.
+        _documents.DocumentChanged += (_, _) => OnUi(() => { if (!IsFileExplorerView) Refresh(); MaybeRevealActive(); });
         _documents.RevealInWorkspaceRequested += (_, target) =>
             { if (RevealOnHover) OnUi(() => HighlightTarget(target)); };
         // Editor "reveal in workspace" button (#1): force file view and select the node.
@@ -277,13 +279,25 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
             _session.CandidatesChanged += (_, _) => OnUi(SyncCandidates);
             _session.RootChanged += (_, _) => OnUi(() => { SyncCandidates(); Invalidate(); Refresh(); });
             _session.Changed += (_, _) => OnUi(() => { SyncCandidates(); Refresh(); RevealActiveThconfigIfChanged(); });
-            _session.FileSystemChanged += (_, _) => OnUi(() => { if (IsFileExplorerView) { Invalidate(); Refresh(); } });
+            // A save, a build or a checkout raises a burst of these: re-list once per burst, and only
+            // while the explorer is shown (else when it is next shown).
+            _session.FileSystemChanged += (_, _) => { if (IsFileExplorerView) FileListGate.Request(); };
             _session.ExternalFileChanged += (_, e) => OnUi(() =>
                 WorkspaceBanner =
                     $"{System.IO.Path.GetFileName(e.Path)} modified outside the editor ({e.TimeUtc.ToLocalTime():HH:mm}).");
             SyncCandidates();
         }
     }
+
+    private RefreshGate? _fileListGate;
+
+    /// <summary>Re-lists the file view after file-system events, coalesced and held while the panel is hidden.</summary>
+    public RefreshGate FileListGate => _fileListGate ??= new RefreshGate(() =>
+    {
+        if (!IsFileExplorerView) return;
+        Invalidate();
+        Refresh();
+    }).Named("Explorer.Files");
 
     private static void OnUi(Action action)
     {
@@ -767,7 +781,7 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
         {
             ViewMode = WorkspaceViewMode.FileExplorer; // synchronously rebuilds the tree
         }
-        if (ExpandToFile(filePath) is { } node) Selected = node;
+        if (ExpandToFileOrRelist(filePath) is { } node) Selected = node;
     }
 
     /// <summary>
@@ -779,7 +793,7 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
     {
         if (string.IsNullOrEmpty(path)) return;
         if (!IsFileExplorerView) ViewMode = WorkspaceViewMode.FileExplorer; // rebuilds the tree
-        if (ExpandToFile(path) is { } node) Selected = node;
+        if (ExpandToFileOrRelist(path) is { } node) Selected = node;
     }
 
     /// <summary>Selects the file's node, expanding to it; works in both view modes (#4/#9).</summary>
@@ -788,7 +802,7 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
         if (string.IsNullOrEmpty(filePath)) return;
         if (IsFileExplorerView)
         {
-            if (ExpandToFile(filePath) is { } node) Selected = node;
+            if (ExpandToFileOrRelist(filePath) is { } node) Selected = node;
             return;
         }
         var path = new List<WorkspaceTreeNode>();
@@ -808,6 +822,28 @@ public partial class WorkspaceExplorerViewModel : ViewModelBase
             return path[^1];
         }
         return null;
+    }
+
+    /// <summary>
+    /// <see cref="ExpandToFile"/>, re-listing the file view once when the path is on disk under the root
+    /// but not in the tree yet: the view is re-listed on file-system events, which may come after the
+    /// request to show a file just created (Save As), or not at all (the folder watcher could not start).
+    /// </summary>
+    private WorkspaceTreeNode? ExpandToFileOrRelist(string path)
+    {
+        if (ExpandToFile(path) is { } node) return node;
+        var root = _session?.RootPath;
+        if (!IsFileExplorerView || string.IsNullOrEmpty(root)) return null;
+        try
+        {
+            var full = Path.GetFullPath(path);
+            var rel = Path.GetRelativePath(root, full);
+            if (rel.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(rel)) return null;
+            if (!File.Exists(full) && !Directory.Exists(full)) return null;
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or NotSupportedException) { return null; }
+        FileListGate.RefreshNow();
+        return ExpandToFile(path);
     }
 
     /// <summary>

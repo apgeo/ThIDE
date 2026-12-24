@@ -1,6 +1,8 @@
 // #3 — Log panel content VM. Accumulates a read-only running text of activity-log entries that
 // meet the selected verbosity threshold AT THE TIME they arrive. Changing the threshold only
 // affects subsequent entries (no re-filter of already-shown text), per spec.
+// A burst of entries (a long build, a project load) updates the text once, after input and
+// painting, and the text keeps only the newest lines so it cannot grow without bound.
 
 using System;
 using System.Collections.Generic;
@@ -15,6 +17,10 @@ namespace ThIDE.ViewModels;
 public sealed partial class LogViewModel : ObservableObject
 {
     private readonly StringBuilder _buffer = new();
+    private bool _textQueued;
+
+    /// <summary>The text keeps at most this many characters, dropping whole lines from the start.</summary>
+    internal const int MaxChars = 512 * 1024;
 
     /// <summary>The verbosity choices shown in the selector (verbose → most important).</summary>
     public IReadOnlyList<LogVerbosity> Levels { get; } = new[]
@@ -43,13 +49,26 @@ public sealed partial class LogViewModel : ObservableObject
                .Append("  ").Append(Tag(entry.Level))
                .Append("  ").Append(entry.Message)
                .Append('\n');
-        Text = _buffer.ToString();
+        if (_buffer.Length > MaxChars) TrimToNewest(_buffer, MaxChars * 3 / 4);
+        if (_textQueued) return;
+        _textQueued = true;
+        Dispatcher.UIThread.Post(() => { _textQueued = false; Text = _buffer.ToString(); }, DispatcherPriority.Background);
+    }
+
+    /// <summary>Drops whole lines from the start until at most <paramref name="keep"/> characters remain.</summary>
+    internal static void TrimToNewest(StringBuilder sb, int keep)
+    {
+        int cut = sb.Length - keep;
+        if (cut <= 0) return;
+        while (cut < sb.Length && sb[cut - 1] != '\n') cut++;
+        sb.Remove(0, cut);
     }
 
     [RelayCommand]
     private void Clear()
     {
         _buffer.Clear();
+        _textQueued = false;
         Text = string.Empty;
     }
 

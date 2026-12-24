@@ -322,6 +322,7 @@ internal static class AppServices
         services.AddSingleton<MediaManagerViewModel>();       // media manager
         services.AddSingleton<LogViewModel>();                // #3 activity log content VM
         services.AddSingleton<LivePreviewViewModel>();        // live centreline preview
+        services.AddSingleton<Services.Performance.PerformanceAdvisor>();   // performance profiles follow the open project
         services.AddSingleton<MapViewerViewModel>();          // in-app map viewer
         services.AddSingleton<Model3DViewerViewModel>();      // embedded 3D model viewer
         services.AddSingleton<StructuralGeologyViewModel>();  // plane strike/dip calculator

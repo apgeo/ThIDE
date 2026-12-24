@@ -119,6 +119,9 @@ Along the bottom: a **path breadcrumb** of the active file, cursor **Line/Col** 
 document **Length/Lines**, an **Indexing…** / **Compiling…** indicator, the result of the last
 compilation, and a shortcut to the Diagnostics panel (with F8 / Shift+F8 to step through problems).
 
+When the interface froze in the last two minutes, a **Slow** chip appears; click it to see what kept
+it busy ([Performance profiles](19-settings-and-preferences.md#performance-profiles)).
+
 ## The Command Palette & notifications
 
 - **Command Palette** (**Ctrl+Shift+P**) — the fastest way to *anything*. Type a command name, or use

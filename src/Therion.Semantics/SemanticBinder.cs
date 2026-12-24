@@ -71,6 +71,7 @@ public sealed class SemanticBinder
         var surveys = ctx.Surveys.ToFrozenDictionary();
         var scraps = ctx.Scraps.ToFrozenDictionary(System.StringComparer.Ordinal);
         var maps = ctx.Maps.ToFrozenDictionary(System.StringComparer.Ordinal);
+        ctx.Equates.Freeze();   // the binder is done with it: the model takes it without a copy
         return new SemanticModel(
             stations,
             surveys,

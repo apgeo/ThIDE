@@ -127,6 +127,20 @@ public partial class MainWindowViewModel : ViewModelBase
     /// <summary>true while the cross-file object graph is being (re)built off-thread —
     /// drives the status-bar "Indexing…" indicator.</summary>
     [ObservableProperty] private bool _isIndexing;
+
+    /// <summary>The interface froze (over 0.5 s) in the last two minutes: the status bar shows "Slow".</summary>
+    [ObservableProperty] private bool _isUiSlow;
+    private Avalonia.Threading.DispatcherTimer? _uiSlowTimer;
+
+    private void OnUiStall(Services.Performance.UiStall stall)
+    {
+        if (stall.Kind == Services.Performance.StallKind.Stutter) return;
+        IsUiSlow = true;
+        _uiSlowTimer ??= new Avalonia.Threading.DispatcherTimer(TimeSpan.FromMinutes(2), Avalonia.Threading.DispatcherPriority.Background,
+            (_, _) => { _uiSlowTimer!.Stop(); IsUiSlow = false; });
+        _uiSlowTimer.Stop();
+        _uiSlowTimer.Start();
+    }
     /// <summary>True while the in-app MCP server is listening (drives the status-bar indicator).</summary>
     [ObservableProperty] private bool _isMcpListening;
 
@@ -222,7 +236,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private bool _showIndentGuides;
     partial void OnShowIndentGuidesChanged(bool value)
     {
-        if (_settings is { } s) s.Update(st => st with { EditorShowIndentGuides = value });
+        if (_settings is { } s && s.Current.EditorShowIndentGuides != value) s.Update(st => st with { EditorShowIndentGuides = value });
     }
 
     // ---- : minimap toggle (View menu) ----
@@ -233,7 +247,7 @@ public partial class MainWindowViewModel : ViewModelBase
     [ObservableProperty] private bool _showMinimap;
     partial void OnShowMinimapChanged(bool value)
     {
-        if (_settings is { } s) s.Update(st => st with { EditorShowMinimap = value });
+        if (_settings is { } s && s.Current.EditorShowMinimap != value) s.Update(st => st with { EditorShowMinimap = value });
     }
 
     // ---- : split editor (side-by-side via a float window) ----
@@ -429,6 +443,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public string MenuHelpUserGuide  => L("Menu_Help_UserGuide",         "_User Guide");
     public string MenuHelpAbout      => L("Menu_Help_About",             "_About ThIDE");
     public string MenuHelpDebugInfo  => L("Menu_Help_DebugInfo",         "Debug _Info");
+    public string MenuHelpPerformance => L("Menu_Help_Performance",      "_Performance…");
     public string MenuFileExit       => L("Menu_File_Exit",              "E_xit");
     public string MenuView           => L("Menu_View",                   "_View");
     public string MenuViewWelcome    => L("Menu_View_Welcome",           "_Welcome");
@@ -620,6 +635,7 @@ public partial class MainWindowViewModel : ViewModelBase
             bool activate = !_documents.IsBatchOpenActive;
             OnUiThread(() => _factory.OpenDocument(doc, activate));
         };
+        Services.Performance.UiResponsivenessMonitor.StallDetected += OnUiStall;
         // Track most-recently-used documents/panels for the Ctrl+Tab switcher (#2).
         _documents.ActiveDocumentChanged += (_, _) => OnUiThread(() => TouchMru(_documents.Active));
         _factory.ActiveDockableChanged += (_, e) =>
@@ -632,9 +648,6 @@ public partial class MainWindowViewModel : ViewModelBase
             // default export-model output (even if stale).
             else if (e.Dockable is Docking.Model3DViewerToolViewModel m3d)
                 OnUiThread(m3d.Viewer.OnPanelActivated);
-            // run the structural analysis the first time its panel is shown.
-            else if (e.Dockable is Docking.StructuralGeologyToolViewModel sg)
-                OnUiThread(sg.Structural.OnPanelActivated);
             // refresh the discovered model artifacts each time the Blender panel is shown.
             else if (e.Dockable is Docking.BlenderAnimationToolViewModel ba)
                 OnUiThread(() => ba.Blender.ReloadArtifactsCommand.Execute(null));
@@ -674,6 +687,11 @@ public partial class MainWindowViewModel : ViewModelBase
                 OnPropertyChanged(nameof(BlenderAnimationEnabled));    // menu gate
                 ValidateOnType = _settings.Current.ValidateOnType;     // keep the toolbar toggle in sync with Preferences
                 RequireDoubleClickToNavigate = _settings.Current.RequireDoubleClickToNavigate;   // (Preferences ↔ toolbar)
+                // A performance profile coming into force (or leaving) changes these too: the menu check
+                // marks and the panel's scope show the value in force, and the next click changes it.
+                ShowMinimap = _settings.Current.EditorShowMinimap;
+                ShowIndentGuides = _settings.Current.EditorShowIndentGuides;
+                Diagnostics.ShowProjectScope = _settings.Current.DiagnosticsWorkspaceScope;
                 // A diagnostics-behaviour change (e.g. local-fix grounding) must re-run the project
                 // analysis even though the workspace snapshot is unchanged — invalidate its cache.
                 _projDiagWorkspace = null;
@@ -918,6 +936,9 @@ public partial class MainWindowViewModel : ViewModelBase
 
     private Task? _sessionRestored;
 
+    /// <summary>Completes when the last session's workspace and tabs are restored.</summary>
+    internal Task SessionRestored => _sessionRestored ?? Task.CompletedTask;
+
     /// <summary>
     /// Opens the files passed on the command line (file association, "Open with"), once the
     /// previous session is restored. The first <c>.thconfig</c> among them becomes the active
@@ -989,6 +1010,8 @@ public partial class MainWindowViewModel : ViewModelBase
             // The whole loop runs as ONE batch: tabs are created without being activated, so the
             // per-document tool fan-out (live preview, outline, explorer, analytics, …) and the
             // recent-files settings write happen once at the end instead of once per file.
+            // The tabs open without reading their files: only the one activated at the end loads
+            // now, each other one when it is first activated or shown.
             int timeoutSec = s?.StartupLoadTimeoutSeconds ?? 20;
             var pending = files.Where(System.IO.File.Exists).ToList();
             var sw = System.Diagnostics.Stopwatch.StartNew();
@@ -1008,7 +1031,7 @@ public partial class MainWindowViewModel : ViewModelBase
                     // restore placeholder is holding it; otherwise it lands in the main well.
                     try
                     {
-                        await _documents.OpenFileAsync(path).ConfigureAwait(true); loaded++;
+                        await _documents.OpenFileDeferredAsync(path).ConfigureAwait(true); loaded++;
                         // restore the caret offset so the tab reopens where it was left.
                         if (s?.SessionCaretOffsets is { } carets && carets.TryGetValue(path, out var off) && off > 0 &&
                             _documents.Documents.FirstOrDefault(d => FilePaths.Comparer.Equals(d.FilePath, path)) is { } reopened)
@@ -1346,9 +1369,10 @@ public partial class MainWindowViewModel : ViewModelBase
         if (string.IsNullOrEmpty(outPath)) return;
         try
         {
-            // The editor's buffers, read here on the UI thread; the merge runs off it.
+            // The editor's buffers, read here on the UI thread; the merge runs off it. A tab not
+            // loaded yet is read from disk with the other files.
             var open = _documents.Documents
-                .Where(d => !string.IsNullOrEmpty(d.FilePath))
+                .Where(d => !string.IsNullOrEmpty(d.FilePath) && d.IsLoaded)
                 .GroupBy(d => System.IO.Path.GetFullPath(d.FilePath), Therion.Workspace.Editing.FilePaths.Comparer)
                 .ToDictionary(g => g.Key, g => g.First().DocumentText, Therion.Workspace.Editing.FilePaths.Comparer);
             var disk = Therion.Workspace.Flatten.FlattenFileSource.Disk;
@@ -1787,10 +1811,22 @@ public partial class MainWindowViewModel : ViewModelBase
         var layout = _factory.ResetToDefault();
         _factory.InitLayout(layout);
         Layout = layout;
-        // The fresh layout has an empty document well — re-open the live documents into it.
-        foreach (var doc in _documents.Documents.ToList())
-            _factory.OpenDocument(doc);
+        // The fresh layout has an empty document well — re-open the live documents into it, without
+        // bringing each to the front (that would load every restored tab not shown yet).
+        ReopenDocumentsIntoLayout();
+    }
+
+    // Re-adds the open documents to a fresh layout and brings the active one to the front again. The
+    // well adopts the first one re-added as its tab in front; as a batch that does not activate (and
+    // so load) it on the way.
+    private void ReopenDocumentsIntoLayout()
+    {
+        var docs = _documents.Documents.ToList();
+        using (_documents.BeginBatchOpen())
+            foreach (var doc in docs)
+                _factory.OpenDocument(doc, activate: false);
         if (_documents.Active is { } active) _factory.OpenDocument(active);
+        else if (docs.Count > 0) _documents.SetActive(docs[0]);   // what the well's adoption used to do
     }
 
     // ---- View ▸ Layout: save / load / presets --------------------------------
@@ -1806,9 +1842,7 @@ public partial class MainWindowViewModel : ViewModelBase
         var layout = _factory.BuildFromProfile(profile);
         _factory.InitLayout(layout);
         Layout = layout;
-        foreach (var doc in _documents.Documents.ToList())
-            _factory.OpenDocument(doc, activate: false);
-        if (_documents.Active is { } active) _factory.OpenDocument(active);
+        ReopenDocumentsIntoLayout();
         // Tear the profile's floated tools/documents off their home docks (live operation).
         _factory.RestoreFloatWindows(profile.FloatWindows);
     }
@@ -2008,7 +2042,7 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             doc.RequestSaveCleanup(); // in-place trim/final-newline (caret-preserving) before write
             await _documents.WriteCurrentTextAsync(doc.DocumentText).ConfigureAwait(true);
-            StatusText = string.Format(Tr.Get("Status_SavedFmt"), doc.FilePath);
+            if (doc.HasText) StatusText = string.Format(Tr.Get("Status_SavedFmt"), doc.FilePath);   // not a tab whose file could not be read
         }
         catch (Exception ex) { StatusText = ex.Message; }
     }
@@ -2252,16 +2286,14 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
         }
 
+        // The browser keeps only the source; its rows are built when its panel is shown.
         if (_documents.Workspace is { } workspace)
-            ObjectBrowser.Load(workspace);
-        else if (_documents.CurrentSemantics is { } model)
-            ObjectBrowser.Load(model);
+            ObjectBrowser.SetSource(workspace, null);
         else
-            ObjectBrowser.Load(SemanticModel.Empty);
+            ObjectBrowser.SetSource(null, _documents.CurrentSemantics);
 
         RefreshDiagnostics();
-        XviReferences.Refresh();
-        WorkspaceExplorer.Refresh();
+        // XVI references and the Workspace Explorer follow DocumentChanged themselves.
     }
 
     /// <summary>The last build's compiler diagnostics; replaced when the next build completes.</summary>
@@ -2334,30 +2366,83 @@ public partial class MainWindowViewModel : ViewModelBase
     private WorkspaceSemanticModel? _projDiagWorkspace;
     private System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic> _projDiagCache;
 
-    /// <summary>Runs the workspace correctness analysis, cached per snapshot.</summary>
+    /// <summary>The project-wide analysis for <paramref name="ws"/>; until it is ready, the last snapshot's of the same project.</summary>
     private System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic> ProjectAnalysisDiagnostics(
         WorkspaceSemanticModel ws)
     {
-        if (ReferenceEquals(_projDiagWorkspace, ws) && !_projDiagCache.IsDefault) return _projDiagCache;
-        var opts = _settings?.Current is { } s
-            ? new Therion.Semantics.ProjectDiagnosticOptions { LocalFixGrounds = s.LocalFixGroundsDisconnected }
-            : null;
-        try { _projDiagCache = Therion.Semantics.ProjectDiagnostics.Analyze(ws, opts, System.IO.File.Exists); }
-        catch { _projDiagCache = System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty; }
-        _projDiagWorkspace = ws;
-        return _projDiagCache;
+        EnsureProjectAnalysis(ws);
+        return _projDiagCache.IsDefault || !AnalysisCacheFits(ws) ? System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty : _projDiagCache;
     }
 
-    /// <summary>Runs the semantic rule runner over <paramref name="ws"/>, caching by snapshot.</summary>
+    /// <summary>The semantic rules' findings for <paramref name="ws"/>; until they are ready, the last snapshot's of the same project.</summary>
     private System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic> RuleDiagnostics(
         WorkspaceSemanticModel ws)
     {
         if (_ruleRunner is null) return System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty;
-        if (ReferenceEquals(_ruleDiagWorkspace, ws) && !_ruleDiagCache.IsDefault) return _ruleDiagCache;
-        try { _ruleDiagCache = _ruleRunner.Run(ws); }
-        catch { _ruleDiagCache = System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty; }
-        _ruleDiagWorkspace = ws;
-        return _ruleDiagCache;
+        EnsureProjectAnalysis(ws);
+        return _ruleDiagCache.IsDefault || !AnalysisCacheFits(ws) ? System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty : _ruleDiagCache;
+    }
+
+    private WorkspaceSemanticModel? _analysisRunning;
+    private bool _analysisRunningLocalFix;
+    private System.Threading.CancellationTokenSource? _analysisCts;
+    /// <summary>The project (active thconfig) the cached findings were computed for.</summary>
+    private string? _analysisCacheProject;
+
+    private string? AnalysisProject() => _session?.ActiveThconfig?.FullPath ?? _session?.RootPath;
+
+    // Another snapshot's findings stand in only while the same project is open: those of the
+    // project open before would list its files' problems as this one's.
+    private bool AnalysisCacheFits(WorkspaceSemanticModel ws) =>
+        ReferenceEquals(_projDiagWorkspace, ws) || ReferenceEquals(_ruleDiagWorkspace, ws)
+        || string.Equals(_analysisCacheProject, AnalysisProject(), StringComparison.Ordinal);
+
+    /// <summary>
+    /// The project analysis (loops, blunders, disconnection, include probes on disk) and the rule runner
+    /// cost 0.1–0.3 s on large projects. They run once per snapshot on a pool thread — the snapshot is
+    /// immutable — and the Diagnostics list is refreshed when they finish. A newer snapshot cancels an
+    /// older one's run. Meanwhile the list keeps the previous snapshot's findings instead of flickering.
+    /// </summary>
+    private void EnsureProjectAnalysis(WorkspaceSemanticModel ws)
+    {
+        bool haveProject = ReferenceEquals(_projDiagWorkspace, ws) && !_projDiagCache.IsDefault;
+        bool haveRules = _ruleRunner is null || (ReferenceEquals(_ruleDiagWorkspace, ws) && !_ruleDiagCache.IsDefault);
+        if (haveProject && haveRules) return;
+        bool localFix = _settings?.Current?.LocalFixGroundsDisconnected ?? false;
+        // A run for this snapshot with other options (changed while it ran) is replaced, not awaited.
+        if (ReferenceEquals(_analysisRunning, ws) && _analysisRunningLocalFix == localFix) return;
+
+        _analysisCts?.Cancel();
+        var cts = _analysisCts = new System.Threading.CancellationTokenSource();
+        var ct = cts.Token;
+        _analysisRunning = ws;
+        _analysisRunningLocalFix = localFix;
+        var project = AnalysisProject();
+        var opts = _settings?.Current is not null
+            ? new Therion.Semantics.ProjectDiagnosticOptions { LocalFixGrounds = localFix }
+            : null;
+        var runner = _ruleRunner;
+        var empty = System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic>.Empty;
+
+        Task.Run(() =>
+        {
+            ct.ThrowIfCancellationRequested();
+            System.Collections.Immutable.ImmutableArray<Therion.Core.Diagnostic> project, rules;
+            try { using (ThIDE.Services.Performance.PerfProbe.Measure("ProjectChecks")) project = Therion.Semantics.ProjectDiagnostics.Analyze(ws, opts, System.IO.File.Exists); }
+            catch { project = empty; }
+            ct.ThrowIfCancellationRequested();
+            try { using (ThIDE.Services.Performance.PerfProbe.Measure("Rules")) rules = runner?.Run(ws) ?? empty; }
+            catch { rules = empty; }
+            return (project, rules);
+        }, ct).ContinueWith(t => OnUiThread(() =>
+        {
+            if (ReferenceEquals(_analysisCts, cts)) _analysisRunning = null;
+            if (ct.IsCancellationRequested || t.Status != TaskStatus.RanToCompletion) return;
+            (_projDiagCache, _ruleDiagCache) = t.Result;
+            _projDiagWorkspace = _ruleDiagWorkspace = ws;
+            _analysisCacheProject = project;
+            RefreshDiagnostics();
+        }), TaskScheduler.Default);
     }
 
     /// <summary>
@@ -2392,7 +2477,7 @@ public partial class MainWindowViewModel : ViewModelBase
             Avalonia.Threading.Dispatcher.UIThread.Post(RefreshDiagnostics);
             return;
         }
-        Diagnostics.Load(DiagnosticsSource());
+        using (ThIDE.Services.Performance.PerfProbe.Measure("Diagnostics.Refresh")) Diagnostics.Load(DiagnosticsSource());
     }
 
     // ----- status bar (#10) --------------------------------------------------
@@ -2540,6 +2625,7 @@ public partial class MainWindowViewModel : ViewModelBase
         OnPropertyChanged(nameof(MenuHelpUserGuide));
         OnPropertyChanged(nameof(MenuHelpAbout));
         OnPropertyChanged(nameof(MenuHelpDebugInfo));
+        OnPropertyChanged(nameof(MenuHelpPerformance));
         OnPropertyChanged(nameof(MenuFileOpenFolder));
         OnPropertyChanged(nameof(MenuFileExit));
         OnPropertyChanged(nameof(MenuView));

@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:conv="using:ThIDE.Converters"
         xmlns:l="using:ThIDE.Resources"
+        xmlns:views="using:ThIDE.Views"
         x:Class="ThIDE.Views.PreferencesWindow"
         x:CompileBindings="False"
         Title="{l:Loc Pref_Title}"
@@ -154,6 +155,10 @@
                 <!-- Editor -->
                 <StackPanel AutomationProperties.AutomationId="Preferences.Section.Editor" Spacing="10" IsVisible="{Binding IsEditor}">
                     <TextBlock Text="{l:Loc Pref_Editor}" FontSize="16" FontWeight="Bold" />
+                    <Border IsVisible="{Binding ShowSourceNoteEditor}" AutomationProperties.AutomationId="Preferences.SourceNote.Editor"
+                            BorderBrush="#992D7DD2" Background="#142D7DD2" BorderThickness="1" CornerRadius="4" Padding="8,6">
+                        <TextBlock Text="{Binding SourceNote}" TextWrapping="Wrap" />
+                    </Border>
                     <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto">
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Loc Pref_FontSize}"
                                    VerticalAlignment="Center" Margin="0,0,8,6" />
@@ -176,9 +181,12 @@
                     <CheckBox Content="{l:Loc Pref_FormatOnSave}"
                               AutomationProperties.AutomationId="Preferences.FormatOnSave"
                               IsChecked="{Binding FormatOnSave}" />
-                    <CheckBox Content="{l:Loc Pref_ValidateOnType}"
-                              AutomationProperties.AutomationId="Preferences.ValidateOnType"
-                              IsChecked="{Binding ValidateOnType}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <CheckBox Content="{l:Loc Pref_ValidateOnType}"
+                                  AutomationProperties.AutomationId="Preferences.ValidateOnType"
+                                  IsChecked="{Binding ValidateOnType}" />
+                        <views:SettingSourceBadgeView DataContext="{Binding Sources[ValidateOnType]}" />
+                    </StackPanel>
                     <TextBlock Text="{l:Loc Pref_ValidateOnTypeHelp}"
                                Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
                     <CheckBox Content="{l:Loc Pref_DoubleClickNav}"
@@ -223,35 +231,51 @@
                 <!-- Performance / large-file guards (#10) -->
                 <StackPanel AutomationProperties.AutomationId="Preferences.Section.Performance" Spacing="10" IsVisible="{Binding IsPerformance}">
                     <TextBlock Text="{l:Loc Pref_Performance}" FontSize="16" FontWeight="Bold" />
+                    <Border IsVisible="{Binding ShowSourceNotePerformance}" AutomationProperties.AutomationId="Preferences.SourceNote.Performance"
+                            BorderBrush="#992D7DD2" Background="#142D7DD2" BorderThickness="1" CornerRadius="4" Padding="8,6">
+                        <TextBlock Text="{Binding SourceNote}" TextWrapping="Wrap" />
+                    </Border>
                     <TextBlock Text="{l:Loc Pref_PerfHelp1}"
                                Foreground="Gray" TextWrapping="Wrap" />
                     <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto" Margin="0,0,0,4">
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Loc Pref_MaxHighlightLines}"
                                    VerticalAlignment="Center" Margin="0,0,8,6" />
-                        <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="1000" Maximum="2000000" Increment="1000"
-                                       AutomationProperties.AutomationId="Preferences.MaxHighlightLines" AutomationProperties.Name="{l:Loc Pref_MaxHighlightLines}"
-                                       Value="{Binding MaxHighlightLines}" Margin="0,0,0,6" MaxWidth="180"
-                                       HorizontalAlignment="Left" />
+                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
+                            <NumericUpDown Minimum="1000" Maximum="2000000" Increment="1000"
+                                           AutomationProperties.AutomationId="Preferences.MaxHighlightLines" AutomationProperties.Name="{l:Loc Pref_MaxHighlightLines}"
+                                           Value="{Binding MaxHighlightLines}" MaxWidth="180"
+                                           HorizontalAlignment="Left" />
+                            <views:SettingSourceBadgeView DataContext="{Binding Sources[MaxHighlightLines]}" />
+                        </StackPanel>
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Loc Pref_MaxHighlightKB}"
                                    VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="64" Maximum="1048576" Increment="128"
-                                       AutomationProperties.AutomationId="Preferences.MaxHighlightKB" AutomationProperties.Name="{l:Loc Pref_MaxHighlightKB}"
-                                       Value="{Binding MaxHighlightKB}" MaxWidth="180" HorizontalAlignment="Left" />
+                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                            <NumericUpDown Minimum="64" Maximum="1048576" Increment="128"
+                                           AutomationProperties.AutomationId="Preferences.MaxHighlightKB" AutomationProperties.Name="{l:Loc Pref_MaxHighlightKB}"
+                                           Value="{Binding MaxHighlightKB}" MaxWidth="180" HorizontalAlignment="Left" />
+                            <views:SettingSourceBadgeView DataContext="{Binding Sources[MaxHighlightKB]}" />
+                        </StackPanel>
                     </Grid>
                     <TextBlock Text="{l:Loc Pref_PerfHelp2}"
                                Foreground="Gray" TextWrapping="Wrap" />
                     <Grid ColumnDefinitions="200,*" RowDefinitions="Auto,Auto">
                         <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Loc Pref_MaxParseLines}"
                                    VerticalAlignment="Center" Margin="0,0,8,6" />
-                        <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="1000" Maximum="2000000" Increment="1000"
-                                       AutomationProperties.AutomationId="Preferences.MaxParseLines" AutomationProperties.Name="{l:Loc Pref_MaxParseLines}"
-                                       Value="{Binding MaxParseLines}" Margin="0,0,0,6" MaxWidth="180"
-                                       HorizontalAlignment="Left" />
+                        <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="10" Margin="0,0,0,6">
+                            <NumericUpDown Minimum="1000" Maximum="2000000" Increment="1000"
+                                           AutomationProperties.AutomationId="Preferences.MaxParseLines" AutomationProperties.Name="{l:Loc Pref_MaxParseLines}"
+                                           Value="{Binding MaxParseLines}" MaxWidth="180"
+                                           HorizontalAlignment="Left" />
+                            <views:SettingSourceBadgeView DataContext="{Binding Sources[MaxParseLines]}" />
+                        </StackPanel>
                         <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Loc Pref_MaxParseKB}"
                                    VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="64" Maximum="1048576" Increment="128"
-                                       AutomationProperties.AutomationId="Preferences.MaxParseKB" AutomationProperties.Name="{l:Loc Pref_MaxParseKB}"
-                                       Value="{Binding MaxParseKB}" MaxWidth="180" HorizontalAlignment="Left" />
+                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                            <NumericUpDown Minimum="64" Maximum="1048576" Increment="128"
+                                           AutomationProperties.AutomationId="Preferences.MaxParseKB" AutomationProperties.Name="{l:Loc Pref_MaxParseKB}"
+                                           Value="{Binding MaxParseKB}" MaxWidth="180" HorizontalAlignment="Left" />
+                            <views:SettingSourceBadgeView DataContext="{Binding Sources[MaxParseKB]}" />
+                        </StackPanel>
                     </Grid>
                     <TextBlock Text="{l:Loc Pref_PerfHelp3}"
                                Foreground="Gray" TextWrapping="Wrap" />
@@ -330,11 +354,18 @@
                 <!-- Visualization: per-feature enable/disable. -->
                 <StackPanel AutomationProperties.AutomationId="Preferences.Section.Visualization" Spacing="10" IsVisible="{Binding IsVisualization}">
                     <TextBlock Text="{l:Loc Pref_Visualization}" FontSize="16" FontWeight="Bold" />
+                    <Border IsVisible="{Binding ShowSourceNoteVisualization}" AutomationProperties.AutomationId="Preferences.SourceNote.Visualization"
+                            BorderBrush="#992D7DD2" Background="#142D7DD2" BorderThickness="1" CornerRadius="4" Padding="8,6">
+                        <TextBlock Text="{Binding SourceNote}" TextWrapping="Wrap" />
+                    </Border>
                     <TextBlock Text="{l:Loc Pref_VisualizationHelp}"
                                Foreground="Gray" TextWrapping="Wrap" />
-                    <CheckBox Content="{l:Loc Pref_Vis_LivePreview}"
-                              AutomationProperties.AutomationId="Preferences.EnableLivePreview"
-                              IsChecked="{Binding EnableLivePreview}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <CheckBox Content="{l:Loc Pref_Vis_LivePreview}"
+                                  AutomationProperties.AutomationId="Preferences.EnableLivePreview"
+                                  IsChecked="{Binding EnableLivePreview}" />
+                        <views:SettingSourceBadgeView DataContext="{Binding Sources[EnableLivePreview]}" />
+                    </StackPanel>
                     <CheckBox Content="{l:Loc Pref_Vis_MapViewer}"
                               AutomationProperties.AutomationId="Preferences.EnableMapViewer"
                               IsChecked="{Binding EnableInAppViewer}" />
@@ -342,9 +373,12 @@
                               AutomationProperties.AutomationId="Preferences.OpenPdfInternal"
                               IsEnabled="{Binding EnableInAppViewer}"
                               IsChecked="{Binding OpenPdfInternal}" />
-                    <CheckBox Content="{l:Loc Pref_Vis_MapAuto}"
-                              AutomationProperties.AutomationId="Preferences.MapAutoPreview"
-                              IsChecked="{Binding EnableMapAutoPreview}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <CheckBox Content="{l:Loc Pref_Vis_MapAuto}"
+                                  AutomationProperties.AutomationId="Preferences.MapAutoPreview"
+                                  IsChecked="{Binding EnableMapAutoPreview}" />
+                        <views:SettingSourceBadgeView DataContext="{Binding Sources[EnableMapAutoPreview]}" />
+                    </StackPanel>
                     <CheckBox Content="{l:Loc Pref_Vis_MapShowOnLoad}" Margin="20,0,0,0"
                               AutomationProperties.AutomationId="Preferences.MapShowOnLoad"
                               IsEnabled="{Binding EnableInAppViewer}"
@@ -366,9 +400,12 @@
                             <ComboBoxItem Content="{l:Loc Pref_Vis_Model3DEngineLochViewer}" />
                         </ComboBox>
                     </StackPanel>
-                    <CheckBox Content="{l:Loc Pref_Vis_Model3DAuto}"
-                              AutomationProperties.AutomationId="Preferences.Model3DAutoPreview"
-                              IsChecked="{Binding EnableModel3DAutoPreview}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <CheckBox Content="{l:Loc Pref_Vis_Model3DAuto}"
+                                  AutomationProperties.AutomationId="Preferences.Model3DAutoPreview"
+                                  IsChecked="{Binding EnableModel3DAutoPreview}" />
+                        <views:SettingSourceBadgeView DataContext="{Binding Sources[EnableModel3DAutoPreview]}" />
+                    </StackPanel>
                     <CheckBox Content="{l:Loc Pref_Vis_Structural}"
                               AutomationProperties.AutomationId="Preferences.EnableStructural"
                               IsChecked="{Binding EnableStructuralGeology}" />
@@ -376,21 +413,36 @@
                     <TextBlock Text="{l:Loc Pref_SurveyAnalytics}" FontWeight="SemiBold" Margin="0,8,0,0" />
                     <TextBlock Text="{l:Loc Pref_SurveyAnalyticsHelp}"
                                Foreground="Gray" TextWrapping="Wrap" />
-                    <CheckBox Content="{l:Loc Pref_Analytics_Project}"
-                              AutomationProperties.AutomationId="Preferences.ProjectAnalytics"
-                              IsChecked="{Binding EnableProjectAnalytics}" />
-                    <CheckBox Content="{l:Loc Pref_Analytics_ObjectBrowser}"
-                              AutomationProperties.AutomationId="Preferences.ObjectBrowserEntities"
-                              IsChecked="{Binding EnableObjectBrowserEntities}" />
-                    <CheckBox Content="{l:Loc Pref_Analytics_Todo}"
-                              AutomationProperties.AutomationId="Preferences.TodoScan"
-                              IsChecked="{Binding EnableTodoScan}" />
-                    <CheckBox Content="{l:Loc Pref_Analytics_Media}"
-                              AutomationProperties.AutomationId="Preferences.MediaScan"
-                              IsChecked="{Binding EnableMediaScan}" />
-                    <CheckBox Content="{l:Loc Pref_AutoRecalcLeads}"
-                              AutomationProperties.AutomationId="Preferences.AutoRecalcLeads"
-                              IsChecked="{Binding AutoRecalcLeads}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <CheckBox Content="{l:Loc Pref_Analytics_Project}"
+                                  AutomationProperties.AutomationId="Preferences.ProjectAnalytics"
+                                  IsChecked="{Binding EnableProjectAnalytics}" />
+                        <views:SettingSourceBadgeView DataContext="{Binding Sources[EnableProjectAnalytics]}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <CheckBox Content="{l:Loc Pref_Analytics_ObjectBrowser}"
+                                  AutomationProperties.AutomationId="Preferences.ObjectBrowserEntities"
+                                  IsChecked="{Binding EnableObjectBrowserEntities}" />
+                        <views:SettingSourceBadgeView DataContext="{Binding Sources[EnableObjectBrowserEntities]}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <CheckBox Content="{l:Loc Pref_Analytics_Todo}"
+                                  AutomationProperties.AutomationId="Preferences.TodoScan"
+                                  IsChecked="{Binding EnableTodoScan}" />
+                        <views:SettingSourceBadgeView DataContext="{Binding Sources[EnableTodoScan]}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <CheckBox Content="{l:Loc Pref_Analytics_Media}"
+                                  AutomationProperties.AutomationId="Preferences.MediaScan"
+                                  IsChecked="{Binding EnableMediaScan}" />
+                        <views:SettingSourceBadgeView DataContext="{Binding Sources[EnableMediaScan]}" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <CheckBox Content="{l:Loc Pref_AutoRecalcLeads}"
+                                  AutomationProperties.AutomationId="Preferences.AutoRecalcLeads"
+                                  IsChecked="{Binding AutoRecalcLeads}" />
+                        <views:SettingSourceBadgeView DataContext="{Binding Sources[AutoRecalcLeads]}" />
+                    </StackPanel>
                     <TextBlock Text="{l:Loc Pref_AutoRecalcLeadsHelp}"
                                Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
 
@@ -497,6 +549,10 @@
                 <!-- Git -->
                 <StackPanel AutomationProperties.AutomationId="Preferences.Section.Git" Spacing="10" IsVisible="{Binding IsGit}">
                     <TextBlock Text="{l:Loc Pref_Git}" FontSize="16" FontWeight="Bold" />
+                    <Border IsVisible="{Binding ShowSourceNoteGit}" AutomationProperties.AutomationId="Preferences.SourceNote.Git"
+                            BorderBrush="#992D7DD2" Background="#142D7DD2" BorderThickness="1" CornerRadius="4" Padding="8,6">
+                        <TextBlock Text="{Binding SourceNote}" TextWrapping="Wrap" />
+                    </Border>
                     <TextBlock Text="{l:Loc Pref_Git_Path}" FontWeight="SemiBold" />
                     <TextBox Text="{Binding Git.GitPath}" PlaceholderText="{l:Loc Pref_Git_PathWm}" MaxWidth="560" HorizontalAlignment="Left" MinWidth="360"
                              AutomationProperties.AutomationId="Preferences.Git.Path" AutomationProperties.Name="{l:Loc Pref_Git_Path}" />
@@ -514,8 +570,11 @@
                     </Grid>
                     <TextBlock Text="{Binding Git.IdentityNote}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
 
-                    <CheckBox Content="{l:Loc Pref_Git_FetchOnOpen}" IsChecked="{Binding Git.FetchOnOpen}" Margin="0,6,0,0"
-                              AutomationProperties.AutomationId="Preferences.Git.FetchOnOpen" />
+                    <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,6,0,0">
+                        <CheckBox Content="{l:Loc Pref_Git_FetchOnOpen}" IsChecked="{Binding Git.FetchOnOpen}"
+                                  AutomationProperties.AutomationId="Preferences.Git.FetchOnOpen" />
+                        <views:SettingSourceBadgeView DataContext="{Binding Sources[GitFetchOnOpen]}" />
+                    </StackPanel>
                     <TextBlock Text="{l:Loc Pref_Git_FetchOnOpenHelp}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" Margin="24,0,0,0" />
                     <CheckBox Content="{l:Loc Pref_Git_CheckPublic}" IsChecked="{Binding Git.CheckPublicRemotes}"
                               AutomationProperties.AutomationId="Preferences.Git.CheckPublic" />

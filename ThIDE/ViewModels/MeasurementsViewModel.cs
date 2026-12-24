@@ -90,6 +90,10 @@ public sealed partial class StationMeasurementRow : ObservableObject
     internal void Relocalize() => OnPropertyChanged(nameof(Kind));
 }
 
+/// <summary>The rows of a Measurements grid, built off the UI thread (see <see cref="MeasurementsViewModel.ComputeRows"/>).</summary>
+public sealed record MeasurementRows(
+    List<MeasurementRow> Shots, List<StationMeasurementRow> Stations, bool ShowFullNames);
+
 public partial class MeasurementsViewModel : ViewModelBase
 {
     public const string GroupByNone   = "None";
@@ -236,17 +240,35 @@ public partial class MeasurementsViewModel : ViewModelBase
     // ---- Data loading ----
 
     /// <summary>Loads measurements + stations from a single-file semantic model.</summary>
-    public void Load(SemanticModel model)
-    {
-        BuildStations(ProjectStations(model.Stations.Values));
-        Build(Project(model.Shots));
-    }
+    public void Load(SemanticModel model) => Apply(ComputeRows(model, ShowFullStationName));
 
     /// <summary>Loads measurements + stations from every per-file model in a workspace snapshot.</summary>
     public void Load(WorkspaceSemanticModel workspace)
     {
-        BuildStations(workspace.PerFile.Values.SelectMany(m => ProjectStations(m.Stations.Values)));
-        Build(workspace.PerFile.Values.SelectMany(m => Project(m.Shots)));
+        bool full = ShowFullStationName;
+        BuildStations(workspace.PerFile.Values.SelectMany(m => ProjectStations(m.Stations.Values, full)));
+        Build(workspace.PerFile.Values.SelectMany(m => Project(m.Shots, full)));
+    }
+
+    /// <summary>
+    /// The shot and station rows of a single-file model. Touches no view state, so it can run off the
+    /// UI thread; <see cref="Apply"/> then shows them.
+    /// </summary>
+    public static MeasurementRows ComputeRows(SemanticModel model, bool showFullNames) =>
+        new(Project(model.Shots, showFullNames).ToList(),
+            ProjectStations(model.Stations.Values, showFullNames).ToList(),
+            showFullNames);
+
+    /// <summary>Shows rows built by <see cref="ComputeRows"/> (UI thread).</summary>
+    public void Apply(MeasurementRows rows)
+    {
+        if (rows.ShowFullNames != ShowFullStationName)
+        {
+            foreach (var r in rows.Shots) r.ShowFullName = ShowFullStationName;
+            foreach (var st in rows.Stations) st.ShowFullName = ShowFullStationName;
+        }
+        BuildStations(rows.Stations);
+        Build(rows.Shots);
     }
 
     /// <summary>
@@ -293,7 +315,7 @@ public partial class MeasurementsViewModel : ViewModelBase
 
     // ---- Projection ----
 
-    private IEnumerable<MeasurementRow> Project(ImmutableArray<ShotSymbol> shots)
+    private static IEnumerable<MeasurementRow> Project(ImmutableArray<ShotSymbol> shots, bool showFullNames)
     {
         foreach (var s in shots)
         {
@@ -305,7 +327,7 @@ public partial class MeasurementsViewModel : ViewModelBase
                 FromShort   = s.From.Last,
                 ToFull      = s.To.ToString(),
                 ToShort     = s.To.Last,
-                ShowFullName = ShowFullStationName,
+                ShowFullName = showFullNames,
                 Length      = s.Length,
                 Compass     = s.Compass,
                 Clino       = s.Clino,
@@ -321,14 +343,14 @@ public partial class MeasurementsViewModel : ViewModelBase
         }
     }
 
-    private IEnumerable<StationMeasurementRow> ProjectStations(IEnumerable<StationSymbol> stations) =>
+    private static IEnumerable<StationMeasurementRow> ProjectStations(IEnumerable<StationSymbol> stations, bool showFullNames) =>
         stations
             .Select(s => new StationMeasurementRow
             {
                 Survey    = s.Name.HasParent ? s.Name.Parent().ToString() : string.Empty,
                 FullName  = s.Name.ToString(),
                 ShortName = s.Name.Last,
-                ShowFullName = ShowFullStationName,
+                ShowFullName = showFullNames,
                 KindId    = s.Kind,
                 Line      = s.DeclarationSpan.Start.Line,
             })
