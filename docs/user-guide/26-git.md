@@ -943,7 +943,9 @@ behind it is (as of the last fetch: the tool fetches nothing) and the changed fi
 folder; `vcs_diff` gives the changes against the last commit (files as saved on disk), between two
 commits, branches or tags, or for one file, with a summary of what changed in the survey data before
 the diff text. They run git only in a folder where you chose **Allow git here**, never write (not even
-git's index) and see only the project folder, even when the repository is larger. What the assistant
+git's index) and see only the project folder, even when the repository is larger. The separate
+`therion-mcp` server, which other AI programs start, accepts the same answer for exactly that folder, for
+these two tools and nothing else. What the assistant
 may send to the model applies to their answers as to any other: see the data choices in
 [Extensibility](20-extensibility.md#ai-assistants-mcp).
 

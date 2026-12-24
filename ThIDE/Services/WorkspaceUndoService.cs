@@ -163,15 +163,13 @@ public sealed class WorkspaceUndoService(IDocumentService documents, IWorkspaceS
                 if (step.Bytes is null && step.Text is not null) continue;   // buffer only
                 var path = step.Change.Path;
                 var original = File.Exists(path) ? File.ReadAllBytes(path) : null;
-                session?.SuppressSelfWrite(path);
-                if (step.Bytes is null) DeleteFile(path);
-                else SourceFileIo.WriteOver(path, step.Bytes);
-                rollback.Push(() =>
+                void Put(byte[]? bytes) => session.WriteOwn(path, () =>
                 {
-                    session?.SuppressSelfWrite(path);
-                    if (original is null) DeleteFile(path);
-                    else SourceFileIo.WriteOver(path, original);
+                    if (bytes is null) DeleteFile(path);
+                    else SourceFileIo.WriteOver(path, bytes);
                 });
+                Put(step.Bytes);
+                rollback.Push(() => Put(original));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

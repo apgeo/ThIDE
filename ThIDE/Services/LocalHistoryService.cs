@@ -230,11 +230,14 @@ public sealed class LocalHistoryService : ILocalHistoryService, IAsyncDisposable
                 existed = File.Exists(path);
                 if (existed != (found is not null) || existed && !File.ReadAllBytes(path).AsSpan().SequenceEqual(found)) continue;
                 var target = SourceFileIo.LinkTargetOf(path);
-                _session.SuppressSelfWrite(path);
-                if (!string.Equals(target, path, StringComparison.Ordinal)) _session.SuppressSelfWrite(target);
                 using var cause = FileChanges.Because(FileChangeCause.Restore);
-                if (existed) SourceFileIo.WriteOver(target, content);
-                else SourceFileIo.CreateBytes(path, content);
+                void Write() => _session.WriteOwn(path, () =>
+                {
+                    if (existed) SourceFileIo.WriteOver(target, content);
+                    else SourceFileIo.CreateBytes(path, content);
+                });
+                if (string.Equals(target, path, StringComparison.Ordinal)) Write();
+                else _session.WriteOwn(target, Write);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {

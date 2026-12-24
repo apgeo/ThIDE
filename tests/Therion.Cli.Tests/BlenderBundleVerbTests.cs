@@ -331,6 +331,8 @@ public class BlenderBundleVerbTests : IDisposable
         Assert.True(File.Exists(Path.Combine(folder, "scene-plan.json")));
         Assert.True(File.Exists(stdout.Trim()), stdout);
         Assert.Contains("the player's folder", stderr);
+        // The progress is all there when the command returns, and in its order.
+        Assert.Matches(@"(?s)\[ConvertingGeometry\].*\[GeneratingScript\].*\[Done\]", stderr);
 
         // One script that carries all of it.
         string one = Path.Combine(_dir, "one");
@@ -338,6 +340,7 @@ public class BlenderBundleVerbTests : IDisposable
         Assert.True(code == 0, stderr);
         Assert.Equal(Path.Combine(one, "render.py"), stdout.Trim());
         Assert.Equal(["render.py"], Directory.GetFiles(one).Select(Path.GetFileName));
+        Assert.Matches(@"(?s)\[ConvertingGeometry\].*\[Done\]", stderr);
 
         // --one-file is an export's.
         (code, _, stderr) = await Run("blender", _lox, "--bundle", Path.Combine(_dir, "x.zip"), "--one-file");

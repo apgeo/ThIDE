@@ -462,7 +462,7 @@ public sealed partial class BlenderAnimationViewModel
         _cts = new CancellationTokenSource();
         try
         {
-            var progress = new Progress<RenderProgress>(OnProgress);
+            var progress = ProgressOfThisRun();
             StatusMessage = Tr.Get("Blender_Status_Acquiring");
             var source = await _sources!.AcquireAsync(BuildRequest(), _cts.Token).ConfigureAwait(true);
             var film = Film(shot);
@@ -474,15 +474,18 @@ public sealed partial class BlenderAnimationViewModel
             }
             var options = new RenderOptions { Draft = draft, Owner = PanelHolder, JobName = film.Output.BaseName };
             var result = await _renderService!.RenderStoryboardAsync(film, source, options, progress, _cts.Token).ConfigureAwait(true);
+            _progressRun++;
             ApplyResult(result, draft);
         }
         catch (OperationCanceledException)
         {
+            _progressRun++;
             StatusMessage = Tr.Get("Blender_Status_Cancelled");
         }
         catch (Exception ex)
         {
             LastError = ex.Message.Split(" (Parameter", 2)[0];
+            _progressRun++;
             StatusMessage = Tr.Get("Blender_Status_Failed");
         }
         finally

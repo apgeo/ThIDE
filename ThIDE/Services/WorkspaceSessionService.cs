@@ -104,8 +104,18 @@ public interface IWorkspaceSession : IAsyncDisposable
     void RegisterExternalThconfig(string thconfigPath);
     /// <summary>True when <paramref name="filePath"/> participates in the active object graph (#4).</summary>
     bool Covers(string filePath);
-    /// <summary>Marks a path we are about to write ourselves, so it isn't flagged as external (#6).</summary>
+    /// <summary>
+    /// Marks a path we are about to write ourselves, so it isn't flagged as external (#6). Do not call it
+    /// alone: until <see cref="SelfWriteDone"/> every change of the file is taken for ours. Writers use
+    /// <see cref="WorkspaceSessionExtensions.WriteOwn"/>, which does both.
+    /// </summary>
     void SuppressSelfWrite(string filePath);
+    /// <summary>
+    /// The write announced by <see cref="SuppressSelfWrite"/> is over. What the file is now is
+    /// ours, however late the watcher reports it; anything it becomes afterwards is somebody else's.
+    /// </summary>
+    /// <param name="written">False when the write failed.</param>
+    void SelfWriteDone(string filePath, bool written);
 
     /// <summary>Raised by <see cref="SuppressSelfWrite"/>: ThIDE is about to write this file (an editor
     /// that also has it open can reload it once the write is done).</summary>
@@ -130,6 +140,16 @@ public static class WorkspaceSessionExtensions
     /// <summary>True when ThIDE may write <paramref name="paths"/> (no guard, or the guard agrees).</summary>
     public static Task<bool> ConfirmSelfWriteAsync(this IWorkspaceSession? session, IReadOnlyCollection<string> paths) =>
         session?.WriteGuard is { } guard && paths.Count > 0 ? guard.ConfirmWriteAsync(paths) : Task.FromResult(true);
+
+    /// <summary>Runs <paramref name="write"/> (which writes or deletes <paramref name="path"/>) as ThIDE's own
+    /// change of that file, not to be reported as an outside edit.</summary>
+    public static void WriteOwn(this IWorkspaceSession? session, string path, Action write)
+    {
+        session?.SuppressSelfWrite(path);
+        bool written = false;
+        try { write(); written = true; }
+        finally { session?.SelfWriteDone(path, written); }
+    }
 }
 
 public sealed class WorkspaceSessionService : IWorkspaceSession
@@ -145,7 +165,9 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
 
     private TherionWorkspace? _workspace;
     private DebouncedFileWatcher? _rootWatcher;
-    private readonly Dictionary<string, SelfWriteMark> _selfWrites = new(FilePaths.Comparer);
+    private readonly Dictionary<string, SelfWriteMark> _selfWrites = new(FilePaths.Comparer);   // under _selfWriteGate
+    // Its own lock: the file's state is read while it is held, and _gate must not wait for a slow disk.
+    private readonly object _selfWriteGate = new();
     // A hash of each loaded file's bytes as last seen (see IsUnchangedOnDisk); null when unreadable.
     private readonly Dictionary<string, byte[]?> _seen = new(FilePaths.Comparer);
     private readonly HashSet<string> _externalConfigs = new(FilePaths.Comparer);
@@ -595,9 +617,29 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
     {
         if (string.IsNullOrEmpty(filePath)) return;
         var full = TryFull(filePath);
-        lock (_gate) _selfWrites[full] = new SelfWriteMark(DateTime.UtcNow);
+        lock (_selfWriteGate)
+        {
+            if (!_selfWrites.TryGetValue(full, out var mark)) _selfWrites[full] = mark = new SelfWriteMark();
+            if (mark.Writing++ == 0) mark.Before = StampOf(full);
+            mark.Seen = false;
+        }
         try { SelfWriteAnnounced?.Invoke(this, full); }
         catch (Exception) { /* a listener must never stop a save */ }
+    }
+
+    public void SelfWriteDone(string filePath, bool written)
+    {
+        if (string.IsNullOrEmpty(filePath)) return;
+        var full = TryFull(filePath);
+        lock (_selfWriteGate)
+        {
+            if (!_selfWrites.TryGetValue(full, out var mark) || mark.Writing == 0) return;
+            mark.Writing--;
+            var now = StampOf(full);
+            // A write that failed part-way still left its own bytes there.
+            if (written || now != mark.Before) (mark.Own, mark.OwnHash) = (now, ContentHash(full));
+            else if (mark.Own is null && mark.Writing == 0) _selfWrites.Remove(full);
+        }
     }
 
     public event EventHandler<string>? SelfWriteAnnounced;
@@ -609,8 +651,11 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
     // latency, which under load can exceed any fixed sleep.
     internal bool IsSelfWriteUnseen(string filePath)
     {
-        lock (_gate) return _selfWrites.TryGetValue(TryFull(filePath), out var mark) && mark.Seen is null;
+        lock (_selfWriteGate) return _selfWrites.TryGetValue(TryFull(filePath), out var mark) && !mark.Seen;
     }
+
+    // Test seam: what the root watcher calls for a changed file, so a test can say when its event comes.
+    internal void FileEventForTests(string filePath) => OnRootFileChanged(filePath);
 
     // Test seam: awaited by each activation once its thconfig has loaded, before its graph is built (it
     // counts as indexing by then), so a test can let overlapping activations finish in any order.
@@ -846,26 +891,43 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         return false;
     }
 
-    // A pending self-write: when it was marked, and the file's size + write time as first seen after it.
-    private sealed class SelfWriteMark(DateTime markedUtc)
+    // ThIDE's own writes of one file. The watcher's event says only that the file changed, and it can come
+    // seconds later on a busy machine, before the write (for an earlier change) or more than once; so an
+    // event is judged by what the file is, never by when the event came.
+    private sealed class SelfWriteMark
     {
-        public DateTime MarkedUtc { get; } = markedUtc;
-        public (long Length, DateTime WriteUtc)? Seen { get; set; }
+        /// <summary>Writes announced and not over yet.</summary>
+        public int Writing;
+        /// <summary>The file's size and write time when the first of them was announced.</summary>
+        public (long Length, DateTime WriteUtc) Before;
+        /// <summary>The same after our last finished write; null before the first one.</summary>
+        public (long Length, DateTime WriteUtc)? Own;
+        /// <summary>What the file held then; null when it could not be read. Two writes within one tick of the
+        /// file system's clock, of the same length, differ only in this.</summary>
+        public byte[]? OwnHash;
+        /// <summary>An event of our write has come.</summary>
+        public bool Seen;
     }
 
     private bool IsSelfWrite(string full)
     {
-        var stamp = StampOf(full);
-        lock (_gate)
+        lock (_selfWriteGate)
         {
             if (!_selfWrites.TryGetValue(full, out var mark)) return false;
-            // Self-write window: the watcher fires shortly after our File.WriteAllText.
-            if (DateTime.UtcNow - mark.MarkedUtc > TimeSpan.FromSeconds(3)) { _selfWrites.Remove(full); return false; }
-            // The first event after the mark is our own write; remember what the file looked like then.
-            if (mark.Seen is null) { mark.Seen = stamp; return true; }
-            // A repeat notification for that same write leaves the file as we saw it. Anything else is a
-            // genuine external write (a save hook, an agent) and must be reported.
-            if (mark.Seen == stamp) return true;
+            var now = StampOf(full);   // read under the lock, so it is never older than a finished write's
+            if (mark.Own == now && (mark.OwnHash is not { } own || ContentHash(full) is not { } held || held.AsSpan().SequenceEqual(own)))
+            {
+                mark.Seen = true;
+                return true;
+            }
+            if (mark.Writing > 0)
+            {
+                // Not touched since the write was announced: a late event of somebody's earlier change.
+                if (now == mark.Before) return false;
+                mark.Seen = true;
+                return true;
+            }
+            // Changed since our write: a genuine external write (a save hook, an agent) that must be reported.
             _selfWrites.Remove(full);
             return false;
         }

@@ -119,4 +119,42 @@ public class ProcessRunnerStreamTests
         }
         finally { File.Delete(file); }
     }
+
+    /// <summary>Takes the first bytes only when told to.</summary>
+    private sealed class SlowTaker : MemoryStream
+    {
+        public readonly TaskCompletionSource Go = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            await Go.Task;
+            Write(buffer.Span);
+        }
+    }
+
+    [Fact]
+    public async Task Output_still_on_its_way_when_the_process_ends_is_not_cut_off()
+    {
+        using var stdout = new SlowTaker();
+        var run = ProcessRunner.RunToStreamAsync(new ProcessSpec("echo out", [], UseShell: true), stdout);
+
+        // Longer than the wait for a pipe that somebody holds open. More time here changes nothing.
+        await Task.WhenAny(run, Task.Delay(TimeSpan.FromSeconds(4)));
+        Assert.False(run.IsCompleted, "the run ended without its output");
+        stdout.Go.SetResult();
+
+        Assert.True((await run).Succeeded);
+        Assert.Equal("out", System.Text.Encoding.UTF8.GetString(stdout.ToArray()).Trim());
+    }
+
+    [Fact]
+    public async Task A_child_left_running_with_the_pipe_open_does_not_hold_the_run()
+    {
+        using var stdout = new MemoryStream();
+        var spec = new ProcessSpec(OperatingSystem.IsWindows() ? "echo out& start /b ping -n 60 127.0.0.1 2>nul >&2" : "echo out; sleep 60 &", [], UseShell: true);
+
+        var outcome = await ProcessRunner.RunToStreamAsync(spec, stdout).WaitAsync(TimeSpan.FromSeconds(50));
+
+        Assert.True(outcome.Succeeded);
+        Assert.Equal("out", System.Text.Encoding.UTF8.GetString(stdout.ToArray()).Trim());
+    }
 }

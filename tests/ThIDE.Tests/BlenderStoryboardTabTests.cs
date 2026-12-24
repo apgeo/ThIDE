@@ -214,8 +214,26 @@ public class BlenderStoryboardTabTests
         }
     }
 
+    /// <summary>Waits until the panel lists its queue as <paramref name="listed"/> says; the time limit only
+    /// ends a wait that would never end.</summary>
+    private static async Task RowsAsync(BlenderAnimationViewModel vm, System.Func<IReadOnlyList<QueueRowViewModel>, bool> listed)
+    {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Check(object? sender, System.EventArgs e) { if (listed(vm.QueueRows)) done.TrySetResult(); }
+        vm.QueueRows.CollectionChanged += Check;
+        try
+        {
+            Check(null, System.EventArgs.Empty);
+            await done.Task.WaitAsync(System.TimeSpan.FromSeconds(60));
+        }
+        finally { vm.QueueRows.CollectionChanged -= Check; }
+    }
+
+    // The queue tells of a change on the thread that made it and the panel lists its rows again on its own,
+    // so these two tests run on one thread, as the panel does.
+
     [Fact]
-    public async Task The_queue_is_listed_with_a_cancel_and_a_resumed_render_is_not_an_agents()
+    public Task The_queue_is_listed_with_a_cancel_and_a_resumed_render_is_not_an_agents() => UiPump.RunAsync(async () =>
     {
         var queue = new RenderQueue();
         var vm = Vm(queue: queue);
@@ -231,19 +249,22 @@ public class BlenderStoryboardTabTests
 
         vm.CancelQueuedCommand.Execute(row);
         try { await resumed; } catch (System.OperationCanceledException) { }
-        for (int i = 0; i < 200 && vm.QueueRows.Any(r => r.CanCancel); i++) await Task.Delay(10);
+        await RowsAsync(vm, rows => rows is [{ CanCancel: false }]);
         Assert.Equal(Tr.Get("Blender_Status_Cancelled"), Assert.Single(vm.QueueRows).State);
-    }
+    });
 
     /// <summary>A render that runs until it is cancelled, the first time; then one that succeeds.</summary>
     private sealed class CancelledOnce : IBlenderRenderService
     {
         public int Calls;
+        public readonly TaskCompletionSource Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         public async Task<RenderResult> RenderAsync(SceneSpec spec, RenderSource source, RenderOptions options, IProgress<RenderProgress>? progress = null, CancellationToken ct = default)
         {
             if (options.FramesDirectory is { } frames) Directory.CreateDirectory(frames);
-            if (Interlocked.Increment(ref Calls) == 1) await Task.Delay(Timeout.Infinite, ct);
+            bool first = Interlocked.Increment(ref Calls) == 1;
+            Started.TrySetResult();
+            if (first) await Task.Delay(Timeout.Infinite, ct);
             return new RenderResult { Succeeded = true };
         }
 
@@ -254,7 +275,7 @@ public class BlenderStoryboardTabTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public async Task A_cancelled_render_keeps_its_frames_and_its_row_goes_on_or_discards_them(bool goOn)
+    public Task A_cancelled_render_keeps_its_frames_and_its_row_goes_on_or_discards_them(bool goOn) => UiPump.RunAsync(async () =>
     {
         string dir = Path.Combine(Path.GetTempPath(), $"thide-queue-row-{System.Guid.NewGuid():N}");
         Directory.CreateDirectory(dir);
@@ -268,11 +289,10 @@ public class BlenderStoryboardTabTests
             var vm = Vm(queue: queue);
             var source = new RenderSource(new ResolvedModelSource { Path = model, Format = CaveSourceFormat.Lox, Kind = ModelSourceKind.ExternalFile }, []);
             var render = service.RenderAsync(BuiltInPresets.OrbitShowcase().Spec, source, new RenderOptions { Owner = "agent" });
-            for (int i = 0; i < 200 && inner.Calls == 0; i++) await Task.Delay(10);
+            await inner.Started.Task.WaitAsync(System.TimeSpan.FromSeconds(60));
             vm.CancelQueuedCommand.Execute(Assert.Single(vm.QueueRows));
             try { await render; } catch (System.OperationCanceledException) { }
-            // The list is emptied and filled again on every change, so it can be seen empty in between.
-            for (int i = 0; i < 200 && vm.QueueRows.FirstOrDefault() is not { CanGoOn: true }; i++) await Task.Delay(10);
+            await RowsAsync(vm, rows => rows is [{ CanGoOn: true }]);
 
             var row = Assert.Single(vm.QueueRows);
             Assert.True(row.CanGoOn && row.CanDiscard && !row.CanCancel);
@@ -282,16 +302,19 @@ public class BlenderStoryboardTabTests
 
             if (goOn)
             {
+                // Heard after the service, which takes the frames away when it hears of the end itself.
+                var ended = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                queue.JobEnded += (_, _) => ended.TrySetResult();
                 vm.GoOnQueuedCommand.Execute(row);
-                for (int i = 0; i < 200 && vm.QueueRows.FirstOrDefault()?.State != Tr.Get("Blender_Status_Done"); i++) await Task.Delay(10);
+                await RowsAsync(vm, rows => rows is [{ } only] && only.State == Tr.Get("Blender_Status_Done"));
                 Assert.Equal((Tr.Get("Blender_Status_Done"), Tr.Get("Blender_Queue_OwnerRestart")), (vm.QueueRows.Single().State, vm.QueueRows.Single().Owner));
                 Assert.Equal(2, inner.Calls);
+                await ended.Task.WaitAsync(System.TimeSpan.FromSeconds(60));
             }
             else
             {
                 vm.DiscardQueuedCommand.Execute(row);
-                // The rows are listed again on the UI thread, as the queue tells.
-                for (int i = 0; i < 200 && vm.QueueRows.Count > 0; i++) await Task.Delay(10);
+                await RowsAsync(vm, rows => rows.Count == 0);
                 Assert.Empty(vm.QueueRows);
             }
             Assert.False(Directory.Exists(folder));
@@ -300,7 +323,7 @@ public class BlenderStoryboardTabTests
         {
             Directory.Delete(dir, recursive: true);
         }
-    }
+    });
 
     private sealed class ToleranceComparer : IEqualityComparer<(double, double)>
     {

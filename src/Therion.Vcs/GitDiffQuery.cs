@@ -32,14 +32,18 @@ public sealed class GitDiffQuery(GitRunner runner, GitRepository repo)
         && !revision.Contains("..", StringComparison.Ordinal);
 
     /// <summary>The commit <paramref name="revision"/> names (full id), or null when it names none.</summary>
+    /// <exception cref="GitCommandException">Git could not answer: that says nothing about the revision.</exception>
     public async Task<string?> ResolveCommitAsync(string revision, CancellationToken ct = default)
     {
         if (!IsPlainRevision(revision)) return null;
         var r = await Run(["rev-parse", "--verify", "--quiet", "--end-of-options", revision + "^{commit}"], ct).ConfigureAwait(false);
-        if (r.Refused) return null;
-        if (!r.Succeeded) throw new GitCommandException(r);
+        // "No such commit" is exit code 1, or 128 without a word (an entry the reflog does not have). Any
+        // other end is git's own trouble: a repository it will not read, a crash.
+        if (r.Refused && (r.ExitCode == 1 || (r.ExitCode == 128 && r.Error.Trim().Length == 0))) return null;
         var oid = r.OutputText.Trim();
-        return oid.Length == 0 ? null : oid;
+        if (r.Succeeded && oid.Length > 0) return oid;
+        throw new GitCommandException(r.Message.Length > 0 ? r
+            : r with { Error = r.Succeeded ? "git rev-parse gave no commit id." : $"git rev-parse ended with exit code {r.ExitCode}." });
     }
 
     /// <summary>The files that differ from commit <paramref name="from"/> in <paramref name="to"/> (null: the

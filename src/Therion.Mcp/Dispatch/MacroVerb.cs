@@ -13,11 +13,13 @@ public static class MacroVerb
     /// <summary>
     /// <c>macro list [--workspace p]</c> or <c>macro run &lt;name|file&gt; --workspace p [--var k=v]… [--apply] [--json]
     /// [--allow-system-commands] [--allow-git]</c>. Returns 0 ok, 1 a step failed, 2 usage error. Without
-    /// <c>--allow-system-commands</c> a run_build step refuses a thconfig with <c>system</c> lines.
+    /// <c>--allow-system-commands</c> a run_build step refuses a thconfig with <c>system</c> lines;
+    /// without <c>--allow-git</c> a git step runs only in a folder where the user allowed git in ThIDE.
     /// </summary>
     /// <param name="buildProvider">Builds the service provider (the host's DI container implementation).</param>
+    /// <param name="trustStorePath">ThIDE's trust.json (default: the user's; tests pass their own).</param>
     public static async Task<int> RunAsync(IReadOnlyList<string> args, TextWriter stdout, TextWriter stderr,
-        Func<IServiceCollection, IServiceProvider> buildProvider, string? userMacroFolder = null, CancellationToken ct = default)
+        Func<IServiceCollection, IServiceProvider> buildProvider, string? userMacroFolder = null, CancellationToken ct = default, string? trustStorePath = null)
     {
         string? workspace = null, target = null;
         bool apply = false, json = false, allowSystemCommands = false, allowGit = false;
@@ -75,7 +77,7 @@ public static class MacroVerb
         var services = new ServiceCollection();
         services.AddSingleton<IWorkspaceHost>(new WorkspaceHost(workspace));
         if (allowSystemCommands) services.AddSingleton<IBuildApproval>(AllowAllBuildApproval.Instance);
-        if (allowGit) services.AddSingleton<IGitAccess>(AllowGitAccess.Instance);
+        services.AddSingleton(AllowGitAccess.ForHeadless(allowGit, trustStorePath));
         services.AddToolServices();
         var runner = new MacroRunner(new ToolDispatcher(buildProvider(services)));
         if (root is not null) vars.TryAdd("workspaceRoot", root);

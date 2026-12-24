@@ -15,10 +15,11 @@ public sealed class GitServiceCommandsTests
 
     private sealed class Spy : IGitProcessStarter
     {
-        public readonly List<ProcessSpec> Started = [];
+        // Runs start on the service's own threads, also while a test reads the list.
+        public readonly System.Collections.Concurrent.ConcurrentQueue<ProcessSpec> Started = new();
         public Task<GitResult> StartAsync(ProcessSpec spec, CancellationToken ct)
         {
-            lock (Started) Started.Add(spec);
+            Started.Enqueue(spec);
             return Task.FromResult(new GitResult(0, Encoding.UTF8.GetBytes("@@ -1 +1 @@\n"), ""));
         }
     }

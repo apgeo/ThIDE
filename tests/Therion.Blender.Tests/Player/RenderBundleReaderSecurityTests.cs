@@ -385,10 +385,10 @@ public sealed class RenderBundleReaderSecurityTests(ITestOutputHelper output) : 
         string zip = Path.Combine(_dir, "entries.zip");
         using (var archive = ZipFile.Open(zip, ZipArchiveMode.Create))
             for (int i = 0; i < 300_000; i++) archive.CreateEntry($"b/{i:x7}", CompressionLevel.NoCompression);
-        GC.Collect();
-        long before = GC.GetTotalAllocatedBytes(precise: true);
+        // This thread's allocations, not the process's: other test classes run at the same time.
+        long before = GC.GetAllocatedBytesForCurrentThread();
         var e = Refused(zip, "entries");
-        long allocated = GC.GetTotalAllocatedBytes(precise: true) - before;
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         output.WriteLine($"allocated {allocated / 1_000_000} MB before the refusal");
         Assert.Contains("300000 entries, more than the 20000 allowed", e.Message);
         Assert.True(allocated < 16L * 1024 * 1024, $"allocated {allocated / 1_000_000} MB");
@@ -428,9 +428,9 @@ public sealed class RenderBundleReaderSecurityTests(ITestOutputHelper output) : 
         byte[] text = [.. Encoding.UTF8.GetBytes(plan), .. Enumerable.Repeat((byte)' ', 80 * 1024 * 1024)];
         string zip = RawZip(Path.Combine(_dir, "lying-plan.zip"), ("b/scene-plan.json", text, null), ("b/model.ply", ply, null));
         Understate(zip, "b/scene-plan.json", (uint)Encoding.UTF8.GetByteCount(plan));
-        long before = GC.GetTotalAllocatedBytes(precise: true);
+        long before = GC.GetAllocatedBytesForCurrentThread();
         Assert.Contains("does not hold what the zip says", Refused(zip, "lying-plan").Message);
-        Assert.True(GC.GetTotalAllocatedBytes(precise: true) - before < 64L * 1024 * 1024);
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 64L * 1024 * 1024);
     }
 
     public static TheoryData<string> Shapes() => new() { "slip", "absolute", "backslash", "colon", "dot", "link", "duplicate", "nul", "drive" };

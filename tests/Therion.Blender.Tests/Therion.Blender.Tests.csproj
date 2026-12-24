@@ -44,4 +44,8 @@
     <Compile Include="..\Shared\Properties\*.cs" LinkBase="Shared\Properties" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\Shared\FreePorts.cs" Link="Shared\FreePorts.cs" />
+  </ItemGroup>
+
 </Project>

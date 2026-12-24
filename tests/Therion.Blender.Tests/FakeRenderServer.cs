@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+using Therion.Tests.Shared;
 
 namespace Therion.Blender.Tests;
 
@@ -19,7 +20,7 @@ internal sealed class FakeRenderServer : IDisposable
     /// <summary>How many ports are tried before the server gives up.</summary>
     public const int PortTries = 10;
 
-    public FakeRenderServer() : this(FreePort) { }
+    public FakeRenderServer() : this(FreePorts.Next) { }
 
     /// <param name="port">Picks a port to listen on. The port is free when it is picked, but
     /// something else may take it before the listener starts: a fresh port, and a fresh
@@ -78,13 +79,13 @@ internal sealed class FakeRenderServer : IDisposable
 
     /// <summary>A bundle served at <c>/bundles/{name}</c>, and the job that names it.</summary>
     public RenderNodeJob Offer(string jobId, string zipPath, string plan = "full", string? container = null, int lease = 6,
-        string? sha256 = null, RenderNodeLimits? limits = null, int attempt = 1, string? host = null)
+        string? sha256 = null, RenderNodeLimits? limits = null, int attempt = 1, string? host = null, int? heartbeat = null)
     {
         byte[] bytes = File.ReadAllBytes(zipPath);
         Bundles[jobId + ".zip"] = bytes;
         var job = new RenderNodeJob
         {
-            JobId = jobId, Attempt = attempt, LeaseSeconds = lease, Plan = plan, Container = container, Limits = limits,
+            JobId = jobId, Attempt = attempt, LeaseSeconds = lease, HeartbeatSeconds = heartbeat, Plan = plan, Container = container, Limits = limits,
             Bundle = new RenderNodeBundle
             {
                 Url = host is null ? $"/bundles/{jobId}.zip" : $"http://{host}:{Port}/bundles/{jobId}.zip",
@@ -94,15 +95,6 @@ internal sealed class FakeRenderServer : IDisposable
         };
         Jobs.Enqueue(job);
         return job;
-    }
-
-    internal static int FreePort()
-    {
-        var probe = new TcpListener(IPAddress.Loopback, 0);
-        probe.Start();
-        int port = ((IPEndPoint)probe.LocalEndpoint).Port;
-        probe.Stop();
-        return port;
     }
 
     private async Task LoopAsync()

@@ -20,6 +20,7 @@ using Therion.Blender.Plan;
 using Therion.Blender.Player;
 using Therion.Blender.Presets;
 using Therion.Blender.Sources;
+using Therion.Build.Automation;
 using Therion.Cave3D;
 using Therion.Cave3D.Parsing;
 
@@ -172,7 +173,7 @@ public static partial class BlenderVerb
         string? blenderOverride = Option(args, "--blender");
         string outDir = Option(args, "--out") ?? Directory.GetCurrentDirectory();
         var service = new BlenderRenderService(locator, runner, outDir, geometry: null, blenderOverride: () => blenderOverride);
-        var progress = new Progress<RenderProgress>(p => stderr.WriteLine($"[{p.Phase}] {p.Message}"));
+        var progress = new SyncProgress<RenderProgress>(p => stderr.WriteLine($"[{p.Phase}] {p.Message}"));
 
         try
         {
@@ -384,7 +385,7 @@ public static partial class BlenderVerb
                 ? Of(content.Plan, ScenePlanSerializer.FileName, full: true)
                 : OfFilm(content.Film, ScenePlanSerializer.FileName, full: true));
         string? destination = outDir ?? (zip ? Path.GetDirectoryName(Path.GetFullPath(bundle)) : null);
-        var progress = new Progress<RenderProgress>(p => stderr.WriteLine($"[{p.Phase}] {p.Message}"));
+        var progress = new SyncProgress<RenderProgress>(p => stderr.WriteLine($"[{p.Phase}] {p.Message}"));
         foreach (var (file, frames, output, frameBytes, full) in toRender)
         {
             // The player takes a plan with texts, and a film, through its stages itself.
@@ -656,7 +657,7 @@ public static partial class BlenderVerb
         var service = new BlenderRenderService(
             new BlenderLocator(new ProcessBlenderProbe()), new BlenderRunner(new RealBlenderProcessLauncher()), outDir,
             geometry: null, blenderOverride: () => blenderOverride);
-        var progress = new Progress<RenderProgress>(p => stderr.WriteLine($"[{p.Phase}] {p.Message}"));
+        var progress = new SyncProgress<RenderProgress>(p => stderr.WriteLine($"[{p.Phase}] {p.Message}"));
         var options = new RenderOptions
         {
             Draft = draft,

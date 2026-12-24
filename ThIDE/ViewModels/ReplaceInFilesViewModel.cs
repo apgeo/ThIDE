@@ -290,10 +290,9 @@ public sealed partial class ReplaceInFilesViewModel : ViewModelBase
         int fileCount = 0;
         foreach (var (path, text, bytes, format, openDoc) in planned)
         {
-            _session?.SuppressSelfWrite(path);
             try
             {
-                SourceFileIo.WriteOver(path, bytes);
+                _session.WriteOwn(path, () => SourceFileIo.WriteOver(path, bytes));
                 if (openDoc is not null) openDoc.Format = format;
                 openDoc?.SetText(text, reparse: true);
                 fileCount++;

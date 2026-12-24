@@ -893,7 +893,7 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         try
         {
-            var progress = new Progress<RenderProgress>(OnProgress);
+            var progress = ProgressOfThisRun();
             StatusMessage = Tr.Get("Blender_Status_Acquiring");
             var source = await _sources!.AcquireAsync(BuildRequest(), _cts.Token).ConfigureAwait(true);
             var spec = string.IsNullOrWhiteSpace(RenderDirectory)
@@ -901,15 +901,18 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
                 : _spec with { Output = _spec.Output with { OutputDirectory = RenderDirectory.Trim() } };
             var options = new RenderOptions { Builder = Builder, Draft = draft, Owner = PanelHolder };
             var result = await _renderService!.RenderAsync(spec, source, options, progress, _cts.Token).ConfigureAwait(true);
+            _progressRun++;
             ApplyResult(result, draft);
         }
         catch (OperationCanceledException)
         {
+            _progressRun++;
             StatusMessage = Tr.Get("Blender_Status_Cancelled");
         }
         catch (Exception ex)
         {
             LastError = ex.Message;
+            _progressRun++;
             StatusMessage = Tr.Get("Blender_Status_Failed");
         }
         finally
@@ -934,7 +937,7 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
         _cts = new CancellationTokenSource();
         try
         {
-            var progress = new Progress<RenderProgress>(OnProgress);
+            var progress = ProgressOfThisRun();
             StatusMessage = Tr.Get("Blender_Status_Exporting");
             var source = await _sources!.AcquireAsync(BuildRequest(), _cts.Token).ConfigureAwait(true);
             // The scene "Render" shows, by the builder it uses: the player's folder, or one
@@ -946,17 +949,20 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
                 Language = Tr.Culture.TwoLetterISOLanguageName,
             };
             var export = await _renderService!.ExportAsync(_spec, source, ExportDirectory!.Trim(), options, progress, _cts.Token).ConfigureAwait(true);
+            _progressRun++;
             Outputs.Add(export.ScriptPath);
             AddExportWarnings(export);
             StatusMessage = Tr.Get("Blender_Status_Exported");
         }
         catch (OperationCanceledException)
         {
+            _progressRun++;
             StatusMessage = Tr.Get("Blender_Status_Cancelled");
         }
         catch (Exception ex)
         {
             LastError = ex.Message;
+            _progressRun++;
             StatusMessage = Tr.Get("Blender_Status_Failed");
         }
         finally
@@ -1092,6 +1098,16 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
         if (SelectedArtifact is { Artifact: { } artifact })
             return ModelSourceRequest.ForExternalFile(artifact.Path);
         return ModelSourceRequest.ForWorkspace(allowReExport: AllowReExport);
+    }
+
+    // Counts up when a run starts and when it ends. Progress is posted to the UI thread, so the last of it can
+    // come after a run that ended quickly has already said how it ended: it is dropped then.
+    private int _progressRun;
+
+    private IProgress<RenderProgress> ProgressOfThisRun()
+    {
+        int run = ++_progressRun;
+        return new Progress<RenderProgress>(p => { if (run == _progressRun) OnProgress(p); });
     }
 
     private void OnProgress(RenderProgress p)
@@ -1240,7 +1256,7 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
             // folder every user shares.
             var dir = System.IO.Path.Combine(
                 Therion.Blender.Execution.PrivateFolders.Ensure(GuiFolder, tighten: true), System.Guid.NewGuid().ToString("N")[..8]);
-            var progress = new Progress<RenderProgress>(OnProgress);
+            var progress = ProgressOfThisRun();
             var source = await _sources.AcquireAsync(BuildRequest(), work.Token).ConfigureAwait(true);
             // A render started from Blender's window writes where "Render" would.
             var spec = string.IsNullOrWhiteSpace(RenderDirectory)
@@ -1248,6 +1264,7 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
                 : _spec with { Output = _spec.Output with { OutputDirectory = RenderDirectory.Trim() } };
             var export = await _renderService.ExportAsync(
                 spec, source, dir, new ExportOptions { Builder = Builder, Interactive = true }, progress, work.Token).ConfigureAwait(true);
+            _progressRun++;
             work.Token.ThrowIfCancellationRequested();
             if (!_gui.Launch(export.ScriptPath, export.ScriptArguments))
             {
@@ -1263,6 +1280,7 @@ public sealed partial class BlenderAnimationViewModel : ObservableObject
         }
         catch (OperationCanceledException)
         {
+            _progressRun++;
             StatusMessage = Tr.Get("Blender_Status_Cancelled");
         }
         catch (Exception ex)

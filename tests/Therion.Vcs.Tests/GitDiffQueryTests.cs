@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
+using Therion.Build.Automation;
 
 namespace Therion.Vcs.Tests;
 
@@ -37,6 +38,50 @@ public sealed class GitDiffQueryParsingTests
              new GitNameStatus('C', "b.th", "a.th"), new GitNameStatus('D', "gone.th")],
             GitDiffQuery.ParseNameStatus(output));
         Assert.Empty(GitDiffQuery.ParseNameStatus([]));
+    }
+}
+
+public sealed class GitDiffQueryResolveTests
+{
+    private sealed class Answers(GitResult result) : IGitProcessStarter
+    {
+        public Task<GitResult> StartAsync(ProcessSpec spec, CancellationToken ct) => Task.FromResult(result);
+    }
+
+    private static Task<string?> Resolve(GitResult result)
+    {
+        var folder = Path.GetTempPath();
+        var runner = new GitRunner("git", _ => true, new Answers(result));
+        return new GitDiffQuery(runner, new GitRepository(folder, folder, folder, folder, "MH", "RM", "RA", "CP", "RV")).ResolveCommitAsync("HEAD");
+    }
+
+    private static byte[] Bytes(string text) => Encoding.UTF8.GetBytes(text);
+
+    [Fact]
+    public async Task A_commit_is_named_or_is_not()
+    {
+        Assert.Equal("0123abcd", await Resolve(new GitResult(0, Bytes("0123abcd\n"), "")));
+        Assert.Null(await Resolve(new GitResult(1, [], "")));
+        Assert.Null(await Resolve(new GitResult(1, [], "error: expected commit type")));
+        Assert.Null(await Resolve(new GitResult(128, [], "")));
+    }
+
+    public static TheoryData<GitResult, string> Troubles() => new()
+    {
+        { new GitResult(-1, [], "", TimedOut: true), "in time" },
+        { new GitResult(-1, [], "", Cancelled: true), "Cancelled" },
+        { new GitResult(-1, [], "", StartError: "no such program"), "no such program" },
+        { new GitResult(128, [], "fatal: detected dubious ownership"), "dubious ownership" },
+        { new GitResult(unchecked((int)0xC0000142), [], ""), "exit code" },
+        { new GitResult(0, [], ""), "no commit id" },   // it said yes, and not what
+    };
+
+    [Theory]
+    [MemberData(nameof(Troubles))]
+    public async Task A_git_that_could_not_answer_is_not_a_missing_commit(GitResult result, string said)
+    {
+        var e = await Assert.ThrowsAsync<GitCommandException>(() => Resolve(result));
+        Assert.Contains(said, e.Message);
     }
 }
 

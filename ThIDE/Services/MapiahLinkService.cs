@@ -114,6 +114,10 @@ public sealed record MapiahLinkOptions
     public GitLineChangeReader? Git { get; init; }
     /// <summary>How long after HEAD or a branch moved the git layer is read again.</summary>
     public TimeSpan GitRefreshDelay { get; init; } = TimeSpan.FromMilliseconds(500);
+    /// <summary>How long Mapiah has to answer a request; null: the bridge's own limit.</summary>
+    public TimeSpan? AnswerWait { get; init; }
+    /// <summary>The clock <see cref="LinkWait"/> and the end of a reveal's echo are measured by.</summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
 }
 
 public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
@@ -199,6 +203,8 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     public bool HasLaunchedLinked { get; private set; }
     public string? UnlinkedMapiahPath { get; private set; }
     private int _linkedLaunches;
+    /// <summary>Ends when the last linked launch has had its <see cref="MapiahLinkOptions.LinkWait"/> (tests).</summary>
+    internal Task LinkWatch { get; private set; } = Task.CompletedTask;
 
     public event EventHandler? StateChanged;
 
@@ -247,7 +253,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
             HasLaunchedLinked = true;
             UnlinkedMapiahPath = null;
             RaiseStateChanged();
-            _ = WatchLinkAsync(++_linkedLaunches, result.ExePath);
+            LinkWatch = WatchLinkAsync(++_linkedLaunches, result.ExePath);
         }
         return result.Status switch
         {
@@ -263,7 +269,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     /// </summary>
     private async Task WatchLinkAsync(int launch, string? exePath)
     {
-        await Task.Delay(_options.LinkWait).ConfigureAwait(false);
+        await Task.Delay(_options.LinkWait, _options.Time).ConfigureAwait(false);
         _post(() =>
         {
             if (launch != _linkedLaunches || IsLinked) return;
@@ -277,7 +283,8 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     private MapiahBridgeServer EnsureServer()
     {
         if (_server is not null) return _server;
-        var server = new MapiahBridgeServer(BridgeToken.Create(), "ThIDE", AppEnvironmentInfo.AppVersion());
+        var server = new MapiahBridgeServer(BridgeToken.Create(), "ThIDE", AppEnvironmentInfo.AppVersion(),
+            handshakeTimeout: _options.AnswerWait, requestTimeout: _options.AnswerWait);
         server.ConnectionChanged += (_, _) => _post(OnConnectionChanged);
         server.SelectionChanged += (_, e) => _post(() => _ = OnSelectionChangedAsync(e));
         server.DocumentOpened += (_, e) => _post(() => OnDocumentOpened(e.File));
@@ -396,10 +403,20 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
 
     private async Task RevealInEditorAsync(string file, SourceSpan span, LineRange lines, bool selectLines)
     {
-        // The caret move this causes must not be sent back to Mapiah as a new selection.
-        _echo = new Echo(Norm(file), lines, DateTime.UtcNow.AddSeconds(1.5));
-        await _documents.RevealSpanAsync(span, selectLines).ConfigureAwait(true);
+        // The caret move this causes must not be sent back to Mapiah as a new selection. It can come while the
+        // file opens, however long that takes, or shortly after.
+        var echo = _echo = new Echo(Norm(file), lines, DateTimeOffset.MaxValue);
+        try { await _documents.RevealSpanAsync(span, selectLines).ConfigureAwait(true); }
+        finally { if (ReferenceEquals(_echo, echo)) _echo = echo with { Until = _options.Time.GetUtcNow() + EchoAfterReveal }; }
     }
+
+    /// <summary>How long after a reveal a caret on its lines still counts as the reveal's.</summary>
+    internal static readonly TimeSpan EchoAfterReveal = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>True when the caret is where the last selection made in Mapiah just put it.</summary>
+    private bool IsEchoOfReveal(string file, int line) =>
+        _echo is { } echo && _options.Time.GetUtcNow() < echo.Until
+        && FilePaths.Comparer.Equals(echo.File, file) && echo.Lines.Contains(line);
 
     private static SourceSpan LinesSpan(string file, LineRange lines) =>
         new(file, new SourceLocation(lines.First, 1), new SourceLocation(lines.Last, 1), 0, 1);
@@ -533,8 +550,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
                 if (!explicitShow && !_open.Contains(file)) return [];
                 // A buffer with unsaved edits has lines that are not the ones on disk.
                 if (FindOpen(file) is { IsDirty: true }) return [];
-                if (!explicitShow && _echo is { } echo && DateTime.UtcNow < echo.Until
-                    && FilePaths.Comparer.Equals(echo.File, file) && echo.Lines.Contains(line)) return [];
+                if (!explicitShow && IsEchoOfReveal(file, line)) return [];
                 var lines = SketchLinks.CaretLines(Sketch(file).Objects, line);
                 return [new RevealTarget(file, lines.First, lines.Last)];
             }
@@ -544,8 +560,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
                 var fileModel = FindOpen(file)?.Semantics
                                 ?? (ws is not null && ws.PerFile.TryGetValue(file, out var m) ? m : null);
                 if (SketchLinks.StationAt(ws, fileModel, file, offset) is not { } station || ws is null) return [];
-                if (!explicitShow && _echo is { } echo && DateTime.UtcNow < echo.Until
-                    && FilePaths.Comparer.Equals(echo.File, file) && echo.Lines.Contains(line)) return [];
+                if (!explicitShow && IsEchoOfReveal(file, line)) return [];
 
                 IEnumerable<string> sketches = explicitShow
                     ? ws.Th2Objects.Select(o => o.Span.FilePath).Distinct(FilePaths.Comparer).Select(Norm)
@@ -966,7 +981,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         public static readonly SketchCacheEntry Empty = new(DateTime.MinValue, ImmutableArray<SketchObject>.Empty, ImmutableArray<Diagnostic>.Empty);
     }
 
-    private sealed record Echo(string File, LineRange Lines, DateTime Until);
+    private sealed record Echo(string File, LineRange Lines, DateTimeOffset Until);
 
     private readonly record struct LinkSettings(bool Enabled, bool Git, bool Stations, bool Diagnostics, GitDiffBase GitBase, string? GitRef,
         double MovedTolerance)

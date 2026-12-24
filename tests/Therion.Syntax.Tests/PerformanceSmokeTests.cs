@@ -1,6 +1,6 @@
-using System.Diagnostics;
 using System.Text;
 using Therion.Syntax;
+using Therion.Tests.Shared;
 
 namespace Therion.Syntax.Tests;
 
@@ -29,13 +29,12 @@ public class PerformanceSmokeTests
         var text = sb.ToString();
         var parser = new ThParser();
 
-        var sw = Stopwatch.StartNew();
-        var r = parser.Parse("perf.th", text);
-        sw.Stop();
+        // Parsing works on this thread alone, so its own time is the whole cost, however busy the machine is.
+        var (r, cpu) = ThreadCpuClock.Measure(() => parser.Parse("perf.th", text));
 
         Assert.NotNull(r.Value);
         Assert.False(r.HasErrors);
-        Assert.True(sw.Elapsed.TotalSeconds < 1.0,
-            $"Parse took {sw.Elapsed.TotalSeconds:F2}s — budget is 1.0s for 5k legs.");
+        Assert.True(cpu.TotalSeconds < 1.0,
+            $"Parse took {cpu.TotalSeconds:F2}s — budget is 1.0s for 5k legs.");
     }
 }

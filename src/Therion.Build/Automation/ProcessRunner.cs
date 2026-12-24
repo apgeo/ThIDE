@@ -53,7 +53,7 @@ public static class ProcessRunner
     /// that cannot start comes back with <see cref="ProcessOutcome.StartError"/>.
     /// </summary>
     public static Task<ProcessOutcome> RunAsync(ProcessSpec spec, IProgress<ProcessLine>? lines = null, CancellationToken ct = default) =>
-        RunCoreAsync(spec, (proc, token) => Pump(proc.StandardOutput, false, lines, token), lines, ct);
+        RunCoreAsync(spec, (proc, state, token) => Pump(proc.StandardOutput, false, lines, state, token), lines, ct);
 
     /// <summary>
     /// As <see cref="RunAsync"/>, but standard output is copied byte for byte into
@@ -63,10 +63,10 @@ public static class ProcessRunner
     public static Task<ProcessOutcome> RunToStreamAsync(ProcessSpec spec, Stream stdout, IProgress<ProcessLine>? errorLines = null, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(stdout);
-        return RunCoreAsync(spec, (proc, token) => Copy(proc.StandardOutput.BaseStream, stdout, token), errorLines, ct);
+        return RunCoreAsync(spec, (proc, state, token) => Copy(proc.StandardOutput.BaseStream, stdout, state, token), errorLines, ct);
     }
 
-    private static async Task<ProcessOutcome> RunCoreAsync(ProcessSpec spec, Func<Process, CancellationToken, Task> pumpOut,
+    private static async Task<ProcessOutcome> RunCoreAsync(ProcessSpec spec, Func<Process, PumpState, CancellationToken, Task> pumpOut,
         IProgress<ProcessLine>? errorLines, CancellationToken ct)
     {
         var clock = Stopwatch.StartNew();
@@ -94,8 +94,9 @@ public static class ProcessRunner
 
         using var timeout = spec.Timeout is { } t ? new CancellationTokenSource(t) : new CancellationTokenSource();
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
-        var outTask = pumpOut(proc, linked.Token);
-        var errTask = Pump(proc.StandardError, true, errorLines, linked.Token);
+        var pumps = new PumpState();
+        var outTask = pumpOut(proc, pumps, linked.Token);
+        var errTask = Pump(proc.StandardError, true, errorLines, pumps, linked.Token);
 
         bool stopped = false;
         try
@@ -110,14 +111,47 @@ public static class ProcessRunner
             catch (TimeoutException) { }
         }
 
-        // A child that inherited the pipes may hold them open after the process exits: cap the drain.
-        try { await Task.WhenAll(outTask, errTask).WaitAsync(TimeSpan.FromSeconds(3)).ConfigureAwait(false); }
-        catch (TimeoutException) { }
+        await DrainAsync(Task.WhenAll(outTask, errTask), pumps).ConfigureAwait(false);
 
         bool timedOut = stopped && timeout.IsCancellationRequested && !ct.IsCancellationRequested;
         bool cancelled = stopped && ct.IsCancellationRequested;
         int code = proc.HasExited ? proc.ExitCode : -1;
         return new ProcessOutcome(stopped ? -1 : code, timedOut, cancelled, clock.Elapsed);
+    }
+
+    /// <summary>What the two pumps have done so far, to tell a pipe with nothing in it from a pump that
+    /// has not had its turn yet.</summary>
+    private sealed class PumpState
+    {
+        private long _reads;
+        private int _delivering;
+        public long Reads => Interlocked.Read(ref _reads);
+        public bool Delivering => Volatile.Read(ref _delivering) > 0;
+        public void Begin() { Interlocked.Increment(ref _delivering); Interlocked.Increment(ref _reads); }
+        public void End() => Interlocked.Decrement(ref _delivering);
+    }
+
+    /// <summary>
+    /// Waits for the output that is still in the pipes of a process that has ended. A child that inherited
+    /// them may hold them open for good, so after a while the wait ends once nothing more comes. It never
+    /// ends just because time passed: on a busy machine the pumps can wait seconds for a thread, and the
+    /// output would be cut short, or empty, for a command that succeeded.
+    /// </summary>
+    private static async Task DrainAsync(Task pumps, PumpState state)
+    {
+        try { await pumps.WaitAsync(TimeSpan.FromSeconds(3)).ConfigureAwait(false); return; }
+        catch (TimeoutException) { }
+        while (!pumps.IsCompleted)
+        {
+            long reads = state.Reads;
+            // Through the pool's own queue, behind whatever the pumps have waiting there.
+            for (int i = 0; i < 2; i++)
+            {
+                await Task.Factory.StartNew(static () => { }, CancellationToken.None, TaskCreationOptions.PreferFairness, TaskScheduler.Default).ConfigureAwait(false);
+                await Task.WhenAny(pumps, Task.Delay(100)).ConfigureAwait(false);
+            }
+            if (!state.Delivering && state.Reads == reads) return;
+        }
     }
 
     /// <summary>The start info for a spec (exposed for tests and for callers that need to adjust it).</summary>
@@ -168,21 +202,35 @@ public static class ProcessRunner
         return psi;
     }
 
-    private static async Task Copy(Stream from, Stream to, CancellationToken ct)
+    private static async Task Copy(Stream from, Stream to, PumpState state, CancellationToken ct)
     {
-        try { await from.CopyToAsync(to, ct).ConfigureAwait(false); }
+        try
+        {
+            var buffer = new byte[81920];
+            int n;
+            while ((n = await from.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+            {
+                state.Begin();
+                try { await to.WriteAsync(buffer.AsMemory(0, n), ct).ConfigureAwait(false); }
+                finally { state.End(); }
+            }
+        }
         catch (OperationCanceledException) { }
         catch (IOException) { /* pipe closed */ }
         catch (ObjectDisposedException) { }
     }
 
-    private static async Task Pump(StreamReader reader, bool isError, IProgress<ProcessLine>? lines, CancellationToken ct)
+    private static async Task Pump(StreamReader reader, bool isError, IProgress<ProcessLine>? lines, PumpState state, CancellationToken ct)
     {
         try
         {
             string? text;
             while ((text = await reader.ReadLineAsync(ct).ConfigureAwait(false)) is not null)
-                lines?.Report(new ProcessLine(text, isError));
+            {
+                state.Begin();
+                try { lines?.Report(new ProcessLine(text, isError)); }
+                finally { state.End(); }
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception) { /* pipe closed */ }

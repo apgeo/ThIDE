@@ -9,6 +9,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Text;
 using Therion.Core;
+using Therion.Tests.Shared;
 using Xunit;
 using ThIDE.Editor;
 using ThIDE.Services;
@@ -44,12 +45,13 @@ public sealed class PerformanceCeilingTests
         double best = double.MaxValue;
         for (int i = 0; i < 3; i++)            // best of three: a ceiling on the work, not on the machine's load
         {
-            var sw = Stopwatch.StartNew();
-            a();
-            best = Math.Min(best, sw.Elapsed.TotalMilliseconds);
+            best = Math.Min(best, CpuMs(a));
         }
         return best;
     }
+
+    // The timed work runs on this thread alone, so its own processor time is the whole cost.
+    private static double CpuMs(Action a) => ThreadCpuClock.Measure(() => { a(); return 0; }).Cpu.TotalMilliseconds;
 
     [Fact]
     public void The_editors_whole_document_pass_over_100k_lines_stays_under_a_second()
@@ -97,10 +99,12 @@ public sealed class PerformanceCeilingTests
         int builds = 0;
         var queued = new Queue<Action>();
         var gate = new RefreshGate(() => builds++, postBackground: queued.Enqueue, onUiThread: () => true, postUi: a => a());
-        var sw = Stopwatch.StartNew();
-        for (int i = 0; i < 100_000; i++) gate.Request();
-        while (queued.Count > 0) queued.Dequeue()();
+        double ms = CpuMs(() =>
+        {
+            for (int i = 0; i < 100_000; i++) gate.Request();
+            while (queued.Count > 0) queued.Dequeue()();
+        });
         Assert.Equal(0, builds);
-        Assert.True(sw.Elapsed.TotalMilliseconds < 200, $"took {sw.Elapsed.TotalMilliseconds:0} ms");
+        Assert.True(ms < 200, $"took {ms:0} ms");
     }
 }

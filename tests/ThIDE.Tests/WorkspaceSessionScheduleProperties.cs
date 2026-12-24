@@ -222,8 +222,10 @@ public class WorkspaceSessionScheduleProperties
         {
             if (Interlocked.Exchange(ref armed, 0) == 1) throw new InvalidOperationException("subscriber fault");
         };
-        var reported = new ConcurrentQueue<string>();
-        session.ExternalFileChanged += (_, e) => reported.Enqueue(Full(e.Path));
+        // What was reported as changed outside, with what the file held then: the event of the last burst
+        // can come after the burst was published, so the path alone does not say which write it was for.
+        var reported = new ConcurrentQueue<(string Path, string Text)>();
+        session.ExternalFileChanged += (_, e) => reported.Enqueue((Full(e.Path), File.ReadAllText(e.Path)));
 
         bool AllPublished() =>
             !session.IsRebuildPending && session.Model is { } m && names.All(n => m.SurveysByFullName.ContainsKey(n));
@@ -253,18 +255,17 @@ public class WorkspaceSessionScheduleProperties
 
         // The IDE's own save, then somebody else's write to the same file half a second later.
         var target = sources[rng.Next(Files)];
-        while (reported.TryDequeue(out _)) { }
-        session.SuppressSelfWrite(target);
-        File.WriteAllText(target, Survey("own_save"));
+        bool Reported(string survey) => reported.Contains((Full(target), Survey(survey)));
+        session.WriteOwn(target, () => File.WriteAllText(target, Survey("own_save")));
         var seen = DateTime.UtcNow + Patience;
         while (session.IsSelfWriteUnseen(target) && DateTime.UtcNow < seen) await Task.Delay(20);
         if (session.IsSelfWriteUnseen(target)) return "the watcher never delivered the IDE's own save";
         await Task.Delay(500);
-        if (reported.Contains(Full(target))) return $"the IDE's own save of {Path.GetFileName(target)} was reported as an external change";
+        if (Reported("own_save")) return $"the IDE's own save of {Path.GetFileName(target)} was reported as an external change";
         File.WriteAllText(target, Survey("their_write"));
         var reportedBy = DateTime.UtcNow + Patience;
-        while (!reported.Contains(Full(target)) && DateTime.UtcNow < reportedBy) await Task.Delay(20);
-        if (!reported.Contains(Full(target))) return $"a write 0.5 s after the IDE's own save of {Path.GetFileName(target)} was not reported";
+        while (!Reported("their_write") && DateTime.UtcNow < reportedBy) await Task.Delay(20);
+        if (!Reported("their_write")) return $"a write 0.5 s after the IDE's own save of {Path.GetFileName(target)} was not reported";
         return null;
     }
 }

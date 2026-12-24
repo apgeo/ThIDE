@@ -64,7 +64,10 @@ public sealed class VcsToolsTests : IDisposable
     {
         var psi = new ProcessStartInfo(GitPath!) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true };
         foreach (var a in new[] { "-C", dir, "-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
-                     "-c", "init.defaultBranch=main", "-c", "core.autocrlf=false" }.Concat(args))
+                     "-c", "init.defaultBranch=main", "-c", "core.autocrlf=false",
+                     // A commit otherwise starts `git maintenance` detached, which can still be writing in .git when the
+                     // commit has returned: a test that checks that a tool wrote nothing there then sees its lock file.
+                     "-c", "maintenance.auto=false", "-c", "gc.auto=0" }.Concat(args))
             psi.ArgumentList.Add(a);
         psi.Environment["GIT_CONFIG_NOSYSTEM"] = "1";
         psi.Environment["GIT_CONFIG_GLOBAL"] = OperatingSystem.IsWindows() ? "NUL" : "/dev/null";
@@ -157,7 +160,7 @@ public sealed class VcsToolsTests : IDisposable
         var before = Hashes(Path.Combine(repo, ".git"));
         var locator = new GitLocator(GitPath);
         var host = new WorkspaceHost(thconfig);
-        var headless = new VcsTools(host, locator);   // the headless default: no IGitAccess registered
+        var headless = new VcsTools(host, locator, AllowGitAccess.ForHeadless(flag: false, Path.Combine(_dir, "no-trust.json")));
 
         var status = await headless.Status();
         var diff = await headless.Diff();
@@ -166,7 +169,8 @@ public sealed class VcsToolsTests : IDisposable
         Assert.Contains(AllowGitAccess.CommandLineFlag, status.Error.Message);
         Assert.Equal(ToolErrorCodes.GitNotAllowed, diff.Error!.Code);
         Assert.Equal(0, locator.Lookups);
-        // Another folder allowed is not this one.
+        // A host that registers no access gets no git, and another folder allowed is not this one.
+        Assert.Equal(ToolErrorCodes.GitNotAllowed, (await new VcsTools(host, locator).Status()).Error!.Code);
         Assert.Equal(ToolErrorCodes.GitNotAllowed, (await new VcsTools(host, locator, new Allow(repo)).Status()).Error!.Code);
         Assert.Equal(before, Hashes(Path.Combine(repo, ".git")));
     }
@@ -194,10 +198,14 @@ public sealed class VcsToolsTests : IDisposable
     {
         var (repo, project, thconfig) = InventedRepository(_dir);
         EditAfterCommit(repo);
+        // Touched but not changed: a status that may write would refresh the index for it.
+        File.SetLastWriteTimeUtc(thconfig, DateTime.UtcNow.AddHours(-1));
+        var before = Hashes(Path.Combine(repo, ".git"));
         var tools = await Tools(thconfig, new Allow(project));
 
         var result = await tools.Status();
 
+        Assert.Equal(before, Hashes(Path.Combine(repo, ".git")));
         Assert.True(result.Ok, result.Error?.Message);
         var s = result.Data!;
         Assert.Equal("main", s.Branch);

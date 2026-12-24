@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
@@ -26,12 +27,13 @@ public class EditorSaveWriteTests
 
     private sealed class FakeNotifications : INotificationService
     {
-        public List<(NotificationKind Kind, string Message)> Items { get; } = [];
+        // Posted to from the save and from the file watcher ("deleted on disk") at the same time.
+        public ConcurrentQueue<(NotificationKind Kind, string Message)> Items { get; } = [];
         public event EventHandler<AppNotification>? Posted { add { } remove { } }
         public event EventHandler? UnreadChanged { add { } remove { } }
         public ObservableCollection<AppNotification> History { get; } = [];
         public int UnreadCount => 0;
-        public void Post(AppNotification n) => Items.Add((n.Kind, n.Message));
+        public void Post(AppNotification n) => Items.Enqueue((n.Kind, n.Message));
         public void Info(string t, string m, string? a = null, Action? ac = null) => Post(new AppNotification(t, m, NotificationKind.Info, a, ac));
         public void Success(string t, string m, string? a = null, Action? ac = null) => Post(new AppNotification(t, m, NotificationKind.Success, a, ac));
         public void Warning(string t, string m, string? a = null, Action? ac = null) => Post(new AppNotification(t, m, NotificationKind.Warning, a, ac));

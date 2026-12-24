@@ -148,8 +148,8 @@ public static class TherionMcpBuilderExtensions
         // The in-app host registers one that asks about the folder's trust, and a headless server started
         // with --allow-system-commands one that allows them; anyone else refuses a build that runs them.
         services.TryAddSingleton<IBuildApproval>(RefuseSystemCommandsBuildApproval.Instance);
-        // Git runs only where it is allowed: the in-app host registers the user's "Allow git here" answer, a
-        // headless server started with --allow-git allows it; anyone else gets no git at all.
+        // Git runs only where it is allowed: the in-app host registers the user's "Allow git here" answer, the
+        // headless programs that answer as ThIDE stored it, or --allow-git; anyone else gets no git at all.
         services.TryAddSingleton<IGitAccess>(RefuseGitAccess.Instance);
         // The in-app host registers a live IWorkspaceHost (backed by the running session) beforehand; a
         // headless host gets the disk-backed default here. Either way tools depend only on the interface.

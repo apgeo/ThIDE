@@ -2,7 +2,8 @@
 // commands. Nothing project-defined runs until the user has said they trust the folder. The question
 // is asked lazily — the first time something would actually execute — and the answer is kept in
 // app data (trust.json), readable by a person. Reading project data (snippets, templates) never asks.
-// The same file keeps a separate answer: the folders where git may run (IGitPermission).
+// The same file keeps a separate answer: the folders where git may run (IGitPermission). The headless
+// therion-mcp reads that one too; how the file is read and folders are matched is in TrustStoreFile.
 
 using System;
 using System.Collections.Generic;
@@ -58,13 +59,6 @@ public interface IGitPermission
 
 public sealed class WorkspaceTrustService : IWorkspaceTrustService, IGitPermission
 {
-    private sealed class Store
-    {
-        public List<string> Trusted { get; set; } = [];
-        /// <summary>Folders where git may run (kept beside the trust answers, but a separate answer).</summary>
-        public List<string> GitAllowed { get; set; } = [];
-    }
-
     private readonly string _path;
     private readonly Func<string, string, Task<bool>> _ask;
     private readonly object _gate = new();
@@ -77,7 +71,7 @@ public sealed class WorkspaceTrustService : IWorkspaceTrustService, IGitPermissi
     /// <param name="ask">Asks the user (folder, reason) → trust? Default: no one to ask, so no.</param>
     public WorkspaceTrustService(string? storePath = null, Func<string, string, Task<bool>>? ask = null)
     {
-        _path = storePath ?? Path.Combine(Path.GetDirectoryName(ProjectSidecar.DirectoryFor("x"))!, "trust.json");
+        _path = storePath ?? TrustStoreFile.DefaultPath;
         _ask = ask ?? ((_, _) => Task.FromResult(false));
         (_trusted, _gitAllowed) = Load();
     }
@@ -89,8 +83,7 @@ public sealed class WorkspaceTrustService : IWorkspaceTrustService, IGitPermissi
     public TrustState Get(string? root)
     {
         if (string.IsNullOrEmpty(root)) return TrustState.NoRoot;
-        var full = FilePaths.Full(root);
-        lock (_gate) return _trusted.Any(t => FilePaths.Comparer.Equals(t, full)) ? TrustState.Trusted : TrustState.Untrusted;
+        lock (_gate) return TrustStoreFile.Contains(_trusted, root) ? TrustState.Trusted : TrustState.Untrusted;
     }
 
     public async Task<bool> EnsureTrustedAsync(string root, string reason)
@@ -127,7 +120,7 @@ public sealed class WorkspaceTrustService : IWorkspaceTrustService, IGitPermissi
         lock (_gate) _declined.Remove(full);
         lock (_gate)
         {
-            if (_trusted.Any(t => FilePaths.Comparer.Equals(t, full))) return;
+            if (TrustStoreFile.Contains(_trusted, full)) return;
             _trusted.Add(full);
             Save();
         }
@@ -153,9 +146,7 @@ public sealed class WorkspaceTrustService : IWorkspaceTrustService, IGitPermissi
 
     public bool IsGitAllowed(string? folder)
     {
-        if (string.IsNullOrEmpty(folder)) return false;
-        var full = FilePaths.Full(folder);
-        lock (_gate) return _gitAllowed.Any(t => FilePaths.Comparer.Equals(t, full));
+        lock (_gate) return TrustStoreFile.Contains(_gitAllowed, folder);
     }
 
     public void AllowGit(string folder)
@@ -163,7 +154,7 @@ public sealed class WorkspaceTrustService : IWorkspaceTrustService, IGitPermissi
         var full = FilePaths.Full(folder);
         lock (_gate)
         {
-            if (_gitAllowed.Any(t => FilePaths.Comparer.Equals(t, full))) return;
+            if (TrustStoreFile.Contains(_gitAllowed, full)) return;
             _gitAllowed.Add(full);
             Save();
         }
@@ -183,9 +174,8 @@ public sealed class WorkspaceTrustService : IWorkspaceTrustService, IGitPermissi
 
     private (List<string> Trusted, List<string> GitAllowed) Load()
     {
-        var read = ProjectLocalConfig.TryReadJson<Store>(_path);
-        static List<string> Clean(List<string>? list) => list?.Where(t => !string.IsNullOrWhiteSpace(t)).ToList() ?? [];
-        return (Clean(read.Value?.Trusted), Clean(read.Value?.GitAllowed));
+        var answers = TrustStoreFile.Read(_path).Value;
+        return (answers?.Trusted ?? [], answers?.GitAllowed ?? []);
     }
 
     private void Save()
@@ -193,7 +183,7 @@ public sealed class WorkspaceTrustService : IWorkspaceTrustService, IGitPermissi
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllText(_path, JsonSerializer.Serialize(new Store { Trusted = _trusted, GitAllowed = _gitAllowed }, ProjectLocalConfig.JsonOptions));
+            File.WriteAllText(_path, JsonSerializer.Serialize(new TrustAnswers { Trusted = _trusted, GitAllowed = _gitAllowed }, ProjectLocalConfig.JsonOptions));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* kept for this session */ }
     }

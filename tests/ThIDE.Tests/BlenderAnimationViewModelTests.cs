@@ -20,6 +20,8 @@ namespace ThIDE.Tests;
 
 public class BlenderAnimationViewModelTests
 {
+    // The tests that render run on one thread, as the panel does: progress is posted to it, and on xUnit's
+    // threads a late "rendering 1/2" could land on the status of a render that is over.
     private sealed class FakeRenderService : IBlenderRenderService
     {
         public RenderResult Result { get; set; } = new()
@@ -39,7 +41,7 @@ public class BlenderAnimationViewModelTests
             LastOptions = options;
             RenderCalls++;
             progress?.Report(new RenderProgress(RenderPhase.Rendering, "rendering", 0.5, 1, 2, Device: "CPU"));
-            return Task.FromResult(Result);
+            return Task.FromResult(Result);   // over before its progress has reached the panel
         }
 
         public SceneSpec? LastExportSpec { get; private set; }
@@ -77,7 +79,7 @@ public class BlenderAnimationViewModelTests
     // ---- source ----
 
     [Fact]
-    public async Task With_a_project_open_the_projects_model_comes_first_and_renders_from_the_workspace()
+    public Task With_a_project_open_the_projects_model_comes_first_and_renders_from_the_workspace() => UiPump.RunAsync(async () =>
     {
         var src = new FakeSources { Project = true };
         src.Discovered.Add(new ModelArtifact("/invented/cave.lox", CaveSourceFormat.Lox, 10, System.DateTimeOffset.UnixEpoch));
@@ -95,7 +97,7 @@ public class BlenderAnimationViewModelTests
         vm.SelectedArtifact = vm.Artifacts[1];
         await vm.RenderCommand.ExecuteAsync(null);
         Assert.Equal("/invented/cave.lox", src.LastRequest!.ExternalFilePath);
-    }
+    });
 
     [Fact]
     public void Without_a_project_only_the_build_outputs_are_listed()
@@ -112,7 +114,7 @@ public class BlenderAnimationViewModelTests
     // ---- render folder ----
 
     [Fact]
-    public async Task Render_WritesIntoTheRenderFolder_NotTheTemporaryJobFolder()
+    public Task Render_WritesIntoTheRenderFolder_NotTheTemporaryJobFolder() => UiPump.RunAsync(async () =>
     {
         var svc = new FakeRenderService();
         var vm = WithSource(Vm(svc));
@@ -123,10 +125,10 @@ public class BlenderAnimationViewModelTests
         await vm.RenderCommand.ExecuteAsync(null);
 
         Assert.Equal("/invented/renders", svc.LastSpec!.Output.OutputDirectory);
-    }
+    });
 
     [Fact]
-    public async Task Render_WithAnEmptyRenderFolder_LeavesTheOutputsInTheJobFolder()
+    public Task Render_WithAnEmptyRenderFolder_LeavesTheOutputsInTheJobFolder() => UiPump.RunAsync(async () =>
     {
         var svc = new FakeRenderService();
         var vm = WithSource(Vm(svc));
@@ -135,7 +137,7 @@ public class BlenderAnimationViewModelTests
         await vm.RenderCommand.ExecuteAsync(null);
 
         Assert.Equal("", svc.LastSpec!.Output.OutputDirectory);
-    }
+    });
 
     // ---- presets + knobs ----
 
@@ -178,7 +180,7 @@ public class BlenderAnimationViewModelTests
     }
 
     [Fact]
-    public async Task An_agents_render_does_not_block_the_panel_and_lands_in_the_history()
+    public Task An_agents_render_does_not_block_the_panel_and_lands_in_the_history() => UiPump.RunAsync(async () =>
     {
         var queue = new Therion.Blender.Execution.RenderQueue();
         var vm = WithSource(new BlenderAnimationViewModel(new FakeRenderService(), new FakeSources(), null, queue: queue));
@@ -200,10 +202,10 @@ public class BlenderAnimationViewModelTests
 
         await vm.RenderCommand.ExecuteAsync(null);
         Assert.Equal(2, vm.Jobs.Count);
-    }
+    });
 
     [Fact]
-    public async Task ASelfContainedScript_CarriesTheMeshesOnlyWhenAskedTo_AndNeverWithoutBeingSelfContained()
+    public Task ASelfContainedScript_CarriesTheMeshesOnlyWhenAskedTo_AndNeverWithoutBeingSelfContained() => UiPump.RunAsync(async () =>
     {
         var svc = new FakeRenderService();
         var vm = WithSource(Vm(svc));
@@ -238,7 +240,7 @@ public class BlenderAnimationViewModelTests
         vm.SelectedPreset = vm.Presets.First(p => p.BuiltIn);
         Assert.Equal((false, false), (vm.SelfContained, vm.EmbedMesh));
         Assert.Equal((false, false), (vm.CurrentSpec.Source.SelfContained, vm.CurrentSpec.Source.EmbedMesh));
-    }
+    });
 
     [Fact]
     public void LeadMarkerSize_AndLabelRoof_ReachTheSpec_AndComeBackFromAPreset()
@@ -370,7 +372,7 @@ public class BlenderAnimationViewModelTests
     // ---- commands ----
 
     [Fact]
-    public async Task Render_Success_PopulatesOutputs_AndClearsBusy()
+    public Task Render_Success_PopulatesOutputs_AndClearsBusy() => UiPump.RunAsync(async () =>
     {
         var svc = new FakeRenderService();
         var vm = WithSource(Vm(svc));
@@ -384,10 +386,10 @@ public class BlenderAnimationViewModelTests
         Assert.Null(vm.LastError);
         // The spec the service received reflects the edited knobs.
         Assert.Equal(CameraTemplate.Orbit, svc.LastSpec!.Camera.Template);
-    }
+    });
 
     [Fact]
-    public async Task Render_LeavesTheBuilderToBeChosen_UnlessOneIsPicked_AndIsNotADraft()
+    public Task Render_LeavesTheBuilderToBeChosen_UnlessOneIsPicked_AndIsNotADraft() => UiPump.RunAsync(async () =>
     {
         var svc = new FakeRenderService();
         var vm = WithSource(Vm(svc));
@@ -403,10 +405,10 @@ public class BlenderAnimationViewModelTests
         // The builder is how a render is made, not what it shows: a preset neither holds nor changes it.
         vm.SelectedPreset = vm.Presets.First(p => p.Name == "Helix descent");
         Assert.Equal(SceneBuilder.Generator, vm.Builder);
-    }
+    });
 
     [Fact]
-    public async Task Preview_RendersADraft_OfTheSameScene_AndSaysSo()
+    public Task Preview_RendersADraft_OfTheSameScene_AndSaysSo() => UiPump.RunAsync(async () =>
     {
         var svc = new FakeRenderService
         {
@@ -417,6 +419,7 @@ public class BlenderAnimationViewModelTests
         Assert.True(vm.PreviewCommand.CanExecute(null));
 
         await vm.PreviewCommand.ExecuteAsync(null);
+        await Task.Yield();   // the progress posted before the end is delivered here, and changes nothing any more
 
         Assert.Equal(new RenderOptions { Builder = SceneBuilder.Generator, Draft = true, Owner = "panel" }, svc.LastOptions);
         Assert.Equal(vm.CurrentSpec.Camera, svc.LastSpec!.Camera);
@@ -424,15 +427,16 @@ public class BlenderAnimationViewModelTests
         Assert.Equal(
             (string.Format(Tr.Get("Blender_Job_Preview"), "cave-render"), Tr.Get("Blender_Status_PreviewDone")),
             (vm.Jobs[0].Name, vm.Jobs[0].Status));
+        Assert.Equal(Tr.Get("Blender_Status_PreviewDone"), vm.StatusMessage);
         Assert.False(vm.IsBusy);
 
         // Nothing to preview without a model, as there is nothing to render.
         var empty = Vm(svc);
         Assert.False(empty.PreviewCommand.CanExecute(null));
-    }
+    });
 
     [Fact]
-    public async Task TheResult_SaysWhichBuilderBuiltTheScene_WhenItWasNotThePlayer_AndWhatIsNotShown()
+    public Task TheResult_SaysWhichBuilderBuiltTheScene_WhenItWasNotThePlayer_AndWhatIsNotShown() => UiPump.RunAsync(async () =>
     {
         var svc = new FakeRenderService
         {
@@ -461,10 +465,10 @@ public class BlenderAnimationViewModelTests
         svc.Result = new RenderResult { Succeeded = true, Builder = SceneBuilder.Player };
         await vm.RenderCommand.ExecuteAsync(null);
         Assert.Empty(vm.Warnings);
-    }
+    });
 
     [Fact]
-    public async Task ARenderThePlayerRefuses_SaysWhatItDoesNotCarry_InTheUsersLanguage()
+    public Task ARenderThePlayerRefuses_SaysWhatItDoesNotCarry_InTheUsersLanguage() => UiPump.RunAsync(async () =>
     {
         var svc = new FakeRenderService
         {
@@ -481,7 +485,7 @@ public class BlenderAnimationViewModelTests
 
         Assert.Equal(string.Format(Tr.Get("Blender_Fail_BuilderRefused"), "lighting.hdriPath, labels.events"), vm.LastError);
         Assert.Empty(vm.Outputs);
-    }
+    });
 
     [Fact]
     public void Credits_AndAnEndCard_ReachTheSpec_AndComeBackFromAPreset()
@@ -538,7 +542,7 @@ public class BlenderAnimationViewModelTests
     }
 
     [Fact]
-    public async Task TheSecondStage_IsShownAsComposing()
+    public Task TheSecondStage_IsShownAsComposing() => UiPump.RunAsync(async () =>
     {
         var svc = new ComposingService();
         var vm = WithSource(new BlenderAnimationViewModel(svc, new FakeSources(), null));
@@ -550,7 +554,7 @@ public class BlenderAnimationViewModelTests
 
         Assert.Contains($"{Tr.Get("Blender_Phase_Composing")} 3/8", seen);
         Assert.Contains($"{Tr.Get("Blender_Phase_Rendering")} 2/4", seen);
-    }
+    });
 
     private sealed class ComposingService : IBlenderRenderService
     {
@@ -568,7 +572,7 @@ public class BlenderAnimationViewModelTests
     }
 
     [Fact]
-    public async Task Render_Failure_SurfacesTheError()
+    public Task Render_Failure_SurfacesTheError() => UiPump.RunAsync(async () =>
     {
         // A generic (non-Blender-install) failure surfaces the service's own message verbatim.
         // The BlenderNotFound/TooOld localized-message path is covered by BlenderPanelB13Tests.
@@ -583,10 +587,10 @@ public class BlenderAnimationViewModelTests
         Assert.Equal("PLY import produced no object", vm.LastError);
         Assert.Empty(vm.Outputs);
         Assert.False(vm.IsBusy);
-    }
+    });
 
     [Fact]
-    public async Task Render_WhenBlenderCannotBeStarted_NamesThePathWithoutRawExceptionOrStoreHint()
+    public Task Render_WhenBlenderCannotBeStarted_NamesThePathWithoutRawExceptionOrStoreHint() => UiPump.RunAsync(async () =>
     {
         var svc = new FakeRenderService
         {
@@ -603,10 +607,10 @@ public class BlenderAnimationViewModelTests
         Assert.Contains("/nonexistent/blender", vm.LastError);
         Assert.DoesNotContain("Store", vm.LastError);
         Assert.DoesNotContain("An error occurred", vm.LastError);
-    }
+    });
 
     [Fact]
-    public async Task Export_WritesScriptPath()
+    public Task Export_WritesScriptPath() => UiPump.RunAsync(async () =>
     {
         var vm = WithSource(Vm());
         vm.ExportDirectory = Path.Combine(Path.GetTempPath(), "exports");
@@ -615,7 +619,7 @@ public class BlenderAnimationViewModelTests
         await vm.ExportScriptCommand.ExecuteAsync(null);
 
         Assert.Contains(vm.Outputs, o => o.EndsWith("render.py"));
-    }
+    });
 
     [Fact]
     public void SavePreset_PersistsAUserPreset()

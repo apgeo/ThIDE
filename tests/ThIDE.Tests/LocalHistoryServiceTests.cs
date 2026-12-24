@@ -97,6 +97,33 @@ public sealed class LocalHistoryServiceTests : IAsyncLifetime
         Assert.Equal(Second, doc.DocumentText);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_restore_is_not_an_outside_change_and_the_next_one_is(bool link)
+    {
+        if (link && OperatingSystem.IsWindows()) return;   // a link needs a right there that a test may not have
+        var written = _file;
+        if (link)
+        {
+            written = Path.Combine(_dir.Path, "real.th");
+            File.Move(_file, written);
+            File.CreateSymbolicLink(_file, written);
+        }
+        await SaveAsync(Second);
+        var reported = new List<string>();
+        _session.ExternalFileChanged += (_, e) => { lock (reported) reported.Add(File.ReadAllText(e.Path)); };
+
+        Assert.Equal(LocalRestoreStatus.Done, (await _history.RestoreAsync((await _history.HistoryOfAsync(link ? written : _file)).First(i => i.Read() is { } b && Encoding.UTF8.GetString(b) == First))).Status);
+        Assert.Equal(First, await File.ReadAllTextAsync(written));
+        _session.FileEventForTests(_file);
+        lock (reported) Assert.Empty(reported);
+
+        await File.WriteAllTextAsync(written, "survey cave\n  # theirs\nendsurvey\n");
+        _session.FileEventForTests(_file);
+        lock (reported) Assert.Equal("survey cave\n  # theirs\nendsurvey\n", Assert.Single(reported));
+    }
+
     [Fact]
     public async Task Unsaved_text_is_kept_before_a_restore_replaces_it()
     {
