@@ -306,6 +306,11 @@ public partial class FileDocumentView : UserControl
         _vm = DataContext as FileDocumentViewModel;
         if (_vm is not null)
         {
+            // A restored tab shown here (a float window, a split well) loads even when it is not the active
+            // one — once the UI thread is idle and only if it is still shown here: closing many tabs shows
+            // each next one for a moment only.
+            var shown = _vm;
+            _vm.LoadWhenIdle(() => ReferenceEquals(_vm, shown));
             _vm.ScrollToSpanRequested += OnScrollRequested;
             _vm.OpenLimitSettingsRequested += OnOpenLimitSettings;
             _vm.SaveCleanupRequested += OnSaveCleanupRequested;

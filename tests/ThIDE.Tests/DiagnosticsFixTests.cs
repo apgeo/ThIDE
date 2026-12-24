@@ -19,6 +19,7 @@ public class DiagnosticsFixTests
     {
         var vm = new DiagnosticsViewModel();
         vm.Load([D("TH0020", 3), D("TH0010", 4)]);
+        vm.Gate.RefreshNow();
         string? requested = null;
         vm.FixAllRequested += (_, code) => requested = code;
 
@@ -38,6 +39,7 @@ public class DiagnosticsFixTests
         var vm = new DiagnosticsViewModel();
         var d = D("TH0020", 3);
         vm.Load([d]);
+        vm.Gate.RefreshNow();
         Diagnostic? got = null;
         vm.FixRequested += (_, x) => got = x;
 
@@ -62,4 +64,18 @@ public class DiagnosticsFixTests
         fixes[0].Apply();
         Assert.Contains("\n    equate A B\n    B - 1.2", doc.Text);
     }
+
+    [Fact]
+    public void Next_diagnostic_while_the_rows_are_rebuilt_off_the_ui_thread_goes_by_the_new_list() => UiThread.Run(() =>
+    {
+        var vm = new DiagnosticsViewModel();
+        vm.Load(new[] { D("OLD", 1) });
+        vm.Gate.ShowNow();
+        vm.Load(Enumerable.Range(1, 50_000).Select(i => D("NEW", i)).ToList());
+        RefreshGateTestExtensions.Pump();          // the rows are being rebuilt on a pool thread
+        DiagnosticRow? went = null;
+        vm.NavigateRequested += (_, row) => went = row;
+        vm.GoToAdjacent(forward: true);            // F8 before the new rows were applied
+        Assert.Equal("NEW", went?.Code);
+    });
 }

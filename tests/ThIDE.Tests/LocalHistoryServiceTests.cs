@@ -200,6 +200,86 @@ public sealed class LocalHistoryServiceTests : IAsyncLifetime
         Assert.Equal(2, (await HistoryAsync()).Length);
     }
 
+    // ---- restored tabs that are not loaded yet -----------------------------------------------------
+
+    private async Task<FileDocumentViewModel> UnloadedTabAsync()
+    {
+        var other = _dir.Write("cave/other.th", "survey other\nendsurvey\n");
+        using (_documents.BeginBatchOpen())
+        {
+            await _documents.OpenFileDeferredAsync(_file);
+            await _documents.OpenFileDeferredAsync(other);   // the last one is brought to the front
+        }
+        var tab = _documents.Documents.Single(d => FilePaths.Same(d.FilePath, _file));
+        Assert.False(tab.IsLoaded);
+        return tab;
+    }
+
+    [Fact]
+    public async Task Writes_through_an_unloaded_tab_are_recorded()
+    {
+        var tab = await UnloadedTabAsync();
+        await File.WriteAllTextAsync(_file, First + "   ");   // the save's clean-up changes it
+        Assert.True(await _documents.SaveDocumentAsync(tab));
+        Assert.False(tab.IsLoaded);
+        var saved = await File.ReadAllTextAsync(_file);
+        Assert.NotEqual(First + "   ", saved);
+        Assert.Equal(["Save " + saved, "Save< " + First + "   "], await HistoryAsync());
+
+        // A tool that edits files (Replace in Files, a rename, a fix).
+        var at = saved.IndexOf("first", StringComparison.Ordinal);
+        var editor = new WorkspaceEditService(_documents, _session);
+        var outcome = await editor.ApplyAsync(new EditBatch([new FileTextEdits(_file, [new TextEdit(at, 5, "first", "third")])], [], []));
+        Assert.Null(outcome.Error);
+        var edited = saved.Replace("first", "third", StringComparison.Ordinal);
+        Assert.Equal(edited, await File.ReadAllTextAsync(_file));
+        Assert.Equal("Edit " + edited, (await HistoryAsync())[0]);
+    }
+
+    [Fact]
+    public async Task A_restore_into_an_unloaded_tab_is_what_the_tab_shows_when_it_loads()
+    {
+        using (FileChanges.Because(FileChangeCause.Save)) SourceFileIo.WriteOver(_file, Encoding.UTF8.GetBytes(Second));
+        var tab = await UnloadedTabAsync();
+        _ = tab.DocumentText;   // read once, not loaded
+
+        Assert.Equal(LocalRestoreStatus.Done, (await _history.RestoreAsync(await VersionAsync(First))).Status);
+        Assert.False(tab.IsLoaded);
+        Assert.False(tab.IsDirty);
+        Assert.Equal(["Restore " + First, "Save " + Second, "Save< " + First], await HistoryAsync());
+
+        _documents.SetActive(tab);
+        Assert.True(tab.IsLoaded);
+        Assert.Equal(First, tab.DocumentText);
+        Assert.Equal(First, await File.ReadAllTextAsync(_file));
+    }
+
+    [Fact]
+    public Task A_file_that_cannot_be_read_is_not_restored_over_nor_compared_as_empty() => UiThread.RunAsync(async () =>
+    {
+        using (FileChanges.Because(FileChangeCause.Save)) SourceFileIo.WriteOver(_file, Encoding.UTF8.GetBytes(Second));
+        var tab = await UnloadedTabAsync();
+        var first = await VersionAsync(First);
+        var vm = new LocalHistoryViewModel(_history, _file, _documents);
+        vm.CompareRequested += (_, _) => Assert.Fail("an unreadable file was compared");
+        await vm.RefreshAsync();
+        vm.Selected = [vm.Rows[^1]];
+        using (new FileStream(_file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            _documents.SetActive(tab);
+            Assert.NotNull(tab.ReadErrorText);
+            await vm.CompareWithCurrentCommand.ExecuteAsync(null);
+            Assert.NotEmpty(vm.Status);
+            Assert.Equal(LocalRestoreStatus.Failed, (await _history.RestoreAsync(first)).Status);
+        }
+        Assert.Equal(Second, await File.ReadAllTextAsync(_file));
+
+        // Readable again: the restore also gives the tab its text.
+        Assert.Equal(LocalRestoreStatus.Done, (await _history.RestoreAsync(first)).Status);
+        Assert.True(tab.IsLoaded);
+        Assert.Equal(First, tab.DocumentText);
+    });
+
     // ---- the timeline ----------------------------------------------------------------------------
 
     [Fact]

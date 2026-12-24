@@ -103,7 +103,7 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         _git = git;
         _remotes = remotes;
         var s = settings.Current;
-        _fetchOnOpen = s.GitFetchOnOpen;
+        _fetchOnOpen = _fetchOnOpenAtOpen = s.GitFetchOnOpen;
         _checkPublicRemotes = s.GitCheckPublicRemotes;
         _periodicFetch = s.GitPeriodicFetch;
         _periodicFetchMinutes = Math.Clamp(s.GitPeriodicFetchMinutes, 1, 24 * 60);
@@ -163,12 +163,16 @@ public sealed partial class GitPreferencesViewModel : ObservableObject
         CheckedRemoteCount = 0;
     }
 
+    private readonly bool _fetchOnOpenAtOpen;
+
     /// <summary>Writes the settings, the git path override and (when changed) the global identity.</summary>
     public void Apply()
     {
         _settings.Update(st => st with
         {
-            GitFetchOnOpen = FetchOnOpen,
+            // A performance profile can set this one: saved only when edited here, so a profile that
+            // came into force while the window was open is neither undone nor written as the user's.
+            GitFetchOnOpen = FetchOnOpen == _fetchOnOpenAtOpen ? st.GitFetchOnOpen : FetchOnOpen,
             GitCheckPublicRemotes = CheckPublicRemotes,
             GitPeriodicFetch = PeriodicFetch,
             GitPeriodicFetchMinutes = Math.Clamp(PeriodicFetchMinutes, 1, 24 * 60),

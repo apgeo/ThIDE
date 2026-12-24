@@ -11,6 +11,7 @@ using System.IO;
 using System.Linq;
 using CommunityToolkit.Mvvm.ComponentModel;
 using ThIDE.Services;
+using ThIDE.Services.Performance;
 
 namespace ThIDE.ViewModels;
 
@@ -85,6 +86,11 @@ public partial class PreferencesViewModel : ObservableObject
     public void AttachGit(GitPreferencesViewModel git)
     {
         Git = git;
+        git.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(GitPreferencesViewModel.FetchOnOpen)) RefreshSource(nameof(AppSettings.GitFetchOnOpen));
+        };
+        RefreshSource(nameof(AppSettings.GitFetchOnOpen));
         _ = git.LoadIdentityAsync();
     }
 
@@ -371,9 +377,132 @@ public partial class PreferencesViewModel : ObservableObject
         };
         _sections = new ObservableCollection<PreferenceSection>(_allSections);
         _selectedSection = _sections.FirstOrDefault();
+
+        // Where the performance settings come from: what the rows show is what is in force.
+        _user = settings.User;
+        _shownAtOpen = s;
+        _profile = settings.ActiveProfile;
+        _hasProject = settings.ActiveProjectRoot is not null;
+        _choice = ProjectRoots.ChoiceFor(_user, settings.ActiveProjectRoot);
+        _sourceRows = new Dictionary<string, (Func<object?> Get, Action<object> Set)>(StringComparer.Ordinal)
+        {
+            [nameof(AppSettings.ValidateOnType)] = (() => ValidateOnType, v => ValidateOnType = (bool)v),
+            [nameof(AppSettings.MaxHighlightLines)] = (() => MaxHighlightLines, v => MaxHighlightLines = (int)v),
+            [nameof(AppSettings.MaxHighlightKB)] = (() => MaxHighlightKB, v => MaxHighlightKB = (int)v),
+            [nameof(AppSettings.MaxParseLines)] = (() => MaxParseLines, v => MaxParseLines = (int)v),
+            [nameof(AppSettings.MaxParseKB)] = (() => MaxParseKB, v => MaxParseKB = (int)v),
+            [nameof(AppSettings.EnableLivePreview)] = (() => EnableLivePreview, v => EnableLivePreview = (bool)v),
+            [nameof(AppSettings.EnableMapAutoPreview)] = (() => EnableMapAutoPreview, v => EnableMapAutoPreview = (bool)v),
+            [nameof(AppSettings.EnableModel3DAutoPreview)] = (() => EnableModel3DAutoPreview, v => EnableModel3DAutoPreview = (bool)v),
+            [nameof(AppSettings.EnableProjectAnalytics)] = (() => EnableProjectAnalytics, v => EnableProjectAnalytics = (bool)v),
+            [nameof(AppSettings.EnableObjectBrowserEntities)] = (() => EnableObjectBrowserEntities, v => EnableObjectBrowserEntities = (bool)v),
+            [nameof(AppSettings.EnableTodoScan)] = (() => EnableTodoScan, v => EnableTodoScan = (bool)v),
+            [nameof(AppSettings.EnableMediaScan)] = (() => EnableMediaScan, v => EnableMediaScan = (bool)v),
+            [nameof(AppSettings.AutoRecalcLeads)] = (() => AutoRecalcLeads, v => AutoRecalcLeads = (bool)v),
+            [nameof(AppSettings.GitFetchOnOpen)] = (() => Git?.FetchOnOpen, v => { if (Git is { } g) g.FetchOnOpen = (bool)v; }),
+        };
+        var badges = new Dictionary<string, SettingSourceBadge>(StringComparer.Ordinal);
+        foreach (var key in _sourceRows.Keys) badges[key] = new SettingSourceBadge(key, () => UseMySetting(key));
+        Sources = badges;
+        RefreshSources();
+        if (_language is not null) _language.LanguageChanged += OnLanguageChanged;
     }
 
     public PreferencesViewModel() : this(new AppSettingsService()) { } // design-time
+
+    // ---- where the performance settings come from --------------------------------------------
+    // A row a performance profile or the project's own change controls carries a badge. Editing it
+    // here changes the project's own value (AppSettingsService.Store splits the save that way), so
+    // the row keeps showing what is in force; the user's own setting stays underneath.
+    private readonly AppSettings _user;
+    private readonly AppSettings _shownAtOpen;
+    private readonly string _profile;
+    private readonly bool _hasProject;
+    private readonly ProjectPerformanceChoice? _choice;
+    private readonly Dictionary<string, (Func<object?> Get, Action<object> Set)> _sourceRows;
+
+    /// <summary>The badge of each row a performance profile can override, by AppSettings property name.</summary>
+    public IReadOnlyDictionary<string, SettingSourceBadge> Sources { get; }
+
+    private static readonly string[] EditorSourceKeys = { nameof(AppSettings.ValidateOnType) };
+    private static readonly string[] PerformanceSourceKeys =
+        { nameof(AppSettings.MaxHighlightLines), nameof(AppSettings.MaxHighlightKB), nameof(AppSettings.MaxParseLines), nameof(AppSettings.MaxParseKB) };
+    private static readonly string[] VisualizationSourceKeys =
+    {
+        nameof(AppSettings.EnableLivePreview), nameof(AppSettings.EnableMapAutoPreview), nameof(AppSettings.EnableModel3DAutoPreview),
+        nameof(AppSettings.EnableProjectAnalytics), nameof(AppSettings.EnableObjectBrowserEntities), nameof(AppSettings.EnableTodoScan),
+        nameof(AppSettings.EnableMediaScan), nameof(AppSettings.AutoRecalcLeads),
+    };
+    private static readonly string[] GitSourceKeys = { nameof(AppSettings.GitFetchOnOpen) };
+
+    /// <summary>The line at the top of a page with marked rows: which profile is in force and where to change it.</summary>
+    public string SourceNote => _profile == PerformanceProfile.Standard
+        ? Resources.Tr.Get("Pref_SourceNote_Project")
+        : string.Format(Resources.Tr.Culture, Resources.Tr.Get("Pref_SourceNote_Profile"), PerformanceAdvice.ProfileName(_profile));
+
+    public bool ShowSourceNoteEditor => AnyMarked(EditorSourceKeys);
+    public bool ShowSourceNotePerformance => AnyMarked(PerformanceSourceKeys);
+    public bool ShowSourceNoteVisualization => AnyMarked(VisualizationSourceKeys);
+    public bool ShowSourceNoteGit => AnyMarked(GitSourceKeys);
+
+    private bool AnyMarked(string[] keys) => keys.Any(k => Sources.TryGetValue(k, out var b) && b.IsVisible);
+
+    /// <summary>Puts the user's own setting back in a marked row (saved with the rest on OK).</summary>
+    public void UseMySetting(string key)
+    {
+        if (_sourceRows.TryGetValue(key, out var row) && Knob(key) is { } knob) row.Set(knob.Get(_user));
+    }
+
+    private static PerformanceKnob? Knob(string key) => PerformanceProfiles.Knobs.FirstOrDefault(k => k.Key == key);
+
+    private void RefreshSources()
+    {
+        foreach (var key in _sourceRows.Keys) RefreshSource(key, notes: false);
+        RaiseSourceNotes();
+    }
+
+    // Where the row's value will come from once saved, as AppSettingsService.Store will split it: a
+    // row left as it was keeps its source; a changed controlled row becomes the project's own
+    // change, unless the profile or the user's own setting gives that value anyway.
+    private void RefreshSource(string key, bool notes = true)
+    {
+        if (Sources is null || !Sources.TryGetValue(key, out var badge) || Knob(key) is not { } knob) return;
+        var shown = _sourceRows[key].Get();
+        var mine = knob.Get(_user);
+        PerformanceProfiles.ValuesOf(_profile).TryGetValue(key, out var profileValue);
+        var atOpen = _hasProject ? PerformanceProfiles.SourceOf(key, _profile, _choice) : SettingSource.User;
+        SettingSource source;
+        if (shown is null || atOpen == SettingSource.User) source = SettingSource.User;
+        else if (Equals(shown, knob.Get(_shownAtOpen))) source = atOpen;
+        else if (!Equals(shown, PerformanceProfiles.Underneath(key, _profile, _user))) source = SettingSource.Project;
+        else if (profileValue is null) source = SettingSource.User;
+        else source = PerformanceProfile.IsKnown(_choice?.Profile) ? SettingSource.ProjectProfile : SettingSource.DefaultProfile;
+        badge.Update(source, _profile, shown ?? mine, mine, profileValue);
+        if (notes) RaiseSourceNotes();
+    }
+
+    private void RaiseSourceNotes()
+    {
+        OnPropertyChanged(nameof(SourceNote));
+        OnPropertyChanged(nameof(ShowSourceNoteEditor));
+        OnPropertyChanged(nameof(ShowSourceNotePerformance));
+        OnPropertyChanged(nameof(ShowSourceNoteVisualization));
+        OnPropertyChanged(nameof(ShowSourceNoteGit));
+    }
+
+    protected override void OnPropertyChanged(System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is { } name && _sourceRows?.ContainsKey(name) == true) RefreshSource(name);
+    }
+
+    private void OnLanguageChanged(object? sender, EventArgs e) => RefreshSources();
+
+    /// <summary>Stops following the UI language (the window closed).</summary>
+    public void Detach()
+    {
+        if (_language is not null) _language.LanguageChanged -= OnLanguageChanged;
+    }
 
     // ---- which section is shown (drives content IsVisible) --------------
     public bool IsGeneral     => SelectedSection?.Id == "general";
@@ -459,7 +588,7 @@ public partial class PreferencesViewModel : ObservableObject
         var editorFeatures = _settings.Current.EditorFeatures;
         foreach (var row in EditorFeatureRows)
             editorFeatures = editorFeatures.With(row.Feature, row.IsEnabled);
-        _settings.Update(st => st with
+        _settings.Update(st => KeepRowsNotEdited(st with
         {
             EditorFeatures = editorFeatures,
             RestoreSessionOnStartup = RestoreSessionOnStartup,
@@ -551,12 +680,24 @@ public partial class PreferencesViewModel : ObservableObject
             SyntaxCommentColor = NullIfBlank(SyntaxCommentColor),
             SyntaxOptionColor = NullIfBlank(SyntaxOptionColor),
             SyntaxPunctuationColor = NullIfBlank(SyntaxPunctuationColor),
-        });
+        }, st));
         Keyboard?.Commit();     // shortcut edits are staged until OK, like every other setting here
         _language?.SetLanguage(code); // reflect the new language immediately
     }
 
     private static string? NullIfBlank(string? s) => string.IsNullOrWhiteSpace(s) ? null : s.Trim();
+
+    // A setting a performance profile can override is saved only when it was edited here. The profile
+    // in force can change while the dialog is open (a project finishes loading, or another one opens):
+    // saving such a row as it was shown would write the old profile's value into the user's own
+    // settings, or turn the user's value into a change of the project. A row left alone keeps what is
+    // in force now; an edited one is saved over it, so what the row showed on OK is what is in force.
+    private AppSettings KeepRowsNotEdited(AppSettings saved, AppSettings now)
+    {
+        foreach (var knob in PerformanceProfiles.Knobs)
+            if (Equals(knob.Get(saved), knob.Get(_shownAtOpen))) saved = knob.Set(saved, knob.Get(now));
+        return saved;
+    }
 }
 
 /// <summary>One editable row of the user's hook list.</summary>

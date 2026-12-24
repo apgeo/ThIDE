@@ -125,8 +125,8 @@ public sealed partial class LocalHistoryViewModel : ObservableObject
     {
         var row = Selected[0];
         if (await TextOfAsync(row).ConfigureAwait(true) is not { } old) return;
-        var doc = OpenDocument();
-        string? text = doc?.DocumentText;
+        // A restored tab not loaded yet has no text of its own: the file is read, and says so when it cannot be.
+        var text = OpenDocument()?.TextIfLoaded;
         var exists = true;
         if (text is null)
             try

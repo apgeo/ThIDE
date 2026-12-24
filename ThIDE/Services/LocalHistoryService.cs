@@ -243,15 +243,18 @@ public sealed class LocalHistoryService : ILocalHistoryService, IAsyncDisposable
             break;
         }
 
-        if (OpenDocument(path) is { } open)
+        var open = OpenDocument(path);
+        if (open is not null)
         {
             var file = SourceFileIo.Read(path, content);
             open.Format = SourceFileIo.FormatOf(file);
             open.SetText(file.Text, reparse: true);
             open.DismissExternalCommand.Execute(null);
+            // A restored tab that was shown while its file could not be read: it can be now.
+            if (open.ReadErrorText is not null) open.EnsureLoaded();
         }
-        // No editor tells the project about a closed file, or about one that is back.
-        else if ((!existed || _session.Covers(path)) && _session.ActiveThconfig is { } active)
+        // No editor tells the project about a file without a loaded tab, or about one that is back.
+        if ((!existed || open is not { IsLoaded: true } && _session.Covers(path)) && _session.ActiveThconfig is { } active)
             await _session.SetActiveThconfigAsync(active.FullPath).ConfigureAwait(true);
 
         return new(LocalRestoreStatus.Done, string.Format(Tr.Get(existed ? "LocalHistory_RestoredFmt" : "LocalHistory_BroughtBackFmt"),

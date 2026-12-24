@@ -13,7 +13,11 @@ public partial class StructuralStereonetToolView : UserControl
 {
     private bool _wired;
 
-    public StructuralStereonetToolView() => InitializeComponent();
+    public StructuralStereonetToolView()
+    {
+        InitializeComponent();
+        PanelShownTracker.Track(this, dc => (dc as StructuralStereonetToolViewModel)?.Structural.Gate);
+    }
 
     private StructuralGeologyViewModel? Vm => (DataContext as StructuralStereonetToolViewModel)?.Structural;
 

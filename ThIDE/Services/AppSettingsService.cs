@@ -517,6 +517,19 @@ public sealed record AppSettings
     /// <summary>File-explorer sort direction; true = ascending (#15).</summary>
     public bool WorkspaceSortAscending { get; init; } = true;
 
+    /// <summary>
+    /// The performance profile a project uses when it has not chosen its own: Standard, LargeProject,
+    /// LowResources, or Auto (Large project for a large project, else Standard).
+    /// </summary>
+    public string DefaultPerformanceProfile { get; init; } = Performance.PerformanceProfile.Standard;
+
+    /// <summary>Each project's own performance profile and changes, by workspace root (kept on this computer).</summary>
+    public IReadOnlyDictionary<string, Performance.ProjectPerformanceChoice> ProjectPerformance { get; init; } =
+        new Dictionary<string, Performance.ProjectPerformanceChoice>();
+
+    /// <summary>Projects (workspace roots) whose user chose "Don't suggest for this project".</summary>
+    public IReadOnlyList<string> PerformanceSuggestionsMuted { get; init; } = Array.Empty<string>();
+
     public static AppSettings Default { get; } = new();
 }
 
@@ -533,15 +546,36 @@ public interface IAppSettingsService
     void Update(Func<AppSettings, AppSettings> change) => Save(change(Current));
 
     event EventHandler? Changed;
+
+    /// <summary>The user's own settings, without the active project's performance profile.</summary>
+    AppSettings User => Current;
+
+    /// <summary>The performance profile in force for the open project.</summary>
+    string ActiveProfile => Performance.PerformanceProfile.Standard;
+
+    /// <summary>The open project's root, whose performance profile is in force (null: none, no profile).</summary>
+    string? ActiveProjectRoot => null;
+
+    /// <summary>The open project (null: none) and whether it is large; the profile follows it.</summary>
+    void SetActiveProject(string? root, bool isLarge) { }
+
+    /// <summary>Chooses the open project's profile (null: the default profile) and drops its own changes.</summary>
+    void SetProjectProfile(string? profile) { }
 }
 
 public sealed class AppSettingsService : IAppSettingsService
 {
     private readonly string _path;
     private readonly ILogger? _logger;
-    private AppSettings _state;
-    // Save runs from the UI thread (window deactivation) and from background session work.
+    // Writers (the UI thread on window deactivation, background session work) take turns here; readers
+    // never wait for them, nor for the file write.
     private readonly object _writeGate = new();
+
+    // The user's own settings (what settings.json holds), the effective settings (the open project's
+    // performance profile and its own changes on top, what everything reads) and the project they are
+    // for, published together: a reader sees one consistent set without taking the writers' lock.
+    private sealed record Layers(AppSettings User, AppSettings Effective, string Profile, string? Root, bool Large);
+    private volatile Layers _layers;
 
     public AppSettingsService(ILogger<AppSettingsService>? logger = null) : this(DefaultPath(), logger) { }
 
@@ -549,18 +583,63 @@ public sealed class AppSettingsService : IAppSettingsService
     {
         _path = path;
         _logger = logger;
-        _state = TryLoad() ?? AppSettings.Default;
+        _layers = Compute(TryLoad() ?? AppSettings.Default, null, false);
     }
 
-    public AppSettings Current => _state;
+    public AppSettings Current => _layers.Effective;
+
+    public AppSettings User => _layers.User;
+
+    public string ActiveProfile => _layers.Profile;
+
+    public string? ActiveProjectRoot => _layers.Root;
 
     public event EventHandler? Changed;
+
+    // Profiles are per project: with none open the user's own settings are in force, so what
+    // Preferences shows is always what it changes.
+    private static Layers Compute(AppSettings user, string? root, bool large)
+    {
+        if (root is null) return new Layers(user, user, Performance.PerformanceProfile.Standard, null, false);
+        var choice = Performance.ProjectRoots.ChoiceFor(user, root);
+        var profile = Performance.PerformanceProfiles.ActiveProfile(user, choice, large);
+        return new Layers(user, Performance.PerformanceProfiles.Apply(user, profile, choice?.Overrides), profile, root, large);
+    }
+
+    public void SetActiveProject(string? root, bool isLarge)
+    {
+        if (root is not null) root = Performance.ProjectRoots.Normalize(root);
+        bool changed;
+        lock (_writeGate)
+        {
+            var before = _layers;
+            if (Performance.ProjectRoots.Same(root, before.Root) && (root is null || isLarge == before.Large)) return;
+            var after = Compute(before.User, root, root is not null && isLarge);
+            _layers = after;
+            changed = !Equals(before.Effective, after.Effective) || before.Profile != after.Profile;
+        }
+        if (changed) Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    public void SetProjectProfile(string? profile)
+    {
+        lock (_writeGate)
+        {
+            var l = _layers;
+            if (l.Root is not { } root) return;
+            var choice = profile is null ? null : new Performance.ProjectPerformanceChoice { Profile = profile };
+            var user = l.User with { ProjectPerformance = Performance.ProjectRoots.WithChoice(l.User.ProjectPerformance, root, choice) };
+            _layers = Compute(user, root, l.Large);
+            TryWrite();
+        }
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
 
     public void Save(AppSettings settings)
     {
         lock (_writeGate)
         {
-            _state = settings;
+            Store(settings);
             TryWrite();
         }
         Changed?.Invoke(this, EventArgs.Empty);
@@ -571,10 +650,29 @@ public sealed class AppSettingsService : IAppSettingsService
         ArgumentNullException.ThrowIfNull(change);
         lock (_writeGate)
         {
-            _state = change(_state);
+            Store(change(_layers.Effective));
             TryWrite();
         }
         Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    // Callers save what they read (the effective settings) with their change: a setting the profile or
+    // the project controls goes back to the project's own changes, the rest to the user's settings.
+    private void Store(AppSettings saved)
+    {
+        var l = _layers;
+        var choice = Performance.ProjectRoots.ChoiceFor(l.User, l.Root);
+        var (user, overrides) = Performance.PerformanceProfiles.Split(saved, l.Effective, l.User, l.Profile, choice?.Overrides);
+        if (overrides is not null && l.Root is { } root)
+        {
+            // The project keeps its profile choice: one on the default profile stays on it (Auto keeps
+            // following the project's size), and its own changes apply on top of whichever is in force.
+            var own = choice?.Profile;
+            var kept = own is null && overrides.Count == 0 ? null
+                : new Performance.ProjectPerformanceChoice { Profile = own, Overrides = overrides };
+            user = user with { ProjectPerformance = Performance.ProjectRoots.WithChoice(user.ProjectPerformance, root, kept) };
+        }
+        _layers = Compute(user, l.Root, l.Large);
     }
 
     private AppSettings? TryLoad()
@@ -614,7 +712,7 @@ public sealed class AppSettingsService : IAppSettingsService
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             // Temp file + rename: a failed write (disk full, crash) leaves the previous file intact.
             SourceFileIo.WriteOver(_path, Encoding.UTF8.GetBytes(
-                JsonSerializer.Serialize(_state, new JsonSerializerOptions { WriteIndented = true })));
+                JsonSerializer.Serialize(_layers.User, new JsonSerializerOptions { WriteIndented = true })));
         }
         catch (Exception ex)
         {
