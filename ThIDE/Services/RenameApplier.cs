@@ -69,19 +69,17 @@ internal static class RenameApplier
         var done = new List<(RenameFileChanges Changes, string Text, TextFileFormat Format, FileDocumentViewModel? Open, byte[] Original)>();
         foreach (var (fc, newText, bytes, format, open) in planned)
         {
-            session?.SuppressSelfWrite(fc.FilePath);
             try
             {
                 var original = await Task.Run(() => System.IO.File.ReadAllBytes(fc.FilePath));
-                await Task.Run(() => SourceFileIo.WriteOver(fc.FilePath, bytes));
+                await Task.Run(() => session.WriteOwn(fc.FilePath, () => SourceFileIo.WriteOver(fc.FilePath, bytes)));
                 done.Add((fc, newText, format, open, original));
             }
             catch (Exception ex)
             {
                 foreach (var w in done)
                 {
-                    session?.SuppressSelfWrite(w.Changes.FilePath);
-                    try { await Task.Run(() => SourceFileIo.WriteOver(w.Changes.FilePath, w.Original)); }
+                    try { await Task.Run(() => session.WriteOwn(w.Changes.FilePath, () => SourceFileIo.WriteOver(w.Changes.FilePath, w.Original))); }
                     catch { /* reporting the failed write matters more */ }
                 }
                 throw new RenameWriteException(

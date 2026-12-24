@@ -111,8 +111,7 @@ public sealed class WorkspaceEditService(IDocumentService documents, IWorkspaceS
             foreach (var create in batch.Creates)
             {
                 CreateDirectoryFor(create.FilePath, undo);
-                session.SuppressSelfWrite(create.FilePath);
-                SourceFileIo.Create(create.FilePath, create.Content);
+                session.WriteOwn(create.FilePath, () => SourceFileIo.Create(create.FilePath, create.Content));
                 undo.Push(() => File.Delete(create.FilePath));
                 written.Add(create.FilePath);
                 changes.Add(new FileChange(create.FilePath, null, create.Content) { Created = File.ReadAllBytes(create.FilePath) });
@@ -120,15 +119,17 @@ public sealed class WorkspaceEditService(IDocumentService documents, IWorkspaceS
             foreach (var copy in batch.Copies)
             {
                 CreateDirectoryFor(copy.DestinationPath, undo);
-                session.SuppressSelfWrite(copy.DestinationPath);
                 bool existed = File.Exists(copy.DestinationPath);
-                try { File.Copy(copy.SourcePath, copy.DestinationPath, overwrite: false); }
-                catch when (!existed)
+                session.WriteOwn(copy.DestinationPath, () =>
                 {
-                    // A copy that fails part-way leaves a partial file of ours behind.
-                    try { File.Delete(copy.DestinationPath); } catch { /* reporting the copy failure matters more */ }
-                    throw;
-                }
+                    try { File.Copy(copy.SourcePath, copy.DestinationPath, overwrite: false); }
+                    catch when (!existed)
+                    {
+                        // A copy that fails part-way leaves a partial file of ours behind.
+                        try { File.Delete(copy.DestinationPath); } catch { /* reporting the copy failure matters more */ }
+                        throw;
+                    }
+                });
                 undo.Push(() => File.Delete(copy.DestinationPath));
                 written.Add(copy.DestinationPath);
                 changes.Add(new FileChange(copy.DestinationPath, null, "") { Created = File.ReadAllBytes(copy.DestinationPath) });
@@ -138,9 +139,8 @@ public sealed class WorkspaceEditService(IDocumentService documents, IWorkspaceS
                 if (open.GetValueOrDefault(Key(group.FilePath)) is { IsDirty: true }) continue;
                 var file = onDisk[group.FilePath];
                 var original = File.ReadAllBytes(file.Path);
-                session.SuppressSelfWrite(file.Path);
-                SourceFileIo.WriteOver(file.Path, encoded[group.FilePath]);
-                undo.Push(() => { session.SuppressSelfWrite(file.Path); SourceFileIo.WriteOver(file.Path, original); });
+                session.WriteOwn(file.Path, () => SourceFileIo.WriteOver(file.Path, encoded[group.FilePath]));
+                undo.Push(() => session.WriteOwn(file.Path, () => SourceFileIo.WriteOver(file.Path, original)));
                 written.Add(group.FilePath);
                 changes.Add(new FileChange(group.FilePath, file.Text, check.NewTexts[group.FilePath]));
             }
