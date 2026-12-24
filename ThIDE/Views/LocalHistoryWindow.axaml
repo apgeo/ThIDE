@@ -1,0 +1,42 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ThIDE.ViewModels"
+        xmlns:l="using:ThIDE.Resources"
+        x:Class="ThIDE.Views.LocalHistoryWindow"
+        x:DataType="vm:LocalHistoryViewModel"
+        Title="{Binding Title}"
+        Width="720" Height="440" MinWidth="480" MinHeight="260"
+        AutomationProperties.AutomationId="LocalHistory.Window"
+        WindowStartupLocation="CenterOwner" CanResize="True">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Header}" ToolTip.Tip="{Binding FilePath}" TextTrimming="PrefixCharacterEllipsis" Margin="0,0,0,8" />
+        <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" ItemSpacing="6" LineSpacing="6">
+            <Button Content="{l:Loc LocalHistory_CompareCurrent}" Command="{Binding CompareWithCurrentCommand}" AutomationProperties.AutomationId="LocalHistory.CompareCurrent" />
+            <Button Content="{l:Loc LocalHistory_ComparePair}" Command="{Binding ComparePairCommand}" ToolTip.Tip="{l:Loc LocalHistory_ComparePairTip}"
+                    ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="LocalHistory.ComparePair" />
+            <Button Content="{l:Loc LocalHistory_Restore}" Command="{Binding RestoreCommand}" ToolTip.Tip="{l:Loc LocalHistory_RestoreTip}"
+                    ToolTip.ShowOnDisabled="True" AutomationProperties.AutomationId="LocalHistory.Restore" />
+            <Button Content="{l:Loc Common_Close}" Click="OnClose" IsCancel="True" AutomationProperties.AutomationId="LocalHistory.Close" />
+        </WrapPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,8,0,0" MinHeight="18"
+                   AutomationProperties.AutomationId="LocalHistory.Status" AutomationProperties.LiveSetting="Polite" />
+        <ListBox ItemsSource="{Binding Rows}" SelectionMode="Multiple" SelectionChanged="OnSelectionChanged" DoubleTapped="OnDoubleTapped"
+                 AutomationProperties.AutomationId="LocalHistory.Rows" AutomationProperties.Name="{l:Loc LocalHistory_Rows}">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem" x:DataType="vm:LocalHistoryRow">
+                    <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
+                </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:LocalHistoryRow">
+                    <Grid ColumnDefinitions="170,*,140,80">
+                        <TextBlock Text="{Binding TimeText}" />
+                        <TextBlock Grid.Column="1" Text="{Binding CauseText}" ToolTip.Tip="{Binding CauseText}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="2" Text="{Binding StateText}" FontWeight="SemiBold" Margin="8,0" />
+                        <TextBlock Grid.Column="3" Text="{Binding SizeText}" HorizontalAlignment="Right" />
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </DockPanel>
+</Window>

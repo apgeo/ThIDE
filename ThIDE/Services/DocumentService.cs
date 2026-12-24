@@ -900,6 +900,7 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
             return null;
         }
         if (!await _session.ConfirmSelfWriteAsync([full]).ConfigureAwait(true)) return null;
+        using var cause = FileChanges.Because(FileChangeCause.Save);
         try { await Task.Run(() => _session.WriteOwn(full, () => SourceFileIo.WriteOver(full, bytes)), ct).ConfigureAwait(true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -980,6 +981,7 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         // Mark the path so the watcher doesn't treat our own save as an external edit (#6).
         // A symlinked source is saved into the file it points to, so that is the path the watcher sees change.
         var target = SourceFileIo.LinkTargetOf(doc.FilePath);
+        using var cause = FileChanges.Because(FileChangeCause.Save);
         void WriteTarget() => _session.WriteOwn(target, () => SourceFileIo.WriteOver(target, bytes));
         Action write = string.Equals(target, doc.FilePath, StringComparison.Ordinal) ? WriteTarget : () => _session.WriteOwn(doc.FilePath, WriteTarget);
         try { await Task.Run(write, ct).ConfigureAwait(true); }

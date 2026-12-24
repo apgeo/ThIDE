@@ -95,7 +95,7 @@ public enum OverwriteChoice { Cancel, Commit, PutAside }
 public enum StashAction { Apply, Restore, Drop }
 public sealed record StashChoice(StashEntry Entry, StashAction Action);
 
-public enum TagAction { Create, PushAll, Push, Delete, OpenReadOnly }
+public enum TagAction { Create, PushAll, Push, Delete, OpenReadOnly, BuildAsItWas }
 
 public enum BranchAction { Switch, Create, Delete }
 public sealed record BranchChoice(BranchAction Action, BranchInfo? Branch = null);
@@ -188,6 +188,8 @@ public interface IGitSyncService
     ChangeRange? LastIncoming { get; }
     /// <summary>Raised (on the UI thread) to show the "what changed" report for a range.</summary>
     event EventHandler<ChangeRange>? WhatChangedRequested;
+    /// <summary>Raised (on the UI thread) to build the project as it was at a tag.</summary>
+    event EventHandler<PastVersionChoice>? PastBuildRequested;
     /// <summary>Shows the report of what the last Sync or Pull brought in.</summary>
     void ShowLastIncoming();
 
@@ -234,9 +236,10 @@ public sealed partial class GitSyncService : IGitSyncService
     public GitSyncService(IGitService git, IGitPermission permission, IWorkspaceTrustService trust, IAppSettingsService settings,
         IGitDialogs dialogs, IGitRemoteMemory remotes, IWorkspaceSession? session = null, IDocumentService? documents = null,
         ILogService? log = null, INotificationService? notifications = null, IGitSurveyService? survey = null,
-        IIncomingFolderService? incoming = null, IScriptHookService? hooks = null)
+        IIncomingFolderService? incoming = null, IScriptHookService? hooks = null, ILocalHistoryService? localHistory = null)
         : this(git, permission, trust, settings, dialogs, remotes, session, documents, log, probe: null, ops: null, onUi: null, notifications, survey, incoming, hooks)
     {
+        LocalHistory = localHistory;
         StartPeriodicFetch();
         // Read-only copies of a project at a tag left by a run that ended without removing them.
         _ = Task.Run(() => { try { ReadOnlySnapshot.RemoveOld(TimeSpan.FromHours(12)); } catch { /* next start */ } });
@@ -459,6 +462,8 @@ public sealed partial class GitSyncService : IGitSyncService
             if (await EngineAsync(quiet).ConfigureAwait(true) is not { } engine) return;
             context = engine;
             signIns = engine.Runner.Askpass?.Session?.BeginOperation();
+            await using var history = (await WatchForLocalHistoryAsync(operation, engine).ConfigureAwait(true)).ConfigureAwait(true);
+            using var cause = FileChanges.Because(FileChangeCause.Git);
             await body(engine).ConfigureAwait(true);
         }
         catch (GitNotAllowedException)
@@ -824,7 +829,7 @@ public sealed partial class GitSyncService : IGitSyncService
         if (string.IsNullOrWhiteSpace(text)) return;
         var normalized = text.Replace("\r\n", "\n");
         if (!normalized.EndsWith('\n')) normalized += "\n";
-        File.WriteAllText(path, normalized);
+        using (FileChanges.Track(path)) File.WriteAllText(path, normalized);
     }
 
     /// <summary>The .gitignore for <paramref name="root"/> from every thconfig's export lines.</summary>

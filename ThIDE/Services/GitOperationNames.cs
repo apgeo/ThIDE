@@ -56,4 +56,5 @@ public static class GitOperationNames
     public const string WhatChanged = nameof(WhatChanged);
     public const string HighlightChanges = nameof(HighlightChanges);
     public const string ExternalCompare = nameof(ExternalCompare);
+    public const string PastBuild = nameof(PastBuild);
 }

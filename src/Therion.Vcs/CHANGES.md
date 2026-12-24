@@ -1,5 +1,13 @@
 # Therion.Vcs — changes for consumers
 
+## 2026-12 — the files of a revision, written to a folder
+
+### Additive API
+- `GitRevisionExport`: `ResolveAsync(revision)`, `FilesAsync(oid)` and `WriteAsync(oid, folder)` write
+  the whole repository as it was at a commit, without touching the working copy or the index, and
+  without downloading Git LFS files. `RevisionExport.Gaps` names what could not be written: LFS
+  pointers, submodules, symbolic links that leave the version. Migration: none.
+
 ## 2026-12 — the history graph
 
 ### Additive API

@@ -34,6 +34,7 @@
     <Compile Include="..\Therion.Blender.Tests\SceneProbe\TourCave.cs" Link="Blender\TourCave.cs" />
     <Compile Include="..\Therion.Blender.Tests\Survex3dFixtureBuilder.cs" Link="Blender\Survex3dFixtureBuilder.cs" />
     <Compile Include="..\Therion.Blender.Tests\FakeRenderServer.cs" Link="Blender\FakeRenderServer.cs" />
+    <Compile Include="..\Shared\FreePorts.cs" Link="Shared\FreePorts.cs" />
   </ItemGroup>
 
 </Project>

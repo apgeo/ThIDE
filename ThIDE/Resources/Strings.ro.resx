@@ -350,6 +350,81 @@
   <data name="Quality_ShowInBrowser" xml:space="preserve"><value>Arată-le în Object Browser</value></data>
   <!-- Main window: extra menus -->
   <data name="Menu_File_ReopenTab" xml:space="preserve"><value>Redeschide fila închisă</value></data>
+  <!-- Local history -->
+  <data name="LocalHistory_Title" xml:space="preserve"><value>Istoric local</value></data>
+  <data name="LocalHistory_Menu" xml:space="preserve"><value>Istoric local…</value></data>
+  <data name="LocalHistory_MissingMenu" xml:space="preserve"><value>Fișiere șterse sau redenumite…</value></data>
+  <data name="LocalHistory_WindowTitleFmt" xml:space="preserve"><value>Istoric local: {0}</value></data>
+  <data name="LocalHistory_HeaderFmt" xml:space="preserve"><value>Versiunile fișierului {0}</value></data>
+  <data name="LocalHistory_Rows" xml:space="preserve"><value>Versiuni, cele mai noi primele</value></data>
+  <data name="LocalHistory_IsCurrent" xml:space="preserve"><value>Fișierul acum</value></data>
+  <data name="LocalHistory_CompareCurrent" xml:space="preserve"><value>Compară cu versiunea curentă</value></data>
+  <data name="LocalHistory_ComparePair" xml:space="preserve"><value>Compară cele două selectate</value></data>
+  <data name="LocalHistory_ComparePairTip" xml:space="preserve"><value>Selectați două versiuni cu Ctrl+clic.</value></data>
+  <data name="LocalHistory_Restore" xml:space="preserve"><value>Restaurează</value></data>
+  <data name="LocalHistory_RestoreTip" xml:space="preserve"><value>Readuce această versiune. Conținutul actual al fișierului este păstrat mai întâi ca versiune.</value></data>
+  <data name="LocalHistory_BringBack" xml:space="preserve"><value>Readu fișierul</value></data>
+  <data name="LocalHistory_ShowVersions" xml:space="preserve"><value>Arată versiunile…</value></data>
+  <data name="LocalHistory_Now" xml:space="preserve"><value>Acum</value></data>
+  <data name="LocalHistory_NowGone" xml:space="preserve"><value>Acum (fișierul nu mai există)</value></data>
+  <data name="LocalHistory_Empty" xml:space="preserve"><value>Încă nu există versiuni ale acestui fișier. Se păstrează câte una la fiecare salvare, dacă istoricul local este pornit și fișierul nu depășește limita de dimensiune (Setări ▸ Istoric local).</value></data>
+  <data name="LocalHistory_Binary" xml:space="preserve"><value>Această versiune nu este text, deci nu poate fi comparată. Poate fi restaurată.</value></data>
+  <data name="LocalHistory_ReadFailedFmt" xml:space="preserve"><value>Istoricul local nu a putut fi citit: {0}</value></data>
+  <data name="LocalHistory_NoProject" xml:space="preserve"><value>Deschideți mai întâi un proiect.</value></data>
+  <data name="LocalHistory_NoneMissing" xml:space="preserve"><value>Din acest proiect nu lipsește niciun fișier cu istoric local.</value></data>
+  <data name="LocalHistory_MissingTitle" xml:space="preserve"><value>Fișiere șterse sau redenumite</value></data>
+  <data name="LocalHistory_MissingIntro" xml:space="preserve"><value>Fișiere ale acestui proiect care au istoric local și nu mai există. Dacă același conținut se găsește în alt fișier al proiectului, fișierul a fost probabil redenumit sau mutat.</value></data>
+  <data name="LocalHistory_GoneFmt" xml:space="preserve"><value>Lipsește din {0}</value></data>
+  <data name="LocalHistory_GoneUnknown" xml:space="preserve"><value>Nu se știe de când lipsește</value></data>
+  <data name="LocalHistory_LastFmt" xml:space="preserve"><value>Ultima versiune {0}</value></data>
+  <data name="LocalHistory_NowAtFmt" xml:space="preserve"><value>Același conținut acum în {0}</value></data>
+  <data name="LocalHistory_UnsavedMessageFmt" xml:space="preserve"><value>{0} are modificări nesalvate în editor. Ele sunt păstrate mai întâi ca versiune, apoi înlocuite cu versiunea restaurată.</value></data>
+  <data name="LocalHistory_NotRecordedFmt" xml:space="preserve"><value>Versiunile nu se păstrează: {0}. Fișierele dvs. sunt salvate ca de obicei.</value></data>
+  <data name="LocalHistory_UnreadableFmt" xml:space="preserve"><value>Această versiune a fișierului {0} lipsește sau este deteriorată în istoricul local. Nu s-a modificat nimic.</value></data>
+  <data name="LocalHistory_FailedFmt" xml:space="preserve"><value>{0} nu a putut fi restaurat: {1}</value></data>
+  <data name="LocalHistory_UnsavedNotKeptFmt" xml:space="preserve"><value>Textul nesalvat din {0} are caractere pe care codarea fișierului nu le poate păstra, deci nu a putut fi păstrat. Nu s-a modificat nimic: salvați sau anulați mai întâi modificările.</value></data>
+  <data name="LocalHistory_NotKeptFmt" xml:space="preserve"><value>Conținutul actual al fișierului {0} nu a putut fi păstrat mai întâi, deci nu s-a modificat nimic: {1}.</value></data>
+  <data name="LocalHistory_RestoredFmt" xml:space="preserve"><value>{0} a revenit la versiunea din {1}. Pentru a anula, restaurați versiunea de dinainte.</value></data>
+  <data name="LocalHistory_BroughtBackFmt" xml:space="preserve"><value>{0} a fost readus, cu versiunea din {1}.</value></data>
+  <data name="Pref_LocalHistory" xml:space="preserve"><value>Istoric local</value></data>
+  <data name="Pref_LocalHistory_Enabled" xml:space="preserve"><value>Păstrează o versiune a fișierelor proiectului la fiecare salvare</value></data>
+  <data name="Pref_LocalHistory_Help" xml:space="preserve"><value>De asemenea înainte ca ThIDE să suprascrie sau să șteargă un fișier și înainte ca git să îl modifice. Funcționează cu sau fără git. Se deschide cu Istoric local din meniul Fișier sau din meniul contextual al unui fișier. Oprirea păstrează versiunile existente.</value></data>
+  <data name="Pref_LocalHistory_Privacy" xml:space="preserve"><value>Versiunile sunt copii complete ale fișierelor topografice, inclusiv coordonate și note. Sunt păstrate în afara proiectului, necriptate, pe acest calculator și rămân acolo după ce ștergeți sau mutați proiectul, până când devin prea vechi sau le ștergeți aici.</value></data>
+  <data name="Pref_LocalHistory_FolderFmt" xml:space="preserve"><value>Păstrate în: {0}</value></data>
+  <data name="Pref_LocalHistory_Days" xml:space="preserve"><value>Păstrează versiunile (zile)</value></data>
+  <data name="Pref_LocalHistory_MaxMb" xml:space="preserve"><value>Spațiu pentru toate proiectele la un loc (MB)</value></data>
+  <data name="Pref_LocalHistory_MaxFileMb" xml:space="preserve"><value>Omite fișierele mai mari de (MB)</value></data>
+  <data name="Pref_LocalHistory_LimitsHelp" xml:space="preserve"><value>Peste limita de spațiu se șterg întâi cele mai vechi versiuni. Cea mai nouă versiune a unui fișier care încă există rămâne până când devine prea veche.</value></data>
+  <data name="Pref_LocalHistory_UsedFmt" xml:space="preserve"><value>Spațiu ocupat: {0} pentru acest proiect, {1} pentru toate proiectele.</value></data>
+  <data name="Pref_LocalHistory_UsedAllFmt" xml:space="preserve"><value>Spațiu ocupat: {0} pentru toate proiectele.</value></data>
+  <data name="Pref_LocalHistory_Delete" xml:space="preserve"><value>Șterge istoricul local</value></data>
+  <data name="Pref_LocalHistory_DeleteOk" xml:space="preserve"><value>Șterge</value></data>
+  <data name="Pref_LocalHistory_DeleteProject" xml:space="preserve"><value>Șterge istoricul local al acestui proiect…</value></data>
+  <data name="Pref_LocalHistory_DeleteAll" xml:space="preserve"><value>Șterge istoricul local al tuturor proiectelor…</value></data>
+  <data name="Pref_LocalHistory_DeleteProjectFmt" xml:space="preserve"><value>Se șterg toate versiunile păstrate ale fișierelor din {0}, inclusiv ale celor șterse de dvs. Fișierele rămân așa cum sunt. Operația nu poate fi anulată.</value></data>
+  <data name="Pref_LocalHistory_DeleteAllMessage" xml:space="preserve"><value>Se șterg toate versiunile păstrate ale fișierelor din toate proiectele, inclusiv ale celor șterse de dvs. Fișierele rămân așa cum sunt. Operația nu poate fi anulată.</value></data>
+  <data name="Pref_LocalHistory_DeleteFailedFmt" xml:space="preserve"><value>Nu s-a putut șterge tot: {0}</value></data>
+  <data name="LocalHistory_Cause_Edit" xml:space="preserve"><value>Modificat de ThIDE</value></data>
+  <data name="LocalHistory_Before_Edit" xml:space="preserve"><value>Înainte ca ThIDE să îl modifice</value></data>
+  <data name="LocalHistory_Cause_Save" xml:space="preserve"><value>Salvat</value></data>
+  <data name="LocalHistory_Before_Save" xml:space="preserve"><value>Înainte de o salvare</value></data>
+  <data name="LocalHistory_Cause_Undo" xml:space="preserve"><value>Anulare sau refacere în proiect</value></data>
+  <data name="LocalHistory_Before_Undo" xml:space="preserve"><value>Înainte de o anulare sau refacere în proiect</value></data>
+  <data name="LocalHistory_Cause_Assistant" xml:space="preserve"><value>Modificat de asistent</value></data>
+  <data name="LocalHistory_Before_Assistant" xml:space="preserve"><value>Înainte ca asistentul să îl modifice</value></data>
+  <data name="LocalHistory_Cause_Import" xml:space="preserve"><value>Importat</value></data>
+  <data name="LocalHistory_Before_Import" xml:space="preserve"><value>Înainte de un import</value></data>
+  <data name="LocalHistory_Cause_Export" xml:space="preserve"><value>Exportat</value></data>
+  <data name="LocalHistory_Before_Export" xml:space="preserve"><value>Înainte ca un export să îl suprascrie</value></data>
+  <data name="LocalHistory_Cause_Git" xml:space="preserve"><value>Modificat de git</value></data>
+  <data name="LocalHistory_Before_Git" xml:space="preserve"><value>Înainte ca git să îl modifice</value></data>
+  <data name="LocalHistory_Cause_Restore" xml:space="preserve"><value>Restaurat</value></data>
+  <data name="LocalHistory_Before_Restore" xml:space="preserve"><value>Înainte de o restaurare</value></data>
+  <data name="LocalHistory_Cause_Delete" xml:space="preserve"><value>Șters</value></data>
+  <data name="LocalHistory_Before_Delete" xml:space="preserve"><value>Înainte de ștergere</value></data>
+  <data name="LocalHistory_Cause_Unsaved" xml:space="preserve"><value>Text nesalvat din editor</value></data>
+  <data name="LocalHistory_Before_Unsaved" xml:space="preserve"><value>Text nesalvat din editor</value></data>
+  <!-- Main window: extra menus, continued -->
   <data name="Menu_File_RecentDirectories" xml:space="preserve"><value>Dos_are recente</value></data>
   <data name="Menu_View_Project" xml:space="preserve"><value>Prezentare generală (Tablou de bord / Topografii / Audit)</value></data>
   <data name="Tool_Project" xml:space="preserve"><value>Prezentare generală</value></data>
@@ -4170,4 +4245,91 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="MapiahLink_ChangesOff" xml:space="preserve"><value>„Arată modificările git” este oprit, deci nu sunt modificări de parcurs</value></data>
   <data name="Git_ShowChangesInMapiah" xml:space="preserve"><value>Arată modificările în Mapiah</value></data>
   <data name="MapiahLink_ShowChangesFailed" xml:space="preserve"><value>Mapiah nu a putut afișa schița. Verifică dacă este instalat (Setări → Unelte externe).</value></data>
+  <data name="Tool_PastBuild" xml:space="preserve"><value>Cum era</value></data>
+  <data name="Past_Menu" xml:space="preserve"><value>Compilează proiectul așa cum era…</value></data>
+  <data name="Past_FromCommit" xml:space="preserve"><value>Compilează cum era aici</value></data>
+  <data name="Past_FromCommitTip" xml:space="preserve"><value>Compilează cu Therion proiectul așa cum era la acest commit, într-un dosar temporar, și îi compară lungimile și hărțile cu cele de azi. Fișierele dumneavoastră nu se schimbă.</value></data>
+  <data name="Git_Tag_BuildAsItWas" xml:space="preserve"><value>Compilează cum era</value></data>
+  <data name="Git_Tag_BuildAsItWasTip" xml:space="preserve"><value>Compilează cu Therion proiectul așa cum era la această etichetă, într-un dosar temporar, și îi compară lungimile și hărțile cu cele de azi.</value></data>
+  <data name="GitLog_Op_PastBuild" xml:space="preserve"><value>Compilare cum era</value></data>
+  <data name="Past_Hint" xml:space="preserve"><value>Compilează cu Therion o versiune mai veche a proiectului, într-un dosar temporar, și îi compară lungimile și hărțile cu cele de azi. Porniți de la un commit din Istoric, de la o etichetă sau cu „Alege o versiune”.</value></data>
+  <data name="Past_TitleFmt" xml:space="preserve"><value>Proiectul așa cum era: {0}</value></data>
+  <data name="Past_Step_Reading" xml:space="preserve"><value>Se citește versiunea…</value></data>
+  <data name="Past_Step_Copying" xml:space="preserve"><value>Se scriu fișierele ei într-un dosar temporar…</value></data>
+  <data name="Past_Step_Comparing" xml:space="preserve"><value>Se compară datele topografice cu cele de azi…</value></data>
+  <data name="Past_Step_Building" xml:space="preserve"><value>Therion compilează versiunea veche…</value></data>
+  <data name="Past_DoneFmt" xml:space="preserve"><value>Compilat cu Therion {0}.</value></data>
+  <data name="Past_Cancelled" xml:space="preserve"><value>Anulat.</value></data>
+  <data name="Past_Problem" xml:space="preserve"><value>Problemă</value></data>
+  <data name="Past_FailedFmt" xml:space="preserve"><value>Versiunea nu a putut fi compilată: {0}</value></data>
+  <data name="Past_NoTherion" xml:space="preserve"><value>Therion nu a fost găsit, deci nu există hărți de arătat. Numerele de mai jos sunt calculate de ThIDE. Indicați calea în Setări ▸ Instrumente externe.</value></data>
+  <data name="Past_TherionFailedFmt" xml:space="preserve"><value>Therion s-a oprit cu o eroare (cod de ieșire {0}). Fila Jurnal arată de ce.</value></data>
+  <data name="Past_NotStarted" xml:space="preserve"><value>Therion nu a fost pornit: versiunea veche are nevoie de fișiere pe care git nu le are. Ele sunt enumerate mai jos.</value></data>
+  <data name="Past_NoSuchVersionFmt" xml:space="preserve"><value>Nu există niciun commit, nicio etichetă și nicio ramură cu numele „{0}”.</value></data>
+  <data name="Past_NoConfiguration" xml:space="preserve"><value>Versiunea aceea nu are niciun thconfig, deci nu este nimic de compilat.</value></data>
+  <data name="Past_CannotCheckFmt" xml:space="preserve"><value>{0} nu a fost compilat: ThIDE nu se poate asigura că fișierele din afara dosarului temporar rămân neatinse la compilare.</value></data>
+  <data name="Past_BuildAnyway" xml:space="preserve"><value>Compilează oricum</value></data>
+  <data name="Past_BuildAnywayTip" xml:space="preserve"><value>Pornește Therion deși lipsesc fișiere. Probabil se va opri la primul dintre ele.</value></data>
+  <data name="Past_PickButton" xml:space="preserve"><value>Alege o versiune…</value></data>
+  <data name="Past_Remove" xml:space="preserve"><value>Elimină</value></data>
+  <data name="Past_RemoveTip" xml:space="preserve"><value>Golește rezultatul și șterge dosarul temporar cu fișierele și hărțile versiunii vechi.</value></data>
+  <data name="Past_Tab_Result" xml:space="preserve"><value>Rezultat</value></data>
+  <data name="Past_Tab_Log" xml:space="preserve"><value>Jurnal</value></data>
+  <data name="Past_NoLog" xml:space="preserve"><value>Therion nu a rulat.</value></data>
+  <data name="Past_MissingTitle" xml:space="preserve"><value>Lipsesc din versiunea veche</value></data>
+  <data name="Past_MissingFmt" xml:space="preserve"><value>{0} ({1}, linia {2}): {3}.</value></data>
+  <data name="Past_MissingOptionalFmt" xml:space="preserve"><value>{0} ({1}, linia {2}): {3}. Este o imagine sau o schiță, așa că se compilează mai departe.</value></data>
+  <data name="Past_Missing_NotInVersion" xml:space="preserve"><value>nu era în git la versiunea aceea (neadăugat sau ignorat)</value></data>
+  <data name="Past_Missing_OutsideRepository" xml:space="preserve"><value>în afara depozitului și inexistent pe acest calculator</value></data>
+  <data name="Past_Missing_LfsPointer" xml:space="preserve"><value>păstrat cu Git LFS și nedescărcat aici</value></data>
+  <data name="Past_Missing_Submodule" xml:space="preserve"><value>într-un submodul, care nu face parte din copie</value></data>
+  <data name="Past_Missing_SymbolicLink" xml:space="preserve"><value>o legătură simbolică ce duce în afara versiunii, neurmată</value></data>
+  <data name="Past_MissingButToday" xml:space="preserve"><value>Proiectul de azi are fișierul, dar acesta poate fi diferit de cel de atunci.</value></data>
+  <data name="Past_Col_Then" xml:space="preserve"><value>Atunci</value></data>
+  <data name="Past_Col_Today" xml:space="preserve"><value>Azi</value></data>
+  <data name="Past_Col_Difference" xml:space="preserve"><value>Diferență</value></data>
+  <data name="Past_MetresFmt" xml:space="preserve"><value>{0} m</value></data>
+  <data name="Past_Total_Length" xml:space="preserve"><value>Lungime (calculată de ThIDE)</value></data>
+  <data name="Past_Total_LengthTherion" xml:space="preserve"><value>Lungime (raportată de Therion)</value></data>
+  <data name="Past_OldLogFmt" xml:space="preserve"><value>{0} (dintr-o compilare mai veche decât fișierele de azi)</value></data>
+  <data name="Past_Total_Surveys" xml:space="preserve"><value>Topografii</value></data>
+  <data name="Past_Total_Shots" xml:space="preserve"><value>Vize</value></data>
+  <data name="Past_Total_Stations" xml:space="preserve"><value>Stații</value></data>
+  <data name="Past_Total_Splays" xml:space="preserve"><value>Radieri</value></data>
+  <data name="Past_Total_Entrances" xml:space="preserve"><value>Intrări</value></data>
+  <data name="Past_OutputsTitle" xml:space="preserve"><value>Hărțile și modelele versiunii vechi</value></data>
+  <data name="Past_OpenThen" xml:space="preserve"><value>Deschide-o pe cea veche</value></data>
+  <data name="Past_OpenToday" xml:space="preserve"><value>Deschide-o pe cea de azi</value></data>
+  <data name="Past_OpenThenNameFmt" xml:space="preserve"><value>Deschide versiunea veche a fișierului {0}</value></data>
+  <data name="Past_OpenTodayNameFmt" xml:space="preserve"><value>Deschide versiunea de azi a fișierului {0}</value></data>
+  <data name="Past_Output_NoToday" xml:space="preserve"><value>Proiectul de azi nu are acest fișier.</value></data>
+  <data name="Past_Output_Today" xml:space="preserve"><value>Cea de azi este la zi.</value></data>
+  <data name="Past_Output_TodayOld" xml:space="preserve"><value>Cea de azi este mai veche decât fișierele topografice de azi: compilați proiectul pentru a compara.</value></data>
+  <data name="Past_SurveysTitle" xml:space="preserve"><value>Ce s-a schimbat de atunci până azi, pe topografii</value></data>
+  <data name="Past_NoSurveyChanges" xml:space="preserve"><value>Datele topografice sunt aceleași ca azi.</value></data>
+  <data name="Past_NotesTitle" xml:space="preserve"><value>Note</value></data>
+  <data name="Past_Note_EntryFmt" xml:space="preserve"><value>Compilat din {0}.</value></data>
+  <data name="Past_Note_OtherEntryFmt" xml:space="preserve"><value>Proiectul de azi nu are acest thconfig, așa că numerele lui sunt cele din {0}.</value></data>
+  <data name="Past_Note_NoToday" xml:space="preserve"><value>Proiectul de azi nu are niciun thconfig cu care să se compare.</value></data>
+  <data name="Past_Note_Saved" xml:space="preserve"><value>Numerele de azi sunt citite din fișiere, așa cum sunt salvate.</value></data>
+  <data name="Past_Note_RedirectedFmt" xml:space="preserve"><value>{0} ({1}, linia {2}) duce în afara copiei proiectului; fișierul a fost scris în dosarul temporar.</value></data>
+  <data name="Past_Note_CommandsLeftOutFmt" xml:space="preserve"><value>Comenzi omise: {0}.</value></data>
+  <data name="Past_Note_CommandsRunFmt" xml:space="preserve"><value>Comenzi ale versiunii vechi care au rulat: {0}.</value></data>
+  <data name="Past_Note_TemporaryFolder" xml:space="preserve"><value>Dosarul temporar stabilit în therion.ini al proiectului nu a fost folosit.</value></data>
+  <data name="Past_Note_ExternalFmt" xml:space="preserve"><value>{0} este în afara depozitului și a fost citit așa cum este azi.</value></data>
+  <data name="Past_Note_UnreadThenFmt" xml:space="preserve"><value>Necitite complet în versiunea veche, deci numerele ei pot fi prea mici: {0}</value></data>
+  <data name="Past_Note_UnreadTodayFmt" xml:space="preserve"><value>Necitite complet azi, deci numerele de azi pot fi prea mici: {0}</value></data>
+  <data name="Past_Build" xml:space="preserve"><value>Compilează</value></data>
+  <data name="Past_PickTitle" xml:space="preserve"><value>Compilează proiectul așa cum era</value></data>
+  <data name="Past_PickIntro" xml:space="preserve"><value>Alegeți o etichetă sau un commit:</value></data>
+  <data name="Past_PickOther" xml:space="preserve"><value>Sau scrieți un commit, o etichetă sau o ramură:</value></data>
+  <data name="Past_PickTagFmt" xml:space="preserve"><value>Eticheta {0}</value></data>
+  <data name="Past_ConfigurationTitle" xml:space="preserve"><value>Care thconfig?</value></data>
+  <data name="Past_ConfigurationFmt" xml:space="preserve"><value>{0} are mai multe. Alegeți-l pe cel de compilat:</value></data>
+  <data name="Past_CommandsTitle" xml:space="preserve"><value>Versiunea veche rulează comenzi</value></data>
+  <data name="Past_CommandsFmt" xml:space="preserve"><value>Compilarea versiunii {0} ar rula aceste comenzi pe calculatorul dumneavoastră:</value></data>
+  <data name="Past_CommandsWarning" xml:space="preserve"><value>Ele rulează cu drepturile dumneavoastră și pot schimba fișiere din afara dosarului temporar, inclusiv hărțile de azi. Încrederea acordată proiectului de azi nu le acoperă. Fără ele, hărțile și modelele se compilează la fel.</value></data>
+  <data name="Past_CommandsWithout" xml:space="preserve"><value>Compilează fără ele</value></data>
+  <data name="Past_CommandsRun" xml:space="preserve"><value>Rulează-le</value></data>
+  <data name="Past_TrustReason" xml:space="preserve"><value>ați cerut rularea comenzilor unei versiuni mai vechi a lui</value></data>
 </root>

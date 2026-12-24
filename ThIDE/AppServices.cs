@@ -224,6 +224,9 @@ internal static class AppServices
         // shell32 interop out of the views and lets the UI hide the entry where unsupported.
         services.AddSingleton<INativeContextMenuService>(_ => NativeContextMenuServiceFactory.Create());
 
+        // Local history: a copy of the project's files at every save, independent of git.
+        services.AddSingleton<ILocalHistoryService, LocalHistoryService>();
+
         // Active-document host (�7.3).
         services.AddSingleton<IDocumentService, DocumentService>();
         services.AddSingleton<IWorkspaceEditService, WorkspaceEditService>();
@@ -364,6 +367,12 @@ internal static class AppServices
         services.AddSingleton<ChangeReportViewModel>(sp => new ChangeReportViewModel(sp.GetRequiredService<IGitSurveyService>(), sp.GetService<IGitSyncService>(),
             sp.GetService<IPassageHighlightService>()));
         services.AddSingleton<ViewModels.Docking.ChangeReportToolViewModel>();
+        services.AddSingleton<IPastBuildDialogs, Views.PastBuildDialogs>();
+        services.AddSingleton<IPastBuildService>(sp => new PastBuildService(sp.GetRequiredService<IGitSurveyService>(),
+            sp.GetRequiredService<IAppSettingsService>(), sp.GetRequiredService<IWorkspaceSession>(), sp.GetRequiredService<ITherionCompiler>()));
+        services.AddSingleton<PastBuildViewModel>(sp => new PastBuildViewModel(sp.GetRequiredService<IPastBuildService>(),
+            sp.GetRequiredService<IPastBuildDialogs>(), sp.GetRequiredService<IWorkspaceTrustService>().EnsureTrustedAsync, sp.GetService<IGitSyncService>()));
+        services.AddSingleton<ViewModels.Docking.PastBuildToolViewModel>();
         services.AddSingleton<GitLogViewModel>(sp => new GitLogViewModel(sp.GetRequiredService<Therion.Vcs.GitCommandLog>()));
         services.AddSingleton<ViewModels.Docking.GitLogToolViewModel>();
         services.AddSingleton<IGitLineService>(sp => new GitLineService(sp.GetRequiredService<IGitService>(), sp.GetRequiredService<IDocumentService>()));
@@ -454,6 +463,7 @@ internal static class AppServices
         provider.GetRequiredService<ITelemetryService>();
         provider.GetRequiredService<IWorkspaceSession>();
         provider.GetRequiredService<IDocumentService>();
+        provider.GetRequiredService<ILocalHistoryService>();  // records from the first save on
         provider.GetRequiredService<ILayoutService>();
         provider.GetRequiredService<IAppSettingsService>();
         provider.GetRequiredService<IKeyboardShortcutService>();

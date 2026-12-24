@@ -72,7 +72,7 @@ public static class TherionCodeActions
                 ".thconfig" or ".thc" => "# created by ThIDE\n",
                 _ => "# created by ThIDE\n",
             };
-            File.WriteAllText(path, stub);
+            using (Therion.Workspace.Editing.FileChanges.Track(path)) File.WriteAllText(path, stub);
         }
         catch { /* best effort */ }
     }

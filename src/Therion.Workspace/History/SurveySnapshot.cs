@@ -64,8 +64,8 @@ public sealed record SnapshotShot(
     string File,
     int Line)
 {
-    /// <summary>Counts towards the cave's length: a measured shot, not a splay, duplicate or surface shot (as Therion counts it).</summary>
-    public bool CountsForLength => !IsSplay && !double.IsNaN(Length) && (Flags & (ShotFlags.Duplicate | ShotFlags.Surface)) == 0;
+    /// <summary>Counts towards the cave's length: a measured shot, not a splay, duplicate, surface or artificial shot (as Therion counts it).</summary>
+    public bool CountsForLength => !IsSplay && !double.IsNaN(Length) && (Flags & (ShotFlags.Duplicate | ShotFlags.Surface | ShotFlags.Artificial)) == 0;
 
     /// <summary>East / north / up metres from <see cref="From"/> to <see cref="To"/>, without declination.</summary>
     public (double X, double Y, double Z) Vector()

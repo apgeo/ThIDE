@@ -350,6 +350,81 @@
   <data name="Quality_ShowInBrowser" xml:space="preserve"><value>Show these in the Object Browser</value></data>
   <!-- Main window: extra menus -->
   <data name="Menu_File_ReopenTab" xml:space="preserve"><value>Reopen Closed Tab</value></data>
+  <!-- Local history -->
+  <data name="LocalHistory_Title" xml:space="preserve"><value>Local History</value></data>
+  <data name="LocalHistory_Menu" xml:space="preserve"><value>Local History…</value></data>
+  <data name="LocalHistory_MissingMenu" xml:space="preserve"><value>Deleted or Renamed Files…</value></data>
+  <data name="LocalHistory_WindowTitleFmt" xml:space="preserve"><value>Local History: {0}</value></data>
+  <data name="LocalHistory_HeaderFmt" xml:space="preserve"><value>Versions of {0}</value></data>
+  <data name="LocalHistory_Rows" xml:space="preserve"><value>Versions, newest first</value></data>
+  <data name="LocalHistory_IsCurrent" xml:space="preserve"><value>The file now</value></data>
+  <data name="LocalHistory_CompareCurrent" xml:space="preserve"><value>Compare with Current</value></data>
+  <data name="LocalHistory_ComparePair" xml:space="preserve"><value>Compare the Two Selected</value></data>
+  <data name="LocalHistory_ComparePairTip" xml:space="preserve"><value>Select two versions with Ctrl+click.</value></data>
+  <data name="LocalHistory_Restore" xml:space="preserve"><value>Restore</value></data>
+  <data name="LocalHistory_RestoreTip" xml:space="preserve"><value>Puts this version back. What the file holds now is kept as a version first.</value></data>
+  <data name="LocalHistory_BringBack" xml:space="preserve"><value>Bring Back</value></data>
+  <data name="LocalHistory_ShowVersions" xml:space="preserve"><value>Show Versions…</value></data>
+  <data name="LocalHistory_Now" xml:space="preserve"><value>Now</value></data>
+  <data name="LocalHistory_NowGone" xml:space="preserve"><value>Now (the file is gone)</value></data>
+  <data name="LocalHistory_Empty" xml:space="preserve"><value>No versions of this file yet. One is kept at every save, unless local history is off or the file is over the size limit (Settings ▸ Local History).</value></data>
+  <data name="LocalHistory_Binary" xml:space="preserve"><value>This version is not text, so it cannot be compared. It can be restored.</value></data>
+  <data name="LocalHistory_ReadFailedFmt" xml:space="preserve"><value>The local history could not be read: {0}</value></data>
+  <data name="LocalHistory_NoProject" xml:space="preserve"><value>Open a project first.</value></data>
+  <data name="LocalHistory_NoneMissing" xml:space="preserve"><value>No file with a local history is missing from this project.</value></data>
+  <data name="LocalHistory_MissingTitle" xml:space="preserve"><value>Deleted or Renamed Files</value></data>
+  <data name="LocalHistory_MissingIntro" xml:space="preserve"><value>Files of this project that have a local history and are no longer there. A file with the same content elsewhere in the project was probably renamed or moved.</value></data>
+  <data name="LocalHistory_GoneFmt" xml:space="preserve"><value>Gone since {0}</value></data>
+  <data name="LocalHistory_GoneUnknown" xml:space="preserve"><value>When it went is not known</value></data>
+  <data name="LocalHistory_LastFmt" xml:space="preserve"><value>Last version {0}</value></data>
+  <data name="LocalHistory_NowAtFmt" xml:space="preserve"><value>Same content now in {0}</value></data>
+  <data name="LocalHistory_UnsavedMessageFmt" xml:space="preserve"><value>{0} has unsaved changes in the editor. They are kept as a version first, then replaced by the version you restore.</value></data>
+  <data name="LocalHistory_NotRecordedFmt" xml:space="preserve"><value>Versions are not being kept: {0}. Your files are saved as usual.</value></data>
+  <data name="LocalHistory_UnreadableFmt" xml:space="preserve"><value>This version of {0} is missing or damaged in the local history. Nothing was changed.</value></data>
+  <data name="LocalHistory_FailedFmt" xml:space="preserve"><value>{0} could not be restored: {1}</value></data>
+  <data name="LocalHistory_UnsavedNotKeptFmt" xml:space="preserve"><value>The unsaved text of {0} has characters its encoding cannot hold, so it could not be kept. Nothing was changed: save or undo your edits first.</value></data>
+  <data name="LocalHistory_NotKeptFmt" xml:space="preserve"><value>What {0} holds now could not be kept first, so nothing was changed: {1}.</value></data>
+  <data name="LocalHistory_RestoredFmt" xml:space="preserve"><value>{0} is back to the version of {1}. To undo, restore the version below it.</value></data>
+  <data name="LocalHistory_BroughtBackFmt" xml:space="preserve"><value>{0} is back, with the version of {1}.</value></data>
+  <data name="Pref_LocalHistory" xml:space="preserve"><value>Local History</value></data>
+  <data name="Pref_LocalHistory_Enabled" xml:space="preserve"><value>Keep a version of the project's files at every save</value></data>
+  <data name="Pref_LocalHistory_Help" xml:space="preserve"><value>Also before ThIDE overwrites or deletes a file, and before git changes it. It works with or without git. Open it with Local History in the File menu or in a file's context menu. Turning it off keeps the versions there are.</value></data>
+  <data name="Pref_LocalHistory_Privacy" xml:space="preserve"><value>The versions are full copies of your survey files, including coordinates and notes. They are kept outside the project, unencrypted, on this computer, and stay there after you delete or move the project, until they are too old or you delete them here.</value></data>
+  <data name="Pref_LocalHistory_FolderFmt" xml:space="preserve"><value>Kept in: {0}</value></data>
+  <data name="Pref_LocalHistory_Days" xml:space="preserve"><value>Keep versions for (days)</value></data>
+  <data name="Pref_LocalHistory_MaxMb" xml:space="preserve"><value>Space for all projects together (MB)</value></data>
+  <data name="Pref_LocalHistory_MaxFileMb" xml:space="preserve"><value>Skip files larger than (MB)</value></data>
+  <data name="Pref_LocalHistory_LimitsHelp" xml:space="preserve"><value>Over the space limit, the oldest versions go first. The newest version of a file that still exists stays until it is too old.</value></data>
+  <data name="Pref_LocalHistory_UsedFmt" xml:space="preserve"><value>Space used: {0} for this project, {1} for all projects.</value></data>
+  <data name="Pref_LocalHistory_UsedAllFmt" xml:space="preserve"><value>Space used: {0} for all projects.</value></data>
+  <data name="Pref_LocalHistory_Delete" xml:space="preserve"><value>Delete Local History</value></data>
+  <data name="Pref_LocalHistory_DeleteOk" xml:space="preserve"><value>Delete</value></data>
+  <data name="Pref_LocalHistory_DeleteProject" xml:space="preserve"><value>Delete Local History of This Project…</value></data>
+  <data name="Pref_LocalHistory_DeleteAll" xml:space="preserve"><value>Delete Local History of All Projects…</value></data>
+  <data name="Pref_LocalHistory_DeleteProjectFmt" xml:space="preserve"><value>All kept versions of the files in {0} are deleted, also those of files you deleted. The files themselves stay as they are. This cannot be undone.</value></data>
+  <data name="Pref_LocalHistory_DeleteAllMessage" xml:space="preserve"><value>All kept versions of the files of every project are deleted, also those of files you deleted. The files themselves stay as they are. This cannot be undone.</value></data>
+  <data name="Pref_LocalHistory_DeleteFailedFmt" xml:space="preserve"><value>Not everything could be deleted: {0}</value></data>
+  <data name="LocalHistory_Cause_Edit" xml:space="preserve"><value>Changed by ThIDE</value></data>
+  <data name="LocalHistory_Before_Edit" xml:space="preserve"><value>Before ThIDE changed it</value></data>
+  <data name="LocalHistory_Cause_Save" xml:space="preserve"><value>Saved</value></data>
+  <data name="LocalHistory_Before_Save" xml:space="preserve"><value>Before a save</value></data>
+  <data name="LocalHistory_Cause_Undo" xml:space="preserve"><value>Undo or redo in the project</value></data>
+  <data name="LocalHistory_Before_Undo" xml:space="preserve"><value>Before undo or redo in the project</value></data>
+  <data name="LocalHistory_Cause_Assistant" xml:space="preserve"><value>Changed by the assistant</value></data>
+  <data name="LocalHistory_Before_Assistant" xml:space="preserve"><value>Before the assistant changed it</value></data>
+  <data name="LocalHistory_Cause_Import" xml:space="preserve"><value>Imported</value></data>
+  <data name="LocalHistory_Before_Import" xml:space="preserve"><value>Before an import</value></data>
+  <data name="LocalHistory_Cause_Export" xml:space="preserve"><value>Exported</value></data>
+  <data name="LocalHistory_Before_Export" xml:space="preserve"><value>Before an export wrote over it</value></data>
+  <data name="LocalHistory_Cause_Git" xml:space="preserve"><value>Changed by git</value></data>
+  <data name="LocalHistory_Before_Git" xml:space="preserve"><value>Before git changed it</value></data>
+  <data name="LocalHistory_Cause_Restore" xml:space="preserve"><value>Restored</value></data>
+  <data name="LocalHistory_Before_Restore" xml:space="preserve"><value>Before a restore</value></data>
+  <data name="LocalHistory_Cause_Delete" xml:space="preserve"><value>Deleted</value></data>
+  <data name="LocalHistory_Before_Delete" xml:space="preserve"><value>Before it was deleted</value></data>
+  <data name="LocalHistory_Cause_Unsaved" xml:space="preserve"><value>Unsaved text of the editor</value></data>
+  <data name="LocalHistory_Before_Unsaved" xml:space="preserve"><value>Unsaved text of the editor</value></data>
+  <!-- Main window: extra menus, continued -->
   <data name="Menu_File_RecentDirectories" xml:space="preserve"><value>Recent _Directories</value></data>
   <data name="Menu_View_Project" xml:space="preserve"><value>Overview (Dashboard / Surveys / Audit)</value></data>
   <data name="Tool_Project" xml:space="preserve"><value>Overview</value></data>
@@ -4170,4 +4245,91 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="MapiahLink_ChangesOff" xml:space="preserve"><value>Show Git Changes is off, so there are no changes to go through</value></data>
   <data name="Git_ShowChangesInMapiah" xml:space="preserve"><value>Show Changes in Mapiah</value></data>
   <data name="MapiahLink_ShowChangesFailed" xml:space="preserve"><value>Mapiah could not show the sketch. Check that it is installed (Settings → External Tools).</value></data>
+  <data name="Tool_PastBuild" xml:space="preserve"><value>As It Was</value></data>
+  <data name="Past_Menu" xml:space="preserve"><value>Compile the Project as It Was…</value></data>
+  <data name="Past_FromCommit" xml:space="preserve"><value>Compile as It Was Here</value></data>
+  <data name="Past_FromCommitTip" xml:space="preserve"><value>Compiles the project as it was at this commit with Therion, in a temporary folder, and compares its lengths and maps with today's. Your files are not changed.</value></data>
+  <data name="Git_Tag_BuildAsItWas" xml:space="preserve"><value>Compile as it was</value></data>
+  <data name="Git_Tag_BuildAsItWasTip" xml:space="preserve"><value>Compiles the project as it was at this tag with Therion, in a temporary folder, and compares its lengths and maps with today's.</value></data>
+  <data name="GitLog_Op_PastBuild" xml:space="preserve"><value>Compile as it was</value></data>
+  <data name="Past_Hint" xml:space="preserve"><value>Compiles an older version of the project with Therion in a temporary folder and compares its lengths and maps with today's. Start it from a commit in History, from a tag, or with Choose a Version.</value></data>
+  <data name="Past_TitleFmt" xml:space="preserve"><value>The project as it was: {0}</value></data>
+  <data name="Past_Step_Reading" xml:space="preserve"><value>Reading the version…</value></data>
+  <data name="Past_Step_Copying" xml:space="preserve"><value>Writing its files to a temporary folder…</value></data>
+  <data name="Past_Step_Comparing" xml:space="preserve"><value>Comparing the survey data with today's…</value></data>
+  <data name="Past_Step_Building" xml:space="preserve"><value>Therion is compiling the old version…</value></data>
+  <data name="Past_DoneFmt" xml:space="preserve"><value>Compiled with Therion {0}.</value></data>
+  <data name="Past_Cancelled" xml:space="preserve"><value>Canceled.</value></data>
+  <data name="Past_Problem" xml:space="preserve"><value>Problem</value></data>
+  <data name="Past_FailedFmt" xml:space="preserve"><value>The version could not be compiled: {0}</value></data>
+  <data name="Past_NoTherion" xml:space="preserve"><value>Therion was not found, so there are no maps to show. The numbers below are computed by ThIDE. Set the path in Settings ▸ External Tools.</value></data>
+  <data name="Past_TherionFailedFmt" xml:space="preserve"><value>Therion ended with an error (exit code {0}). The Log tab shows why.</value></data>
+  <data name="Past_NotStarted" xml:space="preserve"><value>Therion was not started: the old version needs files that git does not have. They are listed below.</value></data>
+  <data name="Past_NoSuchVersionFmt" xml:space="preserve"><value>There is no commit, tag or branch named “{0}”.</value></data>
+  <data name="Past_NoConfiguration" xml:space="preserve"><value>That version has no thconfig, so there is nothing to compile.</value></data>
+  <data name="Past_CannotCheckFmt" xml:space="preserve"><value>{0} was not compiled: ThIDE cannot make sure that compiling it would leave the files outside the temporary folder alone.</value></data>
+  <data name="Past_BuildAnyway" xml:space="preserve"><value>Compile Anyway</value></data>
+  <data name="Past_BuildAnywayTip" xml:space="preserve"><value>Starts Therion although files are missing. It will probably stop at the first one.</value></data>
+  <data name="Past_PickButton" xml:space="preserve"><value>Choose a Version…</value></data>
+  <data name="Past_Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="Past_RemoveTip" xml:space="preserve"><value>Clears the result and deletes the temporary folder with the old version's files and maps.</value></data>
+  <data name="Past_Tab_Result" xml:space="preserve"><value>Result</value></data>
+  <data name="Past_Tab_Log" xml:space="preserve"><value>Log</value></data>
+  <data name="Past_NoLog" xml:space="preserve"><value>Therion has not run.</value></data>
+  <data name="Past_MissingTitle" xml:space="preserve"><value>Missing from the old version</value></data>
+  <data name="Past_MissingFmt" xml:space="preserve"><value>{0} ({1}, line {2}): {3}.</value></data>
+  <data name="Past_MissingOptionalFmt" xml:space="preserve"><value>{0} ({1}, line {2}): {3}. A picture or sketch, so the compile goes on.</value></data>
+  <data name="Past_Missing_NotInVersion" xml:space="preserve"><value>not in git at that version (never added, or ignored)</value></data>
+  <data name="Past_Missing_OutsideRepository" xml:space="preserve"><value>outside the repository, and not on this computer</value></data>
+  <data name="Past_Missing_LfsPointer" xml:space="preserve"><value>kept with Git LFS, and not downloaded here</value></data>
+  <data name="Past_Missing_Submodule" xml:space="preserve"><value>in a submodule, which is not part of the copy</value></data>
+  <data name="Past_Missing_SymbolicLink" xml:space="preserve"><value>a symbolic link that leads out of that version, not followed</value></data>
+  <data name="Past_MissingButToday" xml:space="preserve"><value>Today's project has the file, but it may differ from the one of that time.</value></data>
+  <data name="Past_Col_Then" xml:space="preserve"><value>Then</value></data>
+  <data name="Past_Col_Today" xml:space="preserve"><value>Today</value></data>
+  <data name="Past_Col_Difference" xml:space="preserve"><value>Difference</value></data>
+  <data name="Past_MetresFmt" xml:space="preserve"><value>{0} m</value></data>
+  <data name="Past_Total_Length" xml:space="preserve"><value>Length (computed by ThIDE)</value></data>
+  <data name="Past_Total_LengthTherion" xml:space="preserve"><value>Length (reported by Therion)</value></data>
+  <data name="Past_OldLogFmt" xml:space="preserve"><value>{0} (from a compile older than today's files)</value></data>
+  <data name="Past_Total_Surveys" xml:space="preserve"><value>Surveys</value></data>
+  <data name="Past_Total_Shots" xml:space="preserve"><value>Shots</value></data>
+  <data name="Past_Total_Stations" xml:space="preserve"><value>Stations</value></data>
+  <data name="Past_Total_Splays" xml:space="preserve"><value>Splay shots</value></data>
+  <data name="Past_Total_Entrances" xml:space="preserve"><value>Entrances</value></data>
+  <data name="Past_OutputsTitle" xml:space="preserve"><value>Maps and models of the old version</value></data>
+  <data name="Past_OpenThen" xml:space="preserve"><value>Open the Old One</value></data>
+  <data name="Past_OpenToday" xml:space="preserve"><value>Open Today's</value></data>
+  <data name="Past_OpenThenNameFmt" xml:space="preserve"><value>Open the old {0}</value></data>
+  <data name="Past_OpenTodayNameFmt" xml:space="preserve"><value>Open today's {0}</value></data>
+  <data name="Past_Output_NoToday" xml:space="preserve"><value>Today's project has no such file.</value></data>
+  <data name="Past_Output_Today" xml:space="preserve"><value>Today's is up to date.</value></data>
+  <data name="Past_Output_TodayOld" xml:space="preserve"><value>Today's is older than today's survey files: compile the project to compare.</value></data>
+  <data name="Past_SurveysTitle" xml:space="preserve"><value>What changed from then to today, per survey</value></data>
+  <data name="Past_NoSurveyChanges" xml:space="preserve"><value>The survey data is the same as today's.</value></data>
+  <data name="Past_NotesTitle" xml:space="preserve"><value>Notes</value></data>
+  <data name="Past_Note_EntryFmt" xml:space="preserve"><value>Compiled from {0}.</value></data>
+  <data name="Past_Note_OtherEntryFmt" xml:space="preserve"><value>Today's project has no such thconfig, so its numbers are those of {0}.</value></data>
+  <data name="Past_Note_NoToday" xml:space="preserve"><value>Today's project has no thconfig to compare with.</value></data>
+  <data name="Past_Note_Saved" xml:space="preserve"><value>Today's numbers are read from the files as they are saved.</value></data>
+  <data name="Past_Note_RedirectedFmt" xml:space="preserve"><value>{0} ({1}, line {2}) leads out of the project's copy; the file was written into the temporary folder instead.</value></data>
+  <data name="Past_Note_CommandsLeftOutFmt" xml:space="preserve"><value>Commands left out: {0}.</value></data>
+  <data name="Past_Note_CommandsRunFmt" xml:space="preserve"><value>Commands of the old version that ran: {0}.</value></data>
+  <data name="Past_Note_TemporaryFolder" xml:space="preserve"><value>The temporary folder set in the project's therion.ini was not used.</value></data>
+  <data name="Past_Note_ExternalFmt" xml:space="preserve"><value>{0} is outside the repository and was read as it is today.</value></data>
+  <data name="Past_Note_UnreadThenFmt" xml:space="preserve"><value>Not read completely in the old version, so its numbers may be too small: {0}</value></data>
+  <data name="Past_Note_UnreadTodayFmt" xml:space="preserve"><value>Not read completely today, so today's numbers may be too small: {0}</value></data>
+  <data name="Past_Build" xml:space="preserve"><value>Compile</value></data>
+  <data name="Past_PickTitle" xml:space="preserve"><value>Compile the project as it was</value></data>
+  <data name="Past_PickIntro" xml:space="preserve"><value>Choose a tag or a commit:</value></data>
+  <data name="Past_PickOther" xml:space="preserve"><value>Or type a commit, a tag or a branch:</value></data>
+  <data name="Past_PickTagFmt" xml:space="preserve"><value>Tag {0}</value></data>
+  <data name="Past_ConfigurationTitle" xml:space="preserve"><value>Which thconfig?</value></data>
+  <data name="Past_ConfigurationFmt" xml:space="preserve"><value>{0} has several. Choose the one to compile:</value></data>
+  <data name="Past_CommandsTitle" xml:space="preserve"><value>The old version runs commands</value></data>
+  <data name="Past_CommandsFmt" xml:space="preserve"><value>Compiling {0} would run these commands on your computer:</value></data>
+  <data name="Past_CommandsWarning" xml:space="preserve"><value>They run with your permissions and can change files outside the temporary folder, today's maps too. Trusting today's project does not cover them. Without them, the maps and models are compiled all the same.</value></data>
+  <data name="Past_CommandsWithout" xml:space="preserve"><value>Compile Without Them</value></data>
+  <data name="Past_CommandsRun" xml:space="preserve"><value>Run Them</value></data>
+  <data name="Past_TrustReason" xml:space="preserve"><value>you asked to run the commands of an older version of it</value></data>
 </root>

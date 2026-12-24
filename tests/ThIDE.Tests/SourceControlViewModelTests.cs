@@ -300,6 +300,7 @@ public sealed class SourceControlViewModelTests
         public ChangeRange? LastIncoming { get; set; }
 #pragma warning disable CS0067
         public event EventHandler<ChangeRange>? WhatChangedRequested;
+        public event EventHandler<PastVersionChoice>? PastBuildRequested;
 #pragma warning restore CS0067
         public void ShowLastIncoming() => Calls.Add("last-incoming");
         public Task ExportBundleAsync() => Call("export-bundle");

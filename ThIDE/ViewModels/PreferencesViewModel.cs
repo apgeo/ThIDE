@@ -94,6 +94,15 @@ public partial class PreferencesViewModel : ObservableObject
         _ = git.LoadIdentityAsync();
     }
 
+    /// <summary>Preferences ▸ Local History (null when the window was opened without its service).</summary>
+    [ObservableProperty] private LocalHistoryPreferencesViewModel? _localHistory;
+
+    public void AttachLocalHistory(LocalHistoryPreferencesViewModel localHistory)
+    {
+        LocalHistory = localHistory;
+        _ = localHistory.RefreshAsync();
+    }
+
     public void AttachTrust(IWorkspaceTrustService trust)
     {
         _trust = trust;
@@ -360,6 +369,7 @@ public partial class PreferencesViewModel : ObservableObject
             new("visualization", Resources.Tr.Get("Pref_Visualization"), "preview map viewer pdf svg png live centreline plan elevation render"),
             new("external", Resources.Tr.Get("Pref_External"),    "therion loch aven survex mapiah blender path detect tool executable update link selection git"),
             new("git",      Resources.Tr.Get("Pref_Git"),         "git sync commit push pull fetch remote clone identity name email repository allowed folder public offline"),
+            new("localhistory", Resources.Tr.Get("Pref_LocalHistory"), "local history version snapshot backup restore undo deleted renamed file days size space privacy coordinates delete"),
             new("associations", Resources.Tr.Get("Pref_Associations"), "file association open with default extension .th .th2 thconfig register associate double click"),
             new("extensions", Resources.Tr.Get("Pref_Extensions"), "extension plugin hook script macro on save build open command run lsp cli enable disable performance mcp model context protocol server llm ai agent local token loopback"),
             new("debug",    Resources.Tr.Get("Pref_Debug"),       "debug webview webkit linux dmabuf compositing renderer blank white black box 3d viewer devtools inspector offscreen wayland nvidia"),
@@ -505,6 +515,7 @@ public partial class PreferencesViewModel : ObservableObject
     public bool IsVisualization => SelectedSection?.Id == "visualization";
     public bool IsExternal    => SelectedSection?.Id == "external";
     public bool IsGit         => SelectedSection?.Id == "git";
+    public bool IsLocalHistory => SelectedSection?.Id == "localhistory";
     public bool IsAssociations => SelectedSection?.Id == "associations";
     public bool IsExtensions  => SelectedSection?.Id == "extensions";
     public bool IsDebug       => SelectedSection?.Id == "debug";
@@ -524,6 +535,7 @@ public partial class PreferencesViewModel : ObservableObject
         OnPropertyChanged(nameof(IsVisualization));
         OnPropertyChanged(nameof(IsExternal));
         OnPropertyChanged(nameof(IsGit));
+        OnPropertyChanged(nameof(IsLocalHistory));
         OnPropertyChanged(nameof(IsAssociations));
         OnPropertyChanged(nameof(IsExtensions));
         OnPropertyChanged(nameof(IsDebug));
@@ -571,6 +583,7 @@ public partial class PreferencesViewModel : ObservableObject
     public void Apply()
     {
         Git?.Apply();
+        LocalHistory?.Apply();
         var code = LanguageCode;
         var editorFeatures = _settings.Current.EditorFeatures;
         foreach (var row in EditorFeatureRows)

@@ -95,6 +95,10 @@ public sealed class CommandPaletteProvider
         list.Add(VmCmd(L("Cmd_Cat_File"), L("Cmd_ClearRecentDirs"), _vm.ClearRecentDirectoriesCommand, "Icon.Folder"));
         list.Add(VmCmd(L("Cmd_Cat_File"), L("Cmd_Exit"), _vm.ExitCommand, "Icon.File"));
 
+        // ThIDE's own versions of the files, with or without git.
+        list.Add(VmCmd(L("Cmd_Cat_File"), L("LocalHistory_Menu"), _vm.LocalHistoryCommand, "Icon.Timer"));
+        list.Add(VmCmd(L("Cmd_Cat_File"), L("LocalHistory_MissingMenu"), _vm.MissingFilesCommand, "Icon.Timer"));
+
         // ---- Edit: the workspace-level undo of the last multi-file write ----
         if (_vm.CanUndoWorkspace) list.Add(VmCmd(L("Cmd_Cat_Edit"), _vm.WorkspaceUndoHeader, _vm.UndoWorkspaceCommand, "Icon.File"));
         if (_vm.CanRedoWorkspace) list.Add(VmCmd(L("Cmd_Cat_Edit"), _vm.WorkspaceRedoHeader, _vm.RedoWorkspaceCommand, "Icon.File"));
@@ -211,6 +215,7 @@ public sealed class CommandPaletteProvider
             list.Add(VmCmd(git, L("Git_Bundle_ImportMenu"), _vm.SourceControl.ImportBundleCommand, "Icon.Import"));
             list.Add(VmCmd(git, L("Git_History_Menu"), _vm.ToggleHistoryCommand, "Icon.Timer"));
             list.Add(VmCmd(git, L("Git_Report_Menu"), _vm.ToggleChangeReportCommand, "Icon.Timer"));
+            list.Add(VmCmd(git, L("Past_Menu"), _vm.PastBuild.PickCommand, "Icon.Build"));
             list.Add(VmCmd(git, L("GitLog_Menu"), _vm.ToggleGitLogCommand, "Icon.Search"));
             list.Add(VmCmd(git, L("Git_Branch_ShowMenu"), _vm.SourceControl.ShowBranchesCommand, "Icon.Branch"));
             list.Add(VmCmd(git, L("Git_Branch_NewMenu"), _vm.SourceControl.CreateBranchCommand, "Icon.Branch"));

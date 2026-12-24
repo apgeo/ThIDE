@@ -68,6 +68,13 @@ controls also need a localized `AutomationProperties.Name` (usually the tooltip'
 Tools that act on an element wait up to 5 s for it to appear, so a call right after a click doesn't
 race the UI.
 
+## Local history scenario
+
+`LocalHistoryUiTests` works in a folder without git: a save, the timeline (`#LocalHistory.Window`, rows
+as `role:ListItem;name~:Before a save`), Compare, Restore, a file deleted outside ThIDE and brought back
+(`#MissingFiles.BringBack`), and Delete in Preferences (`#Preferences.LocalHistory.*`). The versions land in
+the throw-away profile.
+
 ## Git scenarios
 
 `GitHistoryUiTests` and `GitPolishUiTests` build throw-away repositories from the invented fixture
@@ -78,6 +85,12 @@ Git log naming each operation (`#GitLog.Row.Operation`), the coordinates guard b
 (`#Git.Guard.*`), What changed from a commit (`#History.WhatChanged`, `#ChangeReport.*`) and
 **Combine additions** on a conflict (`#SourceControl.Conflict.Combine`). Git is allowed in the folder
 first through `#StatusBar.Git` and `#Confirm.Ok`.
+
+`PastBuildUiTests` builds an old version of the project (`#History.BuildAsItWas`, `#PastBuild.*`) with
+`tests/StubTherion`, a small program named `therion` that writes the outputs a thconfig asks for and a
+log. The profile names it in `external-tools.json`, because an installed Therion is found before PATH.
+`THIDE_UI_TEST_THERION` (a path) runs the scenario with a real Therion instead, and
+`THIDE_TEST_THERION` does the same for the real-Therion test in `ThIDE.Tests`.
 
 A test that needs more in the throw-away profile than settings writes it with
 `ThideApp.StartWithProfileAsync` (file name → content in the profile's ThIDE folder). The push guard

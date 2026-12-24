@@ -38,7 +38,13 @@ internal static class GitListParts
     public static ListBox List(IEnumerable<Control> rows, string automationId, double height)
     {
         var list = new ListBox { Height = height, SelectionMode = SelectionMode.Single };
-        foreach (var r in rows) list.Items.Add(r);
+        foreach (var r in rows)
+        {
+            // The item takes the row's name; otherwise a screen reader reads the row's type.
+            var item = new ListBoxItem { Content = r };
+            AutomationProperties.SetName(item, AutomationProperties.GetName(r) ?? (r as TextBlock)?.Text);
+            list.Items.Add(item);
+        }
         AutomationProperties.SetAutomationId(list, automationId);
         if (list.ItemCount > 0) list.SelectedIndex = 0;
         return list;
@@ -152,7 +158,7 @@ public sealed class GitTagListDialog : Window
 
     public GitTagListDialog(IReadOnlyList<TagInfo> tags)
     {
-        this.Setup(Tr.Get("Git_Tag_ListTitle"), 640, "Git.Tags");
+        this.Setup(Tr.Get("Git_Tag_ListTitle"), 780, "Git.Tags");
         var list = GitListParts.List(tags.Select(t => GitListParts.Row(t.Name + "  —  " + t.Subject,
                 t.ShortOid + "  ·  " + GitListParts.When(t.When), t.Name)),
             "Git.Tags.Items", 260);
@@ -172,19 +178,20 @@ public sealed class GitTagListDialog : Window
         }
         var create = Act("Git_Tag_New", "Git.Tags.New", TagAction.Create, needsTag: false);
         var open = Act("Git_Tag_Open", "Git.Tags.Open", TagAction.OpenReadOnly, needsTag: true);
+        var build = Act("Git_Tag_BuildAsItWas", "Git.Tags.BuildAsItWas", TagAction.BuildAsItWas, needsTag: true);
         var push = Act("Git_Tag_Push", "Git.Tags.Push", TagAction.Push, needsTag: true);
         var pushAll = Act("Git_Tag_PushAll", "Git.Tags.PushAll", TagAction.PushAll, needsTag: false);
         var delete = Act("Git_Tag_Delete", "Git.Tags.Delete", TagAction.Delete, needsTag: true);
         var close = GitDialogParts.Button(Tr.Get("Common_Close"), "Git.Tags.Close", isCancel: true);
         close.Click += (_, _) => Close();
-        void Enable() => open.IsEnabled = push.IsEnabled = delete.IsEnabled = Selected() is not null;
+        void Enable() => open.IsEnabled = build.IsEnabled = push.IsEnabled = delete.IsEnabled = Selected() is not null;
         list.SelectionChanged += (_, _) => Enable();
         Enable();
         pushAll.IsEnabled = tags.Count > 0;
         var body = GitDialogParts.Body(GitDialogParts.Text(Tr.Get("Git_Tag_ListIntro")));
         if (tags.Count == 0) body.Children.Add(GitDialogParts.Text(Tr.Get("Git_Tag_None"), "Git.Tags.None", dim: true));
         else body.Children.Add(list);
-        body.Children.Add(GitDialogParts.Buttons(create, open, push, pushAll, delete, close));
+        body.Children.Add(GitDialogParts.Buttons(create, open, build, push, pushAll, delete, close));
         Content = body;
         this.CloseOnEscape(Close);
     }

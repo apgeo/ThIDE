@@ -96,6 +96,7 @@ public sealed class MutationEngine(IWorkspaceHost host)
                     $"'{WorkspacePaths.ToRelative(root, dirtyPath)}' is open in the IDE with unsaved changes, so it "
                     + "cannot be edited safely right now. Ask the user to save (or close) it, then retry.");
 
+            using var cause = FileChanges.Because(FileChangeCause.Assistant);
             if (Commit(prepared, root) is { } writeFailure)
                 return ToolResult<MutationResult>.Failure(writeFailure);
         }
@@ -368,7 +369,8 @@ public sealed class MutationEngine(IWorkspaceHost host)
 
                 case CopyFile copy:
                     MakeFolder(Path.GetDirectoryName(copy.AbsolutePath));
-                    File.Copy(copy.SourceAbsolutePath, copy.AbsolutePath, overwrite: false);
+                    using (FileChanges.Track(copy.AbsolutePath))
+                        File.Copy(copy.SourceAbsolutePath, copy.AbsolutePath, overwrite: false);
                     break;
 
                 case CreateFile:
@@ -411,7 +413,8 @@ public sealed class MutationEngine(IWorkspaceHost host)
             if (Change is not CreateDirectory)
             {
                 if (_originalBytes is { } original) SourceFileIo.WriteOver(Change.AbsolutePath, original);
-                else File.Delete(Change.AbsolutePath);
+                else
+                    using (FileChanges.Track(Change.AbsolutePath)) File.Delete(Change.AbsolutePath);
             }
             RemoveMadeFolders();
         }

@@ -545,7 +545,8 @@ public partial class MainWindowViewModel : ViewModelBase
         SourceControlViewModel? sourceControl = null,
         HistoryViewModel? history = null,
         ChangeReportViewModel? changeReport = null,
-        MapiahLinkViewModel? mapiahLink = null)
+        MapiahLinkViewModel? mapiahLink = null,
+        PastBuildViewModel? pastBuild = null)
     {
         MapiahLink = mapiahLink;
         SourceControl = sourceControl ?? new SourceControlViewModel();
@@ -560,6 +561,8 @@ public partial class MainWindowViewModel : ViewModelBase
         ChangeReport = changeReport ?? new ChangeReportViewModel();
         ChangeReport.ShowRequested += (_, _) => OnUiThread(() => _factory.ShowToolById("ChangeReport"));
         History.WhatChangedRequested += (_, r) => OnUiThread(() => _ = ChangeReport.ShowAsync(r));
+        PastBuild = pastBuild ?? new PastBuildViewModel();
+        WirePastBuild(session);
         // A merge found in progress (a Sync that stopped on conflicts, or a project opened mid-merge):
         // the Merge Conflicts view shows itself.
         SourceControl.Conflicts.ShowRequested += (_, _) => OnUiThread(ToggleConflicts);
@@ -1381,7 +1384,8 @@ public partial class MainWindowViewModel : ViewModelBase
                 path => open.ContainsKey(path) || disk.Exists(path));
             var result = await Task.Run(() => Therion.Workspace.Flatten.SurveyFlattener.Flatten(entry, options, files)).ConfigureAwait(true);
 
-            await System.IO.File.WriteAllTextAsync(outPath, result.Text, new System.Text.UTF8Encoding(false)).ConfigureAwait(true);
+            using (FileChanges.Track(outPath, FileChangeCause.Export))
+                await System.IO.File.WriteAllTextAsync(outPath, result.Text, new System.Text.UTF8Encoding(false)).ConfigureAwait(true);
             if (writeStationNames)
                 await System.IO.File.WriteAllTextAsync(System.IO.Path.ChangeExtension(outPath, ".names.csv"), result.StationNamesCsv(),
                     new System.Text.UTF8Encoding(false)).ConfigureAwait(true);
@@ -1492,7 +1496,8 @@ public partial class MainWindowViewModel : ViewModelBase
             var outPath = await _picker.PickSaveFileAsync("Save imported Therion file", suggested).ConfigureAwait(true);
             if (string.IsNullOrEmpty(outPath)) return null;
             await CommitRawImportAsync(src).ConfigureAwait(true);
-            System.IO.File.WriteAllText(outPath, th);
+            using (FileChanges.Track(outPath, FileChangeCause.Import))
+                System.IO.File.WriteAllText(outPath, th);
             await _documents.OpenFileAsync(outPath).ConfigureAwait(true);
             StatusText = $"Imported {System.IO.Path.GetFileName(src)} → {System.IO.Path.GetFileName(outPath)}";
             return outPath;
@@ -1532,7 +1537,8 @@ public partial class MainWindowViewModel : ViewModelBase
             var suggested = "entrances" + GisExport.FileExtension(fmt);
             var outPath = await _picker.PickSaveFileAsync("Export entrances / fixed points", suggested).ConfigureAwait(true);
             if (string.IsNullOrEmpty(outPath)) return;
-            System.IO.File.WriteAllText(outPath, text);
+            using (FileChanges.Track(outPath, FileChangeCause.Export))
+                System.IO.File.WriteAllText(outPath, text);
             StatusText = $"Exported {GisExport.CollectPoints(model).Count} point(s) → {System.IO.Path.GetFileName(outPath)}";
         }
         catch (Exception ex) { StatusText = ex.Message; _log?.Warning($"GIS export failed: {ex.Message}"); _notifications.Error(Tr.Get("Notif_GisExportFailed"), ex.Message); }
@@ -1566,7 +1572,8 @@ public partial class MainWindowViewModel : ViewModelBase
         {
             var outPath = await _picker.PickSaveFileAsync($"Export {which} table", which + ext).ConfigureAwait(true);
             if (string.IsNullOrEmpty(outPath)) return;
-            System.IO.File.WriteAllText(outPath, text);
+            using (FileChanges.Track(outPath, FileChangeCause.Export))
+                System.IO.File.WriteAllText(outPath, text);
             StatusText = $"Exported {rows.Count} {which} row(s) → {System.IO.Path.GetFileName(outPath)}";
         }
         catch (Exception ex) { StatusText = ex.Message; _log?.Warning($"Table export failed: {ex.Message}"); _notifications.Error(Tr.Get("Notif_TableExportFailed"), ex.Message); }
@@ -1593,7 +1600,8 @@ public partial class MainWindowViewModel : ViewModelBase
             var outPath = await _picker.PickSaveFileAsync("Save fixed-stations Therion file", name + "_gps.th").ConfigureAwait(true);
             if (string.IsNullOrEmpty(outPath)) return;
             await CommitRawImportAsync(src).ConfigureAwait(true);
-            System.IO.File.WriteAllText(outPath, th);
+            using (FileChanges.Track(outPath, FileChangeCause.Import))
+                System.IO.File.WriteAllText(outPath, th);
             await _documents.OpenFileAsync(outPath).ConfigureAwait(true);
             StatusText = $"Imported GPX → {System.IO.Path.GetFileName(outPath)}";
         }
@@ -1616,7 +1624,8 @@ public partial class MainWindowViewModel : ViewModelBase
             var html = Therion.Semantics.SurveyReport.BuildHtml(model, name);
             var outPath = await _picker.PickSaveFileAsync("Save survey report", name + "-report.html").ConfigureAwait(true);
             if (string.IsNullOrEmpty(outPath)) return;
-            System.IO.File.WriteAllText(outPath, html);
+            using (FileChanges.Track(outPath, FileChangeCause.Export))
+                System.IO.File.WriteAllText(outPath, html);
             StatusText = $"Report written → {System.IO.Path.GetFileName(outPath)}";
             try { (AppServices.Provider.GetService(typeof(Therion.Build.IShellOpener)) as Therion.Build.IShellOpener)?.Open(outPath); }
             catch { /* opening is best-effort */ }
@@ -1644,7 +1653,8 @@ public partial class MainWindowViewModel : ViewModelBase
             var suggested = System.IO.Path.GetFileNameWithoutExtension(src) + "_surface.th";
             var outPath = await _picker.PickSaveFileAsync("Save Therion surface file", suggested).ConfigureAwait(true);
             if (string.IsNullOrEmpty(outPath)) return;
-            System.IO.File.WriteAllText(outPath, th);
+            using (FileChanges.Track(outPath, FileChangeCause.Import))
+                System.IO.File.WriteAllText(outPath, th);
             await _documents.OpenFileAsync(outPath).ConfigureAwait(true);
             StatusText = $"Generated surface from {System.IO.Path.GetFileName(src)}";
         }
@@ -1661,7 +1671,8 @@ public partial class MainWindowViewModel : ViewModelBase
         try
         {
             var id = System.IO.Path.GetFileNameWithoutExtension(outPath);
-            System.IO.File.WriteAllText(outPath, Th2Scaffold.NewScrap(id));
+            using (FileChanges.Track(outPath, FileChangeCause.Import))
+                System.IO.File.WriteAllText(outPath, Th2Scaffold.NewScrap(id));
             await _documents.OpenFileAsync(outPath).ConfigureAwait(true);
             var inputLine = Th2Scaffold.InputLine(System.IO.Path.GetFileName(outPath));
             ClipboardHelper.SetText(inputLine);
@@ -1700,6 +1711,22 @@ public partial class MainWindowViewModel : ViewModelBase
 
     /// <summary>Opens a file in the editor (for the dialogs that write a file and then show it).</summary>
     public Task OpenFileInEditorAsync(string path) => _documents.OpenFileAsync(path);
+
+    /// <summary>Raised to show the local history of a file (the view owns the window).</summary>
+    public event EventHandler<string>? LocalHistoryRequested;
+
+    /// <summary>Raised to list the project's deleted and renamed files that local history still has.</summary>
+    public event EventHandler? MissingFilesRequested;
+
+    /// <summary>Local History of a file; without one, of the file being edited.</summary>
+    [RelayCommand]
+    private void LocalHistory(string? path)
+    {
+        if ((path ?? ActiveDocumentPath) is { Length: > 0 } p) LocalHistoryRequested?.Invoke(this, p);
+    }
+
+    [RelayCommand]
+    private void MissingFiles() => MissingFilesRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>Raised to run "Link survey file" in the view (it owns the dialog and the pickers).</summary>
     public event EventHandler? LinkSurveyRequested;
@@ -1758,10 +1785,14 @@ public partial class MainWindowViewModel : ViewModelBase
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(sourceDest)!);
             // Guard against copying a file onto itself (e.g. scaffolding around a file already in place).
             if (!FilePaths.Comparer.Equals(System.IO.Path.GetFullPath(sourcePath), sourceDest))
-                System.IO.File.Copy(sourcePath, sourceDest, overwrite: true);
+                using (FileChanges.Track(sourceDest, FileChangeCause.Import))
+                    System.IO.File.Copy(sourcePath, sourceDest, overwrite: true);
 
             foreach (var f in plan.Files)
-                System.IO.File.WriteAllText(System.IO.Path.Combine(targetRoot, f.RelativePath), f.Content);
+            {
+                var target = System.IO.Path.Combine(targetRoot, f.RelativePath);
+                using (FileChanges.Track(target, FileChangeCause.Import)) System.IO.File.WriteAllText(target, f.Content);
+            }
 
             var thconfigPath = System.IO.Path.Combine(targetRoot, plan.ThconfigRelativePath);
             await _documents.OpenFileAsync(thconfigPath).ConfigureAwait(true);
