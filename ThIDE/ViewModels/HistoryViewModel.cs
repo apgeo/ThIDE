@@ -1,10 +1,11 @@
 // History: the commits of the repository, or of one file (following it across renames) or folder, a
 // page at a time (more load as the list is scrolled to its end or on "Load more"). A commit shows its
 // full message and the files it changed; a file opens its diff for that commit. Per commit: Revert (a
-// new commit that undoes it), Create tag here, New branch here and Copy hash. Plain list, newest first.
+// new commit that undoes it), Create tag here, New branch here and Copy hash. Newest first, with the
+// branches and merges drawn beside the list; the reading and the filters are in HistoryViewModel.Graph.cs.
 // With one commit selected, "What changed since this commit" (up to the last commit); with two (Ctrl+
 // click), "What changed between these commits": the survey report.
-// Reading is Therion.Vcs's GitLog; changes go through IGitSyncService.
+// Reading is Therion.Vcs's HistoryGraph and GitLog; changes go through IGitSyncService.
 
 using System;
 using System.Collections.ObjectModel;
@@ -20,32 +21,6 @@ using ThIDE.Resources;
 using ThIDE.Services;
 
 namespace ThIDE.ViewModels;
-
-/// <summary>One commit row.</summary>
-public sealed class HistoryCommitItem
-{
-    public HistoryCommitItem(HistoryEntry entry) => Entry = entry;
-
-    public HistoryEntry Entry { get; }
-    public string Oid => Entry.Oid;
-    public string ShortOid => Entry.ShortOid;
-    public string Subject => Entry.Subject;
-    public string Author => Entry.Author;
-    public string WhenText => Entry.When == DateTimeOffset.MinValue ? "" : Entry.When.LocalDateTime.ToString("g", CultureInfo.CurrentCulture);
-    public string Refs => Entry.Refs;
-    public bool HasRefs => Entry.Refs.Length > 0;
-    public bool IsMerge => Entry.IsMerge;
-    /// <summary>The author, the date, and in a file's history a rename.</summary>
-    public string Detail
-    {
-        get
-        {
-            var text = Author + "  ·  " + WhenText;
-            if (Entry.OldPath is { } old) text += "  ·  " + string.Format(Tr.Get("Git_History_RenamedFromFmt"), old);
-            return text;
-        }
-    }
-}
 
 /// <summary>One file a commit changed.</summary>
 public sealed class HistoryFileItem
@@ -83,7 +58,6 @@ public sealed partial class HistoryViewModel : ObservableObject
     private readonly Action<string>? _copy;
     private HistoryScope _scope = HistoryScope.Repository;
     private string? _scopeFullPath;
-    private string? _nextPath;
     private string? _loadedHead;
     private int _generation;
     private CancellationTokenSource? _detailsCts;
@@ -188,7 +162,7 @@ public sealed partial class HistoryViewModel : ObservableObject
     public string? ScopeFullPath => _scopeFullPath;
 
     private void UpdateScopeText() => ScopeText = _scopeFullPath is { } p
-        ? string.Format(Tr.Get(_scope.IsFile ? "Git_History_FileFmt" : "Git_History_FolderFmt"), Path.GetFileName(Path.TrimEndingDirectorySeparator(p)))
+        ? string.Format(Tr.Get(_scope.IsFile || !Directory.Exists(p) ? "Git_History_FileFmt" : "Git_History_FolderFmt"), Path.GetFileName(Path.TrimEndingDirectorySeparator(p)))
         : Tr.Get("Git_History_Repository");
 
     // ---- showing ---------------------------------------------------------------------------
@@ -203,12 +177,19 @@ public sealed partial class HistoryViewModel : ObservableObject
     public Task ShowCommitAsync(string? fullPath, string oid) => ShowAsync(fullPath, oid, null);
 
     [RelayCommand]
-    private Task ShowRepository() => ShowAsync(null, null, null);
+    private Task ShowRepository()
+    {
+        SetFilters("", FilterAuthor, FilterText);
+        SetScope("");
+        return ReloadAsync(SelectedCommit?.Oid, null);
+    }
 
     private async Task ShowAsync(string? fullPath, string? selectOid, string? hint)
     {
         ShowRequested?.Invoke(this, EventArgs.Empty);
         var snap = _git?.Current ?? GitSnapshot.Nothing;
+        // Asked for from elsewhere: the whole story, not what the filters were last set to.
+        SetFilters("", "", "");
         _scopeFullPath = null;
         _scope = HistoryScope.Repository;
         if (fullPath is not null && snap.Index.Relative(Path.GetFullPath(fullPath)) is { Length: > 0 } rel)
@@ -216,6 +197,7 @@ public sealed partial class HistoryViewModel : ObservableObject
             var full = Path.GetFullPath(fullPath);
             _scopeFullPath = full;
             _scope = new HistoryScope(rel, IsFile: !Directory.Exists(full));
+            SetFilters(rel, "", "");
         }
         IsFiltered = _scopeFullPath is not null;
         UpdateScopeText();
@@ -225,85 +207,22 @@ public sealed partial class HistoryViewModel : ObservableObject
     [RelayCommand]
     private Task Refresh() => ReloadAsync(SelectedCommit?.Oid, null);
 
-    private async Task ReloadAsync(string? selectOid, string? hint)
-    {
-        var generation = ++_generation;
-        Commits.Clear();
-        Files.Clear();
-        SelectedCommit = null;
-        HasMore = false;
-        _nextPath = null;
-        SetMessage(hint ?? "");
-        var snap = _git?.Current ?? GitSnapshot.Nothing;
-        if (_git is null || snap.State != GitRepoState.Ready)
-        {
-            SetMessage(Tr.Get(snap.State == GitRepoState.NotAllowed ? "Git_Panel_NotAllowed" : "Git_History_NotReady"));
-            return;
-        }
-        _loadedHead = snap.Status.Branch.Oid;
-        await LoadPageAsync(generation).ConfigureAwait(true);
-        if (generation != _generation) return;
-        if (Commits.Count == 0 && !HasMessage) SetMessage(Tr.Get("Git_History_Empty"));
-        if (selectOid is null) return;
-        // Look for the commit in further pages (blame may name an old one), up to a limit.
-        for (int pages = 0; pages < 20; pages++)
-        {
-            var hit = Commits.FirstOrDefault(c => c.Oid.StartsWith(selectOid, StringComparison.OrdinalIgnoreCase));
-            if (hit is not null)
-            {
-                SelectedCommit = hit;
-                ScrollToRequested?.Invoke(this, hit);
-                return;
-            }
-            if (!HasMore) return;
-            await LoadPageAsync(generation).ConfigureAwait(true);
-            if (generation != _generation) return;
-        }
-    }
-
-    [RelayCommand]
-    private Task LoadMore() => IsLoading || !HasMore ? Task.CompletedTask : LoadPageAsync(_generation);
-
-    private async Task LoadPageAsync(int generation)
-    {
-        if (_git is null || _git.Current is not { State: GitRepoState.Ready, Repository: { } repo }) return;
-        if (await _git.GetRunnerAsync().ConfigureAwait(true) is not { } runner) return;
-        IsLoading = true;
-        try
-        {
-            var page = await new GitLog(runner, repo).ReadAsync(_scope, Commits.Count, PageSize, _nextPath).ConfigureAwait(true);
-            if (generation != _generation) return;
-            foreach (var e in page.Entries) Commits.Add(new HistoryCommitItem(e));
-            HasMore = page.HasMore;
-            _nextPath = page.NextPath;
-        }
-        catch (Exception ex) when (ex is GitCommandException or GitNotAllowedException)
-        {
-            if (generation == _generation) SetMessage(string.Format(Tr.Get("Git_Panel_ErrorFmt"), ex.Message));
-        }
-        finally
-        {
-            if (generation == _generation) IsLoading = false;
-        }
-    }
-
     private void SetMessage(string text)
     {
         Message = text;
         HasMessage = text.Length > 0;
     }
 
-    /// <summary>New commits (a commit, pull, switch): the list reloads, keeping the selection.</summary>
+    /// <summary>The repository changed (a commit, pull, switch, fetch, new tag): the list follows.</summary>
     private void OnGitChanged()
     {
         var snap = _git?.Current ?? GitSnapshot.Nothing;
         UpdateCommands();
-        if (snap.State != GitRepoState.Ready || snap.Status.Branch.Oid == _loadedHead) return;
+        if (snap.State != GitRepoState.Ready) return;
         // Not read yet (a repository just opened, the view restored with the layout): the whole
-        // repository's history, quietly, when the app asked for that. Read before: again, keeping
-        // the selection.
-        if (_loadedHead is null && !LoadWhenReady) return;
-        _ = ReloadAsync(SelectedCommit?.Oid, null);
+        // repository's history, quietly, when the app asked for that. Read before: what changed.
+        if (_refs is not null || IsLoading) RefsChecked = CheckRefsAsync();
+        else if (_loadedHead is null ? LoadWhenReady : snap.Status.Branch.Oid != _loadedHead) _ = ReloadAsync(SelectedCommit?.Oid, null);
     }
 
     // ---- the selected commit ---------------------------------------------------------------
@@ -322,7 +241,8 @@ public sealed partial class HistoryViewModel : ObservableObject
         var calm = _sync is not null && snap.State == GitRepoState.Ready && snap.Status.Operation == GitOperation.None
             && !snap.Status.HasConflicts && !(_sync?.IsBusy ?? false);
         CanChange = calm && SelectedCommit is not null;
-        CanRevert = CanChange && SelectedCommit is { IsMerge: false };
+        // A commit of another branch has nothing to undo here (while that is still being read: not offered).
+        CanRevert = CanChange && SelectedCommit is { IsMerge: false, IsElsewhere: false } && (_marks is not null || !AllBranches);
     }
 
     private async Task LoadDetailsAsync(HistoryCommitItem? item)
@@ -336,7 +256,7 @@ public sealed partial class HistoryViewModel : ObservableObject
         }
         var e = item.Entry;
         var details = e.Message + "\n\n" + e.Oid + "\n" + e.Author + (e.AuthorEmail.Length > 0 ? " <" + e.AuthorEmail + ">" : "") + "  ·  " + item.WhenText;
-        if (e.Refs.Length > 0) details += "\n" + e.Refs;
+        if (item.Labels.Count > 0) details += "\n" + string.Join(", ", item.Labels.Select(l => l.Description));
         if (e.IsMerge) details += "\n" + Tr.Get("Git_History_MergeNote");
         Details = details;
         if (_git?.Current is not { State: GitRepoState.Ready, Repository: { } repo }) return;

@@ -210,14 +210,17 @@ public sealed class GitRunner
     /// in <paramref name="folder"/> (git must be allowed there) or, when null, outside any repository.
     /// The input is never recorded in the log.
     /// </summary>
-    public async Task<GitResult> RunWithInputAsync(string? folder, IReadOnlyList<string> args, string input, CancellationToken ct = default)
+    public Task<GitResult> RunWithInputAsync(string? folder, IReadOnlyList<string> args, string input, CancellationToken ct = default) =>
+        RunWithInputAsync(folder, args, input, new GitRunOptions { Interactive = false }, ct);
+
+    /// <inheritdoc cref="RunWithInputAsync(string, IReadOnlyList{string}, string, CancellationToken)"/>
+    public async Task<GitResult> RunWithInputAsync(string? folder, IReadOnlyList<string> args, string input, GitRunOptions options, CancellationToken ct = default)
     {
-        var options = new GitRunOptions { Interactive = false };
         if (folder is null)
         {
             var neutral = NeutralDirectory();
             var spec = new ProcessSpec(GitPath, OutsideArgs(args), WorkingDirectory: neutral, Environment: OutsideEnvironment(options, neutral),
-                Timeout: LocalTimeout) { StandardInput = input };
+                Timeout: options.Timeout ?? LocalTimeout) { StandardInput = input };
             return await StartAsync(spec, options, ct).ConfigureAwait(false);
         }
         var full = Path.GetFullPath(folder);

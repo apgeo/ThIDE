@@ -3496,6 +3496,34 @@ Stop tracking them? They stay on this computer, but the next commit removes them
   <data name="Git_History_DiffTitleFmt" xml:space="preserve"><value>{0} in commit {1}</value></data>
   <data name="Git_History_NoFileBefore" xml:space="preserve"><value>(the file did not exist yet)</value></data>
   <data name="Git_History_FileDeleted" xml:space="preserve"><value>(the commit deleted the file)</value></data>
+  <data name="Git_History_CurrentBranch" xml:space="preserve"><value>Current branch</value></data>
+  <data name="Git_History_AllBranches" xml:space="preserve"><value>All branches</value></data>
+  <data name="Git_History_BranchChoice" xml:space="preserve"><value>Branches shown</value></data>
+  <data name="Git_History_BranchChoiceTip" xml:space="preserve"><value>Show only what the current branch contains, or every branch and tag</value></data>
+  <data name="Git_History_Filter" xml:space="preserve"><value>Filter</value></data>
+  <data name="Git_History_FilterTip" xml:space="preserve"><value>Show only some commits: by file or folder, author, or words in the message. Closing it shows every commit again.</value></data>
+  <data name="Git_History_FilterPath" xml:space="preserve"><value>File or folder</value></data>
+  <data name="Git_History_FilterAuthor" xml:space="preserve"><value>Author</value></data>
+  <data name="Git_History_FilterText" xml:space="preserve"><value>Text in the message</value></data>
+  <data name="Git_History_FilterClear" xml:space="preserve"><value>Clear</value></data>
+  <data name="Git_History_FilterClearTip" xml:space="preserve"><value>Empty the filters and show every commit</value></data>
+  <data name="Git_History_FilterStatusFmt" xml:space="preserve"><value>{0} of {1} commits. Dashed lines pass over commits that are not shown.</value></data>
+  <data name="Git_History_NoMatch" xml:space="preserve"><value>No commit matches the filters.</value></data>
+  <data name="Git_History_OutsideFmt" xml:space="preserve"><value>“{0}” is not in this repository.</value></data>
+  <data name="Git_Graph_YouAreHere" xml:space="preserve"><value>you are here</value></data>
+  <data name="Git_Graph_CurrentBranchFmt" xml:space="preserve"><value>current branch {0}</value></data>
+  <data name="Git_Graph_LocalBranchFmt" xml:space="preserve"><value>branch {0}</value></data>
+  <data name="Git_Graph_RemoteBranchFmt" xml:space="preserve"><value>remote branch {0}</value></data>
+  <data name="Git_Graph_TagFmt" xml:space="preserve"><value>tag {0}</value></data>
+  <data name="Git_Graph_CurrentPosition" xml:space="preserve"><value>current position</value></data>
+  <data name="Git_Graph_MergeFmt" xml:space="preserve"><value>merge of {0} into {1}</value></data>
+  <data name="Git_Graph_MergeOfFmt" xml:space="preserve"><value>merge of {0}</value></data>
+  <data name="Git_Graph_NotPushed" xml:space="preserve"><value>not pushed yet</value></data>
+  <data name="Git_Graph_NotPulled" xml:space="preserve"><value>not pulled yet</value></data>
+  <data name="Git_Graph_Elsewhere" xml:space="preserve"><value>not on the current branch</value></data>
+  <data name="Git_Graph_SplitsFmt" xml:space="preserve"><value>{0} lines of work start here</value></data>
+  <data name="Git_Graph_LaneFmt" xml:space="preserve"><value>column {0}, {1} lines of work side by side</value></data>
+  <data name="Git_Graph_Hidden" xml:space="preserve"><value>older commits in between are not shown</value></data>
   <data name="Git_Blame_Menu" xml:space="preserve"><value>Blame (who changed each line)</value></data>
   <data name="Git_Blame_Name" xml:space="preserve"><value>Blame</value></data>
   <data name="Git_Blame_NotCommitted" xml:space="preserve"><value>Not committed yet</value></data>
