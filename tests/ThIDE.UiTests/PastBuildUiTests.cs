@@ -97,7 +97,7 @@ public class PastBuildUiTests
 
             // Its log, and the old map in the map viewer.
             await app.InvokeAsync("#PastBuild.Tab.Log", "select");
-            await app.WaitAsync("#PastBuild.Log >> role:ListItem;name~:configuration file");
+            await app.WaitAsync("#PastBuild.Log >> role:ListItem;name~:therion");
             await app.InvokeAsync("#PastBuild.Tab.Result", "select");
             await app.InvokeAsync("name:Open the old demo.pdf");
             await Task.Delay(2000);
