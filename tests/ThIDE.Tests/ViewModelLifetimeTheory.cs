@@ -74,9 +74,9 @@ public sealed class ViewModelLifetimeTheory : IAsyncLifetime
         // Preferences ▸ Git: reads the settings once and subscribes to nothing.
         ["GitPreferencesViewModel"] = t => new(new GitPreferencesViewModel(t._settings), null),
         // Local history: the windows follow the service and let go when they close; the view-models subscribe to nothing.
-        ["LocalHistoryViewModel"] = t => { var vm = new LocalHistoryViewModel(t._localHistory, t.P("a.th"), t._documents); _ = vm.RefreshAsync(); return new(vm, null); },
-        ["MissingFilesViewModel"] = t => { var vm = new MissingFilesViewModel(t._localHistory, t._documents); _ = vm.RefreshAsync(); return new(vm, null); },
-        ["LocalHistoryPreferencesViewModel"] = t => { var vm = new LocalHistoryPreferencesViewModel(t._settings, t._localHistory); _ = vm.RefreshAsync(); return new(vm, null); },
+        ["LocalHistoryViewModel"] = t => { var vm = new LocalHistoryViewModel(t._localHistory, t.P("a.th"), t._documents); Finish(vm.RefreshAsync); return new(vm, null); },
+        ["MissingFilesViewModel"] = t => { var vm = new MissingFilesViewModel(t._localHistory, t._documents); Finish(vm.RefreshAsync); return new(vm, null); },
+        ["LocalHistoryPreferencesViewModel"] = t => { var vm = new LocalHistoryPreferencesViewModel(t._settings, t._localHistory); Finish(vm.RefreshAsync); return new(vm, null); },
         ["FileDocumentViewModel"] = t =>
         {
             var vm = new FileDocumentViewModel(t.P("a.th"), File.ReadAllText(t.P("a.th")), new MeasurementsViewModel(), settings: t._settings);
@@ -115,6 +115,10 @@ public sealed class ViewModelLifetimeTheory : IAsyncLifetime
             return new(vm, vm.Dispose);
         },
     };
+
+    // Run to its end before the view-model is closed: on a busy machine a read still queued would hold it
+    // longer than the test waits. Off this thread's context, so waiting cannot block it.
+    private static void Finish(Func<Task> work) => Task.Run(work).GetAwaiter().GetResult();
 
     private LinkSurveyViewModel NewLink() =>
         new(new LinkSurveyEnvironment(_session.Model!, _project.Path, ReadText, _ => [], (_, _) => false, _editor,
