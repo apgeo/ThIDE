@@ -84,6 +84,10 @@ public sealed class GitLog
     public async Task<HistoryPage> ReadAsync(HistoryScope scope, int skip, int count, string? carryPath = null, CancellationToken ct = default)
     {
         if (await HeadAsync(ct).ConfigureAwait(false) is null) return new HistoryPage([], false, null);
+        // With --follow, git's --skip counts every commit, also those that did not touch the file: the
+        // page would start too early and repeat commits. So a file's newer commits are read and dropped.
+        int drop = scope is { IsFile: true, Path: not null } ? skip : 0;
+        if (drop > 0) { count += drop; skip = 0; }
         var args = new List<string> { "log", "-z", "--no-show-signature", "--no-color", "--decorate=short", Format,
             "--skip=" + skip.ToString(CultureInfo.InvariantCulture), "-n", (count + 1).ToString(CultureInfo.InvariantCulture) };
         if (scope.Path is { } path && scope.IsFile)
@@ -97,6 +101,7 @@ public sealed class GitLog
         var entries = GitLogParser.Parse(r.Output).ToList();
         var more = entries.Count > count;
         if (more) entries.RemoveRange(count, entries.Count - count);
+        entries.RemoveRange(0, Math.Min(drop, entries.Count));
         string? next = null;
         if (scope.IsFile && scope.Path is { } file)
             (entries, next) = GitLogParser.TrackPath(entries, carryPath ?? file);
