@@ -11,6 +11,17 @@ namespace ThIDE.UiTests;
 /// </summary>
 public class BlenderPanelTests
 {
+    /// <summary>A <see cref="UiFactAttribute"/> for a test whose render goes to the stub
+    /// Blender. Windows cannot start the stub (a script) as <c>blender.exe</c>, so the test says
+    /// it was skipped there.</summary>
+    private sealed class StubBlenderFactAttribute : FactAttribute
+    {
+        public StubBlenderFactAttribute()
+            => Skip = UiFactAttribute.SkipReason(Environment.GetEnvironmentVariable("THIDE_UI_TESTS"),
+                   Environment.GetEnvironmentVariable("DISPLAY"), OperatingSystem.IsLinux())
+               ?? (OperatingSystem.IsWindows() ? "UI test: the stub Blender does not run on Windows." : null);
+    }
+
     private static bool OnPath(string tool) =>
         (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator)
             .Any(d => File.Exists(Path.Combine(d, OperatingSystem.IsWindows() ? tool + ".exe" : tool)));
@@ -25,10 +36,19 @@ public class BlenderPanelTests
         return dir;
     }
 
-    /// <summary><see cref="DemoCave"/>, built with Therion.</summary>
+    /// <summary><see cref="DemoCave"/>, built: with Therion, or, where there is none, with the
+    /// model Therion made of the same cave (fixture demo-cave-model), so that the panel's tests
+    /// run there too. Only a test that has the app itself run Therion needs it installed.</summary>
     private static async Task<string> BuiltDemoCaveAsync()
     {
         var dir = DemoCave();
+        var model = Path.Combine(dir, "demo.lox");
+        if (!OnPath("therion"))
+        {
+            File.Copy(Path.Combine(ThideApp.CopyFixture("demo-cave-model"), "demo.lox"), model);
+            File.SetLastWriteTimeUtc(model, DateTime.UtcNow); // newer than the sources
+            return dir;
+        }
         var psi = new ProcessStartInfo("therion", "demo.thconfig")
         {
             WorkingDirectory = dir,
@@ -37,7 +57,7 @@ public class BlenderPanelTests
         };
         using var therion = Process.Start(psi)!;
         await therion.WaitForExitAsync();
-        Assert.True(File.Exists(Path.Combine(dir, "demo.lox")), "Therion did not write demo.lox");
+        Assert.True(File.Exists(model), "Therion did not write demo.lox");
         return dir;
     }
 
@@ -66,10 +86,9 @@ public class BlenderPanelTests
         await app.WaitAsync("#Blender.Render;state:enabled");
     }
 
-    [UiFact]
+    [StubBlenderFact]
     public async Task Render_with_a_stub_Blender_writes_the_output_and_marks_the_workspace_lead()
     {
-        if (!OnPath("therion")) return; // the panel needs a built model
         var dir = await BuiltDemoCaveAsync();
         var renders = Path.Combine(dir, "renders");
         var scripts = Path.Combine(dir, "stub-scripts");
@@ -106,10 +125,9 @@ public class BlenderPanelTests
         });
     }
 
-    [UiFact]
+    [StubBlenderFact]
     public async Task A_failed_render_keeps_its_log_in_the_cache_folder_the_test_gave_the_app()
     {
-        if (!OnPath("therion")) return;
         var dir = await BuiltDemoCaveAsync();
         var environment = new Dictionary<string, string>
         {
@@ -133,10 +151,9 @@ public class BlenderPanelTests
         Assert.True(File.Exists(log), log);
     }
 
-    [UiFact]
+    [StubBlenderFact]
     public async Task A_title_and_captions_typed_into_the_panel_are_written_over_the_movie_and_as_subtitles()
     {
-        if (!OnPath("therion")) return;
         var dir = await BuiltDemoCaveAsync();
         var renders = Path.Combine(dir, "renders");
         var scripts = Path.Combine(dir, "stub-scripts");
@@ -201,10 +218,9 @@ public class BlenderPanelTests
         });
     }
 
-    [UiFact]
+    [StubBlenderFact]
     public async Task Preview_writes_a_draft_and_the_script_generator_can_still_be_chosen()
     {
-        if (!OnPath("therion")) return;
         var dir = await BuiltDemoCaveAsync();
         var renders = Path.Combine(dir, "renders");
         var scripts = Path.Combine(dir, "stub-scripts");
@@ -252,7 +268,6 @@ public class BlenderPanelTests
     [UiFact]
     public async Task The_script_generators_self_contained_script_carries_the_meshes_only_when_asked_to()
     {
-        if (!OnPath("therion")) return;
         var dir = await BuiltDemoCaveAsync();
         var exports = Path.Combine(dir, "exports");
         var environment = new Dictionary<string, string>
@@ -317,10 +332,9 @@ public class BlenderPanelTests
         return [.. head, .. Enumerable.Repeat(new byte[] { 128, 128, 128, 129 }, 8).SelectMany(pixel => pixel)];
     }
 
-    [UiFact]
+    [StubBlenderFact]
     public async Task The_light_the_reveal_the_annotations_and_the_texts_set_in_the_panel_are_in_the_scene_that_is_rendered()
     {
-        if (!OnPath("therion")) return;
         var dir = await BuiltDemoCaveAsync();
         var renders = Path.Combine(dir, "renders");
         var scripts = Path.Combine(dir, "stub-scripts");
@@ -417,10 +431,9 @@ public class BlenderPanelTests
         });
     }
 
-    [UiFact]
+    [StubBlenderFact]
     public async Task Export_and_Open_in_Blender_give_the_scene_that_Render_shows()
     {
-        if (!OnPath("therion")) return;
         var dir = await BuiltDemoCaveAsync();
         var exports = Path.Combine(dir, "exports");
         var scripts = Path.Combine(dir, "stub-scripts");
@@ -579,7 +592,6 @@ public class BlenderPanelTests
     [UiFact]
     public async Task The_storyboard_tab_edits_the_films_texts_saves_a_composite_and_lists_a_tours_branches()
     {
-        if (!OnPath("therion")) return;
         var dir = await BuiltDemoCaveAsync();
         await using var app = await ThideApp.StartAsync(dir, "demo.thconfig");
         await OpenPanelAsync(app, Path.Combine(dir, "renders"));
@@ -617,7 +629,7 @@ public class BlenderPanelTests
     [UiFact]
     public async Task Render_with_the_real_Blender_writes_a_video()
     {
-        if (!OnPath("therion") || !OnPath("blender")) return;
+        if (!OnPath("blender")) return;
         if (Environment.GetEnvironmentVariable("THIDE_BLENDER_SMOKE") != "1") return; // seconds of CPU rendering
         var dir = await BuiltDemoCaveAsync();
         var renders = Path.Combine(dir, "renders");
@@ -634,5 +646,59 @@ public class BlenderPanelTests
         await app.WaitAsync("role:Text;name:Render complete.", timeoutMs: 300_000);
         var video = Assert.Single(Directory.GetFiles(renders, "*.mp4"));
         Assert.True(new FileInfo(video).Length > 0);
+    }
+
+    [UiFact]
+    public async Task A_cancelled_render_with_the_real_Blender_keeps_its_frames_to_discard_or_to_go_on()
+    {
+        if (!OnPath("blender")) return;
+        if (Environment.GetEnvironmentVariable("THIDE_BLENDER_SMOKE") != "1") return; // a minute of CPU rendering
+        var dir = await BuiltDemoCaveAsync();
+        var renders = Path.Combine(dir, "renders");
+
+        await using var app = await ThideApp.StartAsync(dir, "demo.thconfig");
+        await OpenPanelAsync(app, renders);
+        await app.SetTextAsync("#Blender.Width", "320");
+        await app.SetTextAsync("#Blender.Height", "180");
+        await app.SetTextAsync("#Blender.Samples", "16");
+        await app.SetTextAsync("#Blender.Fps", "8");
+        await app.SetTextAsync("#Blender.Duration", "6");
+        var queue = Path.Combine(app.CacheDirectory, "ThIDE", "blender-jobs", "queue");
+
+        // Renders until a few frames are written, cancels, and finds the job's row in the queue
+        // (on the storyboard tab); returns the folder its frames are in.
+        async Task<string> CancelledRenderAsync()
+        {
+            await app.WaitAsync("#Blender.Render;state:enabled");
+            await app.InvokeAsync("#Blender.Render");
+            var limit = DateTime.UtcNow.AddMinutes(5);
+            while (!Directory.Exists(queue) || Directory.GetFiles(queue, "frame_*.png", SearchOption.AllDirectories)
+                       .Count(f => new FileInfo(f).Length > 0) < 3)
+            {
+                Assert.True(DateTime.UtcNow < limit, "no frames after five minutes");
+                await Task.Delay(100);
+            }
+            await app.InvokeAsync("#Blender.Cancel");
+            await app.InvokeAsync("#Blender.Tab.Storyboard", "select");
+            await app.WaitAsync("#Blender.Queue.1.GoOn", timeoutMs: 60_000);
+            await app.WaitAsync("#Blender.Queue >> role:Text;name:Canceled. Frames kept.");
+            var folder = Assert.Single(Directory.GetDirectories(queue));
+            Assert.NotEmpty(Directory.GetFiles(folder, "frame_*.png", SearchOption.AllDirectories));
+            return folder;
+        }
+
+        var discarded = await CancelledRenderAsync();
+        await app.InvokeAsync("#Blender.Queue.1.Discard");
+        await app.WaitAsync("#Blender.Queue.1.Discard", gone: true);
+        Assert.False(Directory.Exists(discarded), "Discard left the frames' folder");
+
+        await app.InvokeAsync("#Blender.Tab.Scene", "select");
+        var kept = await CancelledRenderAsync();
+        await app.InvokeAsync("#Blender.Queue.1.GoOn");
+        await app.WaitAsync("#Blender.Queue >> role:Text;name:Render complete.", timeoutMs: 300_000);
+        var video = Assert.Single(Directory.GetFiles(renders, "*.mp4"));
+        Assert.True(new FileInfo(video).Length > 0);
+        for (int tries = 0; Directory.Exists(kept) && tries < 50; tries++) await Task.Delay(100);
+        Assert.False(Directory.Exists(kept), "the job succeeded and left its frames behind");
     }
 }

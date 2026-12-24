@@ -208,3 +208,5 @@ tests/e2e-linux/artifacts/
 tests/ui-fixtures/**/therion.log
 tests/ui-fixtures/**/*.lox
 tests/ui-fixtures/**/*.3d
+# The model of the demo cave (invented), for the UI tests on a machine without Therion.
+!tests/ui-fixtures/demo-cave-model/demo.lox
