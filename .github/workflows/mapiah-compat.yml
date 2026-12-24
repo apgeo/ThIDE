@@ -1,4 +1,4 @@
-# Daily Mapiah compatibility check. When Mapiah publishes a release newer than every version in
+# Weekly Mapiah compatibility check (Mondays). When Mapiah publishes a release newer than every version in
 # compat/mapiah-compat.json, this checks it against the newest version already marked tested (round trip of
 # .th2 files through Mapiah and ThIDE's parser, and a launch check of the AppImage) and opens a pull request
 # that adds it to the list: ready to merge when the result is identical, a draft with "status": "untested"
@@ -8,7 +8,7 @@ name: Mapiah compatibility check
 
 on:
   schedule:
-    - cron: '17 5 * * *'
+    - cron: '17 5 * * 1'
   workflow_dispatch:
     inputs:
       version:
