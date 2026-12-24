@@ -122,6 +122,8 @@ public partial class MainWindow : Window
                     }
                 };
                 vm.Build.QuickExportRequested += (_, _) => _ = ShowQuickExportAsync(vm);
+                if (AppServices.Provider.GetService<Services.Performance.PerformanceAdvisor>() is { } advisor)
+                    advisor.ShowDetailsRequested += (_, _) => ShowPerformanceWindow();
                 vm.ScaffoldProjectRequested += (_, mode) => _ = ShowScaffoldProjectAsync(vm, mode);
                 vm.LinkSurveyRequested += (_, _) => _ = ShowLinkSurveyAsync(null, 0);
                 vm.MeshSurveyRequested += (_, _) => ShowMeshSurvey(vm);
@@ -420,6 +422,22 @@ public partial class MainWindow : Window
     // Help ▸ Debug Info (#2): a copyable diagnostic report for issue reports.
     private async void OnDebugInfoClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         => await new DebugInfoWindow().ShowDialog(this);
+
+    // Help ▸ Performance, and the status bar's "Slow" chip.
+    private void OnPerformanceClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+        => ShowPerformanceWindow();
+
+    // One Performance window: asking again brings the open one forward (it follows the open project).
+    private PerformanceWindow? _performanceWindow;
+
+    private void ShowPerformanceWindow()
+    {
+        if (_performanceWindow is { } open) { open.Activate(); return; }
+        var w = new PerformanceWindow();
+        w.Closed += (_, _) => { if (ReferenceEquals(_performanceWindow, w)) _performanceWindow = null; };
+        _performanceWindow = w;
+        w.Show(this);
+    }
 
     // Help ▸ Therion Book: open the bundled thbook PDF at page 1 (#1).
     private void OnOpenThbook(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
@@ -727,7 +745,7 @@ public partial class MainWindow : Window
         var surveyFiles = ws?.PerFile.Keys.Where(k => k.EndsWith(".th", StringComparison.OrdinalIgnoreCase))
             .Order(StringComparer.OrdinalIgnoreCase).ToList() ?? [];
         var parents = new HashSet<string>(ws?.FileGraphEdges.Select(e => Path.GetFullPath(e.From)) ?? [], Therion.Workspace.Editing.FilePaths.Comparer);
-        var buffers = docs.Documents.Where(d => Path.IsPathRooted(d.FilePath))
+        var buffers = docs.Documents.Where(d => Path.IsPathRooted(d.FilePath) && d.IsLoaded)   // a tab not loaded yet is read from disk
             .GroupBy(d => Path.GetFullPath(d.FilePath), Therion.Workspace.Editing.FilePaths.Comparer)
             .ToDictionary(g => g.Key, g => g.First().DocumentText, Therion.Workspace.Editing.FilePaths.Comparer);
 
@@ -760,7 +778,7 @@ public partial class MainWindow : Window
             notifications?.Warning(ThIDE.Resources.Tr.Get("NewTrip_Title"), ThIDE.Resources.Tr.Get("LinkSurvey_NoWorkspace"));
             return;
         }
-        var buffers = docs.Documents.Where(d => Path.IsPathRooted(d.FilePath))
+        var buffers = docs.Documents.Where(d => Path.IsPathRooted(d.FilePath) && d.IsLoaded)   // a tab not loaded yet is read from disk
             .GroupBy(d => Path.GetFullPath(d.FilePath), Therion.Workspace.Editing.FilePaths.Comparer)
             .ToDictionary(g => g.Key, g => g.First().DocumentText, Therion.Workspace.Editing.FilePaths.Comparer);
         var env = new NewTripEnvironment(
@@ -1151,8 +1169,8 @@ public partial class MainWindow : Window
         // Snapshot the open buffers now (UI thread); the dialog reads files off it.
         var buffers = new Dictionary<string, string>(OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
         foreach (var d in docs.Documents)
-            if (!string.IsNullOrEmpty(d.FilePath) && Path.IsPathRooted(d.FilePath))
-                buffers.TryAdd(Path.GetFullPath(d.FilePath), d.DocumentText);
+            if (!string.IsNullOrEmpty(d.FilePath) && Path.IsPathRooted(d.FilePath) && d.TextIfLoaded is { } text)
+                buffers.TryAdd(Path.GetFullPath(d.FilePath), text);   // a tab not loaded yet is read from disk
 
         if (destinationFile is not null && !destinationFile.EndsWith(".th", StringComparison.OrdinalIgnoreCase)) destinationFile = null;
         string? current = destinationFile;
@@ -1495,15 +1513,16 @@ public partial class MainWindow : Window
         _notificationManager.Margin = new Thickness(0, 0, right, bottom);
         if (!n.HasAction)
         {
-            _notificationManager.Show(new Avalonia.Controls.Notifications.Notification(n.Title, n.Message, type, expiration));
+            _notificationManager.Show(new Avalonia.Controls.Notifications.Notification(n.Title, n.Message, type, n.ToastDuration ?? expiration));
             return;
         }
         var action = new Button { Content = n.ActionLabel };
         Avalonia.Automation.AutomationProperties.SetAutomationId(action, "Toast.Action");
-        var buttons = new StackPanel
+        var buttons = new WrapPanel
         {
             Orientation = Avalonia.Layout.Orientation.Horizontal,
-            Spacing = 6,
+            ItemSpacing = 6,
+            LineSpacing = 4,
             HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Right,
             Children = { action },
         };
@@ -1536,7 +1555,15 @@ public partial class MainWindow : Window
                 _notificationManager.Close(content);
                 n.SecondaryAction!();
             };
-        _notificationManager.Show(content, type, expiration + TimeSpan.FromSeconds(4));
+        int more = 0;
+        foreach (var (label, act) in n.MoreToastActions)
+        {
+            var b = new Button { Content = label };
+            Avalonia.Automation.AutomationProperties.SetAutomationId(b, "Toast.MoreAction." + more++);
+            b.Click += (_, _) => { _notificationManager.Close(content); act(); };
+            buttons.Children.Add(b);
+        }
+        _notificationManager.Show(content, type, n.ToastDuration ?? expiration + TimeSpan.FromSeconds(4));
     }
 
     // Toasts stack up from the bottom of the window: keep them clear of the status bar and, when the

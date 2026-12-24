@@ -237,6 +237,7 @@ public sealed class TerminologyTests
         {
             var vm = new DiagnosticsViewModel();
             vm.Load(new[] { Diagnostic.Create("TH_SEM_006", DiagnosticSeverity.Warning, "x", SourceSpan.None) });
+            vm.Gate.RefreshNow();
             var row = Assert.Single(vm.Rows);
             Assert.Equal("Avertisment", row.SeverityText);
             vm.Selected = row;

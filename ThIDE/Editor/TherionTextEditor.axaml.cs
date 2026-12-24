@@ -54,7 +54,8 @@ public partial class TherionTextEditor : UserControl
     public static readonly StyledProperty<IEnumerable<string>?> CompletionTermsProperty =
         AvaloniaProperty.Register<TherionTextEditor, IEnumerable<string>?>(nameof(CompletionTerms));
 
-    /// <summary>When false, syntax highlighting + hover/link features are disabled (large files, #10).</summary>
+    /// <summary>When false, syntax highlighting + hover/link features are disabled (large files, #10), and
+    /// so are folds, block matching, smart Enter, the breadcrumb, the missing-file check and the minimap.</summary>
     public static readonly StyledProperty<bool> HighlightingEnabledProperty =
         AvaloniaProperty.Register<TherionTextEditor, bool>(nameof(HighlightingEnabled), defaultValue: true);
 
@@ -208,7 +209,16 @@ public partial class TherionTextEditor : UserControl
     private MatchingBlockRenderer? _matchRenderer;        // matching block opener/closer highlight
     private ColorAdornmentRenderer? _colorAdorn;          // inline color swatches
     private MinimapControl? _minimap;                     // code minimap
-    private Dictionary<int, int> _blockPairs = new();     // opener↔closer line pairs
+    // The whole-document passes (folds, block structure, layout regions, missing-file warnings) run
+    // on a pool thread once typing pauses; their results are applied only while the text is unchanged.
+    private const int AnalysisDelayMs = 200;
+    private readonly StaleResultGuard _analysisGuard = new();
+    private DispatcherTimer? _analysisTimer;
+    private System.Threading.CancellationTokenSource? _analysisCts;
+    private BlockStructure _blocks = BlockStructure.Empty;   // opener↔closer pairs + breadcrumb structure
+    private int _blocksVersion = -1;                         // text version _blocks describes
+    private IReadOnlyDictionary<int, EmbeddedRegion>? _layoutRegions;
+    private List<(string Label, int Line)>? _breadcrumbShown;
     private MenuItem? _matchMenuItem;                     // context-menu item (visibility gated)
     private MenuItem? _stepIntoMenuItem;                  // context-menu item (visibility gated)
     private MenuItem? _formatMenuItem;                    // context-menu item (visibility gated)
@@ -241,10 +251,6 @@ public partial class TherionTextEditor : UserControl
     private static readonly HashSet<string> PathCommands = new(StringComparer.OrdinalIgnoreCase)
         { "input", "load", "source", "export", "system" };
 
-    // Commands where a referenced file is expected to exist (so a missing target is
-    // a warning). Export/system outputs may not be generated yet, so they're excluded.
-    private static readonly HashSet<string> ExpectedFileCommands = new(StringComparer.OrdinalIgnoreCase)
-        { "input", "load", "source" };
 
     private readonly record struct PathLink(
         int Start, int Length, string Raw, string? ResolvedExisting, string AttemptedFull,
@@ -292,6 +298,7 @@ public partial class TherionTextEditor : UserControl
             _editor.TextArea.AddHandler(InputElement.KeyDownEvent, OnTextAreaPreviewKeyDown,
                 RoutingStrategies.Tunnel);
             _editor.TextArea.TextEntered += OnTextEntered;
+            _editor.TextArea.TextEntering += MeasureKeystroke;
             _editor.TextChanged += OnEditorTextChanged;
             ActualThemeVariantChanged += OnThemeVariantChanged;
             // Live-apply custom syntax color changes (#2).
@@ -304,6 +311,8 @@ public partial class TherionTextEditor : UserControl
             // another window taking it left the card on top of them.
             _editor.TextArea.LostFocus += OnTextAreaLostFocusForHover;
         }
+
+        HookFileExistsInvalidation();
 
         // Register this editor instance so the shell can target it by file even when unfocused (#9).
         AttachedToVisualTree += (_, _) =>
@@ -514,8 +523,6 @@ public partial class TherionTextEditor : UserControl
             }
         }
         catch { /* design-time / no container */ }
-        UpdateFoldings();
-        UpdateThconfigDecorations();
 
         // Inject the overview ruler into column 1 of the layout grid.
         if (this.FindControl<Grid>("Root") is { } root)
@@ -688,9 +695,15 @@ public partial class TherionTextEditor : UserControl
             editor.TextArea.TextView.InvalidateVisual();
         }
 
-        // show the minimap when enabled (feature flag + View-menu toggle).
+        UpdateMinimapVisibility(s);
+    }
+
+    // show the minimap when enabled (feature flag + View-menu toggle), never in large-file mode.
+    private void UpdateMinimapVisibility(AppSettings s)
+    {
         if (_minimap is not null)
-            _minimap.IsVisible = EditorFeatureFlags.IsEnabled(EditorFeature.Minimap, s) && s.EditorShowMinimap;
+            _minimap.IsVisible = EditorFeatureFlags.IsEnabled(EditorFeature.Minimap, s) && s.EditorShowMinimap
+                                 && !LargeFileMode;
     }
 
     private IndentGuideRenderer? _indentGuides;
@@ -780,34 +793,157 @@ public partial class TherionTextEditor : UserControl
     {
         if (_editor is null) return;
         SetCurrentValue(TextProperty, _editor.Text);
-        UpdateFoldings();
-        UpdateBlockPairs();
-        UpdateThconfigDecorations();
-        RecomputeFileWarnings();
+        _analysisGuard.TextChanged();
+        if (!LargeFileMode) ScheduleAnalysis(AnalysisDelayMs);
         _overviewRuler?.InvalidateVisual();
     }
 
-    // cache the opener↔closer line pairs whenever the text changes (cheap, line-based),
-    // but only while one of the consuming features is active.
-    private void UpdateBlockPairs()
+    // Above the highlight limits the editor drops everything that walks the whole document: colours
+    // and hover (as before), and also folds, block matching, smart Enter, the breadcrumb, the
+    // missing-file check and the minimap.
+    private bool LargeFileMode => !HighlightingEnabled;
+
+    // True while the cached block structure describes the text as it is now (no edit since the last
+    // analysis was applied).
+    private bool BlocksAreCurrent => _blocksVersion == _analysisGuard.TextVersion;
+
+    // Opener↔closer line pairs for the text as it is now: the cached ones when no edit happened since
+    // the last analysis, otherwise computed here. Only single actions (Enter, go to match) ask, never
+    // every keystroke.
+    private Dictionary<int, int> CurrentPairs() =>
+        BlocksAreCurrent || _editor is null ? _blocks.Pairs : TherionBlocks.BuildPairs(_editor.Document);
+
+    // Restarts the idle delay before the whole-document passes run; a shorter delay replaces a longer one.
+    private void ScheduleAnalysis(int delayMs)
     {
-        if (_editor?.Document is not { } doc) return;
-        var s = (_settings ?? TryGetSettings())?.Current;
-        if (!EditorFeatureFlags.IsEnabled(EditorFeature.MatchTerminator, s) &&
-            !EditorFeatureFlags.IsEnabled(EditorFeature.SmartEnter, s))
+        if (_editor is null) return;
+        if (_analysisTimer is null)
         {
-            if (_blockPairs.Count > 0) _blockPairs = new Dictionary<int, int>();
-            return;
+            _analysisTimer = new DispatcherTimer();
+            _analysisTimer.Tick += (_, _) => { _analysisTimer!.Stop(); StartAnalysis(); };
         }
-        _blockPairs = TherionBlocks.BuildPairs(doc);
+        _analysisTimer.Stop();
+        _analysisTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(1, delayMs));
+        _analysisTimer.Start();
     }
 
-    private void UpdateFoldings()
+    // Snapshots the text and runs the passes on a pool thread; the result is applied on the UI thread
+    // only if no edit and no newer run happened meanwhile.
+    private void StartAnalysis()
     {
-        if (_editor?.Document is null || _foldingManager is null) return;
-        var foldings = TherionFoldingStrategy.CreateFoldings(_editor.Document);
-        _foldingManager.UpdateFoldings(foldings, -1);
+        if (_editor?.Document is not { } doc) return;
+        _analysisCts?.Cancel();
+        _analysisCts = null;
+        if (LargeFileMode)
+        {
+            _analysisGuard.Invalidate();
+            ClearAnalysis();
+            return;
+        }
+        var cts = new System.Threading.CancellationTokenSource();
+        _analysisCts = cts;
+        var ticket = _analysisGuard.Begin();
+        var text = doc.Text;    // the document caches it between edits (the Text binding already took it)
+        bool layout = _colorizer is not null && MayContainLayout();
+        var path = CurrentFilePath;
+        var exists = FileExistsCache.Shared;
+        System.Threading.Tasks.Task.Run(() =>
+        {
+            EditorAnalysisResult? result;
+            string? failure;
+            using (ThIDE.Services.Performance.PerfProbe.Measure("Editor.Passes"))
+                (result, failure) = EditorAnalysis.TryCompute(text, layout, path, exists.Exists, cts.Token);
+            if (failure is not null) Dispatcher.UIThread.Post(() => ReportAnalysisFailure(failure));
+            if (result is null) return;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_analysisGuard.IsCurrent(ticket)) { using (ThIDE.Services.Performance.PerfProbe.Measure("Editor.PassesApply")) ApplyAnalysis(result, ticket.TextVersion); }
+            });
+        });
+    }
+
+    // A pass that throws leaves the editor as it was for that text (block matching and the breadcrumb
+    // fall back to scanning the text itself); the log says so once per distinct error.
+    private static string? _lastAnalysisFailure;
+
+    private static void ReportAnalysisFailure(string failure)
+    {
+        if (failure == _lastAnalysisFailure) return;
+        _lastAnalysisFailure = failure;
+        TryLog()?.Warning($"The editor could not update folds, block matching and missing-file warnings ({failure}).");
+    }
+
+    // Applies an analysis that describes the current text, touching only what changed: the folding
+    // manager when the folds differ, a full redraw only when the layout regions differ.
+    private void ApplyAnalysis(EditorAnalysisResult result, int textVersion)
+    {
+        if (_editor is null || LargeFileMode) return;
+
+        if (_foldingManager is not null &&
+            !TherionFoldingStrategy.SameFoldings(ShownFoldings(), result.Folds))
+            _foldingManager.UpdateFoldings(result.Folds, -1);
+        // Also when the folds did not differ: an edit that deletes a fold's whole text has the
+        // folding manager drop that fold itself, before this analysis arrives.
+        AnnounceFoldStateIfChanged();
+
+        _blocks = result.Blocks;
+        _blocksVersion = textVersion;
+
+        // classify each line's embedded-language region (Therion layout option / MetaPost / TeX)
+        // so the colorizer highlights layout bodies with the right lexer instead of blanking them.
+        if (_colorizer is not null && !EditorAnalysis.SameRegions(_layoutRegions, result.LayoutRegions))
+        {
+            _layoutRegions = result.LayoutRegions;
+            _colorizer.SetLineRegions(_layoutRegions);
+            _editor.TextArea.TextView.Redraw();
+        }
+
+        if (!MissingFileScan.SameWarnings(_fileWarnings, result.MissingFiles))
+        {
+            _fileWarnings = result.MissingFiles;
+            PushDiagnostics();
+        }
+
+        UpdateMatchingBlockHighlight();
+        UpdateBreadcrumb();
+    }
+
+    // Large-file mode: drop what the passes produced.
+    private void ClearAnalysis()
+    {
+        if (_foldingManager is not null && HasFoldings) _foldingManager.Clear();
+        AnnounceFoldStateIfChanged();
+        _blocks = BlockStructure.Empty;
+        _blocksVersion = -1;
+        if (_layoutRegions is not null)
+        {
+            _layoutRegions = null;
+            _colorizer?.SetLineRegions(null);
+        }
+        if (_fileWarnings.Count > 0)
+        {
+            _fileWarnings = new List<Diagnostic>();
+            PushDiagnostics();
+        }
+        UpdateMatchingBlockHighlight();
+        UpdateBreadcrumb();
+    }
+
+    // The fold state (any fold, all folded) last reported through FoldStateChanged.
+    private (bool Any, bool AllFolded) _announcedFoldState;
+
+    private void AnnounceFoldStateIfChanged()
+    {
+        var state = (HasFoldings, AllFolded);
+        if (state == _announcedFoldState) return;
+        _announcedFoldState = state;
         FoldStateChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private IEnumerable<(int Start, int End, string? Name)> ShownFoldings()
+    {
+        if (_foldingManager is null) yield break;
+        foreach (var f in _foldingManager.AllFoldings) yield return (f.StartOffset, f.EndOffset, f.Title);
     }
 
     // Files that can contain a `layout … endlayout` block (where embedded MetaPost/TeX live).
@@ -819,22 +955,34 @@ public partial class TherionTextEditor : UserControl
         return ext is ".thconfig" or ".thc" or ".th";
     }
 
-    // classify each line's embedded-language region (Therion layout option / MetaPost / TeX)
-    // so the colorizer highlights layout bodies with the right lexer instead of blanking them.
-    private void UpdateThconfigDecorations()
+    // Answers cached for the missing-file check are dropped when the workspace watcher sees a change
+    // or a document is saved (hooked once, on the app-lifetime services), and the open editors check
+    // their references again: a file created or deleted since changes their warnings.
+    private static bool _fileExistsHooked;
+
+    private static void HookFileExistsInvalidation()
     {
-        if (_editor?.Document is not { } doc || _colorizer is null) return;
-        _colorizer.SetLineRegions(MayContainLayout()
-            ? LayoutRegionScanner.Scan(DocumentLineTexts(doc))
-            : null);
-        _editor.TextArea.TextView.Redraw();
+        if (_fileExistsHooked) return;
+        try
+        {
+            if (AppServices.Provider.GetService<IWorkspaceSession>() is not { } session) return;
+            session.FileSystemChanged += (_, _) => FilesChanged();
+            if (AppServices.Provider.GetService<IDocumentService>() is { } documents)
+                documents.DocumentSaved += (_, _) => FilesChanged();
+            _fileExistsHooked = true;
+        }
+        catch { /* design-time / no container */ }
     }
 
-    private static IReadOnlyList<string> DocumentLineTexts(TextDocument doc)
+    // Any thread (the watcher raises its events off the UI thread).
+    internal static void FilesChanged()
     {
-        var texts = new List<string>(doc.LineCount);
-        foreach (var line in doc.Lines) texts.Add(doc.GetText(line));
-        return texts;
+        FileExistsCache.Shared.Clear();
+        Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var editor in Instances)
+                if (!editor.LargeFileMode) editor.ScheduleAnalysis(AnalysisDelayMs);
+        });
     }
 
     /// <summary>Autocomplete vocabulary (Therion keywords + station/survey names).</summary>
@@ -937,7 +1085,8 @@ public partial class TherionTextEditor : UserControl
         set => SetValue(NavigationProperty, value);
     }
 
-    /// <summary>When false, syntax highlighting + hover/link features are disabled (large files, #10).</summary>
+    /// <summary>When false, syntax highlighting + hover/link features are disabled (large files, #10), and
+    /// so are folds, block matching, smart Enter, the breadcrumb, the missing-file check and the minimap.</summary>
     public bool HighlightingEnabled
     {
         get => GetValue(HighlightingEnabledProperty);
@@ -965,10 +1114,7 @@ public partial class TherionTextEditor : UserControl
                     ReplaceChangedPart(_editor.Document, current, v);
                 else
                     _editor.Text = v;
-                UpdateFoldings();
-                UpdateBlockPairs();
-                UpdateThconfigDecorations();
-                RecomputeFileWarnings();
+                ScheduleAnalysis(0);   // a new or reloaded text: no idle delay
                 UpdateBreadcrumb();
                 _overviewRuler?.InvalidateVisual();
             }
@@ -986,8 +1132,7 @@ public partial class TherionTextEditor : UserControl
             _overviewRuler?.SetFilePath(path);
             _bookmarkHighlighter?.SetContext(_bookmarks, path);
             _bookmarkMargin?.SetContext(_bookmarks, path);
-            UpdateThconfigDecorations();
-            RecomputeFileWarnings();
+            ScheduleAnalysis(0);   // layout regions and missing files depend on the path
             UpdateBreadcrumb();
         }
         else if (change.Property == HighlightingEnabledProperty)
@@ -1023,9 +1168,24 @@ public partial class TherionTextEditor : UserControl
 
     // Large-file guard (#10): when disabled, drop the syntax colorizer so a huge document
     // doesn't pay the per-line tokenization cost; hover/link features are also gated on the flag.
+    // The whole-document passes stop too (large-file mode), and the minimap hides.
     private void ApplyHighlightingEnabled(bool enabled)
     {
-        if (_editor is null || _colorizer is null) return;
+        if (_editor is null) return;
+        if (enabled)
+        {
+            ScheduleAnalysis(0);
+        }
+        else
+        {
+            _analysisTimer?.Stop();
+            _analysisCts?.Cancel();
+            _analysisGuard.Invalidate();
+            ClearAnalysis();
+        }
+        UpdateMinimapVisibility(CurrentSettings);
+
+        if (_colorizer is null) return;
         var transformers = _editor.TextArea.TextView.LineTransformers;
         if (enabled)
         {
@@ -1157,7 +1317,7 @@ public partial class TherionTextEditor : UserControl
     private bool TrySmartEnter()
     {
         if (_editor is null || _editor.SelectionLength > 0) return false;
-        if (!EditorFeatureFlags.IsEnabled(EditorFeature.SmartEnter, CurrentSettings)) return false;
+        if (!EditorFeatureFlags.IsEnabled(EditorFeature.SmartEnter, CurrentSettings) || LargeFileMode) return false;
 
         var doc = _editor.Document;
         int caret = _editor.CaretOffset;
@@ -1166,7 +1326,7 @@ public partial class TherionTextEditor : UserControl
 
         var text = doc.GetText(line);
         if (!TherionBlocks.IsBlockOpenerLine(text, out var type)) return false;
-        if (_blockPairs.ContainsKey(line.LineNumber)) return false; // already has a closer
+        if (CurrentPairs().ContainsKey(line.LineNumber)) return false; // already has a closer
 
         var indent = TherionBlocks.LeadingWhitespace(text);
         var unit = IndentUnit();
@@ -1195,10 +1355,10 @@ public partial class TherionTextEditor : UserControl
     public void GoToMatchingBlock()
     {
         if (_editor is null) return;
-        if (!EditorFeatureFlags.IsEnabled(EditorFeature.MatchTerminator, CurrentSettings)) return;
+        if (!EditorFeatureFlags.IsEnabled(EditorFeature.MatchTerminator, CurrentSettings) || LargeFileMode) return;
         var doc = _editor.Document;
         var line = doc.GetLineByOffset(_editor.CaretOffset);
-        if (!_blockPairs.TryGetValue(line.LineNumber, out var matchLine) ||
+        if (!CurrentPairs().TryGetValue(line.LineNumber, out var matchLine) ||
             matchLine < 1 || matchLine > doc.LineCount) return;
 
         var (start, length) = FirstWordRange(doc, matchLine);
@@ -1215,12 +1375,14 @@ public partial class TherionTextEditor : UserControl
         bool on = HighlightingEnabled &&
                   EditorFeatureFlags.IsEnabled(EditorFeature.MatchTerminator, CurrentSettings);
 
+        // While an edit is newer than the cached pairs the highlight is hidden; the next analysis
+        // brings it back.
         (int, int)? a = null, b = null;
-        if (on)
+        if (on && BlocksAreCurrent)
         {
             var doc = _editor.Document;
             var line = doc.GetLineByOffset(_editor.CaretOffset);
-            if (_blockPairs.TryGetValue(line.LineNumber, out var matchLine) &&
+            if (_blocks.Pairs.TryGetValue(line.LineNumber, out var matchLine) &&
                 matchLine >= 1 && matchLine <= doc.LineCount)
             {
                 a = FirstWordRange(doc, line.LineNumber);
@@ -1290,6 +1452,15 @@ public partial class TherionTextEditor : UserControl
             if (builder.CreateGeometry() is { } geometry)
                 dc.DrawGeometry(Fill, Stroke, geometry);
         }
+    }
+
+    // Typing latency for the Performance page: from the key's text arriving to the next painted frame.
+    private void MeasureKeystroke(object? sender, TextInputEventArgs e)
+    {
+        long start = System.Diagnostics.Stopwatch.GetTimestamp();
+        TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ =>
+            ThIDE.Services.Performance.KeystrokeLatency.Record(
+                ThIDE.Services.Performance.PerfMath.Ms(System.Diagnostics.Stopwatch.GetTimestamp() - start)));
     }
 
     private void OnTextEntered(object? sender, TextInputEventArgs e)
@@ -1574,18 +1745,30 @@ public partial class TherionTextEditor : UserControl
         var panel = this.FindControl<StackPanel>("Breadcrumb");
         if (bar is null || panel is null) return;
 
-        if (!EditorFeatureFlags.IsEnabled(EditorFeature.StickyScroll, CurrentSettings))
+        if (!EditorFeatureFlags.IsEnabled(EditorFeature.StickyScroll, CurrentSettings) || LargeFileMode)
         {
             if (bar.IsVisible) { bar.IsVisible = false; panel.Children.Clear(); }
+            _breadcrumbShown = null;
             return;
         }
 
         // The path always starts with the file crumb, so the bar is shown (and keeps its height) from
         // the moment the document is: appearing on the first caret move shifted the text by a line
         // under a click and turned it into a two-line selection.
-        var doc = _editor.Document;
         var fileLabel = string.IsNullOrEmpty(CurrentFilePath) ? "\u200B" : System.IO.Path.GetFileName(CurrentFilePath);
-        var path = TherionBlocks.BreadcrumbPath(doc, doc.GetLineByOffset(_editor.CaretOffset).LineNumber, fileLabel);
+        List<(string Label, int Line)> path;
+        if (BlocksAreCurrent)
+            path = _blocks.BreadcrumbPath(_editor.Document.GetLineByOffset(_editor.CaretOffset).LineNumber, fileLabel);
+        else if (_breadcrumbShown is { Count: > 0 } shown && shown[0].Label == fileLabel)
+            return;   // an edit is newer than the block structure: keep the path until the next analysis
+        else
+            path = [(fileLabel, 1)];
+
+        if (_breadcrumbShown is not null && path.SequenceEqual(_breadcrumbShown))
+        {
+            bar.IsVisible = true;
+            return;
+        }
 
         panel.Children.Clear();
         for (int i = 0; i < path.Count; i++)
@@ -1608,6 +1791,7 @@ public partial class TherionTextEditor : UserControl
             btn.Click += (_, _) => ScrollTo(target, 1);
             panel.Children.Add(btn);
         }
+        _breadcrumbShown = path;
         bar.IsVisible = true;
     }
 
@@ -2924,7 +3108,7 @@ public partial class TherionTextEditor : UserControl
     {
         if (_editor is null || string.IsNullOrEmpty(CurrentFilePath)) return null;
         var text = _editor.Text;
-        if (ExtractPathToken(text, offset) is not { } tok) return null;
+        if (MissingFileScan.ExtractPathToken(text, offset) is not { } tok) return null;
 
         var raw = tok.Raw.Trim();
         if (raw.Length == 0) return null;
@@ -2949,8 +3133,8 @@ public partial class TherionTextEditor : UserControl
 
         var full = ComputeFullPath(raw);
         if (full is null) return null;
-        return new PathLink(tok.Start, tok.Length, raw, FindExisting(full), full,
-            Expected: ExpectedFileCommands.Contains(keyword), ShellOpen: shellOpen);
+        return new PathLink(tok.Start, tok.Length, raw, MissingFileScan.FindExisting(full, File.Exists), full,
+            Expected: MissingFileScan.ExpectedFileCommands.Contains(keyword), ShellOpen: shellOpen);
     }
 
     /// <summary>True when the token at <paramref name="tokenStart"/> is the value right after <c>-output</c>/<c>-o</c>.</summary>
@@ -3011,61 +3195,8 @@ public partial class TherionTextEditor : UserControl
         await dialog.ShowDialog(owner);
     }
 
-    /// <summary>Extracts the (possibly quoted) path-like token surrounding <paramref name="offset"/>.</summary>
-    private static (int Start, int Length, string Raw)? ExtractPathToken(string text, int offset)
-    {
-        if (string.IsNullOrEmpty(text) || offset < 0 || offset > text.Length) return null;
-
-        int lineStart = offset;
-        while (lineStart > 0 && text[lineStart - 1] != '\n') lineStart--;
-        int lineEnd = offset;
-        while (lineEnd < text.Length && text[lineEnd] != '\n') lineEnd++;
-
-        // Quoted path: "…"
-        for (int p = lineStart; p < lineEnd; p++)
-        {
-            if (text[p] != '"') continue;
-            int q = text.IndexOf('"', p + 1);
-            if (q < 0 || q > lineEnd) break;
-            if (offset >= p && offset <= q)
-                return (p + 1, q - (p + 1), text.Substring(p + 1, q - (p + 1)));
-            p = q;
-        }
-
-        // Unquoted: expand over path characters around the offset.
-        bool here = offset < lineEnd && IsPathChar(text[offset]);
-        bool before = offset > lineStart && IsPathChar(text[offset - 1]);
-        if (!here && !before) return null;
-
-        int s = offset;
-        while (s > lineStart && IsPathChar(text[s - 1])) s--;
-        int e = offset;
-        while (e < lineEnd && IsPathChar(text[e])) e++;
-        return e > s ? (s, e - s, text.Substring(s, e - s)) : null;
-    }
-
-    private static bool IsPathChar(char c) =>
-        char.IsLetterOrDigit(c) || c is '.' or '_' or '-' or '/' or '\\' or ':' or '~';
-
     /// <summary>Resolves a raw path to an absolute path (relative to the current file) without checking existence.</summary>
-    private string? ComputeFullPath(string raw)
-    {
-        if (string.IsNullOrWhiteSpace(CurrentFilePath)) return null;
-        var baseDir = Path.GetDirectoryName(CurrentFilePath);
-        if (string.IsNullOrEmpty(baseDir)) return null;
-
-        var rel = raw.Replace('/', Path.DirectorySeparatorChar);
-        try { return Path.IsPathRooted(rel) ? Path.GetFullPath(rel) : Path.GetFullPath(Path.Combine(baseDir, rel)); }
-        catch { return null; }
-    }
-
-    /// <summary>
-    /// Returns the existing file for an absolute path, trying Therion's implicit extensions in
-    /// <see cref="SourceGraph.IncludeCandidates"/> order — the same list the workspace include
-    /// graph resolves with, so ctrl-click and the project's file-not-found checks always agree.
-    /// </summary>
-    private static string? FindExisting(string full)
-        => SourceGraph.IncludeCandidates(full).FirstOrDefault(File.Exists);
+    private string? ComputeFullPath(string raw) => MissingFileScan.FullPath(CurrentFilePath, raw);
 
     // ----- diagnostics: merge parser diagnostics with missing-file warnings -----
 
@@ -3079,61 +3210,6 @@ public partial class TherionTextEditor : UserControl
         if (_hoverDiagnostic is { } hovered && !merged.Contains(hovered)) ClearHover();
         _squiggles?.SetDiagnostics(merged);
         _overviewRuler?.SetDiagnostics(merged);
-    }
-
-    // Flags input/load/source lines whose referenced file is missing (a file we
-    // expect to exist). Export/system output paths are intentionally not checked.
-    private void RecomputeFileWarnings()
-    {
-        var warnings = new List<Diagnostic>();
-        if (_editor?.Document is { } doc && !string.IsNullOrEmpty(CurrentFilePath))
-        {
-            var text = _editor.Text;
-            foreach (var line in doc.Lines)
-            {
-                var lineText = doc.GetText(line);
-                var keyword = FirstWordRaw(lineText);
-                if (!ExpectedFileCommands.Contains(keyword)) continue;
-
-                // Position of the first argument: leading whitespace + keyword, then
-                // skip the whitespace separating the keyword from its path argument.
-                int lead = 0;
-                while (lead < lineText.Length && char.IsWhiteSpace(lineText[lead])) lead++;
-                int argCol = lead + keyword.Length;
-                while (argCol < lineText.Length && char.IsWhiteSpace(lineText[argCol])) argCol++;
-                if (argCol >= lineText.Length) continue;
-
-                if (ExtractPathToken(text, line.Offset + argCol) is not { } tok) continue;
-                var full = ComputeFullPath(tok.Raw.Trim());
-                if (full is null || FindExisting(full) is not null) continue;
-
-                warnings.Add(MissingFileWarning(doc, tok, keyword));
-            }
-        }
-        _fileWarnings = warnings;
-        PushDiagnostics();
-    }
-
-    private Diagnostic MissingFileWarning(TextDocument doc, (int Start, int Length, string Raw) tok, string keyword)
-    {
-        var startLoc = doc.GetLocation(tok.Start);
-        var endLoc = doc.GetLocation(Math.Min(tok.Start + tok.Length, doc.TextLength));
-        var span = new SourceSpan(
-            CurrentFilePath!,
-            new SourceLocation(startLoc.Line, startLoc.Column),
-            new SourceLocation(endLoc.Line, endLoc.Column),
-            tok.Start, tok.Length);
-        var raw = tok.Raw.Trim();
-        var baseDir = Path.GetDirectoryName(CurrentFilePath) ?? string.Empty;
-        var hint = SourceGraph.WindowsSeparatorTarget(raw, baseDir, File.Exists) is not null
-            ? $"'{keyword}' expects an existing file. '\\' is not a path separator on this system; '{SourceGraph.PortableSeparators(raw)}' exists."
-            : $"'{keyword}' expects an existing file.";
-        return Diagnostic.Create(
-            "TH_LINK_404",
-            DiagnosticSeverity.Warning,
-            $"Referenced file not found: '{raw}'.",
-            span,
-            hint: hint);
     }
 
     private static string FirstWordRaw(string text)
@@ -3769,6 +3845,7 @@ public partial class TherionTextEditor : UserControl
         foreach (var folding in _foldingManager.AllFoldings)
             folding.IsFolded = folded;
         _editor?.TextArea.TextView.Redraw();
+        _announcedFoldState = (HasFoldings, AllFolded);
         FoldStateChanged?.Invoke(this, EventArgs.Empty);
     }
 

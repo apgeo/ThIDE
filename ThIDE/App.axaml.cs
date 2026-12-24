@@ -56,6 +56,14 @@ public partial class App : Application
         if (!string.IsNullOrEmpty(uiLanguage))
             services.GetRequiredService<Services.ILanguageService>().SetLanguage(uiLanguage);
 
+        // Measures, in memory, how long the UI does not react to input; hangs over 2 s go to the log.
+        Services.Performance.UiResponsivenessMonitor.Start(services.GetRequiredService<Services.ILogService>());
+        // A panel whose rebuild fails off the UI thread says so in the log instead of failing silently.
+        var activityLog = services.GetRequiredService<Services.ILogService>();
+        Services.RefreshGate.FailureReported += activityLog.Warning;
+        // The performance profile follows the open project, and a lighter one is suggested when it is slow.
+        services.GetRequiredService<Services.Performance.PerformanceAdvisor>();
+
         // The optional Git log file listens from the start (it writes only when turned on).
         var gitLogFile = services.GetRequiredService<Services.GitLogFileWriter>();
 
@@ -73,6 +81,9 @@ public partial class App : Application
             {
                 DataContext = services.GetRequiredService<MainWindowViewModel>(),
             };
+            // Stalls count from a few seconds after the window opens: start-up is not the project's cost.
+            desktop.MainWindow.Opened += (_, _) => Avalonia.Threading.DispatcherTimer.RunOnce(
+                Services.Performance.UiResponsivenessMonitor.Settled, System.TimeSpan.FromSeconds(5));
 
             // Whatever way the app ends, no Blender it started renders on without it.
             desktop.Exit += (_, _) => services.GetService<Therion.Blender.Execution.RenderQueue>()?.Shutdown(System.TimeSpan.FromSeconds(5));
@@ -80,6 +91,8 @@ public partial class App : Application
             desktop.Exit += (_, _) => services.GetService<ViewModels.PastBuildViewModel>()?.Dispose();
             // The versions written for an external compare program go with the app.
             desktop.Exit += (_, _) => (services.GetService<Services.IExternalCompareService>() as System.IDisposable)?.Dispose();
+            // The project's symbol index is written at most once in a while; the last one is written now.
+            desktop.Exit += (_, _) => (services.GetService<Services.IWorkspaceSession>() as Services.WorkspaceSessionService)?.FlushSymbolIndex();
 
             // test/agent-only UI automation server; a no-op unless THIDE_UI_AUTOMATION=1.
             if (Services.UiAutomation.UiAutomationHost.IsRequested)

@@ -231,6 +231,17 @@ public sealed class WorkspaceSemanticModel
         => BindCache.GetValue(parse, static p => new SemanticBinder().Bind(p.Value!));
 
     /// <summary>
+    /// Binds <paramref name="parse"/> (which must have a value) through the same per-parse cache the
+    /// workspace build uses: an editor that binds its own parse here and hands that parse to the
+    /// workspace has it bound once, not twice — and the reverse for a parse taken from the workspace.
+    /// </summary>
+    public static SemanticModel Bind(ParseResult<TherionFile> parse)
+    {
+        if (parse.Value is null) throw new System.ArgumentException("The parse has no file to bind.", nameof(parse));
+        return BindCached(parse);
+    }
+
+    /// <summary>
     /// Build a workspace-level snapshot from raw <see cref="ParseResult{TherionFile}"/>
     /// per file plus their parsed XVI counterparts.
     /// </summary>

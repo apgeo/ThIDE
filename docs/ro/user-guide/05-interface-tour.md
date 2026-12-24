@@ -129,6 +129,9 @@ selecția, **Lungime/Linii** ale documentului, un indicator **Indexare…** / **
 rezultatul ultimei compilări și o legătură rapidă către panoul Diagnostice (cu F8 / Shift+F8 pentru a trece
 de la o problemă la alta).
 
+Când interfața s-a blocat în ultimele două minute, apare eticheta **Lent**; un clic pe ea arată ce a
+ținut-o ocupată ([Profiluri de performanță](19-settings-and-preferences.md#profiluri-de-performanță)).
+
 ## Paleta de comenzi și notificările
 
 - **Paletă de comenzi** (**Ctrl+Shift+P**) — cea mai rapidă cale către *orice*. Tastați numele unei

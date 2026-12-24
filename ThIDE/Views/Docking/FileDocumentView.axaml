@@ -109,6 +109,18 @@
                 </DockPanel>
             </Grid>
         </Border>
+
+        <!-- A restored tab whose file is there but could not be read: it stays empty and closed to edits. -->
+        <Border Background="#D32F2F" Padding="10,5"
+                IsVisible="{Binding ReadErrorText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{l:Loc File_RetryRead}" Padding="8,2"
+                        AutomationProperties.AutomationId="Document.ReadFailed.Retry"
+                        Command="{Binding RetryReadCommand}" />
+                <TextBlock Text="{Binding ReadErrorText}" Foreground="White"
+                           VerticalAlignment="Center" TextWrapping="Wrap" />
+            </DockPanel>
+        </Border>
     </StackPanel>
 
     <Grid>
@@ -118,6 +130,7 @@
             <ed:TherionTextEditor x:Name="Editor"
                                   AutomationProperties.AutomationId="Document.Editor"
                                   Text="{Binding DocumentText, Mode=TwoWay}"
+                                  IsEnabled="{Binding ReadErrorText, Converter={x:Static ObjectConverters.IsNull}}"
                                   Navigation="{Binding Navigation}"
                                   Diagnostics="{Binding Diagnostics}"
                                   CompletionTerms="{Binding CompletionTerms}"

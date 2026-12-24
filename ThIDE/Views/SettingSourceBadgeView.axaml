@@ -1,0 +1,25 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:ThIDE.Resources"
+             x:Class="ThIDE.Views.SettingSourceBadgeView"
+             x:CompileBindings="False"
+             VerticalAlignment="Center"
+             IsVisible="{Binding IsVisible}">
+    <!-- Next to a Preferences row whose value comes from the project's performance profile or its
+         own change (a SettingSourceBadge): the source, with a tooltip, and "Use my setting". -->
+    <StackPanel Orientation="Horizontal" Spacing="6">
+        <Border CornerRadius="8" Padding="7,1" BorderThickness="1" VerticalAlignment="Center"
+                BorderBrush="#992D7DD2" Background="#1F2D7DD2"
+                ToolTip.Tip="{Binding ToolTip}"
+                AutomationProperties.AutomationId="{Binding AutomationId}"
+                AutomationProperties.Name="{Binding Text}"
+                AutomationProperties.HelpText="{Binding ToolTip}">
+            <TextBlock Text="{Binding Text}" FontSize="11" />
+        </Border>
+        <Button Content="{l:Loc Pref_Src_UseMine}" FontSize="11" Padding="6,1" VerticalAlignment="Center"
+                Command="{Binding UseMineCommand}" IsVisible="{Binding CanUseMine}"
+                ToolTip.Tip="{Binding ToolTip}"
+                AutomationProperties.AutomationId="{Binding UseMineAutomationId}"
+                AutomationProperties.Name="{l:Loc Pref_Src_UseMine}" />
+    </StackPanel>
+</UserControl>

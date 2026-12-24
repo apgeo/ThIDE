@@ -84,6 +84,11 @@ folosiți **Încarcă model…**. Vedeți
 ## Performanță
 
 **Totul merge greu pe un proiect mare.**
+- Treceți proiectul pe profilul **Proiect mare** sau **Resurse puține** (**Ajutor → Performanță…**;
+  vedeți [Profiluri de performanță](19-settings-and-preferences.md#profiluri-de-performanță)).
+  ThIDE îl sugerează singur când proiectul este mare sau interfața se blochează pe el.
+- Pagina **Performanță** arată și ce a ținut interfața ocupată — o deschideți din **Ajutor →
+  Performanță…** sau cu un clic pe **Lent** în bara de stare.
 - Dezactivați previzualizările/analizele pe care nu le folosiți
   ([Setări → Vizualizare](19-settings-and-preferences.md#vizualizare), inclusiv grupul *Analiză
   topografică*).

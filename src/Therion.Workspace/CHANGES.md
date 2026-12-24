@@ -15,6 +15,34 @@ and what to do. Entries also cover behaviour that reaches you through `Therion.S
   6.4.1 and `ProjectStatistics` already do; before, the two disagreed. Migration: none; only projects
   using the flag change.
 
+## 2026-12 — faster loading and re-checking
+
+No public type or member was removed or retyped. What you can notice:
+
+### Behaviour changes
+- `LoadAsync` parses each level of the include graph in parallel, on up to `Environment.ProcessorCount`
+  threads. A parse cache you pass in (`IParseCache` / `IDiskParseCache`) is now called from several
+  threads at once. Migration: make your cache thread-safe (the bundled ones are).
+- If one file of a level throws while loading, none of that level's files is published (before, the
+  files parsed before it were). The level's folders are already watched.
+- `WorkspaceChanged` is no longer raised for a write that leaves the decoded text unchanged (a touch,
+  a permission change, the same content saved again), and re-reading such a file keeps the model as
+  it is. Migration: if you relied on an event or a new model after re-reading an unchanged file,
+  compare `Version` or the text yourself.
+- `ReloadFileFromDisk` no longer reads through the parse cache; it keeps an unsaved buffer's parse
+  when the disk text equals it, and returns quietly on `IOException` / `UnauthorizedAccessException`
+  (it used to throw and always replace the buffer).
+- `BuildSemanticModel` lists each folder's `.xvi` files once and reuses parsed `.xvi` files between
+  builds (checked by length and write time); a folder that cannot be listed is skipped instead of
+  throwing. Writing or deleting an `.xvi` beside a loaded `.th2` is now a workspace change (moves
+  `Version`, raises `WorkspaceChanged`).
+- Saving a file whose unsaved buffer was overlaid re-walks the include graph, so `input` / `source`
+  lines added or removed in that buffer load or unload files.
+- From `Therion.Semantics`: `SemanticModel.Equates` is now a frozen (read-only) copy of the graph
+  passed to the constructor, so a model can be read from several threads. `Union` / `Add` on it
+  throw; build a new `EquateGraph` (or edit the one you passed in) and a new model instead.
+  `EquateGraph.Find` and `Groups()` on a frozen graph no longer change it.
+
 ## 2026-12 — built for .NET 10 as well as .NET 8
 
 ### Build change

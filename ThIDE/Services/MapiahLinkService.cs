@@ -794,7 +794,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         var all = new List<Diagnostic>();
         if (_session.Model is { } ws) all.AddRange(ws.Diagnostics);
         // An open tab's diagnostics are only on-disk lines while it has no unsaved edits.
-        if (FindOpen(file) is { IsDirty: false } doc) all.AddRange(doc.Diagnostics);
+        if (FindOpen(file) is { IsDirty: false, IsLoaded: true } doc) all.AddRange(doc.Diagnostics);
         else all.AddRange(Sketch(file).ParseDiagnostics);
 
         var seen = new HashSet<(string, int, string)>();
