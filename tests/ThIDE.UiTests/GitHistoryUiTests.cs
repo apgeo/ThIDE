@@ -85,4 +85,65 @@ public class GitHistoryUiTests
         await Task.Delay(1500);
         await SaveShotAsync(app, "git-blame-gutter.png");
     }
+
+    [UiFact]
+    public async Task The_history_graph_shows_branches_and_merges_and_filters_by_author()
+    {
+        if (!HaveGit()) return;
+        var dir = ThideApp.RemoveAtExit(Directory.CreateTempSubdirectory("thide-ui-graph-").FullName);
+        var server = ThideApp.RemoveAtExit(Directory.CreateTempSubdirectory("thide-ui-graph-server-").FullName);
+        void Commit(string message, string file, string author)
+        {
+            File.AppendAllText(Path.Combine(dir, file), $"# {message}\n");
+            Git(dir, "add", "-A");
+            Git(dir, "commit", "-q", "-m", message, "--author", $"{author} <{author.Split(' ')[0].ToLowerInvariant()}@example.invalid>");
+        }
+        Git(dir, "init", "-q", "-b", "main");
+        File.WriteAllText(Path.Combine(dir, "cave.th"), "survey cave\nendsurvey\n");
+        Commit("First survey trip", "cave.th", "Ana Pop");
+        Git(dir, "tag", "season-2025");
+        Git(dir, "checkout", "-q", "-b", "lower-passage");
+        Commit("Lower passage, day 1", "lower.th", "Dan Vasile");
+        Git(dir, "checkout", "-q", "main");
+        Commit("North passage", "north.th", "Ana Pop");
+        Git(dir, "checkout", "-q", "lower-passage");
+        Commit("Lower passage, day 2", "lower.th", "Dan Vasile");
+        Git(dir, "checkout", "-q", "main");
+        Git(dir, "merge", "-q", "--no-ff", "-m", "Merge branch 'lower-passage' into main", "lower-passage");
+        Git(dir, "init", "-q", "--bare", server);
+        Git(dir, "remote", "add", "origin", server);
+        Git(dir, "push", "-q", "-u", "origin", "main");
+        Git(dir, "checkout", "-q", "-b", "sump-dive");
+        Commit("Beyond the sump", "sump.th", "Ioana Rusu");
+        Git(dir, "checkout", "-q", "main");
+        Commit("Corrected compass", "north.th", "Ana Pop");
+
+        await using var app = await ThideApp.StartAsync(dir, "cave.th");
+        await app.WaitAsync("role:TabItem;name:cave.th;state:selected");
+        await app.InvokeAsync("#StatusBar.Git");
+        await app.WaitAsync("#Confirm.Ok");
+        await app.InvokeAsync("#Confirm.Ok");
+
+        await app.MenuAsync("#Menu.Git > #Menu.Git.History");
+        await app.WaitAsync("role:ListItem;name~:^Corrected compass.*current branch main.*not pushed yet");
+        await app.WaitAsync("role:ListItem;name~:merge of lower-passage into main");
+        Assert.False(await app.ExistsAsync("role:ListItem;name~:Beyond the sump"));
+
+        // Every branch: the one that is not merged comes in.
+        await app.KeyAsync("#History.Branches", "Down");
+        await app.WaitAsync("role:ListItem;name~:^Beyond the sump.*branch sump-dive.*not on the current branch");
+        await Task.Delay(500);
+        await SaveShotAsync(app, "git-history-graph.png");
+
+        // One caver's commits: the merge is left out, and the count says so.
+        await app.InvokeAsync("#History.Filter");
+        await app.WaitAsync("#History.Filter.Author");
+        await app.SetTextAsync("#History.Filter.Author", "ana pop");
+        await app.WaitAsync("#History.FilterStatus;text~:3 of 7");
+        await app.WaitAsync("role:ListItem;name~:merge of", gone: true);
+        await Task.Delay(300);
+        await SaveShotAsync(app, "git-history-graph-filtered.png");
+        await app.InvokeAsync("#History.Filter.Clear");
+        await app.WaitAsync("role:ListItem;name~:Beyond the sump");
+    }
 }
