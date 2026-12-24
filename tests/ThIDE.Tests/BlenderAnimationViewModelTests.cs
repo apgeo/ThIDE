@@ -35,14 +35,13 @@ public class BlenderAnimationViewModelTests
         public RenderOptions? LastOptions { get; private set; }
         public int RenderCalls { get; private set; }
 
-        public async Task<RenderResult> RenderAsync(SceneSpec spec, RenderSource source, RenderOptions options, IProgress<RenderProgress>? progress = null, CancellationToken ct = default)
+        public Task<RenderResult> RenderAsync(SceneSpec spec, RenderSource source, RenderOptions options, IProgress<RenderProgress>? progress = null, CancellationToken ct = default)
         {
             LastSpec = spec;
             LastOptions = options;
             RenderCalls++;
             progress?.Report(new RenderProgress(RenderPhase.Rendering, "rendering", 0.5, 1, 2, Device: "CPU"));
-            await Task.Yield();   // the end comes after the progress, as a real render's does
-            return Result;
+            return Task.FromResult(Result);   // over before its progress has reached the panel
         }
 
         public SceneSpec? LastExportSpec { get; private set; }
@@ -420,6 +419,7 @@ public class BlenderAnimationViewModelTests
         Assert.True(vm.PreviewCommand.CanExecute(null));
 
         await vm.PreviewCommand.ExecuteAsync(null);
+        await Task.Yield();   // the progress posted before the end is delivered here, and changes nothing any more
 
         Assert.Equal(new RenderOptions { Builder = SceneBuilder.Generator, Draft = true, Owner = "panel" }, svc.LastOptions);
         Assert.Equal(vm.CurrentSpec.Camera, svc.LastSpec!.Camera);
@@ -427,6 +427,7 @@ public class BlenderAnimationViewModelTests
         Assert.Equal(
             (string.Format(Tr.Get("Blender_Job_Preview"), "cave-render"), Tr.Get("Blender_Status_PreviewDone")),
             (vm.Jobs[0].Name, vm.Jobs[0].Status));
+        Assert.Equal(Tr.Get("Blender_Status_PreviewDone"), vm.StatusMessage);
         Assert.False(vm.IsBusy);
 
         // Nothing to preview without a model, as there is nothing to render.
