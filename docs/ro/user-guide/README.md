@@ -51,6 +51,8 @@ alături de acest ghid (**Ajutor → Cartea Therion**, inclusă în aplicație).
   așezate într-o scanare sau rețea 3D care nu are topografie (pagina 25)
 - [Proiecte ținute în git](26-git.md) — ramura, fișierele modificate, sincronizarea, conflictele de
   îmbinare, clonarea, punerea în git (pagina 26)
+- [Istoricul local](27-local-history.md) — versiunile anterioare ale fiecărui fișier, păstrate la fiecare
+  salvare, cu sau fără git: comparare, restaurare, readucerea unui fișier șters (pagina 27)
 
 ### Analizați-vă topografia
 12. [Navigator obiecte și Structura documentului](12-object-browser-and-outline.md)

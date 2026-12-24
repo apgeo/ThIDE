@@ -175,6 +175,13 @@ Fiecare descărcare este verificată cu SHA-256 din lista de compatibilitate (sa
 a GitHub) înainte de a instala ceva. ThIDE păstrează versiunea anterioară, așa că **Revino** se
 întoarce la ea.
 
+## Istoric local
+
+Pornit sau oprit, cât timp se păstrează versiunile, cât spațiu pot ocupa, cel mai mare fișier păstrat,
+spațiul ocupat și ștergerea istoricului local pentru acest proiect sau pentru toate. Versiunile sunt copii
+complete ale fișierelor topografice, inclusiv coordonate, păstrate în afara proiectului, pe acest
+calculator. Vedeți [Istoricul local](27-local-history.md#setări-și-ștergere).
+
 ## Asocieri de fișiere
 
 Faceți ca tipurile de fișiere Therion să se deschidă în ThIDE (per utilizator, fără drepturi de

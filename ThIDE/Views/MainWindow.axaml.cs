@@ -168,6 +168,10 @@ public partial class MainWindow : Window
                     incoming.ImportRequested += (_, path) => Avalonia.Threading.Dispatcher.UIThread.Post(() => _ = ImportArrivedAsync(vm, path));
                     incoming.Changed += (_, _) => vm.RefreshWatchIncoming();
                 }
+                vm.LocalHistoryRequested += (_, path) => ShowLocalHistory(path);
+                vm.MissingFilesRequested += (_, _) => ShowMissingFiles();
+                ThIDE.Editor.TherionTextEditor.LocalHistoryRequested += (_, path) =>
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => ShowLocalHistory(path));
                 vm.Diagnostics.FixAllRequested += (_, code) => _ = FixAllAsync(vm, code);
                 vm.RecoveryBanner.Confirm = question => new ConfirmDialog(ThIDE.Resources.Tr.Get("Notif_RecoveredTitle"), question,
                     ThIDE.Resources.Tr.Get("Notif_DiscardRecovered")).ShowAsync(this);
@@ -239,6 +243,8 @@ public partial class MainWindow : Window
             _autosaveTimer?.Stop();
             PersistAll();
             _crashRecovery?.MarkCleanShutdown(keepRecovery);
+            // The versions of a Save all just before closing are still being written.
+            try { AppServices.Provider.GetService<ILocalHistoryService>()?.Flush(TimeSpan.FromSeconds(5)); } catch (InvalidOperationException) { /* no container */ }
             _globalHotkey?.Dispose();
             _modalWatchdog?.Dispose();
             // Remove the discovery file at once (no host should reconnect to a dying port) and stop the
@@ -593,6 +599,24 @@ public partial class MainWindow : Window
     {
         var documents = AppServices.Provider.GetService<IDocumentService>();
         new DiffEditorWindow(new DiffEditorViewModel(request, documents)).Show(this);
+    }
+
+    // ----- local history ---------------------------------------
+    // Beside the main window, like the diff editor: a file's versions, or the files that are gone.
+    private void ShowLocalHistory(string path)
+    {
+        if (AppServices.Provider.GetService<ILocalHistoryService>() is not { } history) return;
+        var vm = new LocalHistoryViewModel(history, path, AppServices.Provider.GetService<IDocumentService>());
+        vm.CompareRequested += (_, request) => ShowDiff(request);
+        new LocalHistoryWindow(vm).Show(this);
+    }
+
+    private void ShowMissingFiles()
+    {
+        if (AppServices.Provider.GetService<ILocalHistoryService>() is not { } history) return;
+        var vm = new MissingFilesViewModel(history, AppServices.Provider.GetService<IDocumentService>());
+        vm.HistoryRequested += (_, path) => ShowLocalHistory(path);
+        new MissingFilesWindow(vm).Show(this);
     }
 
     // The status bar's branch menu: switch to a branch, a new branch, all branches, Source Control.
@@ -1635,7 +1659,8 @@ public partial class MainWindow : Window
             var id = Path.GetFileNameWithoutExtension(imagePath);
             var th2Path = Path.Combine(dir, id + ".th2");
             if (!File.Exists(th2Path))
-                File.WriteAllText(th2Path,
+                using (Therion.Workspace.Editing.FileChanges.Track(th2Path, Therion.Workspace.Editing.FileChangeCause.Import))
+                    File.WriteAllText(th2Path,
                     Therion.Workspace.Import.Th2Scaffold.NewScrap(id, "plan", Path.GetFileName(imagePath)));
             _ = docs.OpenFileAsync(th2Path);
 
@@ -1693,6 +1718,8 @@ public partial class MainWindow : Window
             gitPrefs.AttachRepository(repository.TopLevel,
                 AppServices.Provider.GetService<IWorkspaceSession>()?.Candidates.Select(c => c.FullPath).ToList() ?? []);
         vm.AttachGit(gitPrefs);
+        if (AppServices.Provider.GetService<ILocalHistoryService>() is { } localHistory)
+            vm.AttachLocalHistory(new LocalHistoryPreferencesViewModel(settings, localHistory));
         if (!string.IsNullOrEmpty(section)) vm.SelectSectionById(section!);
         await new PreferencesWindow { DataContext = vm }.ShowDialog(owner);
     }

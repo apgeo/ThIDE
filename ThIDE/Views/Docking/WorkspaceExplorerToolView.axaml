@@ -165,6 +165,13 @@
                                 <MenuItem Header="{l:Loc Git_History_FileMenu}" Tag="githistory"
                                           AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.FileHistory"
                                           Click="OnCtxFileHistory" />
+                                <!-- A file's own versions, or the deleted files for a folder (toggled in OnContextMenuOpening). -->
+                                <MenuItem Header="{l:Loc LocalHistory_Menu}" Tag="localhistory"
+                                          AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.LocalHistory"
+                                          Click="OnCtxLocalHistory" />
+                                <MenuItem Header="{l:Loc LocalHistory_MissingMenu}" Tag="missingfiles"
+                                          AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.MissingFiles"
+                                          Click="OnCtxMissingFiles" />
                                 <!-- Only shown in a git repository (toggled in OnContextMenuOpening). -->
                                 <MenuItem Header="{l:Loc Git_Ignore_Menu}" Tag="gitignore"
                                           AutomationProperties.AutomationId="WorkspaceExplorer.Ctx.GitIgnore">

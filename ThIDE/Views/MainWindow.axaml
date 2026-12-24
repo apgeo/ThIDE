@@ -66,6 +66,9 @@
                               IsVisible="{Binding $parent[Window].DataContext.SourceControl.IsReady}"
                               Command="{Binding $parent[Window].DataContext.SourceControl.FileHistoryCommand}"
                               CommandParameter="{Binding FilePath}" />
+                    <MenuItem AutomationProperties.AutomationId="TabMenu.LocalHistory" Header="{l:Loc LocalHistory_Menu}"
+                              Command="{Binding $parent[Window].DataContext.LocalHistoryCommand}"
+                              CommandParameter="{Binding FilePath}" />
                     <MenuItem AutomationProperties.AutomationId="TabMenu.Blame" Header="{l:Loc Git_Blame_Menu}"
                               IsVisible="{Binding $parent[Window].DataContext.SourceControl.IsReady}"
                               Command="{Binding $parent[Window].DataContext.SourceControl.ToggleBlameCommand}"
@@ -195,6 +198,9 @@
                 <MenuItem AutomationProperties.AutomationId="Menu.File.SaveAs" Header="{l:Loc Menu_File_SaveAs}" InputGesture="{l:Gesture SaveAs}" Command="{Binding SaveAsCommand}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.File.SaveAll" Header="{l:Loc Menu_File_SaveAll}" InputGesture="{l:Gesture SaveAll}" Command="{Binding SaveAllCommand}" />
                 <MenuItem AutomationProperties.AutomationId="Menu.File.CloseTab" Header="{l:Loc Menu_File_CloseTab}" InputGesture="{l:Gesture CloseTab}" Command="{Binding CloseActiveTabCommand}" />
+                <Separator />
+                <MenuItem AutomationProperties.AutomationId="Menu.File.LocalHistory" Header="{l:Loc LocalHistory_Menu}" Command="{Binding LocalHistoryCommand}" />
+                <MenuItem AutomationProperties.AutomationId="Menu.File.MissingFiles" Header="{l:Loc LocalHistory_MissingMenu}" Command="{Binding MissingFilesCommand}" />
                 <Separator />
                 <MenuItem AutomationProperties.AutomationId="Menu.File.Exit" Header="{Binding MenuFileExit}" Command="{Binding ExitCommand}" />
             </MenuItem>

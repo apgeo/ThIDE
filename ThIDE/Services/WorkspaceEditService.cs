@@ -113,7 +113,7 @@ public sealed class WorkspaceEditService(IDocumentService documents, IWorkspaceS
                 CreateDirectoryFor(create.FilePath, undo);
                 session.SuppressSelfWrite(create.FilePath);
                 SourceFileIo.Create(create.FilePath, create.Content);
-                undo.Push(() => File.Delete(create.FilePath));
+                undo.Push(() => DeleteFile(create.FilePath));
                 written.Add(create.FilePath);
                 changes.Add(new FileChange(create.FilePath, null, create.Content) { Created = File.ReadAllBytes(create.FilePath) });
             }
@@ -122,14 +122,18 @@ public sealed class WorkspaceEditService(IDocumentService documents, IWorkspaceS
                 CreateDirectoryFor(copy.DestinationPath, undo);
                 session.SuppressSelfWrite(copy.DestinationPath);
                 bool existed = File.Exists(copy.DestinationPath);
-                try { File.Copy(copy.SourcePath, copy.DestinationPath, overwrite: false); }
+                try
+                {
+                    using (FileChanges.Track(copy.DestinationPath, FileChangeCause.Import))
+                        File.Copy(copy.SourcePath, copy.DestinationPath, overwrite: false);
+                }
                 catch when (!existed)
                 {
                     // A copy that fails part-way leaves a partial file of ours behind.
                     try { File.Delete(copy.DestinationPath); } catch { /* reporting the copy failure matters more */ }
                     throw;
                 }
-                undo.Push(() => File.Delete(copy.DestinationPath));
+                undo.Push(() => DeleteFile(copy.DestinationPath));
                 written.Add(copy.DestinationPath);
                 changes.Add(new FileChange(copy.DestinationPath, null, "") { Created = File.ReadAllBytes(copy.DestinationPath) });
             }
@@ -172,6 +176,11 @@ public sealed class WorkspaceEditService(IDocumentService documents, IWorkspaceS
             await session.SetActiveThconfigAsync(active.FullPath, ct).ConfigureAwait(true);
 
         return new EditOutcome([], null, written, changes);
+
+        static void DeleteFile(string path)
+        {
+            using (FileChanges.Track(path)) File.Delete(path);
+        }
 
         // Creates the missing folders above a new file, each with an undo that removes it again if empty.
         static void CreateDirectoryFor(string path, Stack<Action> undo)

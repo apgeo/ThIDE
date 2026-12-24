@@ -107,6 +107,9 @@ ThIDE tries hard not to lose your work:
   banner. (Auto-reload
   of externally-changed files is a [Settings → Performance](19-settings-and-preferences.md#performance)
   option.)
+- **Local history.** Every save keeps the file's earlier version, with or without git. **File → Local
+  History…** compares and restores them, and **File → Deleted or Renamed Files…** brings back a file that
+  is gone. See [Local history](27-local-history.md).
 - **Delete confirmation.** Deleting a file from the Workspace Explorer confirms first (trash vs.
   permanent).
 - **Multi-file tools can be undone.** Rename, Replace in Files, New Trip, Link Survey File, Renumber,

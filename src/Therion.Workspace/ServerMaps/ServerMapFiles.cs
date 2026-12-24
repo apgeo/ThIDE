@@ -63,7 +63,8 @@ public static class ServerMapFiles
         if (!plan.CanWrite) throw new InvalidOperationException($"{plan.BlockedBy} was not written by ThIDE.");
         var full = Full(topLevel, plan.Write.Path);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-        File.WriteAllText(full, plan.Write.Content.Replace("\r\n", "\n"), new UTF8Encoding(false));
+        using (Editing.FileChanges.Track(full))
+            File.WriteAllText(full, plan.Write.Content.Replace("\r\n", "\n"), new UTF8Encoding(false));
         foreach (var path in plan.Remove) Delete(topLevel, path);
     }
 
@@ -83,7 +84,7 @@ public static class ServerMapFiles
     {
         var full = Full(topLevel, repoPath);
         if (ReadOrNull(full) is not { } text || !ServerMapWorkflow.IsOurs(text)) return;
-        File.Delete(full);
+        using (Editing.FileChanges.Track(full)) File.Delete(full);
         // .forgejo/workflows and .forgejo when nothing else is in them.
         var dir = Path.GetDirectoryName(full);
         var top = Path.GetFullPath(topLevel).TrimEnd(Path.DirectorySeparatorChar);

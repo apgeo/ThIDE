@@ -220,6 +220,44 @@
                     </ScrollViewer>
                 </StackPanel>
 
+                <!-- Local history: copies of the project's files at every save, outside the project -->
+                <StackPanel AutomationProperties.AutomationId="Preferences.Section.LocalHistory" Spacing="10" IsVisible="{Binding IsLocalHistory}">
+                    <TextBlock Text="{l:Loc Pref_LocalHistory}" FontSize="16" FontWeight="Bold" />
+                    <StackPanel DataContext="{Binding LocalHistory}" Spacing="10">
+                    <CheckBox IsChecked="{Binding Enabled}" Content="{l:Loc Pref_LocalHistory_Enabled}" AutomationProperties.AutomationId="Preferences.LocalHistory.Enabled" />
+                    <TextBlock Text="{l:Loc Pref_LocalHistory_Help}" Foreground="Gray" TextWrapping="Wrap" />
+                    <TextBlock Text="{l:Loc Pref_LocalHistory_Privacy}" TextWrapping="Wrap" AutomationProperties.AutomationId="Preferences.LocalHistory.Privacy" />
+                    <SelectableTextBlock Text="{Binding FolderText}" TextWrapping="Wrap" AutomationProperties.AutomationId="Preferences.LocalHistory.Folder" />
+                    <Grid ColumnDefinitions="260,*" RowDefinitions="Auto,Auto,Auto">
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="{l:Loc Pref_LocalHistory_Days}" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" Margin="0,0,8,6" />
+                        <NumericUpDown Grid.Row="0" Grid.Column="1" Minimum="1" Maximum="3650" Increment="1" FormatString="0"
+                                       AutomationProperties.AutomationId="Preferences.LocalHistory.Days" AutomationProperties.Name="{l:Loc Pref_LocalHistory_Days}"
+                                       Value="{Binding Days}" Margin="0,0,0,6" MaxWidth="180" HorizontalAlignment="Left" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="{l:Loc Pref_LocalHistory_MaxMb}" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" Margin="0,0,8,6" />
+                        <NumericUpDown Grid.Row="1" Grid.Column="1" Minimum="10" Maximum="100000" Increment="50" FormatString="0"
+                                       AutomationProperties.AutomationId="Preferences.LocalHistory.MaxMb" AutomationProperties.Name="{l:Loc Pref_LocalHistory_MaxMb}"
+                                       Value="{Binding MaxMb}" Margin="0,0,0,6" MaxWidth="180" HorizontalAlignment="Left" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="{l:Loc Pref_LocalHistory_MaxFileMb}" TextWrapping="Wrap"
+                                   VerticalAlignment="Center" Margin="0,0,8,6" />
+                        <NumericUpDown Grid.Row="2" Grid.Column="1" Minimum="1" Maximum="100" Increment="1" FormatString="0"
+                                       AutomationProperties.AutomationId="Preferences.LocalHistory.MaxFileMb" AutomationProperties.Name="{l:Loc Pref_LocalHistory_MaxFileMb}"
+                                       Value="{Binding MaxFileMb}" Margin="0,0,0,6" MaxWidth="180" HorizontalAlignment="Left" />
+                    </Grid>
+                    <TextBlock Text="{l:Loc Pref_LocalHistory_LimitsHelp}" Foreground="Gray" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding UsedText}" TextWrapping="Wrap" AutomationProperties.AutomationId="Preferences.LocalHistory.Used" />
+                    <TextBlock Text="{Binding Problem}" TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite"
+                               IsVisible="{Binding Problem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.AutomationId="Preferences.LocalHistory.Problem" />
+                    <WrapPanel ItemSpacing="8" LineSpacing="6">
+                        <Button Content="{l:Loc Pref_LocalHistory_DeleteProject}" Command="{Binding DeleteProjectCommand}" IsEnabled="{Binding HasProject}"
+                                AutomationProperties.AutomationId="Preferences.LocalHistory.DeleteProject" />
+                        <Button Content="{l:Loc Pref_LocalHistory_DeleteAll}" Command="{Binding DeleteAllCommand}"
+                                AutomationProperties.AutomationId="Preferences.LocalHistory.DeleteAll" />
+                    </WrapPanel>
+                    </StackPanel>
+                </StackPanel>
+
                 <!-- Performance / large-file guards (#10) -->
                 <StackPanel AutomationProperties.AutomationId="Preferences.Section.Performance" Spacing="10" IsVisible="{Binding IsPerformance}">
                     <TextBlock Text="{l:Loc Pref_Performance}" FontSize="16" FontWeight="Bold" />

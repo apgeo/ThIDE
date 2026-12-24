@@ -15,6 +15,7 @@
 - **Exploratorul spațiului de lucru** (arbore imbricat de source/input), **Navigator obiecte** (stații / vize / schițe / hărți / referințe XVI și tabele de entități) și **Structura documentului**: arborele drumuirilor și al stațiilor lor.
 - **Paletă de comenzi** (`Ctrl+Shift+P`), deschidere rapidă și salt la simbol.
 - **Hartă relațională** — o diagramă interactivă a relațiilor dintre obiecte (topografii, schițe, hărți).
+- **Istoric local** — versiunile anterioare ale fiecărui fișier din proiect, păstrate la fiecare salvare și înainte ca ThIDE sau git să înlocuiască ori să șteargă un fișier, cu sau fără git: comparare, restaurare, readucerea fișierelor șterse. Păstrat în afara proiectului, cu limite de vechime și de spațiu. Vedeți [ghidul, pagina 27](user-guide/27-local-history.md).
 - Căutare / înlocuire și căutare / înlocuire **în fișiere**; drag-and-drop și argumente de fișier „deschide cu”.
 
 ## Compilare și vizualizare

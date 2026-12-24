@@ -815,6 +815,7 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         }
         if (!await _session.ConfirmSelfWriteAsync([full]).ConfigureAwait(true)) return null;
         _session.SuppressSelfWrite(full);
+        using var cause = FileChanges.Because(FileChangeCause.Save);
         try { await Task.Run(() => SourceFileIo.WriteOver(full, bytes), ct).ConfigureAwait(true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -884,6 +885,7 @@ public sealed class DocumentService : IDocumentService, IUnsavedBufferProvider, 
         var target = SourceFileIo.LinkTargetOf(doc.FilePath);
         _session.SuppressSelfWrite(doc.FilePath);
         if (!string.Equals(target, doc.FilePath, StringComparison.Ordinal)) _session.SuppressSelfWrite(target);
+        using var cause = FileChanges.Because(FileChangeCause.Save);
         try { await Task.Run(() => SourceFileIo.WriteOver(target, bytes), ct).ConfigureAwait(true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

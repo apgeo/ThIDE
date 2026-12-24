@@ -176,8 +176,13 @@ public static class SourceFileIo
     /// <exception cref="UnrepresentableCharacterException">The content holds a character its declared encoding cannot express; nothing is created.</exception>
     public static void Create(string path, string content)
     {
-        var bytes = EncodeForSave(path, content, TextFileFormat.Default).Bytes;
+        CreateBytes(path, EncodeForSave(path, content, TextFileFormat.Default).Bytes);
+    }
 
+    /// <summary>As <see cref="Create"/>, for exact bytes: fails if anything is already there.</summary>
+    /// <exception cref="IOException">The path already exists, or the write failed (the file is then removed).</exception>
+    public static void CreateBytes(string path, byte[] bytes)
+    {
         var directory = System.IO.Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
 
@@ -192,6 +197,7 @@ public static class SourceFileIo
             try { File.Delete(path); } catch { /* the write already failed; this is cleanup */ }
             throw;
         }
+        FileChanges.Changed(path, bytes);
     }
 
     /// <summary>
@@ -213,8 +219,12 @@ public static class SourceFileIo
     /// refuses the temporary file gets the in-place write instead. A file that is not there is created.
     /// </summary>
     /// <exception cref="UnauthorizedAccessException">The file is read-only, or its folder refuses a new file.</exception>
-    public static void WriteOver(string path, byte[] bytes) =>
+    public static void WriteOver(string path, byte[] bytes)
+    {
+        FileChanges.Changing(path);
         RetryWhileInUse(() => WriteOverOnce(path, bytes), IsSharingViolation, attempts: 5, TimeSpan.FromMilliseconds(40));
+        FileChanges.Changed(path, bytes);
+    }
 
     /// <summary>
     /// Runs <paramref name="write"/>, again after a short and growing pause while it fails because another

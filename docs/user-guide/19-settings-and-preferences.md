@@ -161,6 +161,13 @@ How Mapiah is updated depends on how it was installed:
 Every download is checked against the SHA-256 in the compatibility list (or GitHub's own checksum)
 before anything is installed. ThIDE keeps the previous version, so **Roll back** returns to it.
 
+## Local History
+
+On or off, how long versions are kept, how much space they may take, the largest file kept, the space
+used, and **Delete Local History** for this project or for all. The versions are full copies of your
+survey files, coordinates included, kept outside the project on this computer. See
+[Local history](27-local-history.md#settings-and-deleting-it).
+
 ## File Associations
 
 Make Therion file types open in ThIDE (per-user, no admin). Each row shows **Type · Description ·

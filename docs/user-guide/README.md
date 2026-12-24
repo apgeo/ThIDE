@@ -51,6 +51,8 @@ described in them). If Therion is new to you, keep the **Therion Book** open alo
   scan or mesh that has none (page 25)
 - [Projects kept in git](26-git.md) — branch, changed files, Sync, merge conflicts, clone, put a
   project under git (page 26)
+- [Local history](27-local-history.md) — earlier versions of every file, kept at each save, with or
+  without git: compare, restore, bring back a deleted file (page 27)
 
 ### Analyze your survey
 12. [Object Browser & Outline](12-object-browser-and-outline.md)
