@@ -240,6 +240,45 @@ public sealed class IsolatedProjectTests : IDisposable
         Assert.Equal(Path.Combine(Original, "cave", "ignored.th"), m.OriginalPath);
     }
 
+    /// <summary>Compiled anyway, a file that version lacks must not be read from today's project: a
+    /// configuration there exports and runs commands of its own, into today's folders.</summary>
+    [Theory]
+    [InlineData("input", "maps/export.thconfig", true)]
+    [InlineData("source", "cave/new.th", true)]
+    [InlineData("source", "cave/new", true)]
+    [InlineData("import", "cave/new.3d", false)]
+    public void A_full_path_to_a_file_only_todays_project_has_never_reaches_it(string command, string file, bool inConfiguration)
+    {
+        var written = Path.Combine(Original, file.Replace('/', Path.DirectorySeparatorChar));
+        Write(Original, Path.HasExtension(file) ? file : file + ".th", "system touch today\nexport map -o today.pdf\n");
+        var line = command + " \"" + written + "\"\n";
+        if (!inConfiguration) Write(Copy, "cave/cave.th", line);
+
+        var project = Project(inConfiguration ? line : "source cave.th\n");
+        project.Apply(runCommands: false);
+
+        Assert.Equal(written, Assert.Single(project.Missing).Path);
+        var text = File.ReadAllText(Path.Combine(Copy, "cave", inConfiguration ? "thconfig" : "cave.th"));
+        var named = TherionCommandLines.ToPath(Assert.Single(TherionCommandLines.Read(text), l => l.Command == command).Arguments[0]);
+        AssertAllInCopy([Path.GetFullPath(named)]);
+    }
+
+    [Fact]
+    public void Every_sketch_of_a_scrap_is_kept_in_the_copy()
+    {
+        Write(Original, "cave/a.png", "today");
+        Write(Copy, "cave/a.png", "then");
+        Write(Original, "cave/b.png", "today");
+        string a = Path.Combine(Original, "cave", "a.png"), b = Path.Combine(Original, "cave", "b.png");
+        Write(Copy, "cave/s.th2", "scrap s -sketch \"" + a + "\" 0 0 -sketch \"" + b + "\" 0 0\nendscrap\n");
+        Write(Copy, "cave/cave.th", "input s.th2\n");
+
+        Project("source cave.th\n").Apply(runCommands: false);
+
+        var line = TherionCommandLines.Read(File.ReadAllText(Path.Combine(Copy, "cave", "s.th2"))).First();
+        AssertAllInCopy([Path.GetFullPath(line.Arguments[2]), Path.GetFullPath(line.Arguments[6])]);
+    }
+
     [Fact]
     public void A_file_beside_the_repository_is_read_where_it_is_and_told()
     {

@@ -10,7 +10,7 @@
 //    file (else today's file would be read as if it were the old one). A file outside the project is read
 //    where it is, and reported; a configuration fragment out there is copied in first, because it can
 //    export and run commands as well.
-//  - what the copy lacks is listed with the command that needs it.
+//  - what the copy lacks is listed with the command that needs it, and never read from today's project.
 // The copy must hold no symbolic links: every check here is on the path as written.
 
 using System.Text;
@@ -364,7 +364,7 @@ public sealed class IsolatedProject
         if (Locate(written, at.Folder, folders, withExtensions: !isConfig) is not { } found)
         {
             AddMissing(written, at, required: true);
-            return null;
+            return KeepAway(line, 0, at, written);
         }
         if (IsUnder(_root, found.Path))
         {
@@ -380,7 +380,7 @@ public sealed class IsolatedProject
             if (TryRead(found.Path) is not { } text)
             {
                 AddMissing(written, at, required: true);
-                return null;
+                return KeepAway(line, 0, at, written);
             }
             copy = Path.Combine(_own, "config", (_copiedIn.Count + 1).ToString(System.Globalization.CultureInfo.InvariantCulture), SafeName(found.Path));
             _copiedIn[found.Path] = copy;
@@ -399,17 +399,24 @@ public sealed class IsolatedProject
         if (Locate(written, at.Folder, [at.Folder], withExtensions: false) is not { } found)
         {
             AddMissing(written, at, required);
-            return null;
+            return KeepAway(line, index, at, written);
         }
         if (!IsUnder(_root, found.Path)) AddExternal(found.Path);
         return found.Rewrite ? Replace(line, index, found.Path) : null;
     }
 
+    /// <summary>A missing file named by a full path (or one that climbs out), pointed at a place in the copy where nothing is. Left as
+    /// written it leads to today's project, which may have the file: compiled anyway, a configuration there
+    /// would export over today's maps and run its commands unasked. Null for a path that stays in the copy.</summary>
+    private string? KeepAway(TherionCommandLine line, int index, Site at, string written) =>
+        Path.IsPathRooted(written) || Inside(at.Folder, written) is null ? Replace(line, index, Path.Combine(_own, "missing", SafeName(written))) : null;
+
     private string? Sketches(TherionCommandLine line, Site at)
     {
         string? result = null;
         for (int i = 1; i + 1 < line.Arguments.Count; i++)
-            if (line.Arguments[i] == "-sketch" && Reference(line, i + 1, at, required: false) is { } changed) result = changed;
+            if (line.Arguments[i] == "-sketch" && Reference(line, i + 1, at, required: false) is { } changed)
+                line = new TherionCommandLine(line.Raw, result = changed, line.Line, line.LineCount, line.Ambiguous);   // there may be more of them
         return result;
     }
 
