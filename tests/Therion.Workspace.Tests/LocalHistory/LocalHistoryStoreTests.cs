@@ -145,14 +145,14 @@ public sealed class LocalHistoryStoreTests : IDisposable
     }
 
     [Fact]
-    public void A_history_another_program_holds_is_reported_as_busy()
+    public void A_history_another_program_holds_is_reported_as_busy_and_can_still_be_read()
     {
         _store.Add([Snap(At("a.th"), Bytes("one"))]);
         _store.LockTimeout = TimeSpan.FromMilliseconds(30);
         using (new FileStream(Path.Combine(_store.Folder, "lock"), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
             Assert.Throws<LocalHistoryBusyException>(() => _store.Add([Snap(At("a.th"), Bytes("two"), 1)]));
-            Assert.Throws<LocalHistoryBusyException>(() => _store.Entries());
+            Assert.Single(_store.Entries());   // reading does not wait for a writer
         }
         _store.Add([Snap(At("a.th"), Bytes("two"), 1)]);
         Assert.Equal(2, _store.Entries().Count);
@@ -173,7 +173,14 @@ public sealed class LocalHistoryStoreTests : IDisposable
                 await Task.Yield();
             }
         }
-        await Task.WhenAll(Task.Run(() => Window(1)), Task.Run(() => Window(2)), Task.Run(() => Window(3)));
+        var windows = Task.WhenAll(Task.Run(() => Window(1)), Task.Run(() => Window(2)), Task.Run(() => Window(3)));
+        // The timeline open meanwhile: every read is whole, and none is refused.
+        while (!windows.IsCompleted)
+        {
+            Assert.All(_store.Entries(), e => Assert.True(e.Path == "shared.th" || e.Path.StartsWith('w')));
+            await Task.Delay(1);
+        }
+        await windows;
 
         for (var n = 1; n <= 3; n++)
             Assert.Equal(Enumerable.Range(0, each).Reverse().Select(i => $"{n}/{i}"),

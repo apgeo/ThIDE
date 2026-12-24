@@ -22,7 +22,8 @@ public sealed class LocalHistoryRecorderTests : IAsyncLifetime
         Directory.CreateDirectory(_project);
         _archive = new LocalHistoryArchive(Path.Combine(_dir.Path, "history"), _ => _free);
         _recorder = new LocalHistoryRecorder(_archive, () => _project, () => _options,
-            p => p.Contains("read-only copy", StringComparison.Ordinal), ex => { lock (_failures) _failures.Add(ex); });
+            // Tests running beside this one write sources too, and those would be recorded as files outside the project.
+            p => !p.StartsWith(_dir.Path, StringComparison.Ordinal) || p.Contains("read-only copy", StringComparison.Ordinal), ex => { lock (_failures) _failures.Add(ex); });
     }
 
     public Task InitializeAsync() => Task.CompletedTask;

@@ -2,7 +2,8 @@
 //   project.json           the project's folder
 //   index.jsonl            one line per snapshot, oldest first, only ever added to (pruning rewrites it)
 //   objects/ab/ab12….gz    each distinct content once, named by its SHA-256
-//   lock                   held while the folder is read or changed, so two ThIDE windows take turns
+//   lock                   held while the folder is changed, so two ThIDE windows take turns
+// Reading takes no lock, so a busy writer never holds up the timeline: the index only grows or is replaced whole.
 // A crash can cut the last index line short or leave a content no line names: the first is skipped when
 // read, the second removed later. Content is checked against its name when read, so a damaged one is
 // reported as missing, never handed out as the user's file.
@@ -51,12 +52,7 @@ public sealed class LocalHistoryStore
     // ---- reading -------------------------------------------------------------------------------
 
     /// <summary>Every entry, in the order recorded. Empty when there is no history.</summary>
-    public IReadOnlyList<LocalHistoryEntry> Entries()
-    {
-        if (!File.Exists(IndexPath)) return [];
-        using var held = Lock();
-        return ReadIndex();
-    }
+    public IReadOnlyList<LocalHistoryEntry> Entries() => ReadIndex();
 
     /// <summary>The bytes of a content, or null when they are gone or damaged.</summary>
     public byte[]? Read(string hash)
@@ -76,8 +72,15 @@ public sealed class LocalHistoryStore
     private List<LocalHistoryEntry> ReadIndex()
     {
         var entries = new List<LocalHistoryEntry>();
-        if (!File.Exists(IndexPath)) return entries;
-        ReadOnlySpan<byte> rest = File.ReadAllBytes(IndexPath);
+        ReadOnlySpan<byte> rest;
+        try
+        {
+            using var index = new FileStream(IndexPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var bytes = new MemoryStream();
+            index.CopyTo(bytes);
+            rest = bytes.ToArray();
+        }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return entries; }
         while (!rest.IsEmpty)
         {
             var end = rest.IndexOf((byte)'\n');
@@ -274,7 +277,13 @@ public sealed class LocalHistoryStore
                 write(file);
                 file.Flush(flushToDisk: true);
             }
-            File.Move(temporary, path, overwrite: true);
+            for (var attempt = 1; ; attempt++)
+                try { File.Move(temporary, path, overwrite: true); break; }
+                catch (Exception ex) when (OperatingSystem.IsWindows() && attempt < 6 && ex is (IOException or UnauthorizedAccessException))
+                {
+                    // Windows refuses while a window reads the old one, which takes a moment.
+                    Thread.Sleep(20 * attempt);
+                }
         }
         catch
         {
