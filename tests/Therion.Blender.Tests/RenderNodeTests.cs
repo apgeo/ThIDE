@@ -250,7 +250,7 @@ public sealed class RenderNodeTests : IDisposable
     /// there would be in the output folder when the second stage starts, and a second one of the
     /// same size within the same tick of the file system's clock (Windows: often) would look to
     /// the runner as that earlier render's, unchanged, and the render as one that wrote nothing.</summary>
-    private sealed class FakeBlender(int frames = 8, int delayMs = 0) : IBlenderProcessLauncher
+    internal sealed class FakeBlender(int frames = 8, int delayMs = 0, int exitCode = 0) : IBlenderProcessLauncher
     {
         public int Started;
         public int Killed;
@@ -270,10 +270,10 @@ public sealed class RenderNodeTests : IDisposable
             string? target = stage >= 0 && args[stage + 1] == "frames"
                 ? null
                 : Path.Combine(cwd, (string?)output["directory"] ?? ".", (string)output["baseName"]! + "." + Container);
-            return new Process(this, frames, delayMs, framesDir, target);
+            return new Process(this, frames, delayMs, framesDir, target, exitCode);
         }
 
-        private sealed class Process(FakeBlender owner, int frames, int delayMs, string framesDir, string? target) : IBlenderProcess
+        private sealed class Process(FakeBlender owner, int frames, int delayMs, string framesDir, string? target, int exitCode) : IBlenderProcess
         {
             public async IAsyncEnumerable<string> ReadLinesAsync([EnumeratorCancellation] CancellationToken ct)
             {
@@ -286,6 +286,12 @@ public sealed class RenderNodeTests : IDisposable
                     File.WriteAllBytes(Path.Combine(framesDir, $"frame_{i:0000}.png"), [1]);
                     yield return $"THIDE:frame={i}/{frames}";
                 }
+                // A Blender that fails: it stops after its frames, with an error and its exit code.
+                if (exitCode != 0)
+                {
+                    yield return "Error: an invented failure";
+                    yield break;
+                }
                 if (target is not null)
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(target)!);
@@ -294,7 +300,7 @@ public sealed class RenderNodeTests : IDisposable
                 yield return "THIDE:done=1";
             }
 
-            public int ExitCode => 0;
+            public int ExitCode => exitCode;
 
             public void KillTree() => Interlocked.Increment(ref owner.Killed);
 
@@ -302,7 +308,7 @@ public sealed class RenderNodeTests : IDisposable
         }
     }
 
-    private sealed class FakeProbe : IBlenderProbe
+    internal sealed class FakeProbe : IBlenderProbe
     {
         public BlenderVersion? Probe(string path) => new BlenderVersion(4, 5, 16);
     }
@@ -474,6 +480,38 @@ public sealed class RenderNodeTests : IDisposable
         var (_, complete) = Assert.Single(_server.Completed);
         Assert.Equal(2, complete.Attempt);
         Assert.Contains(_log, l => l.Contains("the bundle of an earlier try is there"));
+    }
+
+    [Fact]
+    public async Task ARenderThatFailsInBlender_KeepsTheZipAndTheFrames_ForAnotherTryHere()
+    {
+        _server.Offer("106", Bundle(), lease: 3);
+        using var worker = Worker(new FakeBlender(frames: 4, exitCode: 1));
+        await worker.RunAsync(once: true, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
+        var (_, fail) = Assert.Single(_server.Failed);
+        Assert.NotEqual(RenderNodeFailure.Refused, fail.Reason);
+        string folder = worker.JobFolder("106");
+        Assert.True(File.Exists(Path.Combine(folder, JobCleanup.NodeZipName)), "the bundle is not kept for another try");
+        Assert.NotEmpty(Directory.GetFiles(Path.Combine(folder, PlanOutputs.FramesFolderName)));
+        Assert.False(Directory.Exists(Path.Combine(folder, JobCleanup.BundleFolderName)), "the unpacked bundle is left behind");
+        Assert.False(Directory.Exists(Path.Combine(folder, JobCleanup.OutFolderName)), "the results on their way are left behind");
+    }
+
+    [Fact]
+    public async Task AWorkerStoppedInTheMiddleOfAJob_KeepsAllOfIt()
+    {
+        _server.Offer("107", Bundle(), lease: 3);
+        using var worker = Worker(new FakeBlender(frames: 600, delayMs: 50));
+        using var stop = new CancellationTokenSource();
+        var run = worker.RunAsync(once: true, stop.Token);
+        string frames = Path.Combine(worker.JobFolder("107"), PlanOutputs.FramesFolderName);
+        for (int i = 0; i < 400 && !(Directory.Exists(frames) && Directory.GetFiles(frames).Length > 2); i++) await Task.Delay(25);
+        stop.Cancel();
+        await run.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.True(File.Exists(Path.Combine(worker.JobFolder("107"), JobCleanup.NodeZipName)));
+        Assert.True(Directory.Exists(Path.Combine(worker.JobFolder("107"), JobCleanup.BundleFolderName)));
+        Assert.NotEmpty(Directory.GetFiles(frames));
+        Assert.Empty(_server.Failed);
     }
 
     [Fact]

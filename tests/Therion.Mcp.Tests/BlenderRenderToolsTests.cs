@@ -533,7 +533,9 @@ public sealed class BlenderRenderToolsTests : IDisposable
             string described = parameter.GetCustomAttributes(typeof(System.ComponentModel.DescriptionAttribute), false)
                 .Cast<System.ComponentModel.DescriptionAttribute>().Single().Description;
             Assert.Contains("deprecated", described);
-            Assert.Contains("2026-12-15", described);
+            Assert.Contains("kept for testing and reference", described);
+            Assert.DoesNotContain("removed", described);
+            Assert.DoesNotContain("2026", described);
         }
     }
 

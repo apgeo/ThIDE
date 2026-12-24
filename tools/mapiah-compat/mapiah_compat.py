@@ -731,7 +731,7 @@ def pr_body(plan: dict, v: dict) -> str:
                    f"/actions/runs/{os.environ['GITHUB_RUN_ID']}")
     L = []
     L.append(f"Mapiah [{cand['tag']}]({cand['url']}) was published on {cand['published']}. This pull request was "
-             f"opened by the daily Mapiah compatibility check, which compared it with Mapiah {base['version']}, "
+             f"opened by the weekly Mapiah compatibility check, which compared it with Mapiah {base['version']}, "
              f"the newest version already marked tested in `compat/mapiah-compat.json`.")
     L.append("")
     if v["passed"]:

@@ -21,9 +21,18 @@ public class EncodingTests
         Assert.Contains("vérifié", await app.TextOfAsync("type:TextEditor"));
         await app.InvokeAsync("#Toolbar.Save");
 
-        for (int i = 0; i < 50 && !Encoding.Latin1.GetString(File.ReadAllBytes(path)).Contains("vérifié"); i++)
+        // Shared with the writer: on Windows, a plain read while the app saves fails one of the two.
+        byte[] Saved()
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var content = new MemoryStream();
+            stream.CopyTo(content);
+            return content.ToArray();
+        }
+
+        for (int i = 0; i < 50 && !Encoding.Latin1.GetString(Saved()).Contains("vérifié\n"); i++)
             await Task.Delay(100);
-        var bytes = File.ReadAllBytes(path);
+        var bytes = Saved();
         Assert.Equal("encoding iso8859-1\nsurvey grotte -title \"Grotte de la Fée\"\nendsurvey\n# vérifié\n", Encoding.Latin1.GetString(bytes));
         Assert.DoesNotContain((byte)0xC3, bytes);   // no UTF-8 sequences crept in
     }

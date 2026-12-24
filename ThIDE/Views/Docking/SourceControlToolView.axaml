@@ -243,6 +243,9 @@
                                                     <MenuItem Header="{l:Loc Git_Compare_External}" IsVisible="{Binding CanCompare}"
                                                               Command="{Binding $parent[UserControl].DataContext.SourceControl.CompareExternalCommand}" CommandParameter="{Binding}"
                                                               AutomationProperties.AutomationId="SourceControl.Row.CompareExternal" />
+                                                    <MenuItem Header="{l:Loc Git_ShowChangesInMapiah}" IsVisible="{Binding CanShowInMapiah}"
+                                                              Command="{Binding $parent[UserControl].DataContext.SourceControl.ShowChangesInMapiahCommand}" CommandParameter="{Binding}"
+                                                              AutomationProperties.AutomationId="SourceControl.Row.ShowChangesInMapiah" />
                                                     <MenuItem Header="{l:Loc Git_Ignore_Menu}" AutomationProperties.AutomationId="SourceControl.Row.Ignore">
                                                         <MenuItem Header="{l:Loc Git_Ignore_ThisFile}" IsVisible="{Binding IsFile}"
                                                                   Click="OnIgnoreFile"

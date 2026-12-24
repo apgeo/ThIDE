@@ -16,6 +16,10 @@ internal static class PlayerRunner
 {
     private const int TimeoutSeconds = 600;
 
+    // Two runs of one case's script may end together (two Blenders on one frames folder), and on
+    // Windows the second cannot write the log the first still has open.
+    private static readonly object LogGate = new();
+
     private static string ProbeScript => Path.Combine(AppContext.BaseDirectory, "SceneProbe", "scene_probe.py");
 
     /// <summary>A folder of feature modules that are not part of the player.</summary>
@@ -141,7 +145,7 @@ internal static class PlayerRunner
             arguments.AddRange(playerArguments);
         }
         var (exitCode, log) = await BlenderTestProcess.RunAsync(SceneProbeRunner.Blender.Path, arguments, caseDir, TimeoutSeconds);
-        await File.WriteAllTextAsync(Path.Combine(caseDir, "run.log"), log);
+        lock (LogGate) File.WriteAllText(Path.Combine(caseDir, "run.log"), log);
         return (exitCode, log);
     }
 

@@ -95,7 +95,7 @@ is listed, the run is report-only, so a test run can never turn a tested entry i
 
 ## The workflow
 
-Runs daily and on demand (*Actions → Mapiah compatibility check → Run workflow*, with `version` and
+Runs weekly (Mondays, 05:17 UTC) and on demand (*Actions → Mapiah compatibility check → Run workflow*, with `version` and
 `dry_run`). A run with nothing new ends after the plan step, in seconds; a full check takes about
 10–15 minutes. Every run writes its report to the run summary and keeps the results as an artifact for
 30 days.

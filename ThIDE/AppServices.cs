@@ -42,7 +42,7 @@ internal static class AppServices
     {
         try
         {
-            var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            var appData = Therion.Core.UserFolders.Roaming;
             if (string.IsNullOrEmpty(appData))
                 appData = Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
@@ -58,7 +58,7 @@ internal static class AppServices
     /// <summary>User Blender-render presets directory (%AppData%/ThIDE/blender-presets).</summary>
     private static string BlenderPresetsDirectory()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = Therion.Core.UserFolders.Roaming;
         if (string.IsNullOrEmpty(appData))
             appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
         return Path.Combine(appData, "ThIDE", "blender-presets");
@@ -194,7 +194,7 @@ internal static class AppServices
         services.AddSingleton<IMapiahLinkService>(sp => new MapiahLinkService(
             sp.GetRequiredService<IAppSettingsService>(), sp.GetRequiredService<IMapiahService>(),
             sp.GetRequiredService<IDocumentService>(), sp.GetRequiredService<IWorkspaceSession>(),
-            sp.GetService<ILogService>(), git: sp.GetService<IGitService>()));
+            sp.GetService<ILogService>(), git: sp.GetService<IGitService>(), survey: sp.GetService<IGitSurveyService>()));
         services.AddSingleton(sp => new Therion.Build.Mapiah.MapiahUpdater(
             MapiahHttp.Value, sp.GetRequiredService<IExternalToolLocator>(),
             sp.GetRequiredService<Therion.Build.Mapiah.MapiahManagedStore>(), new Therion.Build.Mapiah.ProcessMapiahCommandRunner())

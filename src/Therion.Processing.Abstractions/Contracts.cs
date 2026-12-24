@@ -274,6 +274,8 @@ public static class ShellCommandIds
     public const string CloseTab           = "CloseTab";
     public const string OpenPreferences    = "OpenPreferences";
     public const string OpenKeyboardShortcuts = "OpenKeyboardShortcuts";
+    public const string NextMapiahChange   = "NextMapiahChange";
+    public const string PreviousMapiahChange = "PreviousMapiahChange";
 
     // ---- Editor scope (matched by the focused TherionTextEditor) ----
     public const string GoToDefinition     = "GoToDefinition";

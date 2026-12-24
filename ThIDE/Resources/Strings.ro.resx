@@ -2599,6 +2599,11 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Blender_UI_RenderFilm" xml:space="preserve"><value>Randează filmul</value></data>
   <data name="Blender_UI_Queue" xml:space="preserve"><value>Coada de randare</value></data>
   <data name="Blender_UI_QueueCancel" xml:space="preserve"><value>Renunță</value></data>
+  <data name="Blender_UI_QueueGoOn" xml:space="preserve"><value>Continuă</value></data>
+  <data name="Blender_UI_QueueGoOnTip" xml:space="preserve"><value>O randează din nou pornind de la cadrele păstrate: se randează doar cadrele care încă lipsesc.</value></data>
+  <data name="Blender_UI_QueueDiscard" xml:space="preserve"><value>Elimină</value></data>
+  <data name="Blender_UI_QueueDiscardTip" xml:space="preserve"><value>Șterge cadrele păstrate și o scoate din listă.</value></data>
+  <data name="Blender_Queue_FramesKept" xml:space="preserve"><value>{0} Cadrele sunt păstrate.</value></data>
   <data name="Blender_Storyboard_Estimate" xml:space="preserve"><value>{0} cadre, cam {1}; {2:0.##} GB pe disc, {3:0.##} GB de memorie.</value></data>
   <data name="Blender_Shot_Tour" xml:space="preserve"><value>parcurs</value></data>
   <data name="Blender_Shot_Cut" xml:space="preserve"><value>tăietură</value></data>
@@ -2888,8 +2893,8 @@ Acțiunea nu poate fi anulată.</value></data>
   <data name="Opt_Blender_Gpu_CpuOnly" xml:space="preserve"><value>Doar procesorul (CPU)</value></data>
   <data name="Opt_Blender_Builder_Auto" xml:space="preserve"><value>Automat</value></data>
   <data name="Opt_Blender_Builder_Player" xml:space="preserve"><value>Player</value></data>
-  <data name="Opt_Blender_Builder_Generator" xml:space="preserve"><value>Generator de scripturi (învechit)</value></data>
-  <data name="Blender_Builder_Deprecated" xml:space="preserve"><value>Generatorul de scripturi este învechit și va fi eliminat după evaluarea din 15.12.2026. Alegeți Automat sau Player, care realizează orice scenă.</value></data>
+  <data name="Opt_Blender_Builder_Generator" xml:space="preserve"><value>Generator de scripturi (vechi, învechit)</value></data>
+  <data name="Blender_Builder_Deprecated" xml:space="preserve"><value>Generatorul de scripturi este constructorul vechi, învechit și păstrat pentru testare și referință: primește doar remedieri de erori, iar funcțiile noi intră doar în player. O randare făcută de el numește ce nu desenează. Alegeți Automat sau Player, care realizează orice scenă.</value></data>
   <data name="Opt_Blender_Reveal_Off" xml:space="preserve"><value>Fără</value></data>
   <data name="Opt_Blender_Reveal_Distance" xml:space="preserve"><value>După distanță</value></data>
   <data name="Opt_Blender_Reveal_Order" xml:space="preserve"><value>În ordinea topografierii</value></data>
@@ -4008,7 +4013,15 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="MapiahLink_GitSinceBranch" xml:space="preserve"><value>punctul de ramificare</value></data>
   <data name="MapiahLink_GitAdded" xml:space="preserve"><value>Adăugat față de {0}</value></data>
   <data name="MapiahLink_GitModified" xml:space="preserve"><value>Modificat față de {0}</value></data>
+  <data name="MapiahLink_GitReordered" xml:space="preserve"><value>Ordinea de desenare s-a schimbat față de {0}</value></data>
   <data name="MapiahLink_GitRemoved" xml:space="preserve"><value>Linii șterse aici față de {1}: {0}</value></data>
+  <data name="MapiahLink_GitStationMoved" xml:space="preserve"><value>{0} s-a mutat cu {1} m față de {2} — acest scrap se va deforma</value></data>
+  <data name="MapiahLink_GitOptions" xml:space="preserve"><value>Opțiuni: {0} → {1}</value></data>
+  <data name="MapiahLink_GitShape" xml:space="preserve"><value>Formă modificată (puncte: {0})</value></data>
+  <data name="MapiahLink_GitShapeOne" xml:space="preserve"><value>Formă modificată (un punct)</value></data>
+  <data name="MapiahLink_GitRemovedLine" xml:space="preserve"><value>Șters: {0} … (puncte: {1})</value></data>
+  <data name="MapiahLink_GitRemovedLineOne" xml:space="preserve"><value>Șters: {0} … (un punct)</value></data>
+  <data name="MapiahLink_GitRemovedText" xml:space="preserve"><value>Șters: {0}</value></data>
   <data name="MapiahLink_StationUnresolved" xml:space="preserve"><value>Stația „{0}” nu este definită în proiect</value></data>
   <data name="MapiahLink_StationAmbiguous" xml:space="preserve"><value>„{0}” corespunde la {1} stații; ridicarea care include această schiță nu precizează care</value></data>
   <data name="MapiahLink_StationFixed" xml:space="preserve"><value>Stație fixă {0}</value></data>
@@ -4029,6 +4042,15 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="MapiahLink_GitBase" xml:space="preserve"><value>Compară modificările git cu</value></data>
   <data name="MapiahLink_GitBaseHead" xml:space="preserve"><value>Ultimul commit (HEAD)</value></data>
   <data name="MapiahLink_GitBaseMergeBase" xml:space="preserve"><value>Punctul de ramificare (ramura implicită)</value></data>
+  <data name="MapiahLink_GitBaseRef" xml:space="preserve"><value>Ramură sau commit…</value></data>
+  <data name="MapiahLink_GitBaseRefChosen" xml:space="preserve"><value>Ramură sau commit: {0}…</value></data>
+  <data name="MapiahLink_GitBaseRefTitle" xml:space="preserve"><value>Compară modificările git cu</value></data>
+  <data name="MapiahLink_GitBaseRefIntro" xml:space="preserve"><value>Alege o ramură locală sau la distanță ori scrie orice ramură, etichetă sau id de commit.</value></data>
+  <data name="MapiahLink_GitBaseRefField" xml:space="preserve"><value>Ramură, etichetă sau commit</value></data>
+  <data name="MapiahLink_GitBaseRefPlaceholder" xml:space="preserve"><value>main, v1.2, a1b2c3d …</value></data>
+  <data name="MapiahLink_GitBaseRefInvalid" xml:space="preserve"><value>„{0}” nu este o ramură, etichetă sau commit din acest depozit.</value></data>
+  <data name="MapiahLink_GitRefGone" xml:space="preserve"><value>Baza git „{0}” nu mai există, deci nu se afișează modificări git. Alege alta din Unelte ▸ Legătura cu Mapiah ▸ Compară modificările git cu.</value></data>
+  <data name="MapiahLink_GitRefGoneShort" xml:space="preserve"><value>baza git lipsește</value></data>
   <data name="MapiahLink_FocusMapiah" xml:space="preserve"><value>Adu Mapiah în față</value></data>
   <data name="MapiahLink_Disconnect" xml:space="preserve"><value>Deconectează</value></data>
   <data name="MapiahLink_OverwriteTitle" xml:space="preserve"><value>Modificări nesalvate în Mapiah</value></data>
@@ -4111,4 +4133,13 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Pref_Src_UseMine" xml:space="preserve"><value>Folosește setarea mea</value></data>
   <data name="Pref_SourceNote_Profile" xml:space="preserve"><value>Profilul {0} este activ pentru acest proiect; setările marcate vin din el sau din modificările proprii ale proiectului, iar dacă le modificați aici se schimbă doar pentru acest proiect. Ajutor ▸ Performanță schimbă profilul.</value></data>
   <data name="Pref_SourceNote_Project" xml:space="preserve"><value>Acest proiect are valori proprii pentru setările marcate; dacă le modificați aici, se schimbă doar pentru acest proiect. Ajutor ▸ Performanță schimbă profilul.</value></data>
+  <data name="MapiahLink_NextChange" xml:space="preserve"><value>Modificarea următoare în Mapiah</value></data>
+  <data name="MapiahLink_PreviousChange" xml:space="preserve"><value>Modificarea anterioară în Mapiah</value></data>
+  <data name="Kb_Cmd_NextMapiahChange" xml:space="preserve"><value>Modificarea următoare în Mapiah</value></data>
+  <data name="Kb_Cmd_PreviousMapiahChange" xml:space="preserve"><value>Modificarea anterioară în Mapiah</value></data>
+  <data name="MapiahLink_ChangeAt" xml:space="preserve"><value>Modificarea git {0}</value></data>
+  <data name="MapiahLink_NoChanges" xml:space="preserve"><value>Nicio modificare git în această schiță</value></data>
+  <data name="MapiahLink_ChangesOff" xml:space="preserve"><value>„Arată modificările git” este oprit, deci nu sunt modificări de parcurs</value></data>
+  <data name="Git_ShowChangesInMapiah" xml:space="preserve"><value>Arată modificările în Mapiah</value></data>
+  <data name="MapiahLink_ShowChangesFailed" xml:space="preserve"><value>Mapiah nu a putut afișa schița. Verifică dacă este instalat (Setări → Unelte externe).</value></data>
 </root>

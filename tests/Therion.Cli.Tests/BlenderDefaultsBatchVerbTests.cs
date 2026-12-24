@@ -142,7 +142,7 @@ public class BlenderDefaultsBatchVerbTests : IDisposable
         Assert.Contains(lines, l => l.StartsWith("un parcurs de ", StringComparison.Ordinal));
         Assert.Contains(lines, l => l.StartsWith("note: Parcursul rămâne în partea peșterii", StringComparison.Ordinal));
         Assert.DoesNotContain(lines, l => l.StartsWith("note: The ", StringComparison.Ordinal));
-        Assert.Equal("{cave}: tur", storyboard.Name);
+        Assert.Equal("{cave}: parcurs", storyboard.Name);
     }
 
     // ---- the script generator ----
@@ -155,7 +155,8 @@ public class BlenderDefaultsBatchVerbTests : IDisposable
         var (code, _, stderr) = await Run("blender", lox, "--preset", "Orbit showcase", "--export", Path.Combine(_dir, "export"), "--builder", "generator");
         Assert.True(code == 0, stderr);
         Assert.Equal(1, stderr.ReplaceLineEndings("\n").Split('\n').Count(l => l == $"warning: {SceneBuilders.GeneratorDeprecation}"));
-        Assert.Contains("2026-12-15", SceneBuilders.GeneratorDeprecation);
+        Assert.Contains("only into the player", SceneBuilders.GeneratorDeprecation);
+        Assert.DoesNotContain("removed", SceneBuilders.GeneratorDeprecation);
 
         // The player is not.
         (code, _, stderr) = await Run("blender", lox, "--preset", "Orbit showcase", "--export", Path.Combine(_dir, "player"), "--builder", "player");

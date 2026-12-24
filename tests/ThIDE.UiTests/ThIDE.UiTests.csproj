@@ -29,6 +29,8 @@
   <ItemGroup>
     <!-- Launched as a separate process; build it, don't link it. -->
     <ProjectReference Include="..\..\ThIDE\ThIDE.csproj" ReferenceOutputAssembly="false" />
+    <!-- The stand-in Blender of the render panel's tests; started from its own output folder. -->
+    <ProjectReference Include="..\StubBlender\StubBlender.csproj" ReferenceOutputAssembly="false" />
     <!-- McpEndpoint: the discovery-file format the automation server writes. -->
     <ProjectReference Include="..\..\src\Therion.Mcp\Therion.Mcp.csproj" />
   </ItemGroup>
@@ -41,6 +43,10 @@
     <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
       <_Parameter1>UiFixtures</_Parameter1>
       <_Parameter2>$(MSBuildThisFileDirectory)../ui-fixtures</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>StubBlenderDir</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../StubBlender/bin/$(Configuration)/$(TherionAppTargetFramework)</_Parameter2>
     </AssemblyAttribute>
   </ItemGroup>
 

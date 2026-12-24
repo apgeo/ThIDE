@@ -254,6 +254,8 @@ public sealed record AppSettings
     public bool MapiahShowDiagnostics { get; init; } = true;
     /// <summary>What the git highlights compare with.</summary>
     public Therion.Build.Git.GitDiffBase MapiahGitBase { get; init; } = Therion.Build.Git.GitDiffBase.Head;
+    /// <summary>With <see cref="MapiahGitBase"/> = Ref: the branch, tag or commit the git highlights compare with.</summary>
+    public string MapiahGitBaseRef { get; init; } = "";
     /// <summary>A station point picked in Mapiah shows the station's definition in the .th file (true) or its .th2 line.</summary>
     public bool MapiahStationShowsDefinition { get; init; } = true;
 
@@ -710,7 +712,7 @@ public sealed class AppSettingsService : IAppSettingsService
 
     private static string DefaultPath()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = Therion.Core.UserFolders.Roaming;
         if (string.IsNullOrEmpty(appData))
         {
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);

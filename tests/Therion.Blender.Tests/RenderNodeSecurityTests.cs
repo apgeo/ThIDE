@@ -353,6 +353,14 @@ public sealed class RenderNodeSecurityTests(ITestOutputHelper output) : IDisposa
     }
 
     [Fact]
+    public void TheDefaultRoot_FollowsTheProfileFolder_OnEveryOs()
+    {
+        string profile = Path.Combine(_dir, "profile");
+        string? Env(string name) => name == "THIDE_PROFILE_DIR" ? profile : name == "XDG_CACHE_HOME" ? Path.Combine(_dir, "xdg") : null;
+        Assert.Equal(Path.Combine(profile, "cache", "ThIDE"), PrivateFolders.RootFor(Env, Path.Combine(_dir, "home"), Path.Combine(_dir, "local")));
+    }
+
+    [Fact]
     public void TheDefaultRoot_IsUnderTheUsersOwnCacheFolder()
     {
         string home = Path.Combine(_dir, "home"), local = Path.Combine(_dir, "local");

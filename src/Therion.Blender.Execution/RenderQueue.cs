@@ -4,6 +4,10 @@
 // so that after a restart the jobs that had not ended are known, and whoever keeps the queue can
 // start them again; their frames are still there, so they go on where they stopped.
 //
+// A cancelled job, and one that failed, keep their frames: whoever keeps the queue can start them
+// again (GoOn) and they go on where they stopped, or discard them (Discard), which takes their
+// frames away (JobRemoved); so does the queue forgetting the oldest ended jobs (KeptEnded).
+//
 // One queue at a time keeps the file: it holds a lock file beside it for as long as it lives. A
 // second queue made on the same file (a second ThIDE of the same user) finds it held, and keeps
 // its jobs in memory only: it neither starts again the jobs the first is running nor writes over
@@ -107,6 +111,17 @@ public sealed class RenderQueue : IDisposable
 
     /// <summary>A job ended. Raised on the thread that ran it.</summary>
     public event EventHandler<RenderJobRecord>? JobEnded;
+
+    /// <summary>An ended job is gone from the queue and cannot go on: it was discarded
+    /// (<see cref="Discard"/>), forgotten past the <see cref="KeptEnded"/> the queue remembers,
+    /// or remembered in memory only by a queue that shut down. Whoever keeps its frames removes
+    /// them. Raised on the thread that removed it.</summary>
+    public event EventHandler<RenderJobRecord>? JobRemoved;
+
+    /// <summary>Turns a job's request into its render again, for <see cref="GoOn"/>; null when
+    /// nobody can (then no job goes on). Set by whoever renders the queue's jobs
+    /// (<see cref="QueuedRenderService"/>).</summary>
+    internal Func<RenderJobRequest, Func<IProgress<RenderProgress>?, CancellationToken, Task<RenderResult>>?>? Replayer { get; set; }
 
     /// <summary>The jobs that had not ended when the queue was last kept (a restart cut them
     /// short), oldest first, as <see cref="Resume"/> takes them; empty after it has.</summary>
@@ -219,6 +234,87 @@ public sealed class RenderQueue : IDisposable
         return true;
     }
 
+    /// <summary>Whether the ended job with <paramref name="id"/> can go on
+    /// (<see cref="GoOn"/>): it was cancelled, or it failed, and kept its frames; the queue has
+    /// someone to render it again; and nothing else of the queue's runs under its id.</summary>
+    public bool CanGoOn(string id)
+    {
+        lock (_lock)
+        {
+            if (_disposed || Replayer is null) return false;
+            var entries = _entries.Where(e => e.Record.Id == id).ToList();
+            return entries.Count == 1 && GoesOn(entries[0].Record);
+        }
+    }
+
+    /// <summary>A job that ended so keeps its frames to go on with.</summary>
+    private static bool GoesOn(RenderJobRecord record)
+        => record.State is RenderJobState.Cancelled or RenderJobState.Failed
+           && !CannotGoOn(record.Result)
+           && (record.Request.Spec is not null || record.Request.Storyboard is not null);
+
+    /// <summary>A job that ended so cannot go on, whatever it kept: what it was asked to render
+    /// can no longer be made (<see cref="RenderNodeFailure.Refused"/>), or the scene builder it
+    /// asked for refused the scene.</summary>
+    internal static bool CannotGoOn(RenderJobResult? result)
+        => result?.FailureKind is RenderNodeFailure.Refused or BuilderRefused;
+
+    /// <summary>How a job's record names <see cref="RenderFailureKind.BuilderRefused"/>.</summary>
+    private const string BuilderRefused = "builderRefused";
+
+    /// <summary>
+    /// Starts again the ended job with <paramref name="id"/> that can go on
+    /// (<see cref="CanGoOn"/>): it joins the queue under its id, with its frames, as a job a
+    /// restart started again (<see cref="RestartOwner"/>). Returns its task, which ends as the
+    /// job does and never throws; null when the job cannot go on.
+    /// </summary>
+    public Task? GoOn(string id)
+    {
+        RenderJobRecord record;
+        Func<RenderJobRequest, Func<IProgress<RenderProgress>?, CancellationToken, Task<RenderResult>>?>? replayer;
+        lock (_lock)
+        {
+            if (_disposed || Replayer is null) return null;
+            var entries = _entries.Where(e => e.Record.Id == id).ToList();
+            if (entries.Count != 1 || !GoesOn(entries[0].Record)) return null;
+            record = entries[0].Record;
+            replayer = Replayer;
+            // It is queued again below, under its id; its ended record goes without its frames.
+            _entries.Remove(entries[0]);
+        }
+        if (replayer(record.Request) is not { } work)
+        {
+            var ended = record.Ended(RenderJobResult.Failure(RenderNodeFailure.Refused,
+                "The render cannot go on: what it was asked to render can no longer be read, or its model is no longer there."), DateTimeOffset.UtcNow);
+            lock (_lock) _entries.Add(new Entry(ended));
+            Save(force: true);
+            RaiseChanged();
+            RaiseEnded(ended);
+            return null;
+        }
+        return Swallow(RunAsync(record.Request with { Owner = RestartOwner }, work, null, CancellationToken.None, record.Id));
+    }
+
+    /// <summary>
+    /// Discards the ended job with <paramref name="id"/>: it leaves the queue's list, and
+    /// <see cref="JobRemoved"/> tells whoever keeps its frames to remove them. False when there
+    /// is no such job that has ended.
+    /// </summary>
+    public bool Discard(string id)
+    {
+        Entry? entry;
+        lock (_lock)
+        {
+            entry = _entries.FirstOrDefault(e => e.Record.Id == id && e.Record.IsFinished);
+            if (entry is null) return false;
+            _entries.Remove(entry);
+        }
+        Save(force: true);
+        RaiseChanged();
+        RaiseRemoved([entry.Record]);
+        return true;
+    }
+
     /// <summary>
     /// Starts again every job a restart cut short (<see cref="Interrupted"/>), in their order,
     /// each through <paramref name="replay"/>, which turns a request into its render. A job whose
@@ -245,7 +341,7 @@ public sealed class RenderQueue : IDisposable
                 string why = job.Request.Model is { } model && !File.Exists(model)
                     ? $"The render could not go on after the restart: the model is no longer at {model}."
                     : "The render could not go on after the restart: what it was asked to render can no longer be read.";
-                var ended = job.Ended(RenderJobResult.Failure(RenderNodeFailure.Error, why), DateTimeOffset.UtcNow);
+                var ended = job.Ended(RenderJobResult.Failure(RenderNodeFailure.Refused, why), DateTimeOffset.UtcNow);
                 lock (_lock) _entries.Add(new Entry(ended));
                 dropped.Add(ended);
                 continue;
@@ -300,11 +396,15 @@ public sealed class RenderQueue : IDisposable
             try { running.Ended.Task.Wait(wait); }
             catch (AggregateException) { }
         }
+        List<RenderJobRecord> forgotten;
         lock (_lock)
         {
             _held?.Dispose();
             _held = null;
+            // A queue in memory only takes its ended jobs with it: none of them can go on.
+            forgotten = KeepsJobs ? [] : _entries.Where(e => e.Record.IsFinished && !open.Contains(e)).Select(e => e.Record).ToList();
         }
+        RaiseRemoved(forgotten);
         return open.Count;
     }
 
@@ -322,6 +422,7 @@ public sealed class RenderQueue : IDisposable
     private void End(Entry entry, RenderJobResult result, bool cancelled = false)
     {
         List<Action> moved;
+        List<RenderJobRecord> forgotten;
         lock (_lock)
         {
             entry.Record = entry.Record.Ended(result, DateTimeOffset.UtcNow, cancelled);
@@ -333,7 +434,9 @@ public sealed class RenderQueue : IDisposable
             }
             // Forget the oldest ended jobs beyond those that are remembered.
             var ended = _entries.Where(e => e.Record.IsFinished).ToList();
-            foreach (var old in ended.Take(Math.Max(0, ended.Count - KeptEnded))) _entries.Remove(old);
+            var old = ended.Take(Math.Max(0, ended.Count - KeptEnded)).ToList();
+            foreach (var gone in old) _entries.Remove(gone);
+            forgotten = old.Select(e => e.Record).ToList();
             moved = _entries.Where(e => e.Record.State == RenderJobState.Queued && e.Moved is not null).Select(e => e.Moved!).ToList();
         }
         Save(force: true);
@@ -345,6 +448,7 @@ public sealed class RenderQueue : IDisposable
         }
         RaiseChanged();
         RaiseEnded(entry.Record);
+        RaiseRemoved(forgotten);
     }
 
     /// <summary>Raises <see cref="Changed"/>: a handler that throws stops neither the others nor
@@ -367,6 +471,17 @@ public sealed class RenderQueue : IDisposable
             try { handler(this, record); }
             catch (Exception) { }
         }
+    }
+
+    private void RaiseRemoved(IReadOnlyList<RenderJobRecord> records)
+    {
+        if (records.Count == 0 || JobRemoved is not { } handlers) return;
+        foreach (var record in records)
+            foreach (EventHandler<RenderJobRecord> handler in handlers.GetInvocationList())
+            {
+                try { handler(this, record); }
+                catch (Exception) { }
+            }
     }
 
     /// <summary>Keeps the jobs in the state file: at once for a change of state, at most once a

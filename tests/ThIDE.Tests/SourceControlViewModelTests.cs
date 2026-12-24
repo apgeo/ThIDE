@@ -222,6 +222,34 @@ public sealed class SourceControlViewModelTests
         Assert.Equal("", new WorkspaceTreeNode { Kind = "th" }.GitBadge);
     }
 
+    [Fact]
+    public async Task Show_Changes_in_Mapiah_is_for_sketches_only_and_asks_the_link()
+    {
+        await UiThread.RunAsync(async () =>
+        {
+            var git = new FakeGit { Current = Ready(Main, E("cave/plan.th2", GitFileState.Modified), E("cave/b.th", GitFileState.Modified),
+                E("cave/gone.th2", GitFileState.Deleted)) };
+            var link = new MapiahLinkViewModelTests.FakeLink();
+            var vm = new SourceControlViewModel(git, null, _ => Task.FromResult(true), null, null, link);
+            var items = vm.Groups.SelectMany(g => g.Items).ToDictionary(i => i.Name);
+
+            Assert.True(items["plan.th2"].CanShowInMapiah);
+            Assert.False(items["b.th"].CanShowInMapiah);
+            Assert.False(items["gone.th2"].CanShowInMapiah);   // not on disk
+
+            await vm.ShowChangesInMapiahCommand.ExecuteAsync(items["b.th"]);
+            Assert.Empty(link.Shown);
+            await vm.ShowChangesInMapiahCommand.ExecuteAsync(items["plan.th2"]);
+            Assert.Equal([items["plan.th2"].FullPath], link.Shown);
+
+            string? failure = null;
+            vm.ShowInMapiahFailed += (_, m) => failure = m;
+            link.ShowResult = false;
+            await vm.ShowChangesInMapiahCommand.ExecuteAsync(items["plan.th2"]);
+            Assert.NotNull(failure);
+        });
+    }
+
     // ---- sync state ------------------------------------------------------------------------
 
     internal sealed class FakeSync : IGitSyncService

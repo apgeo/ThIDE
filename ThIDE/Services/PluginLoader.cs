@@ -21,7 +21,7 @@ public static class PluginLoader
     /// <summary>The folder scanned for plugin assemblies (<c>%AppData%/ThIDE/plugins</c>).</summary>
     public static string DefaultPluginDirectory()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = Therion.Core.UserFolders.Roaming;
         if (string.IsNullOrEmpty(appData))
             appData = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
         return Path.Combine(appData, "ThIDE", "plugins");

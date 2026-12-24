@@ -63,6 +63,18 @@ public sealed class ProjectFiles
         });
     }
 
+    /// <summary>
+    /// The working tree of a project in a folder of a larger repository: every survey file under
+    /// <paramref name="folder"/> (outside hidden folders), relative to <paramref name="root"/> (the
+    /// repository's top), so the paths match those of the repository's commits.
+    /// </summary>
+    public static ProjectFiles FromDiskUnder(string root, string folder)
+    {
+        var top = Path.GetFullPath(root);
+        var under = Path.GetFullPath(folder);
+        return FromDisk(top, Scan(under).Select(rel => Path.GetRelativePath(top, Path.Combine(under, rel))).ToList());
+    }
+
     /// <summary>The files a survey comparison looks at: Therion sources, drawings and sketches.</summary>
     public static bool IsSurveyFile(string path)
     {

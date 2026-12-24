@@ -40,7 +40,7 @@ public sealed class LochViewerHostTests
     public void The_embedded_library_is_the_release_folder_unchanged()
     {
         var sums = Checksums(LochViewerLibrary.ReadChecksums() ?? throw new InvalidOperationException("no lib.SHA256SUMS resource"));
-        Assert.Equal(27, sums.Count);
+        Assert.Equal(31, sums.Count);
         Assert.Equal(sums.Keys.OrderBy(k => k, StringComparer.Ordinal), LochViewerLibrary.Files);   // nothing missing, nothing extra
         foreach (var (path, sha) in sums)
         {
@@ -76,8 +76,9 @@ public sealed class LochViewerHostTests
     [Theory]
     [InlineData("assets/InterVariable-Drms9lcZ.woff2", "font/woff2")]
     [InlineData("lochviewer.js", "text/javascript; charset=utf-8")]
-    [InlineData("assets/parser.worker-pZE0OoJ_.js", "text/javascript; charset=utf-8")]
-    [InlineData("assets/cave_limestone.png", "image/png")]
+    [InlineData("assets/parser.worker-Et-IncjT.js", "text/javascript; charset=utf-8")]
+    [InlineData("assets/cave_limestone.webp", "image/webp")]
+    [InlineData("assets/terrainShading.worker-DQ0WYgkF.js", "text/javascript; charset=utf-8")]
     [InlineData("licenses/THIRD-PARTY-NOTICES.txt", "text/plain; charset=utf-8")]
     [InlineData("lochviewer-host.css", "text/css; charset=utf-8")]
     public void Library_files_get_the_release_MIME_types(string path, string expected) =>
@@ -90,7 +91,7 @@ public sealed class LochViewerHostTests
     [InlineData("/lochviewer-full.html", "LochViewerPage", "lochviewer-full.html")]
     [InlineData("/lochviewer-full.js", "LochViewerPage", "lochviewer-full.js")]
     [InlineData("/lochviewer/lib/lochviewer.js", "LochViewerLib", "lochviewer.js")]
-    [InlineData("/lochviewer/lib/assets/speleo.worker-DwyXqmOj.js", "LochViewerLib", "assets/speleo.worker-DwyXqmOj.js")]
+    [InlineData("/lochviewer/lib/assets/speleo.worker-C4u0HtrA.js", "LochViewerLib", "assets/speleo.worker-C4u0HtrA.js")]
     public void LochViewer_paths_map_to_their_files(string path, string kind, string expected)
     {
         var asset = Caveview3DAssetHost.MapRequestToAsset(path);
@@ -177,6 +178,10 @@ public sealed class LochViewerHostTests
             using var res = await http.GetAsync(origin + "/lochviewer/lib/" + path);
             Assert.True(res.IsSuccessStatusCode, path);
             Assert.Equal(Caveview3DAssetHost.MimeTypeFor(path).Split(';')[0], res.Content.Headers.ContentType?.MediaType);
+            // under nosniff a file the viewer fetches must have its real type (the .webp texture since slx.13);
+            // only the type declarations, which no page loads, may go out untyped
+            if (path != "lochviewer.d.ts")
+                Assert.True(res.Content.Headers.ContentType?.MediaType != "application/octet-stream", path + " is served untyped");
             Assert.Equal("nosniff", string.Join("", res.Headers.GetValues("X-Content-Type-Options")));
             Assert.True(sha == Sha(await res.Content.ReadAsStreamAsync()), path + " is not served byte for byte");
         }
@@ -219,7 +224,7 @@ public sealed class LochViewerHostTests
     private static void English(Action body) => UiLanguageCollection.In(CultureInfo.InvariantCulture, () => UiThread.Run(body));
 
     private const string LochReady = """
-        {"type":"ready","engine":"lochviewer","version":"2.5.15+4bb727a0",
+        {"type":"ready","engine":"lochviewer","version":"2.5.28+d4fa6e04",
          "capabilities":["open","chrome.full","chrome.none","language","stationPick","close","options","views","camera","focus","mark","resolveRef"],
          "shadings":["single","height","depth","survey","length","inclination"],
          "options":["legs","splays","surfaceLegs","stations","stationLabels","entrances","walls","scraps","box","grid","hud","shading","projection","autoRotate"]}

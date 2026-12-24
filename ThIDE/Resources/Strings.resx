@@ -2599,6 +2599,11 @@ This cannot be undone.</value></data>
   <data name="Blender_UI_RenderFilm" xml:space="preserve"><value>Render film</value></data>
   <data name="Blender_UI_Queue" xml:space="preserve"><value>Render queue</value></data>
   <data name="Blender_UI_QueueCancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Blender_UI_QueueGoOn" xml:space="preserve"><value>Go on</value></data>
+  <data name="Blender_UI_QueueGoOnTip" xml:space="preserve"><value>Render it again from the frames it kept: only the frames still missing are rendered.</value></data>
+  <data name="Blender_UI_QueueDiscard" xml:space="preserve"><value>Discard</value></data>
+  <data name="Blender_UI_QueueDiscardTip" xml:space="preserve"><value>Delete the frames it kept and take it off the list.</value></data>
+  <data name="Blender_Queue_FramesKept" xml:space="preserve"><value>{0} Frames kept.</value></data>
   <data name="Blender_Storyboard_Estimate" xml:space="preserve"><value>{0} frames, about {1}; {2:0.##} GB of disk, {3:0.##} GB of memory.</value></data>
   <data name="Blender_Shot_Tour" xml:space="preserve"><value>tour</value></data>
   <data name="Blender_Shot_Cut" xml:space="preserve"><value>cut</value></data>
@@ -2888,8 +2893,8 @@ This cannot be undone.</value></data>
   <data name="Opt_Blender_Gpu_CpuOnly" xml:space="preserve"><value>CPU only</value></data>
   <data name="Opt_Blender_Builder_Auto" xml:space="preserve"><value>Auto</value></data>
   <data name="Opt_Blender_Builder_Player" xml:space="preserve"><value>Player</value></data>
-  <data name="Opt_Blender_Builder_Generator" xml:space="preserve"><value>Script generator (deprecated)</value></data>
-  <data name="Blender_Builder_Deprecated" xml:space="preserve"><value>The script generator is deprecated and will be removed after the review of 2026-12-15. Choose Auto or Player, which make every scene.</value></data>
+  <data name="Opt_Blender_Builder_Generator" xml:space="preserve"><value>Script generator (old, deprecated)</value></data>
+  <data name="Blender_Builder_Deprecated" xml:space="preserve"><value>The script generator is the old builder, deprecated and kept for testing and reference: it gets bug fixes only, and new features go only into the player. A render by it names what it does not draw. Choose Auto or Player, which make every scene.</value></data>
   <data name="Opt_Blender_Reveal_Off" xml:space="preserve"><value>Off</value></data>
   <data name="Opt_Blender_Reveal_Distance" xml:space="preserve"><value>By distance</value></data>
   <data name="Opt_Blender_Reveal_Order" xml:space="preserve"><value>By survey order</value></data>
@@ -4008,7 +4013,15 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="MapiahLink_GitSinceBranch" xml:space="preserve"><value>the branch point</value></data>
   <data name="MapiahLink_GitAdded" xml:space="preserve"><value>Added since {0}</value></data>
   <data name="MapiahLink_GitModified" xml:space="preserve"><value>Changed since {0}</value></data>
+  <data name="MapiahLink_GitReordered" xml:space="preserve"><value>Drawing order changed since {0}</value></data>
   <data name="MapiahLink_GitRemoved" xml:space="preserve"><value>Lines removed here since {1}: {0}</value></data>
+  <data name="MapiahLink_GitStationMoved" xml:space="preserve"><value>{0} moved {1} m since {2} — this scrap will morph</value></data>
+  <data name="MapiahLink_GitOptions" xml:space="preserve"><value>Options: {0} → {1}</value></data>
+  <data name="MapiahLink_GitShape" xml:space="preserve"><value>Shape changed ({0} points)</value></data>
+  <data name="MapiahLink_GitShapeOne" xml:space="preserve"><value>Shape changed (1 point)</value></data>
+  <data name="MapiahLink_GitRemovedLine" xml:space="preserve"><value>Removed: {0} … ({1} points)</value></data>
+  <data name="MapiahLink_GitRemovedLineOne" xml:space="preserve"><value>Removed: {0} … (1 point)</value></data>
+  <data name="MapiahLink_GitRemovedText" xml:space="preserve"><value>Removed: {0}</value></data>
   <data name="MapiahLink_StationUnresolved" xml:space="preserve"><value>Station “{0}” is not defined in the project</value></data>
   <data name="MapiahLink_StationAmbiguous" xml:space="preserve"><value>“{0}” matches {1} stations; the survey that inputs this sketch does not say which</value></data>
   <data name="MapiahLink_StationFixed" xml:space="preserve"><value>Fixed station {0}</value></data>
@@ -4029,6 +4042,15 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="MapiahLink_GitBase" xml:space="preserve"><value>Compare Git Changes With</value></data>
   <data name="MapiahLink_GitBaseHead" xml:space="preserve"><value>Last Commit (HEAD)</value></data>
   <data name="MapiahLink_GitBaseMergeBase" xml:space="preserve"><value>Branch Point (Default Branch)</value></data>
+  <data name="MapiahLink_GitBaseRef" xml:space="preserve"><value>Branch or Commit…</value></data>
+  <data name="MapiahLink_GitBaseRefChosen" xml:space="preserve"><value>Branch or Commit: {0}…</value></data>
+  <data name="MapiahLink_GitBaseRefTitle" xml:space="preserve"><value>Compare Git Changes With</value></data>
+  <data name="MapiahLink_GitBaseRefIntro" xml:space="preserve"><value>Pick a local or remote branch, or type any branch, tag or commit id.</value></data>
+  <data name="MapiahLink_GitBaseRefField" xml:space="preserve"><value>Branch, tag or commit</value></data>
+  <data name="MapiahLink_GitBaseRefPlaceholder" xml:space="preserve"><value>main, v1.2, a1b2c3d …</value></data>
+  <data name="MapiahLink_GitBaseRefInvalid" xml:space="preserve"><value>“{0}” is not a branch, tag or commit in this repository.</value></data>
+  <data name="MapiahLink_GitRefGone" xml:space="preserve"><value>The git base “{0}” no longer exists, so no git changes are shown. Choose another one under Tools ▸ Mapiah Link ▸ Compare Git Changes With.</value></data>
+  <data name="MapiahLink_GitRefGoneShort" xml:space="preserve"><value>git base missing</value></data>
   <data name="MapiahLink_FocusMapiah" xml:space="preserve"><value>Bring Mapiah to Front</value></data>
   <data name="MapiahLink_Disconnect" xml:space="preserve"><value>Disconnect</value></data>
   <data name="MapiahLink_OverwriteTitle" xml:space="preserve"><value>Unsaved changes in Mapiah</value></data>
@@ -4111,4 +4133,13 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="Pref_Src_UseMine" xml:space="preserve"><value>Use my setting</value></data>
   <data name="Pref_SourceNote_Profile" xml:space="preserve"><value>The {0} profile is on for this project; the marked settings come from it or from the project's own changes, and changing them here changes this project only. Help ▸ Performance changes the profile.</value></data>
   <data name="Pref_SourceNote_Project" xml:space="preserve"><value>This project has its own values for the marked settings; changing them here changes this project only. Help ▸ Performance changes the profile.</value></data>
+  <data name="MapiahLink_NextChange" xml:space="preserve"><value>Next Change in Mapiah</value></data>
+  <data name="MapiahLink_PreviousChange" xml:space="preserve"><value>Previous Change in Mapiah</value></data>
+  <data name="Kb_Cmd_NextMapiahChange" xml:space="preserve"><value>Next Change in Mapiah</value></data>
+  <data name="Kb_Cmd_PreviousMapiahChange" xml:space="preserve"><value>Previous Change in Mapiah</value></data>
+  <data name="MapiahLink_ChangeAt" xml:space="preserve"><value>Git change {0}</value></data>
+  <data name="MapiahLink_NoChanges" xml:space="preserve"><value>No git changes in this sketch</value></data>
+  <data name="MapiahLink_ChangesOff" xml:space="preserve"><value>Show Git Changes is off, so there are no changes to go through</value></data>
+  <data name="Git_ShowChangesInMapiah" xml:space="preserve"><value>Show Changes in Mapiah</value></data>
+  <data name="MapiahLink_ShowChangesFailed" xml:space="preserve"><value>Mapiah could not show the sketch. Check that it is installed (Settings → External Tools).</value></data>
 </root>

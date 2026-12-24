@@ -1,3 +1,8 @@
 # The vendored LochViewer library (dankez-caveview) is kept byte-exact: its lib.SHA256SUMS must
 # pass on every checkout. Two of its files have CRLF line endings, so no end-of-line conversion.
 ThIDE/Vendor/lochviewer/** -text -diff linguist-vendored
+
+# UI-test fixtures are compared byte for byte: LF on every checkout, Git for Windows' autocrlf included.
+tests/ui-fixtures/** text eol=lf
+# A model is binary: no end-of-line conversion.
+tests/ui-fixtures/**/*.lox -text

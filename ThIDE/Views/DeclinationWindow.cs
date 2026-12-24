@@ -137,7 +137,7 @@ public sealed class DeclinationWindow : Window
 
     private static System.Collections.Generic.IEnumerable<string> CandidatePaths()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        var appData = Therion.Core.UserFolders.Roaming;
         if (!string.IsNullOrEmpty(appData)) yield return Path.Combine(appData, "ThIDE", "WMM.COF");
         var baseDir = AppContext.BaseDirectory;
         yield return Path.Combine(baseDir, "WMM.COF");

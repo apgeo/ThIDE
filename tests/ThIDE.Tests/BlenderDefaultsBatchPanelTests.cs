@@ -160,14 +160,16 @@ public sealed class BlenderDefaultsBatchPanelTests : System.IDisposable
             vm.Builder = SceneBuilder.Generator;
             Assert.True(vm.GeneratorChosen);
             Assert.Contains(nameof(BlenderAnimationViewModel.GeneratorChosen), raised);
-            Assert.Contains("2026-12-15", Tr.Get("Blender_Builder_Deprecated"));
+            Assert.Contains("only into the player", Tr.Get("Blender_Builder_Deprecated"));
+            Assert.DoesNotContain("removed", Tr.Get("Blender_Builder_Deprecated"));
 
             await vm.RenderCommand.ExecuteAsync(null);
             Assert.Contains(Tr.Get("Blender_Builder_Deprecated"), vm.Warnings);
             Assert.DoesNotContain(SceneBuilders.GeneratorDeprecation, vm.Warnings);
 
             Tr.Culture = CultureInfo.GetCultureInfo("ro");
-            Assert.Contains("15.12.2026", Tr.Get("Blender_Builder_Deprecated"));
+            Assert.Contains("doar în player", Tr.Get("Blender_Builder_Deprecated"));
+            Assert.DoesNotContain("eliminat", Tr.Get("Blender_Builder_Deprecated"));
             Assert.Contains("învechit", Tr.Get("Opt_Blender_Builder_Generator"));
         }
         finally

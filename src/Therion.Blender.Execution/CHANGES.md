@@ -1,5 +1,40 @@
 # Therion.Blender.Execution — changes for consumers
 
+## 2026-12-22 — one cleanup rule for the render queue, the folder worker and the render node
+
+A cancel keeps the frames, so that the same job can go on; what a job made is deleted only once
+that way in can no longer go on with it. One table says it for all three, `JobCleanup.Deleted`
+(`JobEnding` × `JobMode` → `JobParts`):
+
+| Ending | App queue (`queue/<id>/`) | Folder worker | Render node |
+|---|---|---|---|
+| succeeded, refused, discarded, withdrawn by the server | the folder | the zip and the scratch folder | the scratch folder |
+| cancelled by the user | nothing (the frames stay) | `bundle/` (the zip and the frames stay) | — (the node has no user cancel) |
+| failed in Blender (timed out and lease lost do not happen in the app) | nothing (the frames stay) | the zip, `bundle/` (the frames stay) | `bundle/`, `out/` (`bundle.zip` and the frames stay) |
+| worker stopped (the app closed, Ctrl+C) | nothing | nothing | nothing |
+
+### Breaking changes
+- **The render queue keeps the frames of a render that was cancelled or failed** (it deleted the
+  job's folder whatever the ending). Such a job can go on (`RenderQueue.GoOn`) or be discarded
+  (`RenderQueue.Discard`, which raises `JobRemoved`; `QueuedRenderService` then deletes the folder).
+  The folder also goes when the queue forgets the job (past `KeptEnded`), when a queue kept in
+  memory only shuts down, and, at the start of the queue that keeps the state file, when it
+  belongs to no job the queue knows and nothing wrote to it for a day
+  (`QueuedRenderService.StrayAfter`).
+- **A job that cannot be made again** (its model is gone, or its request can no longer be read)
+  ends with the failure kind `refused` (it was `error`), so that its folder goes.
+- **The folder worker deletes the unpacked `bundle/` of a cancelled job** (the zip and the frames
+  stay, as before), and **a cancelled job whose zip is removed from the inbox, its cancel file
+  left, is discarded**: the worker deletes its scratch folder (`RenderWorker.DiscardRemoved`, also
+  run before each look in the inbox).
+- **A render node deletes `out/`** of a job that failed, ran out of time or lost its lease: the
+  results are composed again from the frames at the next try (they were removed at its start).
+
+### Additive API
+- `JobCleanup` (`Deleted`, `KeepsFrames`, `Apply`), `JobEnding`, `JobMode`, `JobParts`.
+- `RenderQueue.CanGoOn`, `GoOn`, `Discard`, `JobRemoved`.
+- `RenderWorker.DiscardRemoved`.
+
 ## 2026-12 — built for .NET 10 as well as .NET 8
 
 ### Build change
@@ -16,7 +51,8 @@
 ### Breaking changes
 - None. A render by the script generator has `SceneBuilders.GeneratorDeprecation` first in its
   `RenderResult.Warnings`, and its export has it in `RenderExport.Notices`: the script generator
-  will be removed after the review of 2026-12-15.
+  is deprecated. (A removal after the review of 2026-12-15 was named here first; it was withdrawn
+  on 2026-12-22: the generator stays for testing and reference.)
 
 ## 2026-12-03 — a cap on kept frames, Blender's environment, a node's whole job under its time limit, one disk preflight
 

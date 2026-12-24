@@ -73,7 +73,7 @@ test('the twelve cv* functions exist before ready, and ready carries what the vi
 
   const [ready] = await messages(page, 'ready');
   expect(ready.engine).toBe('lochviewer');
-  expect(ready.version).toBe('2.5.15+4bb727a0');
+  expect(ready.version).toBe('2.5.28+d4fa6e04');
   expect(ready.capabilities).toEqual(expect.arrayContaining(['open', 'stationPick', 'views', 'camera', 'focus', 'mark', 'resolveRef', 'close', 'options']));
   expect(ready.shadings).toEqual(expect.arrayContaining(['height', 'survey', 'length', 'inclination', 'single']));
   expect(ready.options).toEqual(expect.arrayContaining(['walls', 'splays', 'surfaceLegs', 'stations', 'stationLabels', 'entrances', 'box', 'autoRotate', 'hud', 'projection']));

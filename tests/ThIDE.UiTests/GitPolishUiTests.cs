@@ -15,7 +15,7 @@ public class GitPolishUiTests
     private static (int Exit, string Output, string Error) Run(string dir, params string[] args)
     {
         var psi = new ProcessStartInfo("git") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
-        foreach (var a in new[] { "-C", dir, "-c", "user.name=Test Caver", "-c", "user.email=caver@example.invalid", "-c", "commit.gpgsign=false" })
+        foreach (var a in new[] { "-C", dir, "-c", "user.name=Test Caver", "-c", "user.email=caver@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.autocrlf=false" })
             psi.ArgumentList.Add(a);
         foreach (var a in args) psi.ArgumentList.Add(a);
         using var p = Process.Start(psi)!;
@@ -46,6 +46,8 @@ public class GitPolishUiTests
         Git(dir, "config", "user.name", "Test Caver");
         Git(dir, "config", "user.email", "caver@example.invalid");
         Git(dir, "config", "commit.gpgsign", "false");
+        // Git for Windows turns core.autocrlf on system-wide; the tests read and write LF text.
+        Git(dir, "config", "core.autocrlf", "false");
         Git(dir, "add", "-A");
         Git(dir, "commit", "-q", "-m", "Demo cave");
         return dir;
@@ -145,6 +147,7 @@ public class GitPolishUiTests
         Git(root, "clone", "-q", "--bare", seed, remote);
         var dir = Path.Combine(root, "work");
         Git(root, "clone", "-q", remote, dir);
+        Git(dir, "config", "core.autocrlf", "false");
         Git(dir, "config", "user.name", "Test Caver");
         Git(dir, "config", "user.email", "caver@example.invalid");
         var text = File.ReadAllText(Th(dir));

@@ -3,7 +3,9 @@
 // it. One bundle at a time, oldest first. A job is the zip <job>.zip in the inbox; while it runs,
 // <job>.status.json in the outbox says how far it got; on success the outbox gets the movie (or
 // stills), its subtitles and Blender's log, named after the job; <job>.cancel in the inbox stops
-// it, and a stopped or cut-short job goes on with its frames when it is taken again.
+// it, and a stopped or cut-short job goes on with its frames when it is taken again. What a job
+// leaves when it ends is the one table's (JobCleanup); a cancelled job whose zip is taken out of
+// the inbox, its cancel file left, is discarded with its frames.
 //
 // A zip is taken only once it has arrived: one that cannot be read yet as a zip and was written to
 // lately is left to arrive (an upload under way). Workers that share an inbox each hold a lock file
@@ -128,6 +130,7 @@ public sealed class RenderWorker
         while (!ct.IsCancellationRequested)
         {
             PruneScratch();
+            DiscardRemoved();
             var (zip, claim) = Next();
             if (zip is null)
             {
@@ -141,8 +144,8 @@ public sealed class RenderWorker
             taken++;
             // A job that kept its frames is weighed against the cap before the next one.
             if (record.State != RenderJobState.Succeeded) _pruned = DateTime.MinValue;
-            // A job that ended takes its zip with it; one whose zip stays (a read-only share, a
-            // lock held by a sync client) is not rendered again while the zip stays as it was.
+            // A job that ended takes its zip with it (JobCleanup); one whose zip stays (a read-only
+            // share, a lock held by a sync client) is not rendered again while the zip stays as it was.
             if (record.State != RenderJobState.Cancelled && Stamp(zip) is { } stamp)
             {
                 _passed[zip] = stamp;
@@ -263,17 +266,50 @@ public sealed class RenderWorker
         // On one line, without the control characters a bundle's names may hold.
         _log?.Invoke(PortableNames.Printable($"{id}: {record.State.ToString().ToLowerInvariant()}{(record.Result?.Error is { } error ? ": " + error : "")}", 4000));
 
-        // A job that ended is done with: its zip goes, and so does its scratch unless it failed in
-        // Blender or ran out of time (its frames stay, for the same bundle sent again to go on
-        // with). A stopped job keeps both and goes on when its cancel file is removed, or when the
-        // worker that was stopped starts again.
-        if (record.State != RenderJobState.Cancelled)
-        {
-            TryDelete(zipPath);
-            if (record.State == RenderJobState.Succeeded || outcome.Refused) TryDeleteFolder(scratch);
-            else TryDeleteFolder(Path.Combine(scratch, "bundle"));
-        }
+        // What the job leaves is the one table's (JobCleanup): a job that succeeded or was refused
+        // is done with; one that failed in Blender or ran out of time leaves the inbox and keeps
+        // its frames, for the same bundle sent again to go on with; a cancelled one keeps its zip
+        // and frames and goes on when its cancel file is removed, and one the worker was stopped
+        // in goes on when the worker starts again.
+        JobCleanup.Apply(Ending(outcome, ct), JobMode.Folder, scratch, zipPath);
         return record;
+    }
+
+    /// <summary>How a job of the folder worker ended.</summary>
+    private static JobEnding Ending(BundleJobOutcome outcome, CancellationToken worker) => outcome.Record.State switch
+    {
+        RenderJobState.Succeeded => JobEnding.Succeeded,
+        _ when outcome.Refused => JobEnding.Refused,
+        _ when outcome.TimedOut => JobEnding.TimedOut,
+        RenderJobState.Cancelled => worker.IsCancellationRequested ? JobEnding.WorkerStopped : JobEnding.CancelledByUser,
+        _ => JobEnding.Failed,
+    };
+
+    /// <summary>
+    /// Discards the cancelled jobs whose zip was removed from the inbox: a cancelled job keeps
+    /// its frames to go on with, and taking its zip away (its cancel file left) says it will not.
+    /// Returns the ids of the jobs it discarded.
+    /// </summary>
+    public IReadOnlyList<string> DiscardRemoved()
+    {
+        var discarded = new List<string>();
+        if (!Directory.Exists(_options.Scratch) || !Directory.Exists(_options.Inbox)) return discarded;
+        List<DirectoryInfo> folders;
+        try { folders = new DirectoryInfo(_options.Scratch).EnumerateDirectories().ToList(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return discarded; }
+        HashSet<string> zips;
+        try { zips = Directory.EnumerateFiles(_options.Inbox, "*.zip").Select(JobId).ToHashSet(StringComparer.Ordinal); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return discarded; }
+        foreach (var folder in folders)
+        {
+            string id = folder.Name;
+            if (!File.Exists(Path.Combine(_options.Inbox, id + CancelSuffix)) || zips.Contains(id)) continue;
+            JobCleanup.Apply(JobEnding.Discarded, JobMode.Folder, folder.FullName);
+            if (Directory.Exists(folder.FullName)) continue;
+            discarded.Add(id);
+            _log?.Invoke($"{id}: cancelled and its zip removed from the inbox; its frames were discarded");
+        }
+        return discarded;
     }
 
     private void WriteStatus(RenderJobRecord record)
@@ -292,17 +328,5 @@ public sealed class RenderWorker
     {
         try { source.Cancel(); }
         catch (ObjectDisposedException) { }
-    }
-
-    private static void TryDelete(string path)
-    {
-        try { File.Delete(path); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-    }
-
-    private static void TryDeleteFolder(string path)
-    {
-        try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }

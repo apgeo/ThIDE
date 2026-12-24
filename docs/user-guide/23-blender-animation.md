@@ -448,6 +448,10 @@ therion-cli blender cave.lox --hdri skies/evening.hdr --hdri-rotation 90 --hdri-
   that is neither, or that is larger than 256 MiB, 16,384 pixels a side or 16,384 × 8,192 pixels.
   An image 4,096 pixels wide lights a scene as well as a larger one; a larger one only makes the
   background sharper.
+- **A JPEG or PNG 360° panorama** is converted to `.exr` first: in GIMP open it and use
+  *File → Export As…* with a name ending in `.exr`; or in Blender's *Image Editor* open it and
+  use *Image → Save As…* with *File Format* set to *OpenEXR*. It lights the scene as it would have as
+  a JPEG; only the file is larger.
 - **`hdriRotation`** turns the image about the vertical, in degrees, anticlockwise seen from
   above: use it to bring the sun of the picture round to where you want the light to come from.
   Not turned, the middle of the picture lies in the east.
@@ -493,7 +497,7 @@ is, from 0 (none) to 1; `openAt` is when the hole starts to open and `openSecond
 takes (both 0 by default: open throughout; `openAt` alone opens it at once at that time). In a
 storyboard the surface is one for the whole film (`defaults.surface`), and every shot opens the
 hole again in its own time. The cut-away is drawn by the player only: the script generator
-(**Scene builder** *Generator*) draws the terrain without it.
+(**Scene builder** *Generator*) draws the terrain without it, and names `surface.cutaway` as left out.
 
 ## A cave seen from far away: the lamp's reach
 
@@ -585,15 +589,16 @@ between them:
 - **Player** — the newer builder. ThIDE writes the scene as data (a *scene plan*) and a fixed
   program in Blender plays it. It writes the texts in the second stage, renders previews, and can
   go on with a render that was stopped.
-- **Script generator** — the earlier builder, kept as it was for comparison. It is **deprecated**
-  and will be removed after the review of 15 December 2026; the panel says so under the list when it
-  is chosen, and a render or an export by it says so in its warnings. It is used only when you
-  choose it here. It writes one Python script per scene. It draws the title, the scale bar, the
-  north arrow and the depth legend as objects in the scene (where a wall can hide them) and does
-  not draw a title card, the credits line, captions, the end card, the fades, the
-  [annotations](#annotations-labels-callouts-markers-and-photos) or a
-  [reveal](#revealing-the-cave-part-by-part), and it does not turn an
-  [HDRI image](#lighting-by-an-image-hdri). The result says what it left out.
+- **Script generator** — the old builder, marked **deprecated**: it is kept for testing and
+  reference and can still be chosen, but it gets bug fixes only. New features go only into the
+  player. The panel says so under the list when it is chosen, and a render or an export by it says
+  so in its warnings. It is used only when you choose it here. It writes one Python script per
+  scene. It draws the title, the scale bar, the north arrow and the depth legend as objects in the
+  scene (where a wall can hide them) and does not draw a title card, the credits line, captions,
+  the end card, the fades, the [annotations](#annotations-labels-callouts-markers-and-photos), a
+  [reveal](#revealing-the-cave-part-by-part) or the cut-away of the terrain, and it does not turn an
+  [HDRI image](#lighting-by-an-image-hdri). Whatever a scene asks for that it does not draw, the
+  result names as left out, so a picture is never incomplete without a word.
 
 A preview is always the player's, whatever is chosen here. **Render**, **Export script…** and
 **Open in Blender…** all use the builder chosen here, so the three show the same scene.
@@ -668,8 +673,8 @@ failure, `2` on a usage or spec error.
 
 - `--draft` renders the quick preview instead of the render, as the panel's **Preview** does.
 - `--builder` chooses the scene builder; `auto` is the default and is the player. `generator`
-  asks for the earlier builder, which is **deprecated** and will be removed after the review of
-  15 December 2026: the command warns of it.
+  asks for the old builder, which is **deprecated** (kept for testing and reference, bug fixes
+  only): the command warns of it, and names what the scene asks for that it does not draw.
 - `--title`, `--credits`, `--end-card` (with `--end-card-seconds`) and `--caption` add texts to the
   preset's or the spec's. A caption is one argument, its times in seconds from the start of the
   movie: `--caption "2.5-6:Sala Mare"`; give the option once for each caption. `{cave}` in any of
@@ -1050,7 +1055,8 @@ film of several shots:
   many frames, how long, how much disk and memory the film takes, and **Render film** shows that
   estimate and renders. The renders wait their turn in the render queue, listed under the buttons
   with a **Cancel** for each; a render that ThIDE was closed in the middle of goes on at the next
-  start and is listed as *resumed* (see *One render at a time* below).
+  start and is listed as *resumed* (see *One render at a time* below). A render you cancel, or one
+  that failed, keeps its frames: **Go on** renders it again from them, **Discard** deletes them.
 
 ## Branch tours
 
@@ -1223,12 +1229,20 @@ rendered one by one; for a range of one shot, render that shot alone (`--shot`).
 **One render at a time.** In ThIDE, renders run one at a time, whoever starts them: a render
 started in the panel while an agent renders (or the other way round) waits for its turn, and the
 panel says so. An agent's render that ends is listed in the panel's history. If ThIDE stops in the
-middle of a render (not when it is cancelled), the render goes on with its frames when ThIDE starts
-again.
+middle of a render, the render goes on with its frames when ThIDE starts again.
 
+- **A cancel keeps the frames.** A render you cancel (in the panel, or an agent's) stops Blender
+  and keeps the frames rendered so far; so does a render that failed in Blender. Its row in the
+  render queue says *Frames kept.* and has two buttons: **Go on** renders it again from those
+  frames (only the frames still missing are rendered), and **Discard** deletes them and takes the
+  row off the list. Frames are deleted without asking only when nothing can go on with them: when
+  the render succeeded, when what it renders can no longer be read (its model is gone), and when
+  the queue forgets the oldest of the 20 ended renders it lists. The same rule holds for the
+  [render worker](#the-render-worker) and a [render node](#rendering-for-a-server).
 - **Closing ThIDE while renders run or wait** (the panel's, an agent's, or one that went on after a
   restart) asks first. Closing stops Blender, and each of those renders goes on from its frames the
-  next time ThIDE starts. To drop a render instead, cancel it in the queue before closing.
+  next time ThIDE starts. A render you cancelled before closing is still listed after the restart,
+  with its frames, to go on or to discard. To drop a render, cancel it and press **Discard**.
 - No Blender outlives ThIDE: if ThIDE crashes or is killed, Blender stops with it (on Windows and
   Linux; on macOS only when ThIDE closes normally).
 - A movie rendered through the queue keeps its frames until it is made, so that it can go on: it
@@ -1257,8 +1271,9 @@ are filled (a synced share, an SFTP drop) is up to you.
 - Put a bundle in the inbox as `<job>.zip`. While it renders, `<job>.status.json` in the outbox says
   how far it is: the shot, the frame, the seconds a frame takes and the time left. When it is done,
   the outbox has `<job>.mp4` (or the stills), its subtitles and `<job>.log`.
-- To stop a job, put an empty `<job>.cancel` beside its zip. Its frames are kept; remove the cancel
-  file and it goes on with them. A worker that is stopped (Ctrl+C, or SIGTERM from a service
+- To stop a job, put an empty `<job>.cancel` beside its zip. Its zip and its frames are kept;
+  remove the cancel file and it goes on with them. To give it up, remove its zip and leave the
+  cancel file: the worker then deletes its frames. A worker that is stopped (Ctrl+C, or SIGTERM from a service
   manager) stops Blender, and goes on with the job's frames when it starts again. A worker that is
   killed or crashes takes Blender with it (on Windows and Linux). A movie is rendered in two stages,
   so that its frames are there to go on with.
@@ -1269,8 +1284,10 @@ are filled (a synced share, an SFTP drop) is up to you.
 - Two workers can share one inbox on one machine or on a network share: each holds
   `<job>.zip.lock` beside the zip it renders, and the other passes it over. A synced folder
   (Dropbox, Syncthing) cannot tell two machines apart: give each machine an inbox of its own.
-- The scratch folder of a job that did not end here (it failed in Blender, or ran out of time) is
-  kept for the same bundle sent again, and removed after 14 days untouched. Together these folders
+- A job that succeeded, or whose bundle was refused, leaves nothing in the scratch folder. The
+  scratch folder of a job that did not end here (it failed in Blender, or ran out of time; its zip
+  leaves the inbox) keeps its frames for the same bundle sent again, and is removed after 14 days
+  untouched. Together these folders
   hold at most 20 GiB (`--scratch-gb`, 0 for no cap): above that, the oldest go first, never the
   newest.
 - `--once` stops when the inbox is empty; `--poll <seconds>` (5) is how often it looks in the
@@ -1335,7 +1352,8 @@ The server never reaches the machine; the machine calls the server. The protocol
 - The movie is written in the container the job asks for: MP4 (H.264) by default, or WebM, which
   a server may prefer because H.264 comes with patent pool terms.
 - A job cancelled on the server stops Blender at the next heartbeat (a third of the lease, 40 s
-  for a lease of 2 minutes). A network that fails is retried with waits that grow; if the server
+  for a lease of 2 minutes), and its scratch folder is deleted: the server does not hand it back.
+  A network that fails is retried with waits that grow; if the server
   cannot be reached for a whole lease, the job is stopped and the server gives it to someone else.
   Its frames stay: if the same job comes back to this machine it goes on from them, for 14 days. A
   download or an upload that moves nothing for 60 s is tried again. The time limit (`--max-hours`,

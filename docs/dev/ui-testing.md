@@ -148,8 +148,13 @@ Tools: `ui_windows`, `ui_tree`, `ui_find`, `ui_get`, `ui_invoke`, `ui_menu`, `ui
   platform input path itself is under test. `ui_key` first runs a matching `KeyBinding` of the target or
   one of its ancestors, as the keyboard device does, so window shortcuts such as F5 (Compile) work; the
   KeyDown event follows only when no binding took the key.
-- The C# suite isolates the profile through `XDG_*`, which .NET honours on Linux and macOS. Windows
-  ignores it, so the suite skips every UI test there rather than run against your real ThIDE profile.
+- The C# suite isolates the profile through `THIDE_PROFILE_DIR`, a development and test variable: when
+  it is set, ThIDE's own per-user folders (settings and other roaming files in `<dir>/config`, local data
+  in `<dir>/local`, caches in `<dir>/cache`) are under it on every OS, and nothing is read from or written
+  to your real ThIDE profile. (`Therion.Core.UserFolders` is the one place that resolves them; software
+  installed on the machine is still looked for in the real folders.) On Linux the suite also sets
+  `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` to the same throw-away home, for what .NET and
+  the desktop resolve themselves.
 - The C# suite also gives each app a temp folder of its own (`TMPDIR`; `/tmp/thui-<id>`, deleted with
   the app), because ThIDE keeps render jobs, tool probes and viewer models under fixed names in
   `<temp>/ThIDE`, where a ThIDE you have open keeps its own. The folder is short and free of symbolic

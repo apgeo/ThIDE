@@ -243,6 +243,12 @@
                                 <Button DockPanel.Dock="Right" AutomationProperties.AutomationId="{Binding CancelId}" AutomationProperties.Name="{l:Loc Blender_UI_QueueCancel}"
                                         Content="{l:Loc Blender_UI_QueueCancel}" IsVisible="{Binding CanCancel}" Padding="6,0"
                                         Command="{Binding $parent[ItemsControl].DataContext.Blender.CancelQueuedCommand}" CommandParameter="{Binding}" />
+                                <Button DockPanel.Dock="Right" AutomationProperties.AutomationId="{Binding DiscardId}" AutomationProperties.Name="{l:Loc Blender_UI_QueueDiscard}"
+                                        Content="{l:Loc Blender_UI_QueueDiscard}" ToolTip.Tip="{l:Loc Blender_UI_QueueDiscardTip}" IsVisible="{Binding CanDiscard}" Padding="6,0" Margin="4,0,0,0"
+                                        Command="{Binding $parent[ItemsControl].DataContext.Blender.DiscardQueuedCommand}" CommandParameter="{Binding}" />
+                                <Button DockPanel.Dock="Right" AutomationProperties.AutomationId="{Binding GoOnId}" AutomationProperties.Name="{l:Loc Blender_UI_QueueGoOn}"
+                                        Content="{l:Loc Blender_UI_QueueGoOn}" ToolTip.Tip="{l:Loc Blender_UI_QueueGoOnTip}" IsVisible="{Binding CanGoOn}" Padding="6,0" Margin="4,0,0,0"
+                                        Command="{Binding $parent[ItemsControl].DataContext.Blender.GoOnQueuedCommand}" CommandParameter="{Binding}" />
                                 <TextBlock DockPanel.Dock="Left" Text="{Binding Name}" FontWeight="SemiBold" Width="150" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                 <TextBlock DockPanel.Dock="Left" Text="{Binding Owner}" Width="70" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding State}" VerticalAlignment="Center" />

@@ -121,15 +121,13 @@ public sealed record SceneBuilderChoice(
 /// <summary>Chooses between the two scene builders.</summary>
 public static class SceneBuilders
 {
-    /// <summary>The review after which the script generator (<see cref="SceneBuilder.Generator"/>)
-    /// is to be removed.</summary>
-    public const string GeneratorRemovalReview = "2026-12-15";
-
     /// <summary>What a render, an export or a choice by the script generator says of it: that it
-    /// is deprecated, and will be removed after <see cref="GeneratorRemovalReview"/>.</summary>
+    /// is the old builder, kept for testing and reference with bug fixes only, and that new
+    /// features go only into the player. No date is set for its removal.</summary>
     public const string GeneratorDeprecation =
-        "The script generator (builder \"generator\") is deprecated and will be removed after the review of "
-        + GeneratorRemovalReview + ": choose the player (builder \"auto\" or \"player\"), which builds every scene.";
+        "The script generator (builder \"generator\") is the old builder, deprecated and kept for testing and reference: "
+        + "it gets bug fixes only, and new features go only into the player (builder \"auto\" or \"player\"), "
+        + "which builds every scene. What it does not draw is named as left out.";
 
     /// <summary>
     /// The builder for <paramref name="spec"/> under <paramref name="options"/>. A draft is
@@ -186,10 +184,26 @@ public static class SceneBuilders
         }
     }
 
+    /// <summary>Every name <see cref="NotDrawnByTheGenerator"/> may give: the spec's fields that
+    /// were added after the script generator was frozen (or that only the player ever drew), as
+    /// field paths; a name stands for the field and everything under it. A spec field or feature
+    /// added from now on that the generator does not draw is added here and to
+    /// <see cref="NotDrawnByTheGenerator"/>, so that a render by the generator names it instead of
+    /// leaving it out unsaid (a test holds the spec's fields to this).</summary>
+    public static readonly IReadOnlyList<string> GeneratorLeavesOut =
+    [
+        "labels.overlays.subtitle", "labels.overlays.titleSeconds", "labels.overlays.titleFade",
+        "labels.overlays.titleFadeIn", "labels.overlays.titleFadeOut", "labels.overlays.credits",
+        "labels.overlays.corner", "labels.overlays.cornerCaptions", "labels.overlays.captions",
+        "labels.overlays.endCard", "labels.overlays.fadeFromBlack", "labels.overlays.fadeToBlack",
+        "annotations", "reveal", "lighting.hdriRotation", "lighting.lampReach", "surface.cutaway",
+    ];
+
     /// <summary>What of <paramref name="spec"/> a generated script does not draw, as field
-    /// paths: everything that was added after the script generator was last changed, which only
-    /// the player draws: the later overlays, the annotations, the reveal, the turn of an HDRI
-    /// image and the reach of the head lamp.</summary>
+    /// paths (<see cref="GeneratorLeavesOut"/>): everything that was added after the script
+    /// generator was frozen, which only the player draws: the later overlays, the annotations,
+    /// the reveal, the turn of an HDRI image, the reach of the head lamp and the cut-away of the
+    /// terrain.</summary>
     public static IReadOnlyList<string> NotDrawnByTheGenerator(SceneSpec spec)
     {
         ArgumentNullException.ThrowIfNull(spec);
@@ -212,6 +226,7 @@ public static class SceneBuilders
         if (RevealPlanner.Applies(spec)) lost.Add("reveal");
         if (spec.Lighting is { Rig: LightingRig.HdriFile, HdriRotation: not 0.0 }) lost.Add("lighting.hdriRotation");
         if (spec.Lighting is { Rig: LightingRig.Headlamp, LampReach: true }) lost.Add("lighting.lampReach");
+        if (spec.Surface is { Mode: not SurfaceMode.Off, Cutaway: not null }) lost.Add("surface.cutaway");
         return lost;
     }
 }

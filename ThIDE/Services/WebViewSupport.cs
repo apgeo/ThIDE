@@ -110,7 +110,7 @@ public static class WebViewSupport
     }
 
     private static string WebView2UserDataFolder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ThIDE", "WebView2");
+        Therion.Core.UserFolders.Local, "ThIDE", "WebView2");
 
     private static void RelayoutNativeHost(NativeWebView web)
     {

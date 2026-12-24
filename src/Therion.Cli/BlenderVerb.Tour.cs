@@ -135,7 +135,7 @@ public static partial class BlenderVerb
 
     /// <summary>The tour's section of a bundle's README.</summary>
     private static Therion.Blender.Player.RenderBundleReadmeSection TourReadme(Tour tour, string language)
-        => new(language == "ro" ? "Turul galeriilor" : "Branch tour", tour.ReadmeText());
+        => new(language == "ro" ? "Parcursul galeriilor" : "Branch tour", tour.ReadmeText());
 
     /// <summary>One of an enum's names, in any case: not a number, and not several names.</summary>
     private static bool Word<TEnum>(string text, out TEnum value) where TEnum : struct, Enum

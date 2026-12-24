@@ -306,6 +306,7 @@ public sealed class RenderNodeWorker : IDisposable
                 bool mismatch = download.StartsWith(RenderNodeFailure.Checksum + ":", StringComparison.Ordinal);
                 await FailAsync(lease, mismatch ? RenderNodeFailure.Checksum : RenderNodeFailure.Download,
                     mismatch ? download[(RenderNodeFailure.Checksum.Length + 1)..] : download).ConfigureAwait(false);
+                JobCleanup.Apply(JobEnding.Failed, JobMode.Node, scratch);
                 return null;
             }
 
@@ -352,19 +353,18 @@ public sealed class RenderNodeWorker : IDisposable
                 if (problem is not null)
                 {
                     await FailAsync(lease, RenderNodeFailure.Upload, problem).ConfigureAwait(false);
-                    TryDeleteFolder(Path.Combine(scratch, "bundle"));
+                    JobCleanup.Apply(JobEnding.Failed, JobMode.Node, scratch);
                     return record;
                 }
                 Log($"{id}: succeeded");
-                TryDeleteFolder(scratch);
+                JobCleanup.Apply(JobEnding.Succeeded, JobMode.Node, scratch);
                 return record;
             }
 
             string reason = record.Result?.FailureKind is { } kind && RenderNodeFailure.All.Contains(kind) ? kind : RenderNodeFailure.Error;
             await FailAsync(lease, reason, record.Result?.Error ?? "The render failed.").ConfigureAwait(false);
             // A refused bundle is done with; a render that failed keeps its frames for another try here.
-            if (outcome.Refused) TryDeleteFolder(scratch);
-            else TryDeleteFolder(Path.Combine(scratch, "bundle"));
+            JobCleanup.Apply(outcome.Refused ? JobEnding.Refused : outcome.TimedOut ? JobEnding.TimedOut : JobEnding.Failed, JobMode.Node, scratch);
             return record;
         }
         catch (OperationCanceledException) when (lease.Stopped is { } why)
@@ -377,7 +377,7 @@ public sealed class RenderNodeWorker : IDisposable
             // A fault of this node's with the job (a disk that fails, a job it cannot handle):
             // the server hears so, and the worker goes on with the next.
             await FailAsync(lease, RenderNodeFailure.Error, $"The node could not go on with the job: {Describe(ex)}").ConfigureAwait(false);
-            TryDeleteFolder(Path.Combine(scratch, "bundle"));
+            JobCleanup.Apply(JobEnding.Failed, JobMode.Node, scratch);
             return null;
         }
         finally
@@ -588,22 +588,23 @@ public sealed class RenderNodeWorker : IDisposable
         {
             case Stop.ServerCancelled:
                 await FailAsync(lease, RenderNodeFailure.Cancelled, "The server cancelled the job; Blender was stopped.", lenient: true).ConfigureAwait(false);
-                TryDeleteFolder(scratch);
+                JobCleanup.Apply(JobEnding.WithdrawnByServer, JobMode.Node, scratch);
                 break;
             case Stop.Unauthorized:
                 throw new RenderNodeUnauthorizedException("The server refused the node token; the worker stops.");
             case Stop.LeaseLost:
                 Log($"{id}: lease lost; its frames are kept");
-                TryDeleteFolder(Path.Combine(scratch, "bundle"));
+                JobCleanup.Apply(JobEnding.LeaseLost, JobMode.Node, scratch);
                 break;
             case Stop.TimedOut:
                 Log($"{id}: ran out of time; its frames are kept");
                 await FailAsync(lease, RenderNodeFailure.TimedOut,
                     $"The job ran longer than the {lease.Limit?.TotalHours ?? 0:0.#} h allowed (its download, check, render and upload together); its frames are kept.").ConfigureAwait(false);
-                TryDeleteFolder(Path.Combine(scratch, "bundle"));
+                JobCleanup.Apply(JobEnding.TimedOut, JobMode.Node, scratch);
                 break;
             default:
                 Log($"{id}: stopped with the worker; its frames are kept");
+                JobCleanup.Apply(JobEnding.WorkerStopped, JobMode.Node, scratch);
                 break;
         }
         return null;
@@ -1011,12 +1012,6 @@ public sealed class RenderNodeWorker : IDisposable
     private static void TryDelete(string path)
     {
         try { File.Delete(path); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-    }
-
-    private static void TryDeleteFolder(string path)
-    {
-        try { if (Directory.Exists(path)) Directory.Delete(path, recursive: true); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }

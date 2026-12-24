@@ -100,6 +100,9 @@ public static class R3CommandPolicy
         new(ShellCommandIds.OpenPreferences,     "Open Settings ▸ Preferences…",    "View",     R3CommandGate.Excluded, R3CommandScope.Shell),
         new(ShellCommandIds.OpenKeyboardShortcuts, "Open Settings ▸ Keyboard Shortcuts…", "View", R3CommandGate.Excluded, R3CommandScope.Shell),
 
+        new(ShellCommandIds.NextMapiahChange,    "Go to the next git change in Mapiah", "Navigate", R3CommandGate.Excluded, R3CommandScope.Shell),
+        new(ShellCommandIds.PreviousMapiahChange, "Go to the previous git change in Mapiah", "Navigate", R3CommandGate.Excluded, R3CommandScope.Shell),
+
         // ---- Editor scope → Excluded: caret-scoped, need a focused editor -------------------------
         new(ShellCommandIds.GoToDefinition,      "Go to definition",                "Edit",     R3CommandGate.Excluded, R3CommandScope.Editor),
         new(ShellCommandIds.FindReferences,      "Find references",                 "Edit",     R3CommandGate.Excluded, R3CommandScope.Editor),

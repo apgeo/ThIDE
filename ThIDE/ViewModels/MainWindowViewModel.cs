@@ -103,6 +103,9 @@ public partial class MainWindowViewModel : ViewModelBase
     public BreadcrumbViewModel Breadcrumb { get; }
 
     /// <summary>Git awareness: the status-bar widget and the Source Control panel's content.</summary>
+    /// <summary>The live link with Mapiah (menu, status bar, next/previous change); null in design time and tests.</summary>
+    public MapiahLinkViewModel? MapiahLink { get; }
+
     public SourceControlViewModel SourceControl { get; }
     public HistoryViewModel History { get; }
     public ChangeReportViewModel ChangeReport { get; }
@@ -541,8 +544,10 @@ public partial class MainWindowViewModel : ViewModelBase
         IWorkspaceUndoService? workspaceUndo = null,
         SourceControlViewModel? sourceControl = null,
         HistoryViewModel? history = null,
-        ChangeReportViewModel? changeReport = null)
+        ChangeReportViewModel? changeReport = null,
+        MapiahLinkViewModel? mapiahLink = null)
     {
+        MapiahLink = mapiahLink;
         SourceControl = sourceControl ?? new SourceControlViewModel();
         SourceControl.ShowPanelRequested += (_, _) => ToggleSourceControl();
         // History (repository, file or folder) from Source Control, the Explorer, a tab or blame.

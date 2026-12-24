@@ -380,6 +380,12 @@
                     <MenuItem Header="{l:Loc MapiahLink_FollowSelection}" ToggleType="CheckBox"
                               AutomationProperties.AutomationId="Menu.Tools.MapiahLink.FollowSelection"
                               IsChecked="{Binding FollowSelection, Mode=TwoWay}" />
+                    <MenuItem Header="{l:Loc MapiahLink_NextChange}" InputGesture="{l:Gesture NextMapiahChange}"
+                              AutomationProperties.AutomationId="Menu.Tools.MapiahLink.NextChange"
+                              Command="{Binding NextChangeCommand}" />
+                    <MenuItem Header="{l:Loc MapiahLink_PreviousChange}" InputGesture="{l:Gesture PreviousMapiahChange}"
+                              AutomationProperties.AutomationId="Menu.Tools.MapiahLink.PreviousChange"
+                              Command="{Binding PreviousChangeCommand}" />
                     <Separator />
                     <MenuItem Header="{l:Loc MapiahLink_ShowGitChanges}" ToggleType="CheckBox"
                               AutomationProperties.AutomationId="Menu.Tools.MapiahLink.ShowGitChanges"
@@ -397,6 +403,10 @@
                         <MenuItem Header="{l:Loc MapiahLink_GitBaseMergeBase}" ToggleType="Radio" GroupName="MapiahGitBase"
                                   AutomationProperties.AutomationId="Menu.Tools.MapiahLink.GitBase.MergeBase"
                                   IsChecked="{Binding GitBaseMergeBase, Mode=TwoWay}" />
+                        <MenuItem Header="{Binding GitBaseRefHeader}" ToggleType="Radio" GroupName="MapiahGitBase"
+                                  AutomationProperties.AutomationId="Menu.Tools.MapiahLink.GitBase.Ref"
+                                  Command="{Binding PickGitBaseCommand}"
+                                  IsChecked="{Binding GitBaseRef, Mode=OneWay}" />
                     </MenuItem>
                     <Separator />
                     <MenuItem Header="{l:Loc MapiahLink_FocusMapiah}" Command="{Binding FocusMapiahCommand}"

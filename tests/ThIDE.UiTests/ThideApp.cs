@@ -14,19 +14,15 @@ public sealed class UiFactAttribute : FactAttribute
     public UiFactAttribute()
     {
         if (SkipReason(Environment.GetEnvironmentVariable("THIDE_UI_TESTS"), Environment.GetEnvironmentVariable("DISPLAY"),
-                OperatingSystem.IsLinux(), OperatingSystem.IsWindows()) is { } reason)
+                OperatingSystem.IsLinux()) is { } reason)
             Skip = reason;
     }
 
     /// <summary>Why a UI test cannot run here, or null when it can.</summary>
-    internal static string? SkipReason(string? uiTests, string? display, bool isLinux, bool isWindows)
+    internal static string? SkipReason(string? uiTests, string? display, bool isLinux)
     {
         if (uiTests != "1")
             return "UI test: set THIDE_UI_TESTS=1 or run tests/run-ui-tests.sh.";
-        // The throw-away profile is set up through XDG_* (see StartAsync), which Windows ignores: the
-        // app would read and write the developer's own %APPDATA%\ThIDE.
-        if (isWindows)
-            return "UI test: not run on Windows, where the app cannot be given a throw-away profile.";
         if (isLinux && string.IsNullOrEmpty(display))
             return "UI test: no X display (run under tests/run-ui-tests.sh, which starts Xvfb).";
         return null;
@@ -56,8 +52,8 @@ public sealed class ThideApp : IAsyncDisposable
     /// when the app is disposed.</summary>
     public string TempDirectory { get; }
 
-    /// <summary>The app's own cache folder (its XDG_CACHE_HOME): where it keeps its render jobs and
-    /// render queue (<c>ThIDE/blender-jobs</c>).</summary>
+    /// <summary>The app's own cache folder (<c>cache</c> in its THIDE_PROFILE_DIR, which is also its
+    /// XDG_CACHE_HOME on Linux): where it keeps its render jobs and render queue (<c>ThIDE/blender-jobs</c>).</summary>
     public string CacheDirectory => Path.Combine(_home, "cache");
 
     public static string FixturesDir => Metadata("UiFixtures");
@@ -147,10 +143,12 @@ public sealed class ThideApp : IAsyncDisposable
         psi.Environment["THIDE_UI_AUTOMATION"] = "1";
         psi.Environment["THIDE_UI_AUTOMATION_ENDPOINT"] = endpointFile;
         // A fresh profile so settings/layout never leak between tests or into the developer's own.
-        // (.NET maps ApplicationData to XDG_CONFIG_HOME on Linux and macOS; Windows would use the real
-        // profile, so UiFact skips there.)
+        // THIDE_PROFILE_DIR moves all of the app's per-user folders (config, local, cache) under the
+        // throw-away home on every OS. The XDG_* variables do the same for what .NET itself resolves on
+        // Linux and macOS (Windows ignores them).
         // The folders must exist: for a missing XDG_CONFIG_HOME .NET returns "" and the app then falls
         // back to ~/.config, i.e. the developer's real profile.
+        psi.Environment[Therion.Core.UserFolders.ProfileDirVariable] = home;
         psi.Environment["XDG_CONFIG_HOME"] = Directory.CreateDirectory(Path.Combine(home, "config")).FullName;
         psi.Environment["XDG_DATA_HOME"] = Directory.CreateDirectory(Path.Combine(home, "data")).FullName;
         psi.Environment["XDG_CACHE_HOME"] = Directory.CreateDirectory(Path.Combine(home, "cache")).FullName;
@@ -162,7 +160,12 @@ public sealed class ThideApp : IAsyncDisposable
         // ThIDE starts Blender with an allow-list of its environment: a stub Blender's own
         // variables (THIDE_STUB_BLENDER_*) reach it only when they are named.
         var stub = environment.Keys.Where(k => k.StartsWith("THIDE_STUB_", StringComparison.Ordinal)).ToList();
-        if (stub.Count > 0) psi.Environment["THIDE_BLENDER_PASS_ENV"] = string.Join(",", stub);
+        if (stub.Count > 0)
+        {
+            // The stub is a .NET program: where .NET is not in its default place, it needs DOTNET_ROOT.
+            stub.AddRange(psi.Environment.Keys.Where(k => k.StartsWith("DOTNET_ROOT", StringComparison.OrdinalIgnoreCase)));
+            psi.Environment["THIDE_BLENDER_PASS_ENV"] = string.Join(",", stub);
+        }
 
         Process process;
         try
