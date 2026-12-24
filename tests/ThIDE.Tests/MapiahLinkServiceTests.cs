@@ -3,10 +3,10 @@
 // highlight layers, the overwrite question for sketches with unsaved Mapiah edits, and the reload sent
 // after ThIDE writes a sketch. Invented project in a temp folder; git is scripted.
 
-using System.Collections.Concurrent;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json.Nodes;
+using System.Threading.Channels;
 using Therion.Build.Git;
 using Therion.Build.Mapiah.Bridge;
 using Therion.Core;
@@ -17,7 +17,9 @@ namespace ThIDE.Tests;
 
 public sealed class MapiahLinkServiceTests
 {
-    private static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+    /// <summary>Ends a wait whose signal never comes, so a fault fails the test instead of hanging the run.
+    /// Nothing is timed by it: every wait below ends on its signal.</summary>
+    internal static readonly TimeSpan Wait = TimeSpan.FromSeconds(60);
 
     private const string Thconfig = "encoding utf-8\nsource cave.th\n";
     private static readonly string CaveTh = """
@@ -52,6 +54,8 @@ public sealed class MapiahLinkServiceTests
         public DocumentService Documents { get; }
         public RecordingMapiah Mapiah { get; } = new();
         public MapiahLinkService Link { get; }
+        /// <summary>The link's clock: it stands still unless the test moves it.</summary>
+        public ManualTime Time { get; } = new();
         public string Plan { get; }
         public string Cave { get; }
         public List<string> GitCalls { get; } = new();
@@ -61,6 +65,8 @@ public sealed class MapiahLinkServiceTests
         public string? Show { get; set; }
         /// <summary>The commits git knows by name (for <c>rev-parse --verify name^{commit}</c>); a name not in here does not exist.</summary>
         public Dictionary<string, string> Refs { get; } = new();
+
+        private readonly object _posted = new();
 
         public Harness(TimeSpan? linkWait = null, IGitService? gitService = null, IGitSurveyService? survey = null)
         {
@@ -85,7 +91,10 @@ public sealed class MapiahLinkServiceTests
             };
             Link = new MapiahLinkService(Settings, Mapiah, Documents, Session, options: new MapiahLinkOptions
             {
-                Post = a => a(),
+                // One at a time, as on the UI thread the service's state belongs to: the bridge, the watcher and
+                // the timers each post from a thread of their own.
+                Post = a => { lock (_posted) a(); },
+                Time = Time,
                 FollowDelay = TimeSpan.FromMilliseconds(20),
                 ReloadDelay = TimeSpan.FromMilliseconds(20),
                 ModelRefreshDelay = TimeSpan.FromMilliseconds(20),
@@ -111,8 +120,9 @@ public sealed class MapiahLinkServiceTests
         public Task WaitFor(Func<bool> condition)
         {
             var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            if (condition()) tcs.TrySetResult();
+            // Listening first: a change between a check and the subscription would go unseen.
             Link.StateChanged += (_, _) => { if (condition()) tcs.TrySetResult(); };
+            if (condition()) tcs.TrySetResult();
             return tcs.Task.WaitAsync(Wait);
         }
 
@@ -145,22 +155,31 @@ public sealed class MapiahLinkServiceTests
     [Fact]
     public async Task A_Mapiah_that_does_not_connect_in_time_is_reported_as_not_linked()
     {
-        await using var h = new Harness(linkWait: TimeSpan.FromMilliseconds(100));
+        await using var h = new Harness(linkWait: TimeSpan.FromSeconds(30));
         await h.Session.SetRootAsync(h.Dir.Path);
         Assert.Equal(MapiahEditOutcome.Launched, (await h.Link.EditAsync(h.Plan)).Outcome);
+        h.Time.Advance(TimeSpan.FromSeconds(29));
+        Assert.False(h.Link.LinkWatch.IsCompleted);
         Assert.Null(h.Link.UnlinkedMapiahPath);
 
+        h.Time.Advance(TimeSpan.FromSeconds(1));
         await h.WaitFor(() => h.Link.UnlinkedMapiahPath is not null);
         Assert.Equal("/opt/mapiah/mapiah", h.Link.UnlinkedMapiahPath);
         Assert.False(h.Link.IsLinked);
+
+        // A late link clears the report.
+        var launch = Assert.Single(h.Mapiah.Launches);
+        await using var mapiah = await FakeLinkedMapiah.ConnectAsync(launch.Bridge!.Port, launch.Bridge.Token);
+        await h.WaitFor(() => h.Link.IsLinked && h.Link.UnlinkedMapiahPath is null);
     }
 
     [Fact]
-    public async Task A_Mapiah_that_links_in_time_is_not_reported_and_a_late_link_clears_the_report()
+    public async Task A_Mapiah_that_links_in_time_is_not_reported()
     {
-        await using var h = new Harness(linkWait: TimeSpan.FromMilliseconds(300));
+        await using var h = new Harness(linkWait: TimeSpan.FromSeconds(30));
         await using var mapiah = await h.LaunchAndLinkAsync();
-        await Task.Delay(500);
+        h.Time.Advance(TimeSpan.FromSeconds(30));
+        await h.Link.LinkWatch.WaitAsync(Wait);
         Assert.Null(h.Link.UnlinkedMapiahPath);
         Assert.True(h.Link.IsLinked);
     }
@@ -561,8 +580,6 @@ public sealed class MapiahLinkServiceTests
         await using var h = new Harness();
         await using var mapiah = await h.LaunchAndLinkAsync();
         h.Settings.Save(h.Settings.Current with { MapiahStationShowsDefinition = false });
-        // Opened in Mapiah first: the echo of a reveal is ignored only for a moment, so nothing slow
-        // may come between the reveal and the caret check at the end.
         await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
         await h.WaitFor(() => h.Link.IsOpenInMapiah(h.Plan));
 
@@ -578,6 +595,26 @@ public sealed class MapiahLinkServiceTests
         Assert.False(doc.PendingScrollFocus);
 
         // The caret the reveal put there is not sent back to Mapiah as a new selection.
+        Assert.Empty(h.Link.CaretTargets(h.Plan, 0, 6, explicitShow: false));
+        // A moment later a caret there is the user's own.
+        h.Time.Advance(MapiahLinkService.EchoAfterReveal);
+        Assert.Equal([new RevealTarget(h.Plan, 6, 6)], h.Link.CaretTargets(h.Plan, 0, 6, explicitShow: false));
+    }
+
+    [Fact]
+    public async Task A_selection_whose_file_opens_slowly_is_not_sent_back_to_Mapiah()
+    {
+        await using var h = new Harness();
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        h.Settings.Save(h.Settings.Current with { MapiahStationShowsDefinition = false });
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await h.WaitFor(() => h.Link.IsOpenInMapiah(h.Plan));
+
+        // The file takes longer to open than the echo lasts.
+        h.Documents.DocumentChanged += (_, _) => h.Time.Advance(TimeSpan.FromSeconds(10));
+        var before = h.Time.GetUtcNow();
+        await h.Link.OnSelectionChangedAsync(Selection(h.Plan, "user", 6, 7));
+        Assert.True(h.Time.GetUtcNow() > before, "opening the file did not move the clock");
         Assert.Empty(h.Link.CaretTargets(h.Plan, 0, 6, explicitShow: false));
     }
 
@@ -723,7 +760,8 @@ internal sealed class FakeLinkedMapiah : IAsyncDisposable
 {
     private readonly TcpClient _client;
     private readonly NetworkStream _stream;
-    private readonly BlockingCollection<JsonNode> _inbox = new();
+    // Awaited, not blocked on: a blocked pool thread is one the bridge's own handlers may be waiting for.
+    private readonly Channel<JsonNode> _inbox = Channel.CreateUnbounded<JsonNode>();
     private readonly Task _reader;
 
     private FakeLinkedMapiah(TcpClient client)
@@ -734,10 +772,10 @@ internal sealed class FakeLinkedMapiah : IAsyncDisposable
         {
             try
             {
-                while (await BridgeFraming.ReadAsync(_stream) is { } body) _inbox.Add(JsonNode.Parse(body)!);
+                while (await BridgeFraming.ReadAsync(_stream) is { } body) _inbox.Writer.TryWrite(JsonNode.Parse(body)!);
             }
             catch (Exception) { }
-            finally { _inbox.CompleteAdding(); }
+            finally { _inbox.Writer.TryComplete(); }
         });
     }
 
@@ -773,16 +811,14 @@ internal sealed class FakeLinkedMapiah : IAsyncDisposable
     /// <summary>The next message with this method (and matching <paramref name="also"/>), skipping others.</summary>
     public async Task<JsonNode> ReadUntilAsync(string? method, Func<JsonNode, bool>? also = null)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(10);
-        return await Task.Run(() =>
+        using var limit = new CancellationTokenSource(MapiahLinkServiceTests.Wait);
+        try
         {
-            while (DateTime.UtcNow < deadline)
-            {
-                if (!_inbox.TryTake(out var m, TimeSpan.FromMilliseconds(200))) { if (_inbox.IsCompleted) break; continue; }
+            await foreach (var m in _inbox.Reader.ReadAllAsync(limit.Token))
                 if ((method is null || (string?)m["method"] == method) && (also is null || also(m))) return m;
-            }
-            throw new TimeoutException("no " + (method ?? "matching") + " message");
-        });
+        }
+        catch (OperationCanceledException) { throw new TimeoutException("no " + (method ?? "matching") + " message"); }
+        throw new IOException("the link closed before a " + (method ?? "matching") + " message");
     }
 
     public async ValueTask DisposeAsync()
