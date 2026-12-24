@@ -98,7 +98,7 @@ public static class ToolErrorCodes
     /// <summary>The project folder is not inside a git repository.</summary>
     public const string NotARepository = "not_a_repository";
 
-    /// <summary>Git has not been allowed in the project folder (or the server was not started with --allow-git).</summary>
+    /// <summary>Git has not been allowed in the project folder (in ThIDE, or by starting the server with --allow-git).</summary>
     public const string GitNotAllowed = "git_not_allowed";
 
     /// <summary>A revision (commit, branch, tag) names no commit.</summary>

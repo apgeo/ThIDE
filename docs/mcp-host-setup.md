@@ -116,8 +116,16 @@ even git's index; and both look only at the project folder when the repository i
 that is not plainly a name (a leading `-`, a range, `rev:path`) is refused as `revision_not_found`.
 
 A repository's own `.git/config` can name programs git then runs, so git starts only where it is
-allowed. Inside ThIDE that is the folder's **Allow git here**. The headless server runs no git unless
-started with `--allow-git` (`call` and `macro run` take it too); otherwise both tools answer
+allowed. Inside ThIDE that is the folder's **Allow git here**. The headless server accepts the same
+answer: it runs git in a folder where you chose **Allow git here** in ThIDE, with no option needed. It
+must be exactly that folder (not one above or below it, nor a symbolic link to it), under the same user
+account and ThIDE profile. The server reads the answer from ThIDE's `trust.json` each time and never
+writes it, so taking the folder off the list in ThIDE counts at once. If the file is missing, damaged or
+written by another version of ThIDE, git stays off. The answer covers these two read-only tools only: it
+does not trust the project's hooks, tasks and macros, nor allow `system` commands in a build.
+
+`--allow-git` allows git in every folder the server opens, whether or not ThIDE knows it. `call` and
+`macro run` follow the same rules and take the same option. Otherwise both tools answer
 `git_not_allowed`. A project outside git answers `not_a_repository`.
 
 ```bash

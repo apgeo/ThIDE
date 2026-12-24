@@ -121,10 +121,9 @@ if (workspacePath is not null)
 if (Array.IndexOf(args, AllowAllBuildApproval.CommandLineFlag) >= 0)
     builder.Services.AddSingleton<IBuildApproval>(AllowAllBuildApproval.Instance);
 
-// A repository's .git/config can name programs git runs, so vcs_status and vcs_diff start git only when
-// whoever started the server said git may run in the workspace.
-if (Array.IndexOf(args, AllowGitAccess.CommandLineFlag) >= 0)
-    builder.Services.AddSingleton<IGitAccess>(AllowGitAccess.Instance);
+// A repository's .git/config can name programs git runs, so vcs_status and vcs_diff start git only in a
+// folder where the user allowed git in ThIDE, or when whoever started the server said git may run.
+builder.Services.AddSingleton(AllowGitAccess.ForHeadless(Array.IndexOf(args, AllowGitAccess.CommandLineFlag) >= 0));
 
 builder.Services
     .AddMcpServer(o => o.ServerInfo = new() { Name = "therion-mcp", Version = ServerVersion() })
@@ -224,9 +223,11 @@ static void PrintHelp()
     Console.WriteLine("                       such a build is refused with not_trusted: a model may have");
     Console.WriteLine("                       written those lines itself. Use it only for a folder you");
     Console.WriteLine("                       trust. 'call' and 'macro run' accept it too.");
-    Console.WriteLine("  --allow-git          Let vcs_status and vcs_diff run git (read-only) in the");
-    Console.WriteLine("                       workspace. Without it they answer git_not_allowed: a");
-    Console.WriteLine("                       repository's own settings can name programs git runs.");
+    Console.WriteLine("  --allow-git          Let vcs_status and vcs_diff run git (read-only) in any");
+    Console.WriteLine("                       workspace. Without it they run git only in a folder where");
+    Console.WriteLine("                       you chose 'Allow git here' in ThIDE, and answer");
+    Console.WriteLine("                       git_not_allowed elsewhere: a repository's own settings can");
+    Console.WriteLine("                       name programs git runs.");
     Console.WriteLine("                       'call' and 'macro run' accept it too.");
     Console.WriteLine("  --version            Print the server version.");
     Console.WriteLine("  -h, --help           Show this help.");

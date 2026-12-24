@@ -157,7 +157,7 @@ public sealed class VcsToolsTests : IDisposable
         var before = Hashes(Path.Combine(repo, ".git"));
         var locator = new GitLocator(GitPath);
         var host = new WorkspaceHost(thconfig);
-        var headless = new VcsTools(host, locator);   // the headless default: no IGitAccess registered
+        var headless = new VcsTools(host, locator, AllowGitAccess.ForHeadless(flag: false, Path.Combine(_dir, "no-trust.json")));
 
         var status = await headless.Status();
         var diff = await headless.Diff();
@@ -166,7 +166,8 @@ public sealed class VcsToolsTests : IDisposable
         Assert.Contains(AllowGitAccess.CommandLineFlag, status.Error.Message);
         Assert.Equal(ToolErrorCodes.GitNotAllowed, diff.Error!.Code);
         Assert.Equal(0, locator.Lookups);
-        // Another folder allowed is not this one.
+        // A host that registers no access gets no git, and another folder allowed is not this one.
+        Assert.Equal(ToolErrorCodes.GitNotAllowed, (await new VcsTools(host, locator).Status()).Error!.Code);
         Assert.Equal(ToolErrorCodes.GitNotAllowed, (await new VcsTools(host, locator, new Allow(repo)).Status()).Error!.Code);
         Assert.Equal(before, Hashes(Path.Combine(repo, ".git")));
     }

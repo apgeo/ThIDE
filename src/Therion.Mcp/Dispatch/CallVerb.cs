@@ -14,10 +14,12 @@ public static class CallVerb
     /// <c>call --list [--json]</c>, or <c>call &lt;tool&gt; --workspace p [--args '{json}' | --args-file f]
     /// [--arg k=v]… [--allow-system-commands] [--allow-git]</c>. Returns 0 when the tool succeeded, 1 when it reported a
     /// failure, 2 usage error. Without <c>--allow-system-commands</c> run_build refuses a thconfig with
-    /// <c>system</c> lines, as the server does.
+    /// <c>system</c> lines, as the server does; without <c>--allow-git</c> the git tools run only in a folder
+    /// where the user allowed git in ThIDE.
     /// </summary>
+    /// <param name="trustStorePath">ThIDE's trust.json (default: the user's; tests pass their own).</param>
     public static async Task<int> RunAsync(IReadOnlyList<string> args, TextWriter stdout, TextWriter stderr,
-        Func<IServiceCollection, IServiceProvider> buildProvider, CancellationToken ct = default)
+        Func<IServiceCollection, IServiceProvider> buildProvider, CancellationToken ct = default, string? trustStorePath = null)
     {
         string? workspace = null, tool = null, json = null;
         bool list = false, asJson = false, allowSystemCommands = false, allowGit = false;
@@ -53,7 +55,7 @@ public static class CallVerb
         var services = new ServiceCollection();
         services.AddSingleton<IWorkspaceHost>(new WorkspaceHost(workspace));
         if (allowSystemCommands) services.AddSingleton<IBuildApproval>(AllowAllBuildApproval.Instance);
-        if (allowGit) services.AddSingleton<IGitAccess>(AllowGitAccess.Instance);
+        services.AddSingleton(AllowGitAccess.ForHeadless(allowGit, trustStorePath));
         services.AddToolServices();
         var dispatcher = new ToolDispatcher(buildProvider(services));
 

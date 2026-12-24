@@ -937,7 +937,9 @@ dosarul proiectului; `vcs_diff` arată modificările față de ultimul commit (f
 salvate pe disc), dintre două commituri, ramuri sau etichete, ori pentru un singur fișier, cu un rezumat
 al celor schimbate în datele topografice înaintea textului diferențelor. Ele rulează git numai într-un dosar
 în care ați ales **Permite git aici**, nu scriu nimic (nici măcar indexul git) și văd doar dosarul
-proiectului, chiar și când depozitul este mai mare. Ce poate trimite asistentul modelului se aplică și
+proiectului, chiar și când depozitul este mai mare. Serverul separat `therion-mcp`, pe care îl pornesc
+alte programe AI, acceptă același răspuns pentru exact acel dosar, pentru aceste două unelte și nimic
+altceva. Ce poate trimite asistentul modelului se aplică și
 răspunsurilor lor, ca oricărui alt răspuns: vedeți alegerile despre date din
 [Extensibilitate](20-extensibility.md#asistenți-ai-mcp).
 

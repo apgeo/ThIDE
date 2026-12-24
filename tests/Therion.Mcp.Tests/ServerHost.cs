@@ -18,7 +18,11 @@ internal static class ServerHost
         ?? throw new InvalidOperationException("TherionMcpServerDll assembly metadata is missing.");
 
     /// <param name="serverArgs">Arguments after the assembly path, e.g. <c>--workspace</c> and a path.</param>
-    public static async Task<McpClient> ConnectAsync(CancellationToken ct = default, params string[] serverArgs)
+    public static Task<McpClient> ConnectAsync(CancellationToken ct = default, params string[] serverArgs) =>
+        ConnectAsync(null, ct, serverArgs);
+
+    /// <param name="environment">Environment variables set for the server.</param>
+    public static async Task<McpClient> ConnectAsync(Dictionary<string, string?>? environment, CancellationToken ct, params string[] serverArgs)
     {
         Assert.True(File.Exists(ServerDll), $"Server not built at {ServerDll}. Build the solution first.");
 
@@ -27,6 +31,7 @@ internal static class ServerHost
             Name = "therion-mcp (test)",
             Command = "dotnet",
             Arguments = [ServerDll, .. serverArgs],
+            EnvironmentVariables = environment,
             // Surface server-side crashes in the test output instead of a silent handshake timeout.
             StandardErrorLines = line => Console.Error.WriteLine($"[therion-mcp] {line}"),
         });
