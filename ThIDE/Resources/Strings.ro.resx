@@ -3496,6 +3496,34 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_History_DiffTitleFmt" xml:space="preserve"><value>{0} în commitul {1}</value></data>
   <data name="Git_History_NoFileBefore" xml:space="preserve"><value>(fișierul nu exista încă)</value></data>
   <data name="Git_History_FileDeleted" xml:space="preserve"><value>(commitul a șters fișierul)</value></data>
+  <data name="Git_History_CurrentBranch" xml:space="preserve"><value>Ramura curentă</value></data>
+  <data name="Git_History_AllBranches" xml:space="preserve"><value>Toate ramurile</value></data>
+  <data name="Git_History_BranchChoice" xml:space="preserve"><value>Ramurile arătate</value></data>
+  <data name="Git_History_BranchChoiceTip" xml:space="preserve"><value>Arată doar ce conține ramura curentă sau toate ramurile și etichetele</value></data>
+  <data name="Git_History_Filter" xml:space="preserve"><value>Filtru</value></data>
+  <data name="Git_History_FilterTip" xml:space="preserve"><value>Arată doar unele commituri: după fișier sau dosar, autor ori cuvinte din mesaj. Când îl închideți, se arată din nou toate.</value></data>
+  <data name="Git_History_FilterPath" xml:space="preserve"><value>Fișier sau dosar</value></data>
+  <data name="Git_History_FilterAuthor" xml:space="preserve"><value>Autor</value></data>
+  <data name="Git_History_FilterText" xml:space="preserve"><value>Text din mesaj</value></data>
+  <data name="Git_History_FilterClear" xml:space="preserve"><value>Golește</value></data>
+  <data name="Git_History_FilterClearTip" xml:space="preserve"><value>Golește filtrele și arată toate commiturile</value></data>
+  <data name="Git_History_FilterStatusFmt" xml:space="preserve"><value>{0} din {1} commituri. Liniile întrerupte trec peste commituri care nu se arată.</value></data>
+  <data name="Git_History_NoMatch" xml:space="preserve"><value>Niciun commit nu corespunde filtrelor.</value></data>
+  <data name="Git_History_OutsideFmt" xml:space="preserve"><value>„{0}” nu se află în acest depozit.</value></data>
+  <data name="Git_Graph_YouAreHere" xml:space="preserve"><value>sunteți aici</value></data>
+  <data name="Git_Graph_CurrentBranchFmt" xml:space="preserve"><value>ramura curentă {0}</value></data>
+  <data name="Git_Graph_LocalBranchFmt" xml:space="preserve"><value>ramura {0}</value></data>
+  <data name="Git_Graph_RemoteBranchFmt" xml:space="preserve"><value>ramura la distanță {0}</value></data>
+  <data name="Git_Graph_TagFmt" xml:space="preserve"><value>eticheta {0}</value></data>
+  <data name="Git_Graph_CurrentPosition" xml:space="preserve"><value>poziția curentă</value></data>
+  <data name="Git_Graph_MergeFmt" xml:space="preserve"><value>îmbinare din {0} în {1}</value></data>
+  <data name="Git_Graph_MergeOfFmt" xml:space="preserve"><value>îmbinare din {0}</value></data>
+  <data name="Git_Graph_NotPushed" xml:space="preserve"><value>încă netrimis</value></data>
+  <data name="Git_Graph_NotPulled" xml:space="preserve"><value>încă neadus</value></data>
+  <data name="Git_Graph_Elsewhere" xml:space="preserve"><value>nu este pe ramura curentă</value></data>
+  <data name="Git_Graph_SplitsFmt" xml:space="preserve"><value>{0} linii de lucru pornesc de aici</value></data>
+  <data name="Git_Graph_LaneFmt" xml:space="preserve"><value>coloana {0}, {1} linii de lucru în paralel</value></data>
+  <data name="Git_Graph_Hidden" xml:space="preserve"><value>commiturile mai vechi dintre ele nu se arată</value></data>
   <data name="Git_Blame_Menu" xml:space="preserve"><value>Autorii liniilor (blame)</value></data>
   <data name="Git_Blame_Name" xml:space="preserve"><value>Autorii liniilor</value></data>
   <data name="Git_Blame_NotCommitted" xml:space="preserve"><value>Încă fără commit</value></data>
