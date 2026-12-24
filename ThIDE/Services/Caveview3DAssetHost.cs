@@ -348,6 +348,7 @@ public sealed class Caveview3DAssetHost : ICaveview3DAssetHost
             ".json"           => "application/json; charset=utf-8",
             ".svg"            => "image/svg+xml",
             ".png"            => "image/png",
+            ".webp"           => "image/webp",
             ".jpg" or ".jpeg" => "image/jpeg",
             ".wasm"           => "application/wasm",
             ".woff2"          => "font/woff2",

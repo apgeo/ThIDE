@@ -14,15 +14,15 @@ namespace ThIDE.Services;
 /// <summary>
 /// The files of the vendored LochViewer library folder (<c>lochviewer.js</c>, its chunks, workers,
 /// fonts, texture and licence notices), by forward-slashed path relative to the folder, e.g.
-/// <c>assets/parser.worker-pZE0OoJ_.js</c>.
+/// <c>assets/parser.worker-Et-IncjT.js</c>.
 /// </summary>
 public static class LochViewerLibrary
 {
     /// <summary>The release vendored (the component desk's name for it).</summary>
-    public const string Version = "v2.5.15-slx.8";
+    public const string Version = "v2.5.28-slx.13";
 
-    /// <summary>The fork commit the release was built from; the viewer reports <c>2.5.15+&lt;commit&gt;</c>.</summary>
-    public const string Commit = "4bb727a0";
+    /// <summary>The fork commit the release was built from; the viewer reports <c>2.5.28+&lt;commit&gt;</c>.</summary>
+    public const string Commit = "d4fa6e04";
 
     private const string LibPrefix = "LochViewer/lib/";
     private const string SumsName = "LochViewer/lib.SHA256SUMS";

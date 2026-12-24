@@ -18,7 +18,7 @@ export const CSP = "default-src 'none'; script-src 'self'; style-src 'self'; fon
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.png': 'image/png', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
+  '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
 };
 const PAGE_FILES = ['lochviewer.html', 'lochviewer-host.js', 'lochviewer-host.css', 'lochviewer-full.html', 'lochviewer-full.js'];
 
