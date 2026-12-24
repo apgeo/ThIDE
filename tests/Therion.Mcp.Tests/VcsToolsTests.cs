@@ -198,10 +198,14 @@ public sealed class VcsToolsTests : IDisposable
     {
         var (repo, project, thconfig) = InventedRepository(_dir);
         EditAfterCommit(repo);
+        // Touched but not changed: a status that may write would refresh the index for it.
+        File.SetLastWriteTimeUtc(thconfig, DateTime.UtcNow.AddHours(-1));
+        var before = Hashes(Path.Combine(repo, ".git"));
         var tools = await Tools(thconfig, new Allow(project));
 
         var result = await tools.Status();
 
+        Assert.Equal(before, Hashes(Path.Combine(repo, ".git")));
         Assert.True(result.Ok, result.Error?.Message);
         var s = result.Data!;
         Assert.Equal("main", s.Branch);
