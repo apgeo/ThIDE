@@ -88,7 +88,7 @@ public class TopodroidProjectScaffoldTests
         Assert.Contains("export model -fmt survex -o \"rez/av_bravo.3d\"", thc);
         Assert.Contains("export model -fmt shp -wall-source splays -o \"rez/av_bravo.shp\"", thc);
         Assert.Contains("export map -projection plan -fmt pdf -layout L_av_bravo -o \"rez/av_bravo-plan.pdf\"", thc);
-        Assert.Contains("export database -fmt sql -o \"rez/av_bravo.sql\"", thc);
+        Assert.Contains("export database -fmt sql -enc utf-8 -o \"rez/av_bravo.sql\"", thc);
     }
 
     [Fact]
