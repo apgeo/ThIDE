@@ -131,6 +131,32 @@ public class TopodroidScaffoldCompileTests : IDisposable
     }
 
     [TherionInstalledFact]
+    public async Task Names_keep_their_letters_in_the_sql_export()
+    {
+        var survey = InventedSurvey
+            .Replace("Invented Test Cave", "Peștera Inventată")
+            .Replace("Tester A.", "Ștefan Țăranu")
+            .Replace("{INPUTS}", "");
+        var header = TopodroidSurveyHeaderReader.Read(survey);
+        var options = new ScaffoldOptions
+        {
+            ProjectName = "probe",
+            InnerSurveyName = header.SurveyName,
+            SourceFileName = "invented.th",
+            Title = header.Title,
+            Exports = ScaffoldExportPresets.Resolve(new[] { "sql" }),
+        };
+
+        var (result, reconciliation) = await ScaffoldAndCompileAsync(options, new Dictionary<string, string> { ["invented.th"] = survey });
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.True(reconciliation.AllProduced, $"missing: {string.Join(", ", reconciliation.Missing)}");
+        var sql = File.ReadAllText(Path.Combine(_root, "rez", "probe.sql"));
+        Assert.Contains("'Ștefan', 'Țăranu'", sql);
+        Assert.Contains("Peștera Inventată", sql);
+    }
+
+    [TherionInstalledFact]
     public async Task A_title_with_quotes_survives_the_reader_and_the_wrapper()
     {
         var survey = InventedSurvey.Replace("-title \"Invented Test Cave\"", "-title \"a \"\"b\"\" c\"").Replace("{INPUTS}", "");

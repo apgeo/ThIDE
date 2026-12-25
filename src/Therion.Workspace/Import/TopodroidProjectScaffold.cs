@@ -476,6 +476,9 @@ public static class TopodroidProjectScaffold
         if (e.Kind is ExportKind.Map or ExportKind.Atlas && !string.IsNullOrEmpty(e.Projection))
             sb.Append(" -projection ").Append(e.Projection);
         if (!string.IsNullOrEmpty(e.Fmt)) sb.Append(" -fmt ").Append(e.Fmt);
+        // Without an encoding Therion writes the database export in ASCII: accents are dropped and a
+        // letter it has no substitute for (ș, ț) becomes "_".
+        if (e.Kind == ExportKind.Database) sb.Append(" -enc utf-8");
         if (e.UseLayout && !string.IsNullOrEmpty(layoutName)) sb.Append(" -layout ").Append(layoutName);
         if (!string.IsNullOrEmpty(e.WallSource)) sb.Append(" -wall-source ").Append(e.WallSource);
         sb.Append(" -o \"").Append(OutputPath(e, baseName, outDir)).Append('"');

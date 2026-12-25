@@ -61,4 +61,18 @@ public class ScaffoldExportPresetsTests
         Assert.Contains("export model -fmt esri -o \"rez/cave-shp\"", thc);
         Assert.Contains("export continuation-list -fmt html -o \"rez/cave-continuations.html\"", thc);
     }
+
+    [Fact]
+    public void Database_exports_are_asked_for_in_utf8()
+    {
+        var thc = TopodroidProjectScaffold.BuildThconfig(new ScaffoldOptions
+        {
+            ProjectName = "cave",
+            Exports = ScaffoldExportPresets.Resolve(new[] { "sql", "csv", "lox" }),
+        });
+
+        Assert.Contains("export database -fmt sql -enc utf-8 -o \"rez/cave.sql\"", thc);
+        Assert.Contains("export database -fmt csv -enc utf-8 -o \"rez/cave.csv\"", thc);
+        Assert.Contains("export model -fmt loch -o \"rez/cave.lox\"", thc);
+    }
 }
