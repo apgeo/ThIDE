@@ -155,11 +155,12 @@ public static class TherionLogParser
     private static readonly Regex AvgLoopErrRx = new(@"^average loop error:\s*(?<v>-?[\d.]+)%", Opts);
     private static readonly Regex CompilationTimeRx = new(@"^compilation time:\s*(?<v>\d+)\s*sec", Opts);
 
-    // "writing rez\cave.lox ... done" — the trailing "done" may land on a later line.
+    // "writing rez\cave.lox ... done" — the trailing "done" may land on a later line. A model with
+    // scraps adds progress dots, on the same line when nothing was printed between: ".... done".
     private static readonly Regex LoneDoneRx = new(@"^\s*\.*\s*done\s*$", Opts);
-    private static readonly Regex WritingRx = new(@"^writing\s+(?<path>.+?)\s*\.\.\.\s*(?<done>done)?\s*$", Opts);
+    private static readonly Regex WritingRx = new(@"^writing\s+(?<path>.+?)\s*\.{3,}\s*(?<done>done)?\s*$", Opts);
     // Any other "<stage> ... done" progress line.
-    private static readonly Regex StageRx = new(@"^(?<name>[A-Za-z][^.]*?)\s*\.\.\.\s*(?<done>done)?\s*$", Opts);
+    private static readonly Regex StageRx = new(@"^(?<name>[A-Za-z][^.]*?)\s*\.{3,}\s*(?<done>done)?\s*$", Opts);
 
     // "<prog>: error -- <rest>" (prog is a path, so match the severity token, not the first colon).
     private static readonly Regex DiagRx = new(

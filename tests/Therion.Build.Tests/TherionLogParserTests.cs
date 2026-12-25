@@ -304,4 +304,27 @@ compilation time: 1 sec
         Assert.All(s.OutputFiles, f => Assert.True(f.Completed, f.Path));
         Assert.Equal(new[] { "rez/cave.lox", "rez/cave.3d" }, s.OutputFiles.Select(f => f.Path));
     }
+
+    // When nothing is printed between, the progress dots follow the three of the line itself.
+    [Theory]
+    [InlineData("writing rez/cave.lox .... done", "rez/cave.lox", true)]
+    [InlineData("writing rez/cave.lox ...... done", "rez/cave.lox", true)]
+    [InlineData("writing rez/cave.lox ....", "rez/cave.lox", false)]
+    [InlineData("writing rez/cave v1. final.lox .... done", "rez/cave v1. final.lox", true)]
+    public void Progress_dots_on_the_writing_line_are_no_part_of_the_name(string line, string path, bool done)
+    {
+        var file = Assert.Single(TherionLogParser.Parse(line + "\n").OutputFiles);
+
+        Assert.Equal(path, file.Path);
+        Assert.Equal(done, file.Completed);
+    }
+
+    [Fact]
+    public void Progress_dots_on_a_stage_line_do_not_hide_the_stage()
+    {
+        var stage = Assert.Single(TherionLogParser.Parse("processing projection plan ..... done\n").Stages);
+
+        Assert.Equal("processing projection plan", stage.Name);
+        Assert.True(stage.Completed);
+    }
 }
