@@ -4,10 +4,19 @@
   "updated": "2026-12-26",
   "versions": [
     {
+      "version": "6.4.2",
+      "status": "tested",
+      "testedOn": "2026-12-26",
+      "notes": "The release whose syntax ThIDE follows (TherionVersion.json). ThIDE versions before shotattr support read that command as data and warn.",
+      "sha256": {
+        "therion-setup-v6.4.2.exe": "3ffc48b6c208dd53615a54b5e1f6278f59a8252c5fb22f30ce907c46ad856d46"
+      }
+    },
+    {
       "version": "6.4.1",
       "status": "tested",
       "testedOn": "2026-12-07",
-      "notes": "The release whose syntax ThIDE follows (TherionVersion.json).",
+      "notes": "Tested when ThIDE followed it.",
       "sha256": {
         "therion-setup-v6.4.1.exe": "af8758bb2777d8b1248f8ceb6d2cf53a5a3ef01c1cc8c717f498e2a61664845d"
       }
