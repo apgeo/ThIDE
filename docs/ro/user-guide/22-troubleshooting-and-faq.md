@@ -11,8 +11,10 @@ pentru a afla cum să raportați sau să corectați o astfel de neconcordanță.
 ## Configurare și unelte
 
 **„Therion nu a fost găsit” când compilez.**
-ThIDE nu include Therion. Instalați-l, apoi setați-i calea în **Setări → Unelte externe** și apăsați
-**Testează**. Vedeți [Instalare](02-installation-and-setup.md).
+ThIDE nu include Therion. Pe Windows, apăsați **Instalează Therion pentru mine** în notificare: ThIDE
+descarcă Therion, îl verifică și îl instalează doar pentru dumneavoastră. Pe Linux și macOS,
+notificarea vă dă comanda de rulat. Dacă Therion este deja instalat, setați-i calea în **Setări →
+Unelte externe** și apăsați **Testează**. Vedeți [Instalare](02-installation-and-setup.md).
 
 **Vizualizatorul 3D este gol sau afișează „indisponibil”.**
 1. Activați-l: **Setări → Vizualizare → Vizualizator 3D încorporat**.
@@ -42,7 +44,8 @@ Lăsați activată opțiunea **Creează dosarele de ieșire lipsă înainte de c
 ThIDE urmează Therion 6.4.1. Când o compilare eșuează și Therion instalat este mai vechi, ThIDE adaugă
 acest sfat (`TH_BUILD_004`): dacă eroarea numește o comandă, o opțiune sau un indicator pe care Therion
 nu îl cunoaște, de exemplu `flags artificial`, instalați Therion 6.4.1 sau mai nou de pe
-[site-ul Therion](https://therion.speleo.sk/). Proiectele care nu folosesc sintaxa nouă se compilează
+[site-ul Therion](https://therion.speleo.sk/) sau prin
+[Actualizări Therion](19-settings-and-preferences.md#actualizări-therion). Proiectele care nu folosesc sintaxa nouă se compilează
 în continuare cu versiunea mai veche.
 
 **Therion se oprește la `convert-path` sau `identify-path` din therion.ini.**

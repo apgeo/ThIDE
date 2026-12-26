@@ -10,8 +10,10 @@ clipboard**.
 ## Setup & tools
 
 **"Therion was not found" when I compile.**
-ThIDE doesn't bundle Therion. Install it, then set its path in
-**Settings → External Tools** and press **Test**. See [Installation](02-installation-and-setup.md).
+ThIDE doesn't bundle Therion. On Windows, click **Install Therion for me** in the notification: ThIDE
+downloads Therion, checks it and installs it for you alone. On Linux and macOS the notification gives
+the command to run. If Therion is already installed, set its path in **Settings → External Tools** and
+press **Test**. See [Installation](02-installation-and-setup.md).
 
 **The 3D viewer is blank or says "unavailable".**
 1. Enable it: **Settings → Visualization → Embedded 3D model viewer**.
@@ -39,7 +41,8 @@ Keep **Create missing output folders before compiling** on
 **The compilation fails and ThIDE says the installed Therion is older than the one it follows.**
 ThIDE follows Therion 6.4.1. When a compilation fails and the installed Therion is older, ThIDE adds
 this advice (`TH_BUILD_004`): if the error names a command, option or flag Therion does not know, such
-as `flags artificial`, install Therion 6.4.1 or newer from the [Therion site](https://therion.speleo.sk/).
+as `flags artificial`, install Therion 6.4.1 or newer from the [Therion site](https://therion.speleo.sk/)
+or with [Therion updates](19-settings-and-preferences.md#therion-updates).
 Projects that use none of the new syntax still compile with the older release.
 
 **Therion stops on `convert-path` or `identify-path` in therion.ini.**

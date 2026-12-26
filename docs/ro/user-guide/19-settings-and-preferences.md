@@ -177,6 +177,42 @@ verificați-o cu **Testează**: testul rulează calea din suprascriere (și vă 
 există), nu copia detectată. Vedeți
 [Instalare](02-installation-and-setup.md#4-indicați-i-lui-thide-uneltele-externe).
 
+### Actualizări Therion
+
+ThIDE vă poate anunța când Therion publică o versiune nouă și, pe Windows, o poate instala.
+
+- **Când Therion publică o versiune nouă:** *Nu face nimic*, *Doar anunță* sau (pe Windows) *Oferă
+  instalarea*, varianta implicită acolo. ThIDE contactează GitHub doar după ce sunteți de acord: la
+  prima pornire, o notificare vă întreabă (**Verifică zilnic** / **Nu, mulțumesc**). După aceea
+  verifică cel mult o dată pe zi. Nu trimite nimic despre dumneavoastră sau despre proiectele
+  dumneavoastră.
+- **Oferă doar versiuni testate cu ThIDE** (activat implicit): versiunile testate vin dintr-o listă
+  din depozitul ThIDE. Când cea mai nouă versiune Therion nu este încă testată, este oferită cea mai
+  nouă versiune testată.
+- **Instalează … (netestat)** (Windows) instalează totuși cea mai nouă versiune, după un avertisment.
+- **Verifică acum**, **Actualizează la …**, **Revino la …**, **Copiază comanda** și **Pagina
+  versiunii** fac ce spun. O notificare despre o versiune nouă oferă și **Săriți peste această
+  versiune**.
+
+Therion publică un program de instalare doar pentru Windows, așa că ce face ThIDE depinde de sistem:
+
+| Therion instalat | Ce face ThIDE |
+|---|---|
+| Pe Windows | Rulează programul de instalare al Therion în felul în care a fost instalat înainte: pentru toți utilizatorii (Windows cere drepturi de administrator) sau doar pentru dumneavoastră. |
+| Deloc, pe Windows | Îl instalează doar pentru dumneavoastră, fără drepturi de administrator. Și o compilare care nu găsește Therion oferă acest lucru. |
+| Din pachetele distribuției Linux sau cu Homebrew pe macOS | Arată comanda de rulat într-un terminal (**Copiază comanda**). Cu `apt` spune și dacă sursele de pachete au deja versiunea nouă; adesea apare acolo după câteva luni. |
+| Compilat sau copiat de dumneavoastră (Linux, macOS) ori o cale setată în **Suprascriere** | Nimic: deschide pagina versiunii. |
+
+Înainte de o actualizare pe Windows, închideți Loch, XTherion și orice compilare în curs: ThIDE nu
+pornește programul de instalare cât timp rulează. Acesta înlocuiește dosarele `bin`, `lib` și `texmf`
+ale Therion, așa că fișierele adăugate de dumneavoastră acolo se pierd; `therion.ini` se păstrează.
+Dacă acest fișier încă setează `convert-path` sau `identify-path`, ștergeți acele linii, pentru că
+Therion 6.4.1 și versiunile mai noi se opresc la ele.
+
+Fiecare descărcare este verificată cu SHA-256 din listă (sau cu suma de control a GitHub) înainte de a
+rula. **Revino** descarcă versiunea pe care o aveați înainte de ultima actualizare și o instalează din
+nou; este disponibil de la Therion 6.4.0, prima versiune cu sumă de control pe GitHub.
+
 ### Legătura directă cu Mapiah
 
 - **Leagă ThIDE și Mapiah (selecție și evidențieri în timp real)** (pornit implicit): **Editează cu

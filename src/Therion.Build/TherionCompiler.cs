@@ -222,14 +222,20 @@ public sealed class TherionCompiler : ITherionCompiler
     /// </summary>
     public static Version? OlderThanTarget(string? installedVersion)
     {
-        if (installedVersion is null) return null;
-        // "6.4.0", "6.4.0-12-gabc", "6.4.0 (2026-05-07)": the leading dotted number is the release.
-        var m = System.Text.RegularExpressions.Regex.Match(installedVersion, @"^\s*v?(\d+)\.(\d+)(?:\.(\d+))?");
-        if (!m.Success) return null;
-        var installed = new Version(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value),
-            m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0);
+        if (ParseVersion(installedVersion) is not { } installed) return null;
         var t = TherionSyntaxVersion.Default;
         return installed < new Version(t.Major, t.Minor, t.Patch) ? installed : null;
+    }
+
+    /// <summary>The release in Therion's own version text, or null: "6.4.0", "6.4.0-12-gabc",
+    /// "6.4.0 (2026-05-07)" are all 6.4.0.</summary>
+    internal static Version? ParseVersion(string? text)
+    {
+        if (text is null) return null;
+        var m = System.Text.RegularExpressions.Regex.Match(text, @"^\s*v?(\d+)\.(\d+)(?:\.(\d+))?");
+        return m.Success
+            ? new Version(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0)
+            : null;
     }
 
     // A failed run by an older Therion may have stopped on syntax that only the targeted release

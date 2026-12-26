@@ -4107,6 +4107,53 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="MapiahUpd_Cancelled" xml:space="preserve">
     <value>Nothing was installed.</value>
   </data>
+  <data name="TherionUpd_Header" xml:space="preserve"><value>Therion updates</value></data>
+  <data name="TherionUpd_ModeLabel" xml:space="preserve"><value>When Therion publishes a new version:</value></data>
+  <data name="TherionUpd_HelpWindows" xml:space="preserve"><value>ThIDE checks GitHub at most once a day. It updates Therion with Therion's own installer, the way it was installed before: for all users (Windows asks for administrator rights) or for you alone. Your therion.ini is kept. Which versions are tested comes from ThIDE's compatibility list on GitHub.</value></data>
+  <data name="TherionUpd_HelpOther" xml:space="preserve"><value>ThIDE checks GitHub at most once a day. Therion publishes an installer for Windows only, so here ThIDE tells you about a new version and gives the command for your package manager; it does not install Therion itself. Which versions are tested comes from ThIDE's compatibility list on GitHub.</value></data>
+  <data name="TherionUpd_KindNotFound" xml:space="preserve"><value>Therion is not installed.</value></data>
+  <data name="TherionUpd_KindWindowsAllUsers" xml:space="preserve"><value>Installed: Therion {0}.</value></data>
+  <data name="TherionUpd_KindWindowsPerUser" xml:space="preserve"><value>Installed: Therion {0}, for you alone.</value></data>
+  <data name="TherionUpd_KindLinuxPackage" xml:space="preserve"><value>Installed: Therion {0}, from your system's packages.</value></data>
+  <data name="TherionUpd_KindHomebrew" xml:space="preserve"><value>Installed: Therion {0} (Homebrew).</value></data>
+  <data name="TherionUpd_KindExternal" xml:space="preserve"><value>Installed: Therion {0}, not from a package. Update it the way you installed it.</value></data>
+  <data name="TherionUpd_KindOverride" xml:space="preserve"><value>Installed: Therion {0}, at the path you set below. ThIDE does not update it.</value></data>
+  <data name="TherionUpd_UpToDate" xml:space="preserve"><value>Up to date: the newest Therion is {0}.</value></data>
+  <data name="TherionUpd_Available" xml:space="preserve"><value>Therion {0} is available ({1}).</value></data>
+  <data name="TherionUpd_AvailableTestedOlder" xml:space="preserve"><value>Therion {0} is available, the newest version tested with ThIDE ({1} is not tested yet).</value></data>
+  <data name="TherionUpd_HeldBack" xml:space="preserve"><value>Therion {0} is out but not yet tested with ThIDE.</value></data>
+  <data name="TherionUpd_Blocked" xml:space="preserve"><value>Therion {0} is out, but ThIDE's compatibility list marks it as not working with ThIDE.</value></data>
+  <data name="TherionUpd_Skipped" xml:space="preserve"><value>Therion {0} is available; you chose to skip it.</value></data>
+  <data name="TherionUpd_NoAsset" xml:space="preserve"><value>Therion {0} has no installer for this computer yet.</value></data>
+  <data name="TherionUpd_OverrideSet" xml:space="preserve"><value>You set Therion's path yourself, so ThIDE only opens the release page.</value></data>
+  <data name="TherionUpd_PackageHas" xml:space="preserve"><value>Your package sources have Therion {0}. To install it, run in a terminal: {1}</value></data>
+  <data name="TherionUpd_PackageBehind" xml:space="preserve"><value>Your package sources have nothing newer yet (Therion {0}).</value></data>
+  <data name="TherionUpd_PackageTry" xml:space="preserve"><value>Packages can take a while to follow a release. To update, run in a terminal: {0}</value></data>
+  <data name="TherionUpd_CopyCommand" xml:space="preserve"><value>Copy command</value></data>
+  <data name="TherionUpd_CommandCopied" xml:space="preserve"><value>The command is on the clipboard.</value></data>
+  <data name="TherionUpd_CheckFailed" xml:space="preserve"><value>Could not check for Therion updates. Check the internet connection and try again.</value></data>
+  <data name="TherionUpd_NothingToInstall" xml:space="preserve"><value>There is no Therion update to install.</value></data>
+  <data name="TherionUpd_Busy" xml:space="preserve"><value>A Therion check or install is already running.</value></data>
+  <data name="TherionUpd_ConsentTitle" xml:space="preserve"><value>Tell you about new Therion versions?</value></data>
+  <data name="TherionUpd_ConsentMessage" xml:space="preserve"><value>ThIDE can check GitHub once a day for new Therion versions. It sends nothing about you or your projects. You can change this in Settings → External Tools.</value></data>
+  <data name="TherionUpd_AvailableTitle" xml:space="preserve"><value>Therion {0} is available</value></data>
+  <data name="TherionUpd_AvailableMessage" xml:space="preserve"><value>You have Therion {0}. The new version is {1}.</value></data>
+  <data name="TherionUpd_NewerUntested" xml:space="preserve"><value>Therion {0} is also out, but it is not tested with ThIDE yet.</value></data>
+  <data name="TherionUpd_DoneTitle" xml:space="preserve"><value>Therion updated</value></data>
+  <data name="TherionUpd_FailedTitle" xml:space="preserve"><value>Therion was not updated</value></data>
+  <data name="TherionUpd_StageDownloading" xml:space="preserve"><value>Downloading Therion {0}…</value></data>
+  <data name="TherionUpd_StageDownloadingPct" xml:space="preserve"><value>Downloading Therion {0}… {1} %</value></data>
+  <data name="TherionUpd_StageInstalling" xml:space="preserve"><value>Installing Therion {0}…</value></data>
+  <data name="TherionUpd_StartedTitle" xml:space="preserve"><value>Updating Therion to {0}</value></data>
+  <data name="TherionUpd_AlreadyRunningTitle" xml:space="preserve"><value>Therion update already running</value></data>
+  <data name="TherionUpd_WarnTitle" xml:space="preserve"><value>Install an untested Therion?</value></data>
+  <data name="TherionUpd_WarnMessage" xml:space="preserve"><value>Therion {0} has not been tested with ThIDE yet. ThIDE may mark its new commands as errors or misread its log, and a project that uses them no longer compiles with an older Therion. Files you added to Therion's own bin, lib or texmf folders are deleted by its installer.</value></data>
+  <data name="TherionUpd_MissingTitle" xml:space="preserve"><value>Therion is not installed</value></data>
+  <data name="TherionUpd_MissingWindows" xml:space="preserve"><value>ThIDE needs Therion to compile. It can download it from Therion's GitHub releases, check it and install it for you alone, without administrator rights.</value></data>
+  <data name="TherionUpd_MissingPackage" xml:space="preserve"><value>ThIDE needs Therion to compile. To install it, run in a terminal: {0}</value></data>
+  <data name="TherionUpd_MissingOther" xml:space="preserve"><value>ThIDE needs Therion to compile. If it is installed, set its path in Settings → External Tools.</value></data>
+  <data name="TherionUpd_InstallForMe" xml:space="preserve"><value>Install Therion for me</value></data>
+  <data name="TherionUpd_DownloadPage" xml:space="preserve"><value>Download page</value></data>
   <data name="File_MapiahOpened" xml:space="preserve"><value>Opened in Mapiah — saved changes will reload here automatically.</value></data>
   <data name="File_MapiahLaunchFailed" xml:space="preserve"><value>Could not launch Mapiah: {0}</value></data>
   <data name="MapiahLink_OpenedInLinked" xml:space="preserve"><value>Shown in the linked Mapiah.</value></data>
