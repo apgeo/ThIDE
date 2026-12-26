@@ -236,7 +236,7 @@ public sealed class LivePreviewSceneTests
         held.Finish(1);
         PumpUntil(() => vm.FullSegments.Count > 0);
         var profile = Dump(vm, project.Dir);
-        Assert.Throws<OperationCanceledException>(() => held.Jobs[0]());   // it checks its token between phases
+        Assert.Null(held.Jobs[0]());               // it stops between phases; the gate turns that into no scene
         held.Results[0].SetResult(LivePreviewScene.Empty);                 // and had it finished anyway…
         RefreshGateTestExtensions.Pump();
         System.Threading.Thread.Sleep(20);
