@@ -1,6 +1,6 @@
 // Implementation Plan �6 � in-memory project / session.
 // Loads a .thconfig (or any entry-point), BFS-walks `source` directives,
-// parses each file (cache-backed), and re-parses on file changes. An edit that changes a file's
+// parses each file (or takes its tree from a ParsedTreeCache), and re-parses on file changes. An edit that changes a file's
 // `source`/`input` lines re-walks the graph, so the loaded set follows the files on disk.
 
 using System.Collections.Immutable;
@@ -14,7 +14,7 @@ namespace Therion.Workspace;
 
 public sealed class TherionWorkspace : IWorkspace
 {
-    private readonly IParseCache _cache;
+    private readonly ParsedTreeCache? _trees;
     private readonly WorkspaceOptions _options;
     private readonly DebouncedFileWatcher _watcher;
     private readonly object _gate = new();
@@ -24,8 +24,8 @@ public sealed class TherionWorkspace : IWorkspace
     private readonly Dictionary<string, ParseResult<TherionFile>> _files
         = new(FilePaths.Comparer);
     // Per loaded file (under _gate): where its snapshot came from, and a fingerprint of the text it
-    // was parsed from (absent when unknown, e.g. a parse-cache hit). Together they tell a write of
-    // text the workspace already parsed (our own save) from a real change.
+    // was parsed from. Together they tell a write of text the workspace already parsed (our own save)
+    // from a real change.
     private readonly Dictionary<string, SnapshotOrigin> _origins = new(FilePaths.Comparer);
     private readonly Dictionary<string, TextFingerprint> _prints = new(FilePaths.Comparer);
     private long _version;
@@ -67,22 +67,11 @@ public sealed class TherionWorkspace : IWorkspace
 
     public event EventHandler? WorkspaceChanged;
 
-    public TherionWorkspace(IParseCache? cache = null, WorkspaceOptions? options = null, IDiskParseCache? diskCache = null)
+    /// <param name="trees">Parsed files kept from earlier sessions; null to parse every file and write nothing.</param>
+    public TherionWorkspace(WorkspaceOptions? options = null, ParsedTreeCache? trees = null)
     {
         _options = options ?? new WorkspaceOptions();
-        if (cache is not null)
-        {
-            _cache = cache;
-        }
-        else if (_options.DisableDiskCache)
-        {
-            _cache = new InMemoryParseCache();
-        }
-        else
-        {
-            var disk = diskCache ?? new JsonDiskParseCache();
-            _cache = new TieredParseCache(new InMemoryParseCache(), disk);
-        }
+        _trees = trees;
         _watcher = new DebouncedFileWatcher();
         _watcher.FileChanged += OnFileChanged;
     }
@@ -97,6 +86,7 @@ public sealed class TherionWorkspace : IWorkspace
         // loaded set and its order are those of a serial walk; only the parsing overlaps.
         var visited = new HashSet<string>(FilePaths.Comparer);
         var level = new List<string> { full };
+        var newTrees = new List<ParsedTreeCache.Pending>();
         var parallel = new ParallelOptions
         {
             MaxDegreeOfParallelism = Environment.ProcessorCount,
@@ -115,7 +105,7 @@ public sealed class TherionWorkspace : IWorkspace
             var folders = paths.Select(p => Path.GetDirectoryName(p)!).Distinct(FilePaths.Comparer).ToList();
             var watching = Task.Run(() => { foreach (var folder in folders) _watcher.Watch(folder); }, CancellationToken.None);
 
-            var parsed = new (ParseResult<TherionFile> Result, TextFingerprint? Print)[paths.Count];
+            var parsed = new ParsedFile[paths.Count];
             var dependencies = new List<string>[paths.Count];
             try
             {
@@ -136,16 +126,17 @@ public sealed class TherionWorkspace : IWorkspace
             {
                 lock (_gate) SetSnapshot(paths[i], parsed[i].Result, parsed[i].Print, SnapshotOrigin.Disk);
                 next.AddRange(dependencies[i]);
+                if (parsed[i].New is { } tree) newTrees.Add(tree);
             }
             level = next;
         }
 
+        _trees?.Keep(newTrees);
         RaiseChanged();
     }
 
     public void InvalidateAll()
     {
-        _cache.InvalidateAll();
         lock (_gate)
         {
             _files.Clear();
@@ -189,12 +180,11 @@ public sealed class TherionWorkspace : IWorkspace
     }
 
     // Callers hold _gate.
-    private void SetSnapshot(string path, ParseResult<TherionFile> result, TextFingerprint? print, SnapshotOrigin origin)
+    private void SetSnapshot(string path, ParseResult<TherionFile> result, TextFingerprint print, SnapshotOrigin origin)
     {
         _files[path] = result;
         _origins[path] = origin;
-        if (print is { } p) _prints[path] = p;
-        else _prints.Remove(path);
+        _prints[path] = print;
         _version++;
     }
 
@@ -284,44 +274,27 @@ public sealed class TherionWorkspace : IWorkspace
         return found;
     }
 
-    // Parses a loaded file from disk. The fingerprint is of the text parsed (null on a cache hit).
-    private (ParseResult<TherionFile> Result, TextFingerprint? Print) ParseFile(string path)
+    /// <summary>A file read from disk; <paramref name="New"/> is set when its tree is not kept yet.</summary>
+    private readonly record struct ParsedFile(
+        ParseResult<TherionFile> Result, TextFingerprint Print, ParsedTreeCache.Pending? New);
+
+    private ParsedFile ParseFile(string path)
     {
-        var info = new FileInfo(path);
-        var version = TherionSyntaxVersion.Default;
-        var key = new ParseCacheKey(path, info.Length, info.LastWriteTimeUtc, version);
+        var bytes = File.ReadAllBytes(path);
+        string? name = _trees is null ? null : ParsedTreeCache.NameFor(path, bytes, _options.ParserOptions);
+        if (name is not null && _trees!.TryGet(name, path, out var kept, out var keptPrint))
+            return new(kept, keptPrint, New: null);
 
-        // Cache entries are not keyed by parser mode, so a strict workspace neither reads nor fills them.
-        bool cacheable = (_options.ParserOptions?.Mode ?? ParserMode.Lenient) == ParserMode.Lenient;
-        if (cacheable && !_options.DisableDiskCache && _cache.TryGet(key, out var cached))
-            return (cached, null);
-
-        // EncodingResolver, not File.ReadAllText: a .th may declare `encoding iso-8859-1`, and reading
-        // it as UTF-8 turns every accented survey name into a replacement character — which then
-        // reaches the semantic model, the rename index, and anything that writes the file back out.
-        var text = EncodingResolver.ReadAllText(path);
+        // EncodingResolver, not UTF-8: a .th may declare `encoding iso-8859-1`, and reading it as UTF-8
+        // turns every accented survey name into a replacement character — which then reaches the
+        // semantic model, the rename index, and anything that writes the file back out.
+        var text = EncodingResolver.Decode(bytes);
         var result = ParseText(path, text, _options.ParserOptions);
-        if (cacheable) _cache.Set(key, result);
-        return (result, TextFingerprint.Of(text));
+        var print = TextFingerprint.Of(text);
+        return new(result, print, name is null ? null : new(name, path, result, print));
     }
 
-    // Parses text just read from the file at path (the cache is filled, not read: the text is known).
-    private ParseResult<TherionFile> ParseDiskText(string path, string text)
-    {
-        var result = ParseText(path, text, _options.ParserOptions);
-        if ((_options.ParserOptions?.Mode ?? ParserMode.Lenient) == ParserMode.Lenient)
-        {
-            try
-            {
-                var info = new FileInfo(path);
-                _cache.Set(new ParseCacheKey(path, info.Length, info.LastWriteTimeUtc, TherionSyntaxVersion.Default), result);
-            }
-            catch (IOException) { /* the cache is an optimisation */ }
-        }
-        return result;
-    }
-
-    /// <summary>Parses <paramref name="text"/> as the file <paramref name="path"/> (by extension), without touching disk or the cache.</summary>
+    /// <summary>Parses <paramref name="text"/> as the file <paramref name="path"/> (by extension), without touching disk.</summary>
     /// <remarks>
     /// Public so callers that must work from the file's *current* text — rather than the snapshot the
     /// workspace parsed at load time — get the very dispatch the loader uses. Anything that re-emits a
@@ -346,8 +319,7 @@ public sealed class TherionWorkspace : IWorkspace
 
     /// <summary>
     /// Overlays an in-memory buffer for an already-loaded file (live "validate on type"): the file's
-    /// parsed snapshot is replaced with the parse of <paramref name="text"/>, bypassing disk and the
-    /// cache, so the next <see cref="BuildSemanticModel"/> reflects the unsaved edits. Call
+    /// parsed snapshot is replaced with the parse of <paramref name="text"/>, bypassing disk, so the next <see cref="BuildSemanticModel"/> reflects the unsaved edits. Call
     /// <see cref="ReloadFileFromDisk"/> to drop the overlay again.
     /// </summary>
     public void UpdateFileFromText(string path, string text)
@@ -456,7 +428,7 @@ public sealed class TherionWorkspace : IWorkspace
                     return;
                 }
             }
-            var result = ParseDiskText(full, text);
+            var result = ParseText(full, text, _options.ParserOptions);
             lock (_gate) SetSnapshot(full, result, print, SnapshotOrigin.Disk);
         }
     }
@@ -489,7 +461,6 @@ public sealed class TherionWorkspace : IWorkspace
             ParseResult<TherionFile>? previous;
             lock (_gate) if (!_files.TryGetValue(full, out previous)) return;
 
-            _cache.Invalidate(full);
             if (!File.Exists(full))
             {
                 // A deletion drops only the file: it is often transient (a VCS checkout, a
@@ -521,7 +492,7 @@ public sealed class TherionWorkspace : IWorkspace
 
                 if (previous is not null)
                 {
-                    var result = ParseDiskText(full, text);
+                    var result = ParseText(full, text, _options.ParserOptions);
                     lock (_gate) SetSnapshot(full, result, print, SnapshotOrigin.Disk);
 
                     // An added or removed `input`/`source` changes the include graph, not only this file.
@@ -574,6 +545,7 @@ public sealed class TherionWorkspace : IWorkspace
                 var parsed = ParseFile(path);
                 result = parsed.Result;
                 lock (_gate) SetSnapshot(path, result, parsed.Print, SnapshotOrigin.Disk);
+                if (parsed.New is { } tree) _trees?.Keep([tree]);
                 _watcher.Watch(Path.GetDirectoryName(path)!);
             }
 

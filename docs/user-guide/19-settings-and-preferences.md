@@ -57,6 +57,7 @@ Guards that keep large caves responsive:
 | **Max parse lines / size (KB)** | Above this, a file isn't parsed and stays out of the object graph. |
 | **Max stations in search** | Caps how many stations *Go to Symbol* lists. |
 | **Startup load timeout (seconds)** | Budget for reopening last-session files; the rest are skipped (and logged). `0` = no limit. |
+| **Keep parsed project files, to open projects faster** | A project you opened before opens faster: only the files that changed are read again. The copies stay in your cache folder on this computer (`%LocalAppData%\ThIDE\cache` on Windows, `~/.cache/thide` on Linux, `~/Library/Caches/ThIDE` on macOS), at most 256 MB in all, and go away after 60 days without use. Turning this off deletes them. |
 | **Reload open files changed outside the editor** | Auto-pick-up external edits. |
 | **Update the object graph when files change on disk** | Keep analysis current with on-disk changes. |
 

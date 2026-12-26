@@ -1,6 +1,6 @@
 // persistent workspace symbol index.
 //
-// The disk parse cache (IDiskParseCache) already makes reopening individual files fast, but the
+// The kept parsed files (ParsedTreeCache) already make reopening individual files fast, but the
 // cross-file semantic model still has to be rebuilt (now in the background) before
 // symbol search ("Go to Symbol in Workspace", Ctrl+Shift+P #) has anything to show. This index
 // persists a flat snapshot of the project's symbols (surveys / scraps / maps / stations + their

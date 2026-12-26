@@ -9,9 +9,10 @@ namespace Therion.Workspace;
 /// <summary>The length and a 64-bit hash of a text. Equal texts always match; different ones practically never.</summary>
 internal readonly record struct TextFingerprint(int Length, ulong Hash)
 {
-    public static TextFingerprint Of(string text)
+    public static TextFingerprint Of(string text) => new(text.Length, HashOf(MemoryMarshal.AsBytes(text.AsSpan())));
+
+    public static ulong HashOf(ReadOnlySpan<byte> bytes)
     {
-        var bytes = MemoryMarshal.AsBytes(text.AsSpan());
         ulong h = 0x9E3779B97F4A7C15UL ^ (ulong)bytes.Length;
         int i = 0;
         for (; i + 8 <= bytes.Length; i += 8)
@@ -26,7 +27,7 @@ internal readonly record struct TextFingerprint(int Length, ulong Hash)
         h ^= h >> 33; h *= 0xFF51AFD7ED558CCDUL;
         h ^= h >> 33; h *= 0xC4CEB9FE1A85EC53UL;
         h ^= h >> 33;
-        return new TextFingerprint(text.Length, h);
+        return h;
     }
 
     private static ulong Mix(ulong h, ulong k)

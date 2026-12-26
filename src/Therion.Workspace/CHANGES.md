@@ -4,6 +4,28 @@ What a consumer of this library can notice, newest first. Each entry says what c
 and what to do. Entries also cover behaviour that reaches you through `Therion.Syntax` and
 `Therion.Semantics`, which this library is built on.
 
+## 2026-12 — parsed files kept between sessions
+
+### Removed API
+- `IParseCache`, `InMemoryParseCache`, `TieredParseCache`, `IDiskParseCache`, `JsonDiskParseCache`,
+  `MessagePackDiskParseCache`, `NullDiskParseCache`, `ParseCacheKey`, `DiskCacheFormat`,
+  `WorkspaceOptions.DisableDiskCache`, `.DiskCacheFormat` and `.FromEnvironment`, and the variables
+  `THIDE_DISK_CACHE`, `THIDE_NO_CACHE` and `THIDE_DISK_CACHE_FORMAT`. They kept a file's text and parsed
+  it again, which gained nothing. Migration: remove the arguments; for a cache use `ParsedTreeCache`.
+- `TherionWorkspace(cache, options, diskCache)` is `TherionWorkspace(options, trees)`. Migration: drop
+  the first argument if you passed it by position.
+- The library no longer references the `MessagePack` package. Migration: remove any advisory
+  suppression you carry only because of it.
+
+### Additive API
+- `ParsedTreeCache`: a folder of parsed files, found by content. Pass one to `TherionWorkspace` to
+  open a project again without parsing the unchanged files. **Without one nothing is written.**
+
+### Behaviour changes
+- Parsing allocates about half as much, so the first load is faster too. Migration: none.
+- Messages that list the allowed values list them alphabetically; before, the order changed from run to
+  run. Migration: none.
+
 ## 2026-12 — local history of sketches edited elsewhere
 
 ### Additions

@@ -156,6 +156,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
 {
     private readonly IThconfigSniffer _sniffer;
     private readonly IAppSettingsService? _settings;
+    private readonly ParsedTreeCache? _parsedTrees;
     private readonly IWorkspaceSymbolIndexStore? _symbolIndexStore;
     private readonly object _gate = new();
     // Serializes the buffer-overlay revalidation. Its mutation of the workspace's overlays runs
@@ -216,12 +217,28 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
     private readonly ILogService? _log;
 
     public WorkspaceSessionService(IThconfigSniffer sniffer, IAppSettingsService? settings = null,
-        ILogService? log = null, IWorkspaceSymbolIndexStore? symbolIndexStore = null)
+        ILogService? log = null, IWorkspaceSymbolIndexStore? symbolIndexStore = null, ParsedTreeCache? parsedTrees = null)
     {
         _sniffer = sniffer;
         _settings = settings;
         _log = log;
         _symbolIndexStore = symbolIndexStore;
+        _parsedTrees = parsedTrees;
+        if (parsedTrees is not null && settings is not null)
+        {
+            parsedTrees.Enabled = settings.Current.KeepParsedFiles;
+            settings.Changed += OnSettingsChanged;
+        }
+    }
+
+    // Turning "keep parsed files" off also deletes them: they hold the project's data.
+    private void OnSettingsChanged(object? sender, EventArgs e)
+    {
+        if (_parsedTrees is not { } trees || _settings is null) return;
+        bool keep = _settings.Current.KeepParsedFiles;
+        if (trees.Enabled == keep) return;
+        trees.Enabled = keep;
+        if (!keep) _ = Task.Run(trees.Clear);
     }
 
     public async Task SetRootAsync(string rootDir, CancellationToken ct = default)
@@ -396,7 +413,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
         if (!File.Exists(full)) return false; // missing file → let the caller warn (#8)
         int generation = Interlocked.Increment(ref _activationGeneration);
 
-        var ws = new TherionWorkspace(options: new WorkspaceOptions { ParserOptions = Therion.Syntax.ParserOptionsHost.Current });
+        var ws = new TherionWorkspace(options: new WorkspaceOptions { ParserOptions = Therion.Syntax.ParserOptionsHost.Current }, _parsedTrees);
         try { await ws.LoadAsync(full, ct).ConfigureAwait(false); }
         catch (Exception ex) { _log?.Error($"Failed to load thconfig '{full}': {ex.Message}"); await ws.DisposeAsync().ConfigureAwait(false); return false; }
 
@@ -1046,6 +1063,7 @@ public sealed class WorkspaceSessionService : IWorkspaceSession
 
     public async ValueTask DisposeAsync()
     {
+        if (_settings is not null) _settings.Changed -= OnSettingsChanged;
         FlushSymbolIndex();
         lock (_indexSaveGate) { _indexSaveDisposed = true; _indexSaveTimer?.Dispose(); _indexSaveTimer = null; }
         _rootWatcher?.Dispose();

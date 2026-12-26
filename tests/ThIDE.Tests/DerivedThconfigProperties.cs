@@ -220,7 +220,7 @@ public class DerivedThconfigProperties
     // The files a workspace loaded from the thconfig, other than the thconfig itself.
     private static async Task<HashSet<string>> LoadedBy(string thconfig)
     {
-        await using var ws = new TherionWorkspace(options: new WorkspaceOptions { DisableDiskCache = true });
+        await using var ws = new TherionWorkspace();
         await ws.LoadAsync(thconfig);
         return ws.LoadedFiles.Select(Path.GetFullPath).Where(f => f != Path.GetFullPath(thconfig)).ToHashSet(StringComparer.Ordinal);
     }

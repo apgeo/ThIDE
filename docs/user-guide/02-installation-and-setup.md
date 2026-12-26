@@ -85,7 +85,7 @@ per-user application-data folder:
 | Linux | `~/.config/ThIDE` (under `$XDG_CONFIG_HOME` when that is set) |
 | macOS | the application-data folder .NET reports for your user — the panel that asks you to put a file there (the declination model, plugins) names the exact path |
 
-It holds preferences, keyboard shortcuts, theme and language, the symbol index and parse cache,
+It holds preferences, keyboard shortcuts, theme and language, the symbol index,
 crash-recovery buffers, plugins, and per-project sidecars (leads, metadata). You rarely need to touch
 this folder directly, but it's where a few features (declination model, plugins) ask you to drop
 files. Other pages of this guide call it *the settings folder*.

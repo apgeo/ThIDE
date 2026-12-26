@@ -25,7 +25,7 @@ public sealed class WorkspaceIncrementalTests : IDisposable
     }
 
     private static TherionWorkspace NewWorkspace(ParserOptions? options = null) =>
-        new(new InMemoryParseCache(), new WorkspaceOptions { DisableDiskCache = true, ParserOptions = options });
+        new(new WorkspaceOptions { ParserOptions = options });
 
     private static string Survey(string name, params string[] inputs) =>
         string.Concat(inputs.Select(i => $"input {i}\n"))

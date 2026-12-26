@@ -18,7 +18,7 @@ public class WorkspaceLiveReloadTests
         await File.WriteAllTextAsync(a, "survey a\nendsurvey\n");
         await File.WriteAllTextAsync(b, "survey b\nendsurvey\n");
 
-        await using var ws = new TherionWorkspace(options: new WorkspaceOptions { DisableDiskCache = true });
+        await using var ws = new TherionWorkspace();
         await ws.LoadAsync(cfg);
         Assert.DoesNotContain(ws.LoadedFiles, p => string.Equals(p, Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase));
 
@@ -50,7 +50,7 @@ public class WorkspaceLiveReloadTests
         await File.WriteAllTextAsync(b, "input c.th\nsurvey b\nendsurvey\n");
         await File.WriteAllTextAsync(c, "survey c\nendsurvey\n");
 
-        await using var ws = new TherionWorkspace(options: new WorkspaceOptions { DisableDiskCache = true });
+        await using var ws = new TherionWorkspace();
         await ws.LoadAsync(cfg);
         Assert.Contains(ws.LoadedFiles, p => Same(p, c));
 

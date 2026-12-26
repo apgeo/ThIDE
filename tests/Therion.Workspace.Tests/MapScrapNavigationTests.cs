@@ -35,7 +35,7 @@ public class MapScrapNavigationTests
         var cfg = CorpusFile("thconfig_PS1x-all_500.thc");
         if (cfg is null) return; // corpus not present in this environment
 
-        await using var ws = new TherionWorkspace(options: new WorkspaceOptions { DisableDiskCache = true });
+        await using var ws = new TherionWorkspace();
         await ws.LoadAsync(cfg);
 
         // The .th input chain: thconfig → PS1x-all_500.th → 20150926_ovi/20150926_ps1.th → 20150926_ps1.th2
@@ -59,7 +59,7 @@ public class MapScrapNavigationTests
         var cfg = CorpusFile("thconfig_PS1x-all_500.thc");
         if (cfg is null) return;
 
-        await using var ws = new TherionWorkspace(options: new WorkspaceOptions { DisableDiskCache = true });
+        await using var ws = new TherionWorkspace();
         await ws.LoadAsync(cfg);
         var model = ws.BuildSemanticModel();
 

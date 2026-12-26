@@ -133,26 +133,12 @@ internal static class AppServices
         services.AddSingleton<IThemeService, ThemeService>();
 
         // Workspace primitives (�6).
-        services.AddSingleton(WorkspaceOptions.FromEnvironment());
+        services.AddSingleton(new WorkspaceOptions());
         services.AddSingleton<IThconfigSniffer, ThconfigSniffer>();
         services.AddSingleton<IProjectEntryPointResolver, ProjectEntryPointResolver>();
 
-        // Parse caches (�4.5 / �M5 / Post-M6 D � disk cache is opt-in and format-selectable).
-        services.AddSingleton<IDiskParseCache>(sp =>
-        {
-            var opts = sp.GetRequiredService<WorkspaceOptions>();
-            if (opts.DisableDiskCache) return NullDiskParseCache.Instance;
-            return opts.DiskCacheFormat == DiskCacheFormat.MessagePack
-                ? new MessagePackDiskParseCache()
-                : new JsonDiskParseCache();
-        });
-        services.AddSingleton<IParseCache>(sp =>
-        {
-            var opts = sp.GetRequiredService<WorkspaceOptions>();
-            var l1 = new InMemoryParseCache();
-            if (opts.DisableDiskCache) return l1;
-            return new TieredParseCache(l1, sp.GetRequiredService<IDiskParseCache>());
-        });
+        // Parsed project files kept between sessions; the session switches it with the preference.
+        services.AddSingleton(_ => new ParsedTreeCache());
 
         // Semantics (�5 / �M6) � uses AddTherionSemantics() so rule plugins flow in via ISemanticRule.
         // a user rules.json (next to settings.json) can disable built-in rules and add

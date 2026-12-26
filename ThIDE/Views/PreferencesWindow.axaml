@@ -342,6 +342,11 @@
                                        AutomationProperties.AutomationId="Preferences.StartupTimeout" AutomationProperties.Name="{l:Loc Pref_StartupTimeout}"
                                        Value="{Binding StartupLoadTimeoutSeconds}" MaxWidth="180" HorizontalAlignment="Left" />
                     </Grid>
+                    <CheckBox Content="{l:Loc Pref_KeepParsedFiles}"
+                              AutomationProperties.AutomationId="Preferences.KeepParsedFiles"
+                              IsChecked="{Binding KeepParsedFiles}" />
+                    <TextBlock Text="{l:Loc Pref_KeepParsedFilesHelp}"
+                               Foreground="Gray" TextWrapping="Wrap" />
                 </StackPanel>
 
                 <!-- Workspace -->

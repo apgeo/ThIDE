@@ -69,7 +69,7 @@ User settings and per-project state live under your platform's application-data 
 
 - preferences, keyboard shortcuts, theme, and language;
 - `snippets.json`, `templates/files/*.json` (your file templates) and `templates/projects/<id>/` (imported project templates);
-- the persistent symbol index, parse cache, and crash-recovery buffers;
+- the persistent symbol index, and crash-recovery buffers;
 - semantic-rule config (`rules.json`), plugins (`plugins/*.dll`), and per-project sidecars (leads, metadata).
 
 Performance- or parsing-heavy features have explicit on/off switches under **Preferences ▸ Performance / Extensions / Visualization**. OS file-association registration is described in [file-association.md](file-association.md).

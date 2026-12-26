@@ -698,6 +698,8 @@
   <data name="Pref_PerfHelp3" xml:space="preserve"><value>Caps how many stations the "Go to Symbol" / station search (Ctrl+Shift+P) lists, so very large caves stay responsive.</value></data>
   <data name="Pref_MaxStations" xml:space="preserve"><value>Max stations in search</value></data>
   <data name="Pref_PerfHelp4" xml:space="preserve"><value>On startup, last-session files are reopened until this time budget is reached; the rest are skipped (logged in the Log panel) so big workspaces stay launchable. 0 = no limit.</value></data>
+  <data name="Pref_KeepParsedFiles" xml:space="preserve"><value>Keep parsed project files, to open projects faster</value></data>
+  <data name="Pref_KeepParsedFilesHelp" xml:space="preserve"><value>A copy of each project file as ThIDE read it stays in your cache folder on this computer, up to 256 MB in all, so that the next opening reads again only the files that changed. Turning this off deletes the copies.</value></data>
   <data name="Pref_StartupTimeout" xml:space="preserve"><value>Startup load timeout (seconds)</value></data>
   <data name="Pref_ReloadExternal" xml:space="preserve"><value>Reload open files changed outside the editor</value></data>
   <data name="Pref_UpdateGraph" xml:space="preserve"><value>Update the object graph when files change on disk</value></data>

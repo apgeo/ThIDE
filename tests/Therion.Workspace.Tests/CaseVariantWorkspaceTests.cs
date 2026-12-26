@@ -29,7 +29,7 @@ public sealed class CaseVariantWorkspaceTests : IDisposable
         File.WriteAllText(lower, Lower);
         var config = Path.Combine(_dir.Path, "thconfig");
         File.WriteAllText(config, "source Cave.th\nsource cave.th\n");
-        var ws = new TherionWorkspace(new InMemoryParseCache(), new WorkspaceOptions { DisableDiskCache = true });
+        var ws = new TherionWorkspace();
         await ws.LoadAsync(config);
         return (ws, upper, lower);
     }

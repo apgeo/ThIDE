@@ -185,6 +185,11 @@ public sealed record AppSettings
     /// <summary>Files larger than this many megabytes are not kept.</summary>
     public int LocalHistoryMaxFileMb { get; init; } = 10;
 
+    // ---- opening projects ----
+    /// <summary>Keep parsed project files in the user's cache folder, so that a project opens faster the
+    /// next time. Turning it off deletes them.</summary>
+    public bool KeepParsedFiles { get; init; } = true;
+
     // ---- plugins ----
     /// <summary>Load external plugin assemblies (custom semantic rules) from the plugins folder.
     /// Plugin rules run during analysis, so this can be disabled for performance (default on).</summary>

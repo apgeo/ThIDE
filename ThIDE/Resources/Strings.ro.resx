@@ -698,6 +698,8 @@
   <data name="Pref_PerfHelp3" xml:space="preserve"><value>Limitează câte stații listează „Salt la simbol” / căutarea de stații (Ctrl+Shift+P), astfel încât peșterile foarte mari să rămână responsive.</value></data>
   <data name="Pref_MaxStations" xml:space="preserve"><value>Stații maxime în căutare</value></data>
   <data name="Pref_PerfHelp4" xml:space="preserve"><value>La pornire, fișierele din ultima sesiune sunt redeschise până la atingerea acestui buget de timp; restul sunt omise (înregistrate în panoul Jurnal), pentru ca spațiile de lucru mari să se poată deschide în continuare. 0 = fără limită.</value></data>
+  <data name="Pref_KeepParsedFiles" xml:space="preserve"><value>Păstrează fișierele de proiect deja citite, pentru deschidere mai rapidă</value></data>
+  <data name="Pref_KeepParsedFilesHelp" xml:space="preserve"><value>O copie a fiecărui fișier de proiect, așa cum l-a citit ThIDE, rămâne în dosarul cache de pe acest calculator, cel mult 256 MB în total, astfel încât la următoarea deschidere se recitesc doar fișierele modificate. Dacă dezactivați opțiunea, copiile se șterg.</value></data>
   <data name="Pref_StartupTimeout" xml:space="preserve"><value>Timp maxim de încărcare la pornire (secunde)</value></data>
   <data name="Pref_ReloadExternal" xml:space="preserve"><value>Reîncarcă fișierele deschise modificate în afara editorului</value></data>
   <data name="Pref_UpdateGraph" xml:space="preserve"><value>Actualizează graful de obiecte când fișierele se schimbă pe disc</value></data>

@@ -41,7 +41,7 @@ public class WorkspaceWatcherFailureTests
             }
             Assert.True(exhausted, "could not use up the inotify instances; the condition was not reproduced");
 
-            await using var ws = new TherionWorkspace(options: new WorkspaceOptions { DisableDiskCache = true });
+            await using var ws = new TherionWorkspace();
             var error = await Record.ExceptionAsync(() => ws.LoadAsync(cfg).AsTask());
 
             Assert.True(error is null, "LoadAsync failed because the directory could not be watched: " + error?.Message);

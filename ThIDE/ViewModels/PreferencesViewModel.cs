@@ -120,6 +120,7 @@ public partial class PreferencesViewModel : ObservableObject
     [ObservableProperty] private string _hookOnOpen = string.Empty;
     [ObservableProperty] private string _hookOnSave = string.Empty;
     [ObservableProperty] private string _hookOnBuild = string.Empty;
+    [ObservableProperty] private bool _keepParsedFiles;
     [ObservableProperty] private bool _enablePlugins;
     /// <summary>Run the in-app MCP server (loopback HTTP + token) so a local LLM host can reach the IDE.</summary>
     [ObservableProperty] private bool _enableMcpServer;
@@ -278,6 +279,7 @@ public partial class PreferencesViewModel : ObservableObject
         _hookOnOpen = s.HookOnOpen ?? string.Empty;
         _hookOnSave = s.HookOnSave ?? string.Empty;
         _hookOnBuild = s.HookOnBuild ?? string.Empty;
+        _keepParsedFiles = s.KeepParsedFiles;
         _enablePlugins = s.EnablePlugins;
         _enableMcpServer = s.EnableMcpServer;
         _mcpFollowAgent = s.McpFollowAgent;
@@ -363,7 +365,7 @@ public partial class PreferencesViewModel : ObservableObject
             new("theme",    Resources.Tr.Get("Pref_Theme"),       "theme dark light color syntax keyword identifier custom appearance"),
             new("editor",   Resources.Tr.Get("Pref_Editor"),      "font size indent line numbers highlight tabs spaces rename preview"),
             new("editorfeatures", Resources.Tr.Get("Pref_EditorFeatures"), "edit feature snippet completion signature outline minimap sticky breadcrumb peek split diff color whitespace format smart enter toggle enable disable"),
-            new("performance",Resources.Tr.Get("Pref_Performance"),"large file limit highlight parse lines size kb threshold station search symbol cap startup load timeout session reopen"),
+            new("performance",Resources.Tr.Get("Pref_Performance"),"large file limit highlight parse lines size kb threshold station search symbol cap startup load timeout session reopen keep parsed files cache disk open faster"),
             new("workspace",Resources.Tr.Get("Pref_Workspace"),   "reload external graph disk watch"),
             new("build",    Resources.Tr.Get("Pref_Build"),       "build output open lox 3d pdf survex aven loch compile on save"),
             new("visualization", Resources.Tr.Get("Pref_Visualization"), "preview map viewer pdf svg png live centreline plan elevation render"),
@@ -601,6 +603,7 @@ public partial class PreferencesViewModel : ObservableObject
             HookOnOpen = NullIfBlank(HookOnOpen),
             HookOnSave = NullIfBlank(HookOnSave),
             HookOnBuild = NullIfBlank(HookOnBuild),
+            KeepParsedFiles = KeepParsedFiles,
             EnablePlugins = EnablePlugins,
             EnableMcpServer = EnableMcpServer,
             McpFollowAgent = McpFollowAgent,
