@@ -63,7 +63,7 @@ public class TherionVersionNoticeTests : IDisposable
     [InlineData("6.4", "6.4.0")]
     [InlineData("v6.2.1", "6.2.1")]
     [InlineData("6.4.0-12-gabcdef", "6.4.0")]
-    [InlineData("6.4.1", null)]
+    [InlineData("6.4.1", "6.4.1")]
     [InlineData("6.4.2", null)]
     [InlineData("7.0.0", null)]
     [InlineData("unknown", null)]
@@ -79,12 +79,12 @@ public class TherionVersionNoticeTests : IDisposable
 
         var note = Assert.Single(result.Diagnostics, d => d.Code.Value == TherionCompiler.OlderTherionCode);
         Assert.Contains("6.4.0", note.Message);
-        Assert.Contains("6.4.1", note.Message);
+        Assert.Contains("6.4.2", note.Message);
     }
 
     [Theory]
     [InlineData("6.4.0", 0)]     // older, but the run succeeded
-    [InlineData("6.4.1", 1)]     // failed, but Therion is current
+    [InlineData("6.4.2", 1)]     // failed, but Therion is current
     [InlineData(null, 1)]        // failed, version unknown
     public async Task No_upgrade_advice_otherwise(string? version, int exitCode)
     {
@@ -99,7 +99,7 @@ public class TherionVersionNoticeTests : IDisposable
     [InlineData("identify-path")]
     public async Task A_dropped_initialization_command_is_explained(string command)
     {
-        var result = await new TherionCompiler(new FixedLocator("6.4.1")).CompileAsync(_entry,
+        var result = await new TherionCompiler(new FixedLocator("6.4.2")).CompileAsync(_entry,
             Shell($"therion: error -- therion.ini [3] -- invalid initialization command -- {command}", 1));
 
         var note = Assert.Single(result.Diagnostics, d => d.Code.Value == TherionCompiler.RemovedInitCommandCode);

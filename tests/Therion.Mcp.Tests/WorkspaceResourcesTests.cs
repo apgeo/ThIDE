@@ -80,7 +80,7 @@ public class WorkspaceResourcesTests
 
         using var doc = JsonDocument.Parse(json);
         Assert.True(doc.RootElement.GetProperty("ok").GetBoolean());
-        Assert.Equal(34, doc.RootElement.GetProperty("data").GetProperty("page").GetInt32());
+        Assert.Equal(35, doc.RootElement.GetProperty("data").GetProperty("page").GetInt32());
     }
 
     [Fact]

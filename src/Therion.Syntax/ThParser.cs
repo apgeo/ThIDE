@@ -186,6 +186,8 @@ public sealed class ThParser
             "layout"                       => ParseLayout(line, lines, ref cursor, diagnostics, options),
             "data"                         => ParseData(line, options, diagnostics),
             "flags"                        => ParseFlags(line, options, diagnostics),
+            "shotattr"                     => new ShotAttributeCommand(line.Span,
+                                                  [.. line.Tokens.Skip(1).Select(t => Unquote(t.Text))]),
             "fix"                          => ParseFix(line, options, diagnostics),
             "equate"                       => ParseEquate(line, diagnostics),
             "join"                         => ParseJoin(line),

@@ -410,6 +410,44 @@ public class SurveyFlattenerTests
         Assert.Contains("flags splay", result.Text);
     }
 
+    // Therion 6.4.2 `shotattr` holds until it is changed, as flags do; a group's own changes end with it.
+    [Fact]
+    public void Shot_attributes_are_carried_over()
+    {
+        var text = new FlattenTestProject().Add("cave.th", """
+            survey t
+              centreline
+                data normal from to length compass clino
+                0 1 10 0 0
+                shotattr rock "a ""white"" marble"
+                shotattr Rock false
+                1 2 10 0 0
+                group
+                  shotattr not Rock
+                  shotattr wet yes
+                  2 3 10 0 0
+                endgroup
+                3 4 10 0 0
+                shotattr rock ""
+                shotattr not Rock
+                4 5 10 0 0
+              endcentreline
+            endsurvey
+            """).Flatten("cave.th").Text;
+
+        var seen = text.Split('\n').Select(l => l.Trim())
+            .Where(l => l.StartsWith("shotattr ") || (l.Length > 0 && char.IsAsciiDigit(l[0])))
+            .Select(l => l.StartsWith("shotattr ") ? l : "row").ToArray();
+        Assert.Equal(
+        [
+            "row",
+            "shotattr Rock \"false\"", "shotattr rock \"a \"\"white\"\" marble\"", "row",
+            "shotattr not Rock", "shotattr wet \"yes\"", "row",
+            "shotattr not wet", "shotattr Rock \"false\"", "row",
+            "shotattr not Rock", "shotattr not rock", "row",
+        ], seen);
+    }
+
     // Therion 6.4.1 `flags artificial` (a man-made passage) survives the flattening.
     [Fact]
     public void The_artificial_flag_is_carried_over()

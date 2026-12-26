@@ -30,11 +30,11 @@ public interface IThbookDocumentationService
 
 public sealed class ThbookDocumentationService : IThbookDocumentationService
 {
-    private const string PdfAsset = "avares://ThIDE/Assets/thbook-v6.4.1.pdf";
+    private const string PdfAsset = "avares://ThIDE/Assets/thbook-v6.4.2.pdf";
 
     private readonly IPdfPageOpener _pdfOpener;
     private readonly Dictionary<string, int> _pages = new(StringComparer.OrdinalIgnoreCase);
-    private string _pdfFileName = "thbook-v6.4.1.pdf";
+    private string _pdfFileName = "thbook-v6.4.2.pdf";
     private string? _pdfPath;     // lazily-extracted real file path
     private bool _extractFailed;
 
@@ -74,7 +74,7 @@ public sealed class ThbookDocumentationService : IThbookDocumentationService
         var overridePath = AppDataPath("thbook-pages.json");
         var json = TryRead(overridePath);
         // A map written for another edition of the book points at pages of a PDF ThIDE no longer
-        // bundles (the book grew by two pages from 6.4.0 to 6.4.1). It is kept beside, under its
+        // bundles (6.4.1 added two pages to it). It is kept beside, under its
         // edition's name, and the bundled map takes its place.
         if (json is not null && EditionOf(json) is { } edition
             && !string.Equals(edition, ThbookIndex.Edition, StringComparison.OrdinalIgnoreCase))

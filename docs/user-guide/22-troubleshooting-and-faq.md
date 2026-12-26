@@ -39,9 +39,9 @@ Keep **Create missing output folders before compiling** on
 ([Settings → Compile & Output](19-settings-and-preferences.md#compile--output)).
 
 **The compilation fails and ThIDE says the installed Therion is older than the one it follows.**
-ThIDE follows Therion 6.4.1. When a compilation fails and the installed Therion is older, ThIDE adds
+ThIDE follows Therion 6.4.2. When a compilation fails and the installed Therion is older, ThIDE adds
 this advice (`TH_BUILD_004`): if the error names a command, option or flag Therion does not know, such
-as `flags artificial`, install Therion 6.4.1 or newer from the [Therion site](https://therion.speleo.sk/)
+as `shotattr`, install Therion 6.4.2 or newer from the [Therion site](https://therion.speleo.sk/)
 or with [Therion updates](19-settings-and-preferences.md#therion-updates).
 Projects that use none of the new syntax still compile with the older release.
 

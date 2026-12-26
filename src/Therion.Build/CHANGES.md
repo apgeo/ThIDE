@@ -1,5 +1,11 @@
 # Therion.Build — changes for consumers
 
+## 2026-12 — Therion 6.4.2
+
+### Behaviour
+- `TH_BUILD_004` (advice to upgrade, on a failed run) now also appears with Therion 6.4.1, because the
+  library follows 6.4.2. Migration: none.
+
 ## 2026-12 — Therion updates
 
 ### Additive API

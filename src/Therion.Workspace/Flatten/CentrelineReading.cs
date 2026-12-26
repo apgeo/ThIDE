@@ -69,6 +69,7 @@ internal sealed class CentrelineState
     public double StickyLengthFactor = 1.0, StickyAngleFactor = 1.0;
     public Calibration[] Cal = Enumerable.Repeat(Calibration.None, 12).ToArray();
     public ShotFlags Flags;
+    public ImmutableSortedDictionary<string, string> Attributes = ShotAttributes.None;
     public double Declination = double.NaN;
     public bool GridNorth;
     public string? GridCs;
@@ -186,6 +187,13 @@ internal sealed class CentrelineState
                 return;
         }
         foreach (var q in quantities) Cal[(int)q] = cal;
+    }
+
+    /// <summary><c>shotattr &lt;name&gt; &lt;value&gt;</c>, <c>shotattr not &lt;name&gt;</c>; an empty value removes too.</summary>
+    public void ApplyShotAttribute(ShotAttributeCommand command)
+    {
+        if (command.Name.Length == 0) return;
+        Attributes = command.Value is { } value ? Attributes.SetItem(command.Name, value) : Attributes.Remove(command.Name);
     }
 
     /// <summary><c>flags [not] surface|duplicate|splay|approximate …</c>.</summary>
@@ -416,6 +424,7 @@ internal sealed partial class ProjectReader
                 Centreline = Info,
                 State = state.LegState(),
                 Flags = state.Flags,
+                Attributes = state.Attributes,
                 From = fromAnon ? null : reader.Station(fromRaw, Scope, state, span),
                 To = toAnon ? null : reader.Station(toRaw, Scope, state, span),
                 FromAnonymous = fromAnon ? fromRaw : null,

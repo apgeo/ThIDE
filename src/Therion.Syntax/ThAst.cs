@@ -2,6 +2,7 @@
 // Granular: every option / parameter is a typed property; raw remainder kept for round-trip.
 
 using System.Collections.Immutable;
+using System.Linq;
 using Therion.Core;
 
 namespace Therion.Syntax;
@@ -103,6 +104,25 @@ public sealed record DataRow(
 public sealed record FlagsCommand(
     SourceSpan Span,
     ImmutableArray<string> Tokens) : TherionCommand(Span, "flags");
+
+/// <summary>
+/// <c>shotattr &lt;name&gt; &lt;value&gt;</c> inside a centreline (Therion 6.4.2): a user defined attribute of
+/// the shots that follow. <c>shotattr not &lt;name&gt;</c> and an empty value remove it.
+/// <see cref="Arguments"/> holds the words after <c>shotattr</c>, without their quotes.
+/// </summary>
+public sealed record ShotAttributeCommand(
+    SourceSpan Span,
+    ImmutableArray<string> Arguments) : TherionCommand(Span, "shotattr")
+{
+    /// <summary>Written with <c>not</c>.</summary>
+    public bool Negated => Arguments.Length > 0 && string.Equals(Arguments[0], "not", System.StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The attribute's name; empty when it is missing.</summary>
+    public string Name => Arguments.ElementAtOrDefault(Negated ? 1 : 0) ?? string.Empty;
+
+    /// <summary>The value the following shots get; null when the command removes the attribute.</summary>
+    public string? Value => !Negated && Arguments.ElementAtOrDefault(1) is { Length: > 0 } v ? v : null;
+}
 
 /// <summary><c>fix &lt;station&gt; &lt;x&gt; &lt;y&gt; &lt;z&gt; [stdev...]</c>.</summary>
 public sealed record StationFix(

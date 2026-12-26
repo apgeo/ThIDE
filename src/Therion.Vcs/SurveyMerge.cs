@@ -397,7 +397,7 @@ public static class SurveyMerge
     // a line starting with one of these is never a row.
     private static readonly HashSet<string> Commands = new(StringComparer.OrdinalIgnoreCase)
     {
-        "data", "units", "calibrate", "flags", "station", "station-names", "extend", "equate", "fix", "team",
+        "data", "units", "calibrate", "flags", "shotattr", "station", "station-names", "extend", "equate", "fix", "team",
         "explo-team", "date", "explo-date", "cs", "declination", "grade", "infer", "mark", "sd", "instrument",
         "group", "endgroup", "walls", "vthreshold", "copyright", "title", "centreline", "centerline",
         "endcentreline", "endcenterline", "survey", "endsurvey", "input", "source", "encoding", "map", "endmap",

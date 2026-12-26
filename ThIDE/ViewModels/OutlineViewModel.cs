@@ -98,7 +98,7 @@ public sealed partial class OutlineViewModel : ObservableObject
     private static readonly HashSet<string> CentrelineKeywords = new(StringComparer.OrdinalIgnoreCase)
     {
         "data", "units", "calibrate", "sd", "grade", "declination", "instrument", "infer", "team",
-        "date", "explo-date", "explo-team", "flags", "station", "fix", "equate", "extend", "break",
+        "date", "explo-date", "explo-team", "flags", "shotattr", "station", "fix", "equate", "extend", "break",
         "group", "endgroup", "mark", "walls", "vthreshold", "cs", "copyright", "attr", "count",
         "station-names", "centreline", "centerline", "endcentreline", "endcenterline",
     };

@@ -152,6 +152,8 @@ internal sealed class FlatLeg
     public double Gradient = double.NaN;
     /// <summary>The flags written with <c>flags</c> (not the implicit splay of an unnamed end).</summary>
     public ShotFlags Flags;
+    /// <summary>The attributes set with <c>shotattr</c>.</summary>
+    public ImmutableSortedDictionary<string, string> Attributes = ShotAttributes.None;
     /// <summary>The centreline's <c>declination</c>/<c>grid-angle</c> or the survey's, degrees; NaN when none.</summary>
     public double DeclaredDeclination = double.NaN;
     public bool DeclaredFromSurvey;
@@ -173,6 +175,13 @@ internal sealed class FlatLeg
     public bool Dropped;
 
     public bool IsSplay => FromAnonymous is not null || ToAnonymous is not null || (Flags & ShotFlags.Splay) != 0;
+}
+
+/// <summary>User defined shot attributes; Therion tells names apart by case.</summary>
+internal static class ShotAttributes
+{
+    public static readonly ImmutableSortedDictionary<string, string> None =
+        ImmutableSortedDictionary.Create<string, string>(StringComparer.Ordinal);
 }
 
 /// <summary>One source <c>centreline</c> block.</summary>

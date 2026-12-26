@@ -51,7 +51,7 @@ public sealed record FlattenOptions
     /// Write everything the file needs to stand alone: the coordinate system and fixed points, the
     /// entrances and the other station comments and flags, station marks, the dates and the team.
     /// Without it the file holds the measurements only (shots, splays, passage dimensions, shot flags
-    /// and extended-elevation directions).
+    /// and attributes, and extended-elevation directions).
     /// </summary>
     public bool Standalone { get; init; }
 
