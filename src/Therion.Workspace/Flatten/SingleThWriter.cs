@@ -154,6 +154,7 @@ internal sealed class SingleThWriter(
     private void Shots(List<FlatLeg> legs)
     {
         var flags = ShotFlags.None;
+        var attributes = ShotAttributes.None;
         var state = LegState.Default;
         Layout? layout = null;
         CentrelineInfo? current = null;
@@ -208,6 +209,15 @@ internal sealed class SingleThWriter(
                 if (off.Count > 0) Command("flags not " + string.Join(" not ", off));
                 if (on.Count > 0) Command("flags " + string.Join(' ', on));
                 flags = want;
+            }
+
+            if (!ReferenceEquals(leg.Attributes, attributes))
+            {
+                foreach (var name in attributes.Keys)
+                    if (!leg.Attributes.ContainsKey(name)) Command("shotattr not " + name);
+                foreach (var (name, value) in leg.Attributes)
+                    if (attributes.GetValueOrDefault(name) != value) Command("shotattr " + name + " " + Quote(value));
+                attributes = leg.Attributes;
             }
 
             if (!leg.State.Equals(state)) { foreach (var c in StateChanges(state, leg.State)) Command(c); state = leg.State; }

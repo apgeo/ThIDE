@@ -129,15 +129,15 @@ public class InterleavedDataBindingTests
     }
 
     [Fact]
-    public void Flags_units_and_comments_in_force_at_the_reading_row_apply_to_its_shot()
+    public void Units_and_comments_at_the_reading_row_and_flags_at_the_station_row_apply_to_the_shot()
     {
         var (m, _) = Bind("""
             survey b
               centreline
-                units length feet
                 data normal station newline length compass clino
-                1
                 flags duplicate
+                1
+                units length feet
                   # the duplicated leg
                   10 0 0
                 flags not duplicate
@@ -208,5 +208,28 @@ public class InterleavedDataBindingTests
             """);
 
         Assert.Equal(new[] { "a.1->a.2", "a.2->a.3" }, Legs(m));
+    }
+
+    // Therion begins a shot at its first station's row: flags written below that row hold from the next shot on.
+    [Fact]
+    public void Flags_after_a_station_row_hold_from_the_next_shot()
+    {
+        var (m, _) = Bind("""
+            survey b
+              centreline
+                data normal station newline length compass clino
+                1
+                flags duplicate
+                  10 0 0
+                2
+                  5 90 0
+                flags not duplicate
+                3
+                  6 90 0
+                4
+              endcentreline
+            endsurvey
+            """);
+        Assert.Equal([ShotFlags.None, ShotFlags.Duplicate, ShotFlags.None], m.Shots.Select(s => s.Flags));
     }
 }

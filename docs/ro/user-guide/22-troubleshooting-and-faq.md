@@ -41,9 +41,9 @@ Lăsați activată opțiunea **Creează dosarele de ieșire lipsă înainte de c
 ([Setări → Compilare și ieșire](19-settings-and-preferences.md#compilare-și-ieșire)).
 
 **Compilarea eșuează și ThIDE spune că Therion instalat este mai vechi decât cel pe care îl urmează.**
-ThIDE urmează Therion 6.4.1. Când o compilare eșuează și Therion instalat este mai vechi, ThIDE adaugă
+ThIDE urmează Therion 6.4.2. Când o compilare eșuează și Therion instalat este mai vechi, ThIDE adaugă
 acest sfat (`TH_BUILD_004`): dacă eroarea numește o comandă, o opțiune sau un indicator pe care Therion
-nu îl cunoaște, de exemplu `flags artificial`, instalați Therion 6.4.1 sau mai nou de pe
+nu îl cunoaște, de exemplu `shotattr`, instalați Therion 6.4.2 sau mai nou de pe
 [site-ul Therion](https://therion.speleo.sk/) sau prin
 [Actualizări Therion](19-settings-and-preferences.md#actualizări-therion). Proiectele care nu folosesc sintaxa nouă se compilează
 în continuare cu versiunea mai veche.

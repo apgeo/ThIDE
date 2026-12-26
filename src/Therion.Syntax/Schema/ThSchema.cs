@@ -117,6 +117,9 @@ public static class ThSchema
             P("station", V(SchemaValueKind.StationRef), required: false, repeated: true),
             P("type", Enum(CommandVocabulary.MarkTypes))),           // type is LAST
         CL("flags", P("flag", Enum(CommandVocabulary.ShotFlags.Add("not")), repeated: true)),
+        CL("shotattr",                                               // or: shotattr not <name>
+            P("name", ValueSpec.Id(IdentifierCharset.AttrName)),
+            P("value", ValueSpec.String)),
         CL("station",
             P("station", V(SchemaValueKind.StationRef)),
             P("comment", ValueSpec.String),

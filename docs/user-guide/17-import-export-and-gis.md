@@ -148,7 +148,7 @@ as they are there, unsaved changes included.
 - **Standalone.** With **Include everything the file needs on its own**, the file also carries the
   coordinate system and fixed points, the entrances and the other station comments and flags
   (continuations, springs …), station marks, the dates and the team. Without it, it holds the
-  measurements only: shots, splays, dimensions, shot flags and extended-elevation directions.
+  measurements only: shots, splays, dimensions, shot flags and attributes, and extended-elevation directions.
 - **Not carried:** drawings (`.th2`), maps, surfaces, data brought in with `import` (a `.3d`), and the
   configuration's `select` choices. The configuration's output coordinate system (`cs`) cannot be
   written in a `.th`; the file's header names it.

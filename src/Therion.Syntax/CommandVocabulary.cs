@@ -1,4 +1,4 @@
-// Closed enumerations for centreline / survey command arguments. thbook v6.4.1 §"centreline":
+// Closed enumerations for centreline / survey command arguments. thbook v6.4.2 §"centreline":
 // flags, mark types, extend specs, station flags. Therion source-of-truth: thdataobject.cxx
 // (th_decode_data_flags / station flags / extend keyword tables).
 //

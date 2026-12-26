@@ -99,7 +99,7 @@ public class ClassifierTableTests
                 "centerline", "endcenterline", "data", "fix", "equate",
                 "input", "load", "team", "date", "station", "extend",
                 "units", "calibrate", "declination", "grade", "infer",
-                "mark", "flags", "sd", "explo-date", "explo-team", "instrument",
+                "mark", "flags", "shotattr", "sd", "explo-date", "explo-team", "instrument",
                 "scrap", "endscrap", "point", "line", "endline", "area", "endarea",
                 "encoding", "sketch", "map", "endmap", "join", "layer",
                 "source", "layout", "export", "select", "cs", "system-charset",

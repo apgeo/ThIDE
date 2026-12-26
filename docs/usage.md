@@ -8,7 +8,7 @@ ThIDE invokes these as **separate processes** (configurable under **Settings →
 
 | Tool | Used for | Notes |
 |---|---|---|
-| **Therion** (`therion`) | Compiling projects | Auto-discovered, or set the path manually. Pinned grammar target: v6.4.1. |
+| **Therion** (`therion`) | Compiling projects | Auto-discovered, or set the path manually. Pinned grammar target: v6.4.2. |
 | **Loch / Aven** | External 3D / 2D viewers | Launched on compiled output. |
 | **Mapiah** | Editing `.th2` sketches | Launches the `.th2` and auto-reloads on save. |
 

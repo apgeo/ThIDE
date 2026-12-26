@@ -46,7 +46,7 @@ public static class TokenClassifier
         "survey", "endsurvey", "centreline", "centerline", "endcentreline", "endcenterline",
         "data", "fix", "equate", "input", "load", "team", "date", "station",
         "extend", "units", "calibrate", "declination", "grade", "endgrade", "infer", "mark",
-        "flags", "sd", "explo-date", "explo-team", "instrument", "import",
+        "flags", "shotattr", "sd", "explo-date", "explo-team", "instrument", "import",
         "grid-angle", "break", "walls", "vthreshold", "station-names",
         "surface", "endsurface", "scan", "endscan",
         // .th2

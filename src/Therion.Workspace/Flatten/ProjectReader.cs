@@ -324,6 +324,9 @@ internal sealed partial class ProjectReader
                 case FlagsCommand:
                     state.ApplyFlags(args);
                     break;
+                case ShotAttributeCommand attribute:
+                    state.ApplyShotAttribute(attribute);
+                    break;
                 case DeclinationCommand or GridAngleCommand:
                     ApplyDeclination(state, args, node is GridAngleCommand, node.Span);
                     break;

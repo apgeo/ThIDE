@@ -29,6 +29,7 @@ public class CommandCoverageAuditTests
         ["infer"]         = "infer plumbs on",
         ["mark"]          = "mark 1 fixed",
         ["flags"]         = "flags duplicate",
+        ["shotattr"]      = "shotattr rock limestone",
         ["station"]       = "station 1 \"comment\" entrance",
         ["cs"]            = "cs UTM33",
         ["fix"]           = "fix 1 0 0 0",
@@ -69,6 +70,7 @@ public class CommandCoverageAuditTests
                 1 2 5 0 0
                 extend left 1 2
                 mark 2 fixed
+                shotattr rock limestone
                 station 2 "lead" continuation
               endcentreline
             endsurvey

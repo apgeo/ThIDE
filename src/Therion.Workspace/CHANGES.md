@@ -4,6 +4,24 @@ What a consumer of this library can notice, newest first. Each entry says what c
 and what to do. Entries also cover behaviour that reaches you through `Therion.Syntax` and
 `Therion.Semantics`, which this library is built on.
 
+## 2026-12 — Therion 6.4.2
+
+### Additive API
+- `ShotAttributeCommand` (`Therion.Syntax`): the new centreline command `shotattr <name> <value>` /
+  `shotattr not <name>`. Migration: none; a `switch` over command types can add it.
+
+### Behaviour changes
+- `shotattr` was read as a data row, with a warning (`TH_SEM_005`); it is a command now, checked for a
+  missing or extra argument (`TH0063`, `TH0064`) and a wrong name (`TH0050`). Migration: none.
+- The single `.th` export (`SurveyFlattener`) carries shot attributes over. Therion before 6.4.2 does not
+  know the command, but neither does it know it in the source. Migration: none.
+- In station-interleaved data, a shot takes its flags from its first station's row, as Therion does, not
+  from its readings row (`SemanticModel`) or the next station's (`SurveyFlattener`, also for `extend`,
+  `declination`, `infer`, `walls`, `vthreshold` and `sd`). Migration: none; only files that write such a
+  command between a station row and the shot's end change.
+- `TherionSyntaxVersion.Default` is 6.4.2, and the page index follows the 6.4.2 book. Migration: none,
+  unless you compare with the literal version.
+
 ## 2026-12 — totals of a survey snapshot
 
 ### Additive API

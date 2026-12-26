@@ -77,6 +77,10 @@ mark [centreline] in Centreline
 flags [centreline] in Centreline
   arg flag: Enum:enum{approx|approximate|artificial|duplicate|not|splay|surface} repeated
 
+shotattr [centreline] in Centreline
+  arg name: Identifier:charset=AttrName
+  arg value: String
+
 station [centreline] in Centreline
   arg station: StationRef
   arg comment: String

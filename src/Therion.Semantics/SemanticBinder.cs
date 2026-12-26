@@ -613,7 +613,7 @@ public sealed class SemanticBinder
         {
             ValidateRowArity(row, legData, ctx);
             ValidateRowValues(row, legData, ctx, units.Compass, units.Clino);
-            state.Leg = new PendingLeg(row, flags, comment, units);
+            state.Leg = new PendingLeg(row, state.ShotFlags, comment, units);
             state.ExpectLeg = false;
             return;
         }
@@ -639,6 +639,7 @@ public sealed class SemanticBinder
         }
 
         state.Previous = (raw, span);
+        state.ShotFlags = flags;   // Therion begins the next shot at this row (thdata.cxx insert_data_leg)
         state.Leg = null;
         state.ExpectLeg = state.LegData is not null;
     }
@@ -651,6 +652,7 @@ public sealed class SemanticBinder
         public DataCommand? StationData;
         public DataCommand? LegData;
         public (string Raw, SourceSpan Span)? Previous;
+        public ShotFlags ShotFlags;
         public PendingLeg? Leg;
         public bool ExpectLeg;
     }
