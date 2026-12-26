@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Globalization;
 using Therion.Core;
 
@@ -75,7 +76,7 @@ internal static class LayoutValueRules
             {
                 diagnostics.Add(Diagnostic.Create(
                     DiagnosticCodes.ValueTypeMismatch, Lenient(mode),
-                    $"'{args[0]}' is not a valid value for layout '{option.Key}' (allowed: {string.Join(", ", allowed)}).",
+                    $"'{args[0]}' is not a valid value for layout '{option.Key}' (allowed: {string.Join(", ", allowed.Order(StringComparer.Ordinal))}).",
                     option.Span));
             }
             else if (Eq(option.Key, "map-header") && !MapHeaderAligns.Contains(args[^1]))

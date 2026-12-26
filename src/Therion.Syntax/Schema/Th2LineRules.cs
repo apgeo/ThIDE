@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Immutable;
+using System.Linq;
 using Therion.Core;
 
 namespace Therion.Syntax.Schema;
@@ -143,7 +144,7 @@ internal static class Th2LineRules
         else if (!allowed.Contains(subtype))
             diagnostics.Add(Diagnostic.Create(
                 DiagnosticCodes.Th2UnknownSubtype, Lenient(mode),
-                $"Invalid subtype '{subtype}' for line type '{baseType}' (allowed: {string.Join(", ", allowed)}).",
+                $"Invalid subtype '{subtype}' for line type '{baseType}' (allowed: {string.Join(", ", allowed.Order(StringComparer.Ordinal))}).",
                 span));
     }
 
@@ -168,7 +169,7 @@ internal static class Th2LineRules
         if (!string.IsNullOrEmpty(opt.Value) && !allowed.Contains(opt.Value))
             diagnostics.Add(Diagnostic.Create(
                 DiagnosticCodes.ValueTypeMismatch, Lenient(mode),
-                $"'{opt.Value}' is not a valid -{opt.Name} value (allowed: {string.Join(", ", allowed)}).",
+                $"'{opt.Value}' is not a valid -{opt.Name} value (allowed: {string.Join(", ", allowed.Order(StringComparer.Ordinal))}).",
                 span));
     }
 

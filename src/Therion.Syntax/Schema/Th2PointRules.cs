@@ -7,6 +7,7 @@
 
 using System;
 using System.Collections.Immutable;
+using System.Linq;
 using Therion.Core;
 
 namespace Therion.Syntax.Schema;
@@ -62,7 +63,7 @@ internal static class Th2PointRules
             else if (!allowed.Contains(subtype))
                 diagnostics.Add(Diagnostic.Create(
                     DiagnosticCodes.Th2UnknownSubtype, Lenient(mode),
-                    $"Invalid subtype '{subtype}' for point type '{baseType}' (allowed: {string.Join(", ", allowed)}).",
+                    $"Invalid subtype '{subtype}' for point type '{baseType}' (allowed: {string.Join(", ", allowed.Order(StringComparer.Ordinal))}).",
                     point.Span));
         }
 
