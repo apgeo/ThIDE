@@ -48,6 +48,12 @@ public interface ITherionUpdateService
     Task OfferMissingAsync();
     /// <summary>Copies the package manager's command to the clipboard.</summary>
     void CopyCommand();
+    /// <summary>ThIDE can open a terminal here to run the package manager's command.</summary>
+    bool CanRunCommand { get; }
+    /// <summary>The command runs in a terminal window now.</summary>
+    bool IsCommandRunning { get; }
+    /// <summary>Runs the package manager's command in a terminal window, then says which Therion is there.</summary>
+    Task RunCommandAsync(CancellationToken ct = default);
     void OpenReleasePage();
 }
 
@@ -60,18 +66,21 @@ public sealed class TherionUpdateService : ITherionUpdateService
     private readonly INotificationService? _notifications;
     private readonly IShellOpener? _shell;
     private readonly Action<string> _copy;
+    private readonly ITerminalRunner? _terminal;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private MapiahInstallStage _stage;
     private int _started;
     private int _missingSaid;
 
     public TherionUpdateService(TherionUpdater updater, IAppSettingsService settings,
-        INotificationService? notifications = null, IShellOpener? shell = null, Action<string>? copy = null)
+        INotificationService? notifications = null, IShellOpener? shell = null, Action<string>? copy = null,
+        ITerminalRunner? terminal = null)
     {
         _updater = updater;
         _settings = settings;
         _notifications = notifications;
         _shell = shell;
+        _terminal = terminal;
         _copy = copy ?? (text => ClipboardHelper.SetText(text));
     }
 
@@ -198,7 +207,8 @@ public sealed class TherionUpdateService : ITherionUpdateService
             message += " " + DescribePackage(check);
             if (package.Candidate is null || check.PackageHasUpdate)
             {
-                Post(Tr.Get("TherionUpd_CopyCommand"), () => _copy(package.Command), skip);
+                var (label, act) = CommandAction(package.Command);
+                Post(label, act, skip);
                 return;
             }
         }
@@ -331,11 +341,12 @@ public sealed class TherionUpdateService : ITherionUpdateService
             return;
         }
         var package = await _updater.PackageForInstallAsync().ConfigureAwait(false);
+        var (label, act) = CommandAction(package?.Command ?? "");
         _notifications.Post(package is null
             ? new AppNotification(title, Tr.Get("TherionUpd_MissingOther"), NotificationKind.Warning,
                 Tr.Get("TherionUpd_DownloadPage"), OpenDownloadPage)
             : new AppNotification(title, string.Format(Tr.Get("TherionUpd_MissingPackage"), package.Command), NotificationKind.Warning,
-                Tr.Get("TherionUpd_CopyCommand"), () => _copy(package.Command),
+                label, act,
                 Tr.Get("TherionUpd_DownloadPage"), OpenDownloadPage) { SecondaryOnToast = true });
     }
 
@@ -352,6 +363,46 @@ public sealed class TherionUpdateService : ITherionUpdateService
     }
 
     private void OpenDownloadPage() => _shell?.Open(TherionUpdatePlanner.DownloadPage);
+
+    public bool CanRunCommand => _terminal?.Available == true;
+    public bool IsCommandRunning => Volatile.Read(ref _commandRunning) != 0;
+    private int _commandRunning;
+
+    /// <summary>The button for a package manager's command: run it where a terminal can be opened, else copy it.</summary>
+    private (string Label, Action Act) CommandAction(string command) => CanRunCommand
+        ? (Tr.Get("TherionUpd_RunCommand"), () => _ = Task.Run(() => RunAsync(command, CancellationToken.None)))
+        : (Tr.Get("TherionUpd_CopyCommand"), () => _copy(command));
+
+    public Task RunCommandAsync(CancellationToken ct = default) =>
+        LastCheck?.Package is { } p ? RunAsync(p.Command, ct) : Task.CompletedTask;
+
+    private async Task RunAsync(string command, CancellationToken ct)
+    {
+        if (_terminal is null || Interlocked.Exchange(ref _commandRunning, 1) == 1) return;   // one window at a time
+        try
+        {
+            StateChanged?.Invoke(this, EventArgs.Empty);
+            var before = (await _updater.DetectAsync(ct).ConfigureAwait(false)).Version;
+            var code = await _terminal.RunAsync(command, ct).ConfigureAwait(false);
+            if (code is null)
+            {
+                _copy(command);
+                _notifications?.Warning(Tr.Get("TherionUpd_FailedTitle"), Tr.Get("TherionUpd_TerminalFailed"));
+                return;
+            }
+            // What counts is the Therion that is there now, not the exit code.
+            var now = (await _updater.DetectAsync(ct).ConfigureAwait(false)).Version;
+            if (now is not null && now != before) _notifications?.Success(Tr.Get("TherionUpd_DoneTitle"), Text("NowInstalled", now));
+            else _notifications?.Warning(Tr.Get("TherionUpd_FailedTitle"),
+                now is null ? Tr.Get("TherionUpd_KindNotFound") : Text("StillInstalled", now));
+            await CheckNowAsync(ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            Volatile.Write(ref _commandRunning, 0);
+            StateChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
 
     public void CopyCommand()
     {

@@ -41,6 +41,9 @@ public sealed partial class TherionUpdatesViewModel : ObservableObject
     [ObservableProperty] private string _rollBackLabel = Tr.Get("MapiahUpd_RollBack");
     /// <summary>There is a package manager's command to copy.</summary>
     [ObservableProperty] private bool _canCopyCommand;
+    /// <summary>…and a terminal to run it in.</summary>
+    [ObservableProperty] private bool _canRunCommand;
+    [ObservableProperty] private bool _isCommandRunning;
 
     /// <summary>Shows the untested-version warning over the Settings window (set by the view).</summary>
     public Func<string, string, string, Task<bool>>? Confirm { get; set; }
@@ -111,6 +114,8 @@ public sealed partial class TherionUpdatesViewModel : ObservableObject
         CanCopyCommand = check is { Package: not null }
             && (check.Decision.Action == TherionUpdateAction.UsePackageManager || check.Untested?.Action == TherionUpdateAction.UsePackageManager)
             && (check.Package.Candidate is null || check.PackageHasUpdate);
+        CanRunCommand = CanCopyCommand && _service.CanRunCommand;
+        IsCommandRunning = _service.IsCommandRunning;
 
         var back = _service.RollbackTarget;
         CanRollBack = !IsBusy && back is not null;
@@ -190,6 +195,16 @@ public sealed partial class TherionUpdatesViewModel : ObservableObject
     {
         _service.CopyCommand();
         ResultText = Tr.Get("TherionUpd_CommandCopied");
+    }
+
+    [RelayCommand]
+    private async Task RunCommandAsync()
+    {
+        ResultText = Tr.Get("TherionUpd_InTerminal");
+        await _service.RunCommandAsync().ConfigureAwait(true);
+        ResultText = string.Empty;
+        Refresh();
+        InstallationChanged?.Invoke(this, EventArgs.Empty);
     }
 
     [RelayCommand]

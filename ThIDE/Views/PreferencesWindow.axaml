@@ -591,6 +591,8 @@
                                         IsVisible="{Binding CanInstallUntested}" />
                                 <Button AutomationProperties.AutomationId="Preferences.TherionUpdates.RollBack" IsVisible="{Binding CanInstall}"
                                         Content="{Binding RollBackLabel}" Command="{Binding RollBackCommand}" IsEnabled="{Binding CanRollBack}" />
+                                <Button AutomationProperties.AutomationId="Preferences.TherionUpdates.RunCommand" IsVisible="{Binding CanRunCommand}"
+                                        Content="{l:Loc TherionUpd_RunCommand}" Command="{Binding RunCommandCommand}" IsEnabled="{Binding !IsCommandRunning}" />
                                 <Button AutomationProperties.AutomationId="Preferences.TherionUpdates.CopyCommand" IsVisible="{Binding CanCopyCommand}"
                                         Content="{l:Loc TherionUpd_CopyCommand}" Command="{Binding CopyCommandCommand}" />
                                 <Button AutomationProperties.AutomationId="Preferences.TherionUpdates.ReleasePage"

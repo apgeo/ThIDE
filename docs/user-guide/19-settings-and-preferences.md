@@ -185,7 +185,7 @@ Therion publishes an installer for Windows only, so what ThIDE does depends on t
 |---|---|
 | On Windows | Runs Therion's installer the way Therion was installed before: for all users (Windows asks for administrator rights) or for you alone. |
 | Not at all, on Windows | Installs it for you alone, without administrator rights. A build that does not find Therion offers this too. |
-| From the packages of your Linux distribution, or Homebrew on macOS | Shows the command to run in a terminal (**Copy command**). With `apt`, it also says whether your package sources have the new version yet; they often follow months later. |
+| From the packages of your Linux distribution, or Homebrew on macOS | Shows the package manager's command, with **Run in a terminal** and **Copy command**. The command runs in a terminal window of your system, which asks for your password; ThIDE never sees it. With `apt`, it also says whether your package sources have the new version yet; they often follow months later. |
 | Built or copied there by you (Linux, macOS), or a path you set in **Override** | Nothing: it opens the release page. |
 
 Before an update on Windows, close Loch, XTherion and any running compile: ThIDE does not start the

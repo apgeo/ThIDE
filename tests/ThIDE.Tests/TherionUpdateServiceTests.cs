@@ -88,7 +88,13 @@ public class TherionUpdateServiceTests : IDisposable
         }
     }
 
-    private Fixture Make(bool windows, string? version = "6.3.4", bool allowed = true)
+    private sealed class FakeTerminal(Func<string, int?> run) : ITerminalRunner
+    {
+        public bool Available => true;
+        public Task<int?> RunAsync(string command, CancellationToken ct = default) => Task.FromResult(run(command));
+    }
+
+    private Fixture Make(bool windows, string? version = "6.3.4", bool allowed = true, Func<Computer, string, int?>? terminal = null)
     {
         var pc = new Computer { Version = version, Path = version is null ? null : windows ? @"C:\Program Files\Therion\therion.exe" : "/usr/bin/therion" };
         var http = new FakeHttp();
@@ -106,7 +112,8 @@ public class TherionUpdateServiceTests : IDisposable
         if (allowed) settings.Update(s => s with { TherionUpdateCheckAllowed = true });
         var notes = new RecordingNotifications();
         var copied = new List<string>();
-        return new(new TherionUpdateService(updater, settings, notes, copy: copied.Add), pc, http, settings, notes, store, copied);
+        return new(new TherionUpdateService(updater, settings, notes, copy: copied.Add,
+            terminal: terminal is null ? null : new FakeTerminal(c => terminal(pc, c))), pc, http, settings, notes, store, copied);
     }
 
     [Fact]
@@ -169,6 +176,37 @@ public class TherionUpdateServiceTests : IDisposable
         Assert.Equal(2, f.Notes.History.Count);
         f.Notes.History[0].Action!();
         Assert.Contains("apt install therion", Assert.Single(f.Copied));
+    }
+
+    [Fact]
+    public async Task The_command_runs_in_a_terminal_and_ThIDE_says_what_is_installed_then()
+    {
+        string? ran = null;
+        var f = Make(windows: false, terminal: (pc, command) => { ran = command; pc.Version = "6.4.1"; return 0; });
+        f.Pc.Candidate = "6.4.1";
+        var vm = new TherionUpdatesViewModel(f.Service, f.Settings, canInstall: false);
+        await vm.CheckNowCommand.ExecuteAsync(null);
+        Assert.True(vm.CanRunCommand);
+
+        await vm.RunCommandCommand.ExecuteAsync(null);
+
+        Assert.Contains("apt install therion", ran);
+        Assert.Contains(f.Notes.History, n => n.Kind == NotificationKind.Success && n.Message.Contains("6.4.1"));
+        Assert.False(vm.CanRunCommand);
+        Assert.False(vm.IsCommandRunning);
+    }
+
+    [Theory]
+    [InlineData(1, 0)]       // the command failed or changed nothing
+    [InlineData(null, 1)]    // no terminal opened: the command is on the clipboard instead
+    public async Task A_command_that_did_not_update_is_not_called_a_success(int? code, int copies)
+    {
+        var f = Make(windows: false, terminal: (_, _) => code);
+        await f.Service.CheckNowAsync();
+        await f.Service.RunCommandAsync();
+        Assert.DoesNotContain(f.Notes.History, n => n.Kind == NotificationKind.Success);
+        Assert.Contains(f.Notes.History, n => n.Kind == NotificationKind.Warning);
+        Assert.Equal(copies, f.Copied.Count);
     }
 
     [Fact]

@@ -217,7 +217,9 @@ internal static class AppServices
         });
         services.AddSingleton<ITherionUpdateService>(sp => new TherionUpdateService(
             sp.GetRequiredService<Therion.Build.TherionUpdates.TherionUpdater>(), sp.GetRequiredService<IAppSettingsService>(),
-            sp.GetService<INotificationService>(), sp.GetService<IShellOpener>()));
+            sp.GetService<INotificationService>(), sp.GetService<IShellOpener>(),
+            terminal: new Therion.Build.TherionUpdates.TerminalRunner(
+                Therion.Build.Mapiah.MapiahManagedStore.DefaultRoot("therion"))));
         services.AddSingleton<IMapiahUpdateService>(sp => new MapiahUpdateService(
             sp.GetRequiredService<Therion.Build.Mapiah.MapiahUpdater>(), sp.GetRequiredService<IAppSettingsService>(),
             sp.GetService<INotificationService>(), sp.GetService<IShellOpener>()));

@@ -13,7 +13,7 @@ pentru a afla cum să raportați sau să corectați o astfel de neconcordanță.
 **„Therion nu a fost găsit” când compilez.**
 ThIDE nu include Therion. Pe Windows, apăsați **Instalează Therion pentru mine** în notificare: ThIDE
 descarcă Therion, îl verifică și îl instalează doar pentru dumneavoastră. Pe Linux și macOS,
-notificarea vă dă comanda de rulat. Dacă Therion este deja instalat, setați-i calea în **Setări →
+notificarea vă dă comanda și o poate rula într-un terminal. Dacă Therion este deja instalat, setați-i calea în **Setări →
 Unelte externe** și apăsați **Testează**. Vedeți [Instalare](02-installation-and-setup.md).
 
 **Vizualizatorul 3D este gol sau afișează „indisponibil”.**

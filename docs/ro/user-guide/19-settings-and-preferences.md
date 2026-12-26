@@ -200,7 +200,7 @@ Therion publică un program de instalare doar pentru Windows, așa că ce face T
 |---|---|
 | Pe Windows | Rulează programul de instalare al Therion în felul în care a fost instalat înainte: pentru toți utilizatorii (Windows cere drepturi de administrator) sau doar pentru dumneavoastră. |
 | Deloc, pe Windows | Îl instalează doar pentru dumneavoastră, fără drepturi de administrator. Și o compilare care nu găsește Therion oferă acest lucru. |
-| Din pachetele distribuției Linux sau cu Homebrew pe macOS | Arată comanda de rulat într-un terminal (**Copiază comanda**). Cu `apt` spune și dacă sursele de pachete au deja versiunea nouă; adesea apare acolo după câteva luni. |
+| Din pachetele distribuției Linux sau cu Homebrew pe macOS | Arată comanda managerului de pachete, cu **Rulează într-un terminal** și **Copiază comanda**. Comanda rulează într-o fereastră de terminal a sistemului, care vă cere parola; ThIDE nu o vede niciodată. Cu `apt` spune și dacă sursele de pachete au deja versiunea nouă; adesea apare acolo după câteva luni. |
 | Compilat sau copiat de dumneavoastră (Linux, macOS) ori o cale setată în **Suprascriere** | Nimic: deschide pagina versiunii. |
 
 Înainte de o actualizare pe Windows, închideți Loch, XTherion și orice compilare în curs: ThIDE nu

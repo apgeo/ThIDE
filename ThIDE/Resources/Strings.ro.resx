@@ -4110,7 +4110,7 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="TherionUpd_Header" xml:space="preserve"><value>Actualizări Therion</value></data>
   <data name="TherionUpd_ModeLabel" xml:space="preserve"><value>Când Therion publică o versiune nouă:</value></data>
   <data name="TherionUpd_HelpWindows" xml:space="preserve"><value>ThIDE verifică GitHub cel mult o dată pe zi. Actualizează Therion cu programul de instalare al Therion, în felul în care a fost instalat: pentru toți utilizatorii (Windows cere drepturi de administrator) sau doar pentru dumneavoastră. Fișierul therion.ini se păstrează. Versiunile testate sunt cele din lista de compatibilitate a ThIDE de pe GitHub.</value></data>
-  <data name="TherionUpd_HelpOther" xml:space="preserve"><value>ThIDE verifică GitHub cel mult o dată pe zi. Therion publică un program de instalare doar pentru Windows, așa că aici ThIDE vă anunță când apare o versiune nouă și vă dă comanda pentru managerul de pachete; nu instalează el însuși Therion. Versiunile testate sunt cele din lista de compatibilitate a ThIDE de pe GitHub.</value></data>
+  <data name="TherionUpd_HelpOther" xml:space="preserve"><value>ThIDE verifică GitHub cel mult o dată pe zi. Therion publică un program de instalare doar pentru Windows, așa că aici ThIDE vă anunță când apare o versiune nouă și vă dă comanda pentru managerul de pachete, pe care o poate rula într-o fereastră de terminal. Versiunile testate sunt cele din lista de compatibilitate a ThIDE de pe GitHub.</value></data>
   <data name="TherionUpd_KindNotFound" xml:space="preserve"><value>Therion nu este instalat.</value></data>
   <data name="TherionUpd_KindWindowsAllUsers" xml:space="preserve"><value>Instalat: Therion {0}.</value></data>
   <data name="TherionUpd_KindWindowsPerUser" xml:space="preserve"><value>Instalat: Therion {0}, doar pentru dumneavoastră.</value></data>
@@ -4131,6 +4131,11 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="TherionUpd_PackageTry" xml:space="preserve"><value>Pachetele pot apărea la un timp după lansare. Pentru actualizare, rulați într-un terminal: {0}</value></data>
   <data name="TherionUpd_CopyCommand" xml:space="preserve"><value>Copiază comanda</value></data>
   <data name="TherionUpd_CommandCopied" xml:space="preserve"><value>Comanda este în clipboard.</value></data>
+  <data name="TherionUpd_RunCommand" xml:space="preserve"><value>Rulează într-un terminal</value></data>
+  <data name="TherionUpd_InTerminal" xml:space="preserve"><value>Comanda rulează într-o fereastră de terminal. Răspundeți acolo la întrebările ei.</value></data>
+  <data name="TherionUpd_TerminalFailed" xml:space="preserve"><value>ThIDE nu a putut rula comanda într-un terminal. Comanda este în clipboard: lipiți-o dumneavoastră într-un terminal.</value></data>
+  <data name="TherionUpd_NowInstalled" xml:space="preserve"><value>Therion {0} este instalat.</value></data>
+  <data name="TherionUpd_StillInstalled" xml:space="preserve"><value>Comanda s-a încheiat, iar versiunea de Therion instalată este tot {0}.</value></data>
   <data name="TherionUpd_CheckFailed" xml:space="preserve"><value>Nu s-au putut verifica actualizările Therion. Verificați conexiunea la internet și încercați din nou.</value></data>
   <data name="TherionUpd_NothingToInstall" xml:space="preserve"><value>Nu există nicio actualizare Therion de instalat.</value></data>
   <data name="TherionUpd_Busy" xml:space="preserve"><value>O verificare sau o instalare Therion rulează deja.</value></data>

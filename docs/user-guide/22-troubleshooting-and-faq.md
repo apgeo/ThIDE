@@ -12,7 +12,7 @@ clipboard**.
 **"Therion was not found" when I compile.**
 ThIDE doesn't bundle Therion. On Windows, click **Install Therion for me** in the notification: ThIDE
 downloads Therion, checks it and installs it for you alone. On Linux and macOS the notification gives
-the command to run. If Therion is already installed, set its path in **Settings → External Tools** and
+the command and can run it in a terminal. If Therion is already installed, set its path in **Settings → External Tools** and
 press **Test**. See [Installation](02-installation-and-setup.md).
 
 **The 3D viewer is blank or says "unavailable".**

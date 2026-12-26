@@ -5,7 +5,7 @@
 // difference is what Therion publishes: an installer for Windows and nothing else. So ThIDE installs
 // Therion on Windows only. On Linux and macOS it comes from a package manager, which needs the user's
 // password or compiles for minutes; there ThIDE says a new version is out, says whether the package
-// sources have it, and gives the command to run.
+// sources have it, and gives the command, which it can run in a terminal window (TerminalRunner).
 //
 // The release, compatibility-list, version-text and download types are the ones of the Mapiah updates.
 
