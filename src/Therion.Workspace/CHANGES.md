@@ -15,6 +15,10 @@ and what to do. Entries also cover behaviour that reaches you through `Therion.S
   missing or extra argument (`TH0063`, `TH0064`) and a wrong name (`TH0050`). Migration: none.
 - The single `.th` export (`SurveyFlattener`) carries shot attributes over. Therion before 6.4.2 does not
   know the command, but neither does it know it in the source. Migration: none.
+- In station-interleaved data, a shot takes its flags from its first station's row, as Therion does, not
+  from its readings row (`SemanticModel`) or the next station's (`SurveyFlattener`, also for `extend`,
+  `declination`, `infer`, `walls`, `vthreshold` and `sd`). Migration: none; only files that write such a
+  command between a station row and the shot's end change.
 - `TherionSyntaxVersion.Default` is 6.4.2, and the page index follows the 6.4.2 book. Migration: none,
   unless you compare with the literal version.
 

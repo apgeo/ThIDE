@@ -90,6 +90,26 @@ internal sealed class CentrelineState
         return c;
     }
 
+    /// <summary>This state, with what belongs to a shot itself (flags, attributes, extend, declination …)
+    /// taken from <paramref name="shot"/>.</summary>
+    public CentrelineState WithShotStateOf(CentrelineState shot)
+    {
+        var c = Clone();
+        c.Flags = shot.Flags;
+        c.Attributes = shot.Attributes;
+        c.InferPlumbs = shot.InferPlumbs;
+        c.InferEquates = shot.InferEquates;
+        c.Walls = shot.Walls;
+        c.VThreshold = shot.VThreshold;
+        c.Sd = shot.Sd;
+        c.Extend = shot.Extend;
+        c.ExtendRatio = shot.ExtendRatio;
+        c.Declination = shot.Declination;
+        c.GridNorth = shot.GridNorth;
+        c.GridCs = shot.GridCs;
+        return c;
+    }
+
     public LegState LegState() => new(InferPlumbs, InferEquates, Walls, VThreshold,
         string.Join("\n", Sd), Sd, Extend & ExtendBits.Direction, ExtendRatio);
 
@@ -242,6 +262,7 @@ internal sealed partial class ProjectReader
         private (string Station, Dictionary<string, string> Values, SourceSpan Span)? _previous;
         private Dictionary<string, string>? _pendingLeg;
         private string? _pendingComment;
+        private CentrelineState? _shotState;   // as it was at the previous station row
         private bool _expectLeg;
         // A row split by `newline` without stations: the values read so far.
         private List<string>? _partial;
@@ -320,9 +341,13 @@ internal sealed partial class ProjectReader
             {
                 var leg = _pendingLeg ?? new Dictionary<string, string>();
                 BuildLeg(prev.Station, station, leg, prev.Values, stationValues, fromBeforeTo: true, span,
-                    _pendingComment ?? comment, state);
+                    _pendingComment ?? comment, _shotState is null ? state : state.WithShotStateOf(_shotState));
             }
             _previous = (station, stationValues, span);
+            // Therion begins the next shot here (thdata.cxx insert_data_leg), so a `flags` or `extend`
+            // written below this row, even above the shot's readings, holds for the shot after it.
+            _shotState = state.Clone();
+            state.Extend &= ExtendBits.Direction | ExtendBits.Ignore | ExtendBits.Hide;
             _pendingLeg = null;
             _pendingComment = null;
             _expectLeg = !legPart.IsEmpty;

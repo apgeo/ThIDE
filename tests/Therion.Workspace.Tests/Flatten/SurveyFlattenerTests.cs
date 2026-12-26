@@ -448,6 +448,39 @@ public class SurveyFlattenerTests
         ], seen);
     }
 
+    // Therion begins the next shot at a station row, so what follows that row holds for the shot after it.
+    // Checked with Therion 6.4.2: its database gives the same shots the flag and the attribute.
+    [Fact]
+    public void In_interleaved_data_a_change_after_a_station_row_starts_one_shot_later()
+    {
+        var text = new FlattenTestProject().Add("cave.th", """
+            survey t
+              centreline
+                data normal station newline length compass clino
+                1
+                10 0 0
+                2
+                flags duplicate
+                shotattr wet yes
+                11 0 0
+                3
+                flags not duplicate
+                shotattr not wet
+                12 0 0
+                4
+                13 0 0
+                5
+              endcentreline
+            endsurvey
+            """).Flatten("cave.th").Text;
+        int At(string s) => text.IndexOf(s, StringComparison.Ordinal);
+        Assert.True(At("11") < At("flags duplicate"));
+        Assert.True(At("11") < At("shotattr wet"));
+        Assert.InRange(At("12.0"), At("flags duplicate"), At("flags not duplicate"));
+        Assert.InRange(At("12.0"), At("shotattr wet"), At("shotattr not wet"));
+        Assert.True(At("shotattr not wet") < At("13.0"));
+    }
+
     // Therion 6.4.1 `flags artificial` (a man-made passage) survives the flattening.
     [Fact]
     public void The_artificial_flag_is_carried_over()
