@@ -233,11 +233,19 @@ public sealed class PastBuildService : IPastBuildService
                 var name = word.Replace('\\', '/');
                 var (old, now) = (Full(thenFolder, name), Full(todayFolder, name));
                 // One the old version does not have starts nothing (a map the command opens, say).
-                if (File.Exists(old) && (!File.Exists(now) || !File.ReadAllBytes(old).AsSpan().SequenceEqual(File.ReadAllBytes(now)))) return false;
+                if (File.Exists(old) && (!File.Exists(now) || !SameContent(File.ReadAllBytes(old), File.ReadAllBytes(now)))) return false;
             }
             return true;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException) { return false; }
+    }
+
+    /// <summary>The same bytes, or the same text with other line ends: git writes those as the computer is set up.</summary>
+    private static bool SameContent(byte[] a, byte[] b)
+    {
+        return a.AsSpan().SequenceEqual(b) || Lf(a).AsSpan().SequenceEqual(Lf(b));
+
+        static byte[] Lf(byte[] text) => [.. text.Where((c, i) => c != '\r' || i + 1 >= text.Length || text[i + 1] != '\n')];
     }
 
     // ---- the comparison ------------------------------------------------------------------------

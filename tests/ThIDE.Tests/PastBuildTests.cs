@@ -220,7 +220,7 @@ public sealed partial class GitSyncServiceTests
         var therion = new StandInTherion();
         therion.During = _ => { compiled = File.ReadAllText(therion.Entries[^1]); return Task.CompletedTask; };
         var trusted = true;
-        var (vm, answers) = Past(git, therion, Path.Combine(root, "thconfig"), isTrusted: folder => trusted && FilePathsEqual(folder, root));
+        var (vm, answers) = Past(git, therion, Path.Combine(root, "thconfig"), isTrusted: _ => trusted);
 
         await vm.StartAsync("HEAD", "then");
         Assert.Empty(answers.Asked);
@@ -240,6 +240,11 @@ public sealed partial class GitSyncServiceTests
         trusted = true;
         Write(root, "after.sh", "echo two\n");
         await AskedAsync();
+        // The same script as another computer's git writes it is no change.
+        Write(root, "after.sh", "echo one\r\n");
+        answers.Asked.Clear();
+        await vm.StartAsync("HEAD", "then");
+        Assert.Empty(answers.Asked);
         Write(root, "after.sh", "echo one\n");
         Write(root, "thconfig", "source cave.th\nsystem \"sh after.sh\"\nexport model -o cave.lox\n");
         await AskedAsync();
@@ -252,7 +257,6 @@ public sealed partial class GitSyncServiceTests
         await AskedAsync();
         vm.Dispose();
 
-        static bool FilePathsEqual(string a, string b) => Path.GetFullPath(a).TrimEnd(Path.DirectorySeparatorChar) == Path.GetFullPath(b).TrimEnd(Path.DirectorySeparatorChar);
     }
 
     [GitFactHere]
