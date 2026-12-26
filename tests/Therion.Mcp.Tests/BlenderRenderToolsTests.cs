@@ -115,10 +115,13 @@ public sealed class BlenderRenderToolsTests : IDisposable
     {
         var (render, status) = await ToolsAsync();
 
+        _blender.AcquireGate = new TaskCompletionSource();   // the first reply is of a render that has not ended
         var started = await render.StartRender(preset: "helix descent", model: "out/cave.3d", outputKind: "frames",
             width: 320, height: 240, durationSeconds: 2, samples: 8, outputDirectory: "renders/helix", baseName: "draft");
         Assert.True(started.Ok, started.Error?.Message);
-        await FinishedAsync(status, started.Data!.JobId);
+        Assert.Equal(("frames", 60), (started.Data!.OutputKind, started.Data.Frames));
+        _blender.AcquireGate.SetResult();
+        await FinishedAsync(status, started.Data.JobId);
 
         var spec = _blender.Renderer.LastSpec!;
         var preset = BuiltInPresets.HelixDescent().Spec;
@@ -129,7 +132,6 @@ public sealed class BlenderRenderToolsTests : IDisposable
         Assert.Equal(8, spec.Engine.Samples);
         Assert.Equal(preset.Camera, spec.Camera);
         Assert.Equal(preset.Lighting, spec.Lighting);
-        Assert.Equal(("frames", 60), (started.Data.OutputKind, started.Data.Frames));
     }
 
     [Fact]
@@ -370,10 +372,12 @@ public sealed class BlenderRenderToolsTests : IDisposable
             Succeeded = true, Builder = SceneBuilder.Generator, NotCarried = ["lighting.hdriPath"], LeftOut = ["labels.overlays.credits"],
         };
 
+        _blender.AcquireGate = new TaskCompletionSource();   // the first reply is of a render that has not ended
         var started = await render.StartRender(model: "out/cave.3d", draft: true, builder: "Generator");
         Assert.True(started.Ok, started.Error?.Message);
         Assert.True(started.Data!.Draft);
         Assert.Null(started.Data.Builder);
+        _blender.AcquireGate.SetResult();
         var done = await FinishedAsync(status, started.Data.JobId);
 
         Assert.Equal(new RenderOptions { Builder = SceneBuilder.Generator, Draft = true, Owner = "agent" }, _blender.Renderer.LastOptions with { JobName = null });
@@ -878,11 +882,13 @@ public sealed class BlenderRenderToolsTests : IDisposable
         WriteStoryboard("films/two.storyboard.json", TwoShots());
         var (render, status) = await ToolsAsync();
 
+        _blender.AcquireGate = new TaskCompletionSource();   // the first reply is of a render that has not ended
         var started = await render.StartRender(storyboard: "films/two.storyboard.json", model: "out/cave.3d", outputDirectory: "renders", draft: true);
 
         Assert.True(started.Ok, started.Error?.Message);
         Assert.Equal("films/two.storyboard.json", started.Data!.Preset);
         Assert.Equal(210, started.Data.Frames);
+        _blender.AcquireGate.SetResult();
         var done = await FinishedAsync(status, started.Data.JobId);
         Assert.Equal("succeeded", done.State);
         var film = _blender.Renderer.LastStoryboard!;

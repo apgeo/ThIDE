@@ -1,9 +1,20 @@
 {
   "schema": 1,
   "about": "Mapiah versions checked with ThIDE. ThIDE reads this file from the main branch on GitHub when it checks for Mapiah updates, so a version can be approved or blocked here without a ThIDE release. See compat/README.md.",
-  "updated": "2026-12-14",
+  "updated": "2026-12-21",
   "minimumVersion": "1.0.2",
   "versions": [
+    {
+      "version": "1.6.0",
+      "status": "tested",
+      "testedOn": "2026-12-21",
+      "notes": "Automatic check: round trip of 488 .th2 files with the same result as 1.5.0 (Mapiah rewrote 372 and refused 116; ThIDE sees 8 element-count changes and 3 new warnings, all as with 1.5.0) and a launch check from a folder with a space.",
+      "sha256": {
+        "Mapiah-1.6.0-linux-x86_64.AppImage": "e4945a63b8f953939e2e3f23eea193a31ca486bc5a2b13f101febd0b52e8e05c",
+        "Mapiah-v1.6.0-windows-x64.exe": "10893c98bae529b4fd09ba9d9fe8148e7acdc7ae0b999db989b588c6059b7961",
+        "Mapiah-v1.6.0-macOS-universal.dmg": "1379609700fb635269879b3c2ce6099141d550108c7fe21cf66f1c0161a5324b"
+      }
+    },
     {
       "version": "1.5.0",
       "status": "tested",
