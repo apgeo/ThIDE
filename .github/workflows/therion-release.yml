@@ -1,0 +1,29 @@
+# Weekly look for a new Therion release (Mondays). When Therion's newest release is not in
+# compat/therion-compat.json, this opens one issue that says what to do. Nothing is changed or approved
+# here: a new Therion can bring syntax that ThIDE has to learn first (compat/README.md, "Therion").
+name: New Therion release
+
+on:
+  schedule:
+    - cron: '37 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: therion-release
+  cancel-in-progress: false
+
+jobs:
+  look:
+    name: look for a new Therion
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open an issue for a release that is not listed yet
+        run: tools/therion-release/new-release-issue.sh

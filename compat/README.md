@@ -47,8 +47,10 @@ To withdraw a version, set `"status": "blocked"` and explain why in `notes`.
 
 ## Therion
 
-`therion-compat.json` has the same fields. There is no automatic check for Therion, because a new release
-can bring syntax that ThIDE's parser has to learn first. To approve a Therion release:
+`therion-compat.json` has the same fields. A weekly workflow
+(`.github/workflows/therion-release.yml`) opens an issue when Therion's newest release is not listed
+here. The check itself is done by hand, because a new release can bring syntax that ThIDE's parser has
+to learn first. To approve a Therion release:
 
 1. Read its `CHANGES`. If it adds or changes commands, options or log lines, teach ThIDE those first
    (`TherionVersion.json`, `TherionSyntaxVersion.Default`).
