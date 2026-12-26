@@ -6,9 +6,9 @@
   "versions": [
     {
       "version": "1.7.0",
-      "status": "untested",
+      "status": "tested",
       "testedOn": "2026-12-26",
-      "notes": "Automatic check found differences from 1.5.0 (see its pull request). Not offered as tested until a person checks it and sets the status to tested.",
+      "notes": "Automatic check of 489 .th2 files against 1.5.0, approved by the owner: the only two differences are files 1.7.0 now opens and 1.5.0 refused (a point naming a station of another survey, a quoted encoding name). The other files gave the same result and the launch check passed. ThIDE installs the regular edition, not the experimental multiwindow one.",
       "sha256": {
         "Mapiah-1.7.0-linux-x86_64.AppImage": "86fb41d75bb451b82a0df3f382e4145a94b5db330ea560948741dbe2d7e02dec",
         "Mapiah-multiwindow-1.7.0-linux-x86_64.AppImage": "2b1ebaa7c6fed5ee37fc2064e5e9394ff43b5f7dec219b94d47bab68961b66a0",
@@ -16,6 +16,17 @@
         "Mapiah-v1.7.0-windows-x64.exe": "91015f97f064c840a964ee9c712e450f3f2982af3a46632c3016369b45fd6982",
         "Mapiah-multiwindow-v1.7.0-macOS-universal.dmg": "093b7707ea1e58671727c9f3967df1333e584899dafb8fe6b35475ad8f7333a2",
         "Mapiah-v1.7.0-macOS-universal.dmg": "06870a842077e0d4a065a6809be134a5bde7b996e1c348bb7b53d23899d73669"
+      }
+    },
+    {
+      "version": "1.6.0",
+      "status": "tested",
+      "testedOn": "2026-12-21",
+      "notes": "Automatic check: round trip of 488 .th2 files with the same result as 1.5.0 (Mapiah rewrote 372 and refused 116; ThIDE sees 8 element-count changes and 3 new warnings, all as with 1.5.0) and a launch check from a folder with a space.",
+      "sha256": {
+        "Mapiah-1.6.0-linux-x86_64.AppImage": "e4945a63b8f953939e2e3f23eea193a31ca486bc5a2b13f101febd0b52e8e05c",
+        "Mapiah-v1.6.0-windows-x64.exe": "10893c98bae529b4fd09ba9d9fe8148e7acdc7ae0b999db989b588c6059b7961",
+        "Mapiah-v1.6.0-macOS-universal.dmg": "1379609700fb635269879b3c2ce6099141d550108c7fe21cf66f1c0161a5324b"
       }
     },
     {
