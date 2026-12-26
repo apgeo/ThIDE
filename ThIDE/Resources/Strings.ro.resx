@@ -4136,7 +4136,7 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="TherionUpd_Busy" xml:space="preserve"><value>O verificare sau o instalare Therion rulează deja.</value></data>
   <data name="TherionUpd_ConsentTitle" xml:space="preserve"><value>Vă anunțăm când apar versiuni noi de Therion?</value></data>
   <data name="TherionUpd_ConsentMessage" xml:space="preserve"><value>ThIDE poate verifica GitHub o dată pe zi pentru versiuni noi de Therion. Nu trimite nimic despre dumneavoastră sau despre proiectele dumneavoastră. Puteți schimba asta în Setări → Unelte externe.</value></data>
-  <data name="TherionUpd_AvailableTitle" xml:space="preserve"><value>Therion {0} este disponibil</value></data>
+  <data name="TherionUpd_AvailableTitle" xml:space="preserve"><value>A apărut Therion {0}</value></data>
   <data name="TherionUpd_AvailableMessage" xml:space="preserve"><value>Aveți Therion {0}. Versiunea nouă este {1}.</value></data>
   <data name="TherionUpd_NewerUntested" xml:space="preserve"><value>A apărut și Therion {0}, dar nu este încă testat cu ThIDE.</value></data>
   <data name="TherionUpd_DoneTitle" xml:space="preserve"><value>Therion actualizat</value></data>

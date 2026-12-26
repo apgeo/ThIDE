@@ -4136,7 +4136,7 @@ Commit the removal to stop compiling on the server.</value></data>
   <data name="TherionUpd_Busy" xml:space="preserve"><value>A Therion check or install is already running.</value></data>
   <data name="TherionUpd_ConsentTitle" xml:space="preserve"><value>Tell you about new Therion versions?</value></data>
   <data name="TherionUpd_ConsentMessage" xml:space="preserve"><value>ThIDE can check GitHub once a day for new Therion versions. It sends nothing about you or your projects. You can change this in Settings → External Tools.</value></data>
-  <data name="TherionUpd_AvailableTitle" xml:space="preserve"><value>Therion {0} is available</value></data>
+  <data name="TherionUpd_AvailableTitle" xml:space="preserve"><value>Therion {0} is out</value></data>
   <data name="TherionUpd_AvailableMessage" xml:space="preserve"><value>You have Therion {0}. The new version is {1}.</value></data>
   <data name="TherionUpd_NewerUntested" xml:space="preserve"><value>Therion {0} is also out, but it is not tested with ThIDE yet.</value></data>
   <data name="TherionUpd_DoneTitle" xml:space="preserve"><value>Therion updated</value></data>
