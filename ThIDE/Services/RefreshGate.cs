@@ -103,7 +103,14 @@ public sealed class RefreshGate
             var mine = current = new CancellationTokenSource();
             var token = mine.Token;
             gate._building = true;
-            start(() => { using (gate.Probe(".build")) return job(token); }).ContinueWith(t => post(() =>
+            start(() =>
+            {
+                // A superseded build stops by throwing; swallow it here, in our own frame, so the
+                // debugger does not report it as unhandled once the task runtime catches it. The
+                // continuation drops the result because the token is cancelled.
+                try { using (gate.Probe(".build")) return job(token); }
+                catch (OperationCanceledException) when (token.IsCancellationRequested) { return default!; }
+            }).ContinueWith(t => post(() =>
             {
                 if (!ReferenceEquals(current, mine) || token.IsCancellationRequested) return;
                 current = null;
