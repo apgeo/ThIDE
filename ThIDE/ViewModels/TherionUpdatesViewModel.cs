@@ -160,7 +160,7 @@ public sealed partial class TherionUpdatesViewModel : ObservableObject
         if (newer && check.Installed.Kind == TherionInstallKind.Override) text += " " + Tr.Get("TherionUpd_OverrideSet");
         else if (newer && action == TherionUpdateAction.UsePackageManager) text += " " + TherionUpdateService.DescribePackage(check);
         // A compatibility-list problem matters only when there is something newer to judge.
-        return check.Error is null || !newer ? text : text + " " + check.Error;
+        return check.Error is null || !newer ? text : text + "\n" + check.Error;   // its own line: the text may end in a command
     }
 
     [RelayCommand]
