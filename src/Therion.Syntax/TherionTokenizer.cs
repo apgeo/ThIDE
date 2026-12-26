@@ -43,7 +43,41 @@ public sealed class TherionTokenizer
         // Pre-size to a rough token estimate (~1 token / 4 chars) to avoid repeated doubling+copy of
         // the growing builder. Over-estimates are trimmed by ToImmutable; under-estimates just grow.
         var builder = ImmutableArray.CreateBuilder<TherionToken>(Math.Max(16, text.Length / 4));
+        Fill(filePath, text, builder, keepWhitespace: true);
+        return builder.ToImmutable();
+    }
 
+    // A small file's tokens go through one buffer per thread, a large one gets its own: the token list
+    // is needed only until the lines are split, and allocating it anew for every file is what made
+    // the garbage collector the largest part of opening a project.
+    private const int PooledTokens = 1 << 14;
+    [ThreadStatic] private static ImmutableArray<TherionToken>.Builder? t_buffer;
+
+    /// <summary>
+    /// The logical lines of <paramref name="text"/>: as splitting <see cref="Tokenize"/>'s tokens, without
+    /// keeping them or creating the whitespace ones, which the split drops.
+    /// </summary>
+    internal static ImmutableArray<LogicalLine> ReadLines(string filePath, string text)
+    {
+        int estimate = text.Length / 6;   // tokens without whitespace, in survey data and drawings
+        var builder = estimate <= PooledTokens
+            ? t_buffer ??= ImmutableArray.CreateBuilder<TherionToken>(PooledTokens)
+            : ImmutableArray.CreateBuilder<TherionToken>(estimate);
+        try
+        {
+            Fill(filePath, text, builder, keepWhitespace: false);
+            return LogicalLineReader.Split(builder);
+        }
+        finally
+        {
+            builder.Clear();
+            if (t_buffer?.Capacity > PooledTokens) t_buffer = null;   // it had to grow: do not hold on to it
+        }
+    }
+
+    private static void Fill(
+        string filePath, string text, ImmutableArray<TherionToken>.Builder builder, bool keepWhitespace)
+    {
         int pos = 0;
         int line = 1;
         int col = 1;
@@ -127,7 +161,7 @@ public sealed class TherionTokenizer
                     pos++;
                     col++;
                 }
-                builder.Add(new TherionToken(
+                if (keepWhitespace) builder.Add(new TherionToken(
                     TherionTokenKind.Whitespace,
                     MakeSpan(filePath, startLine, startCol, line, col, startPos, pos - startPos),
                     string.Empty));   // trivia carries empty Text (recoverable from Span)
@@ -283,8 +317,6 @@ public sealed class TherionTokenizer
                     text.Substring(startPos, len)));
             }
         }
-
-        return builder.ToImmutable();
     }
 
     /// <summary>

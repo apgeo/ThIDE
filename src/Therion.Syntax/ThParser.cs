@@ -17,7 +17,6 @@ namespace Therion.Syntax;
 /// </summary>
 public sealed class ThParser
 {
-    private readonly TherionTokenizer _tokenizer = new();
     private readonly ICommandRegistry? _registry;
 
     public ThParser() { }
@@ -35,8 +34,7 @@ public sealed class ThParser
         options ??= ParserOptions.Default;
 
         var diagnostics = ImmutableArray.CreateBuilder<Diagnostic>();
-        var tokens = _tokenizer.Tokenize(filePath, sourceText);
-        var lines = LogicalLineReader.Split(tokens);
+        var lines = TherionTokenizer.ReadLines(filePath, sourceText);
 
         int cursor = 0;
         var children = ParseBlockBody(

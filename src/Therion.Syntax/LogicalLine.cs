@@ -30,9 +30,12 @@ public readonly record struct LogicalLine(
 internal static class LogicalLineReader
 {
     /// <summary>Split a flat token list into <see cref="LogicalLine"/>s.</summary>
-    public static ImmutableArray<LogicalLine> Split(ImmutableArray<TherionToken> tokens)
+    public static ImmutableArray<LogicalLine> Split(IReadOnlyList<TherionToken> tokens)
     {
-        var lines = ImmutableArray.CreateBuilder<LogicalLine>();
+        int newLines = 0;
+        for (int i = 0; i < tokens.Count; i++)
+            if (tokens[i].Kind == TherionTokenKind.NewLine) newLines++;
+        var lines = ImmutableArray.CreateBuilder<LogicalLine>(newLines + 1);
         var current = new List<TherionToken>();
         var leadingComments = new List<TherionToken>();
         TherionToken? lineStart = null;
@@ -70,7 +73,7 @@ internal static class LogicalLineReader
             trailingComment = null;
         }
 
-        for (int i = 0; i < tokens.Length; i++)
+        for (int i = 0; i < tokens.Count; i++)
         {
             var t = tokens[i];
             switch (t.Kind)
@@ -100,7 +103,7 @@ internal static class LogicalLineReader
         }
 
         Flush(null);
-        return lines.ToImmutable();
+        return lines.DrainToImmutable();
     }
 
     internal static SourceSpan SpanFromTo(TherionToken from, TherionToken to)

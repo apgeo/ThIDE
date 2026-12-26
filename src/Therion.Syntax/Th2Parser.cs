@@ -15,15 +15,13 @@ namespace Therion.Syntax;
 /// </summary>
 public sealed class Th2Parser
 {
-    private readonly TherionTokenizer _tokenizer = new();
 
     public ParseResult<TherionFile> Parse(string filePath, string sourceText, ParserOptions? options = null)
     {
         options ??= ParserOptions.Default;
 
         var diags = ImmutableArray.CreateBuilder<Diagnostic>();
-        var tokens = _tokenizer.Tokenize(filePath, sourceText);
-        var lines = LogicalLineReader.Split(tokens);
+        var lines = TherionTokenizer.ReadLines(filePath, sourceText);
 
         int cursor = 0;
         var children = ParseBody(lines, ref cursor, filePath, options, null, null, diags, out _);

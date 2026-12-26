@@ -12,4 +12,8 @@
     <ProjectReference Include="..\Therion.Core\Therion.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Therion.Syntax.Tests" />
+  </ItemGroup>
+
 </Project>
