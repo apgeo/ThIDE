@@ -205,6 +205,21 @@ internal static class AppServices
                 && compatUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
                 ? compatUrl : Therion.Build.Mapiah.MapiahCompatManifest.DefaultUrl,
         });
+        services.AddSingleton(sp => new Therion.Build.TherionUpdates.TherionUpdater(
+            MapiahHttp.Value, sp.GetRequiredService<IExternalToolLocator>(),
+            new Therion.Build.Mapiah.MapiahManagedStore(Therion.Build.Mapiah.MapiahManagedStore.DefaultRoot("therion")),
+            new Therion.Build.Mapiah.ProcessMapiahCommandRunner(), sp.GetRequiredService<ICompileGate>())
+        {
+            UserAgent = "ThIDE-" + AppEnvironmentInfo.AppVersion().Split(' ')[0].Replace('+', '-'),
+            CompatUrl = Environment.GetEnvironmentVariable("THIDE_THERION_COMPAT_URL") is { Length: > 0 } therionCompatUrl
+                && therionCompatUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+                ? therionCompatUrl : Therion.Build.TherionUpdates.TherionUpdatePlanner.CompatUrl,
+        });
+        services.AddSingleton<ITherionUpdateService>(sp => new TherionUpdateService(
+            sp.GetRequiredService<Therion.Build.TherionUpdates.TherionUpdater>(), sp.GetRequiredService<IAppSettingsService>(),
+            sp.GetService<INotificationService>(), sp.GetService<IShellOpener>(),
+            terminal: new Therion.Build.TherionUpdates.TerminalRunner(
+                Therion.Build.Mapiah.MapiahManagedStore.DefaultRoot("therion"))));
         services.AddSingleton<IMapiahUpdateService>(sp => new MapiahUpdateService(
             sp.GetRequiredService<Therion.Build.Mapiah.MapiahUpdater>(), sp.GetRequiredService<IAppSettingsService>(),
             sp.GetService<INotificationService>(), sp.GetService<IShellOpener>()));
@@ -332,11 +347,14 @@ internal static class AppServices
         services.AddSingleton<AssistantViewModel>();          // AI assistant chat content VM
         services.AddSingleton<MapiahUpdatesViewModel>(sp => new MapiahUpdatesViewModel(
             sp.GetRequiredService<IMapiahUpdateService>(), sp.GetRequiredService<IAppSettingsService>()));
+        services.AddSingleton<TherionUpdatesViewModel>(sp => new TherionUpdatesViewModel(
+            sp.GetRequiredService<ITherionUpdateService>(), sp.GetRequiredService<IAppSettingsService>(),
+            sp.GetRequiredService<Therion.Build.TherionUpdates.TherionUpdater>().CanInstall));
         services.AddSingleton<MapiahLinkViewModel>(sp => new MapiahLinkViewModel(
             sp.GetRequiredService<IMapiahLinkService>(), sp.GetRequiredService<IAppSettingsService>()));
         services.AddSingleton<SettingsViewModel>(sp => new SettingsViewModel(sp.GetRequiredService<IExternalToolLocator>(),
             sp.GetRequiredService<IExternalToolPathOverrides>(), sp.GetRequiredService<MapiahUpdatesViewModel>(),
-            sp.GetRequiredService<MapiahLinkViewModel>()));
+            sp.GetRequiredService<MapiahLinkViewModel>(), sp.GetRequiredService<TherionUpdatesViewModel>()));
         services.AddSingleton<FileAssociationsViewModel>();   // Task 5: Preferences ▸ File Associations tab
         services.AddSingleton<KeyboardShortcutsViewModel>();
         services.AddSingleton<SearchViewModel>();

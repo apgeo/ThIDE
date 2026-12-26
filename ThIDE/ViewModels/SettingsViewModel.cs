@@ -90,12 +90,15 @@ public partial class SettingsViewModel : ViewModelBase
         : this(locator, overrides, mapiahUpdates: null) { }
 
     public SettingsViewModel(IExternalToolLocator locator, IExternalToolPathOverrides? overrides,
-        MapiahUpdatesViewModel? mapiahUpdates, MapiahLinkViewModel? mapiahLink = null)
+        MapiahUpdatesViewModel? mapiahUpdates, MapiahLinkViewModel? mapiahLink = null,
+        TherionUpdatesViewModel? therionUpdates = null)
     {
         _locator = locator;
         _overrides = overrides;
         MapiahUpdates = mapiahUpdates;
         MapiahLink = mapiahLink;
+        TherionUpdates = therionUpdates;
+        if (therionUpdates is not null) therionUpdates.InstallationChanged += (_, _) => _ = RefreshAsync();
         if (mapiahUpdates is not null) mapiahUpdates.InstallationChanged += (_, _) => _ = RefreshAsync();
         if (overrides is not null) overrides.OverridesChanged += (_, _) => mapiahUpdates?.Refresh();
         BuildRows();
@@ -105,6 +108,10 @@ public partial class SettingsViewModel : ViewModelBase
     /// <summary>Settings → External Tools → Mapiah updates (null where the service isn't wired, e.g. tests).</summary>
     public MapiahUpdatesViewModel? MapiahUpdates { get; }
     public bool HasMapiahUpdates => MapiahUpdates is not null;
+
+    /// <summary>Settings → External Tools → Therion updates (null where the service isn't wired, e.g. tests).</summary>
+    public TherionUpdatesViewModel? TherionUpdates { get; }
+    public bool HasTherionUpdates => TherionUpdates is not null;
 
     /// <summary>Settings → External Tools → Mapiah link choices (null where the service isn't wired, e.g. tests).</summary>
     public MapiahLinkViewModel? MapiahLink { get; }

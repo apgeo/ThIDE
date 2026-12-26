@@ -561,6 +561,51 @@
                                        Text="{Binding ResultText}" TextWrapping="Wrap" Foreground="Gray" />
                         </StackPanel>
                     </Border>
+                    <!-- Therion updates: installed by ThIDE on Windows, a command to run elsewhere (compat/therion-compat.json). -->
+                    <Border DockPanel.Dock="Bottom" IsVisible="{Binding ExternalTools.HasTherionUpdates}"
+                            AutomationProperties.AutomationId="Preferences.TherionUpdates"
+                            BorderBrush="Gray" BorderThickness="0,1,0,0" Padding="0,10,0,0" Margin="0,12,0,0"
+                            x:CompileBindings="False">
+                        <StackPanel Spacing="6" DataContext="{Binding ExternalTools.TherionUpdates}">
+                            <TextBlock Text="{l:Loc TherionUpd_Header}" FontWeight="SemiBold" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="{l:Loc TherionUpd_ModeLabel}" VerticalAlignment="Center" />
+                                <ComboBox AutomationProperties.AutomationId="Preferences.TherionUpdates.Mode"
+                                          AutomationProperties.Name="{l:Loc TherionUpd_ModeLabel}"
+                                          ItemsSource="{Binding Modes}" SelectedIndex="{Binding ModeIndex}" MinWidth="220" />
+                            </StackPanel>
+                            <CheckBox AutomationProperties.AutomationId="Preferences.TherionUpdates.TestedOnly"
+                                      Content="{l:Loc MapiahUpd_TestedOnly}" IsChecked="{Binding TestedOnly}" />
+                            <TextBlock Text="{Binding HelpText}" Foreground="Gray" FontSize="11" TextWrapping="Wrap" />
+                            <TextBlock AutomationProperties.AutomationId="Preferences.TherionUpdates.Installed"
+                                       Text="{Binding InstalledText}" TextWrapping="Wrap" />
+                            <TextBlock AutomationProperties.AutomationId="Preferences.TherionUpdates.Available"
+                                       Text="{Binding AvailableText}" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button AutomationProperties.AutomationId="Preferences.TherionUpdates.CheckNow"
+                                        Content="{l:Loc MapiahUpd_CheckNow}" Command="{Binding CheckNowCommand}" IsEnabled="{Binding !IsBusy}" />
+                                <Button AutomationProperties.AutomationId="Preferences.TherionUpdates.UpdateNow" IsVisible="{Binding CanInstall}"
+                                        Content="{Binding UpdateLabel}" Command="{Binding UpdateNowCommand}" IsEnabled="{Binding CanUpdate}" />
+                                <Button AutomationProperties.AutomationId="Preferences.TherionUpdates.InstallUntested"
+                                        Content="{Binding InstallUntestedLabel}" Command="{Binding InstallUntestedCommand}"
+                                        IsVisible="{Binding CanInstallUntested}" />
+                                <Button AutomationProperties.AutomationId="Preferences.TherionUpdates.RollBack" IsVisible="{Binding CanInstall}"
+                                        Content="{Binding RollBackLabel}" Command="{Binding RollBackCommand}" IsEnabled="{Binding CanRollBack}" />
+                                <Button AutomationProperties.AutomationId="Preferences.TherionUpdates.RunCommand" IsVisible="{Binding CanRunCommand}"
+                                        Content="{l:Loc TherionUpd_RunCommand}" Command="{Binding RunCommandCommand}" IsEnabled="{Binding !IsCommandRunning}" />
+                                <Button AutomationProperties.AutomationId="Preferences.TherionUpdates.CopyCommand" IsVisible="{Binding CanCopyCommand}"
+                                        Content="{l:Loc TherionUpd_CopyCommand}" Command="{Binding CopyCommandCommand}" />
+                                <Button AutomationProperties.AutomationId="Preferences.TherionUpdates.ReleasePage"
+                                        Content="{l:Loc MapiahUpd_ReleasePage}" Command="{Binding OpenReleasePageCommand}" />
+                            </StackPanel>
+                            <TextBlock AutomationProperties.AutomationId="Preferences.TherionUpdates.Activity"
+                                       IsVisible="{Binding IsInstalling}" Text="{Binding ActivityText}" FontWeight="SemiBold" />
+                            <ProgressBar IsVisible="{Binding IsInstalling}" Value="{Binding ProgressPercent}"
+                                         IsIndeterminate="{Binding ProgressIndeterminate}" Minimum="0" Maximum="100" Height="6" />
+                            <TextBlock AutomationProperties.AutomationId="Preferences.TherionUpdates.Result"
+                                       Text="{Binding ResultText}" TextWrapping="Wrap" Foreground="Gray" />
+                        </StackPanel>
+                    </Border>
                     <DataGrid ItemsSource="{Binding ExternalTools.Tools}"
                               AutomationProperties.AutomationId="Preferences.ExternalTools.Grid" AutomationProperties.Name="{l:Loc Pref_External}"
                               x:CompileBindings="False" Height="300" VerticalAlignment="Top"

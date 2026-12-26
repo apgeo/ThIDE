@@ -38,6 +38,8 @@ public partial class PreferencesWindow : Window
             // Installing an untested Mapiah warns first, over this window.
             if (DataContext is PreferencesViewModel { ExternalTools.MapiahUpdates: { } mu })
                 mu.Confirm = (title, message, ok) => new ConfirmDialog(title, message, ok).ShowAsync(this);
+            if (DataContext is PreferencesViewModel { ExternalTools.TherionUpdates: { } tu })
+                tu.Confirm = (title, message, ok) => new ConfirmDialog(title, message, ok).ShowAsync(this);
         };
         Closed += (_, _) =>
         {
@@ -52,6 +54,7 @@ public partial class PreferencesWindow : Window
             }
             if (DataContext is PreferencesViewModel { LocalHistory: { } lh }) lh.Confirm = null;
             if (DataContext is PreferencesViewModel { ExternalTools.MapiahUpdates: { } mu }) mu.Confirm = null;
+            if (DataContext is PreferencesViewModel { ExternalTools.TherionUpdates: { } tu }) tu.Confirm = null;
         };
     }
 

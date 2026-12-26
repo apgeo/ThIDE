@@ -193,10 +193,14 @@ public partial class MainWindow : Window
                 AttachNotifications(vm);                 // toast layer
                 StartModalDesyncWatchdog();              // un-freeze a window left disabled by a modal
                 OpenStartupFileArgs(vm);                 // "open with" / file association
-                // Mapiah updates: asks once, then checks daily. Not in a session driven by UI automation
+                // Therion and Mapiah updates: each asks once, then checks daily. Not in a session driven by UI automation
                 // (UI tests), where a question popping up after 20 s would land under a test's clicks.
                 if (Environment.GetEnvironmentVariable(ThIDE.Services.UiAutomation.UiAutomationHost.EnableVariable) != "1")
+                {
+                    AppServices.Provider.GetService<ITherionUpdateService>()?.Start();
                     AppServices.Provider.GetService<IMapiahUpdateService>()?.Start();
+                }
+                AttachTherionUpdates(vm);
                 AttachMapiahUpdateIndicator();
                 AttachMapiahLink();
                 // mirror the active editor's selection stats into the status bar.
@@ -901,6 +905,23 @@ public partial class MainWindow : Window
         if (AppServices.Provider.GetService<IMapiahUpdateService>() is { } service)
             service.Confirm = (title, message, ok) => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(
                 () => new ConfirmDialog(title, message, ok).ShowAsync(this));
+    }
+
+    /// <summary>The status-bar "updating Therion" indicator, the warning before an untested version, and the
+    /// offer to install Therion when a build did not find it.</summary>
+    private void AttachTherionUpdates(MainWindowViewModel vm)
+    {
+        if (AppServices.Provider.GetService<ITherionUpdateService>() is not { } service) return;
+        service.Confirm = (title, message, ok) => Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(
+            () => new ConfirmDialog(title, message, ok).ShowAsync(this));
+        vm.Build.CompileCompleted += (_, diagnostics) =>
+        {
+            if (diagnostics.Any(d => d.Code == "TH_BUILD_001")) _ = service.OfferMissingAsync();
+        };
+        if (this.FindControl<StackPanel>("TherionUpdateIndicator") is not { } panel) return;
+        if (AppServices.Provider.GetService<TherionUpdatesViewModel>() is not { } updates) return;
+        panel.DataContext = updates;
+        panel.Bind(IsVisibleProperty, new Avalonia.Data.Binding(nameof(TherionUpdatesViewModel.IsInstalling)));
     }
 
     /// <summary>

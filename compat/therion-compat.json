@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "about": "Therion versions checked with ThIDE. ThIDE reads this file from the main branch on GitHub when it checks for Therion updates, so a version can be approved or blocked here without a ThIDE release. See compat/README.md.",
+  "updated": "2026-12-26",
+  "versions": [
+    {
+      "version": "6.4.1",
+      "status": "tested",
+      "testedOn": "2026-12-07",
+      "notes": "The release whose syntax ThIDE follows (TherionVersion.json).",
+      "sha256": {
+        "therion-setup-v6.4.1.exe": "af8758bb2777d8b1248f8ceb6d2cf53a5a3ef01c1cc8c717f498e2a61664845d"
+      }
+    }
+  ]
+}

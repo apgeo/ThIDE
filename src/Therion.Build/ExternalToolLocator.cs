@@ -223,6 +223,8 @@ public sealed class ExternalToolLocator : IExternalToolLocator
             foreach (var root in ProgramFilesRoots())
                 foreach (var vendor in new[] { "Therion", "Survex", toolId })
                     yield return Path.Combine(root, vendor, toolId + ".exe");
+            // Therion's installer can also install for the current user alone.
+            if (WindowsPerUserTherion() is { } perUser) yield return Path.Combine(perUser, toolId + ".exe");
         }
         else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
         {
@@ -236,6 +238,14 @@ public sealed class ExternalToolLocator : IExternalToolLocator
             yield return "/usr/bin/" + toolId;
             yield return "/usr/local/bin/" + toolId;
         }
+    }
+
+    /// <summary>The folder of a Therion installed for the current user alone (Inno Setup's <c>{autopf}</c>
+    /// without administrator rights), or null when Windows names no such folder.</summary>
+    internal static string? WindowsPerUserTherion()
+    {
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return string.IsNullOrEmpty(local) ? null : Path.Combine(local, "Programs", "Therion");
     }
 
     /// <summary>

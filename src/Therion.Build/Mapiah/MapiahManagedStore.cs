@@ -22,6 +22,8 @@ public sealed record MapiahStoreState
     public DateTimeOffset? LastCheckUtc { get; init; }
     public string? SkippedVersion { get; init; }
     public string? LastSeenLatest { get; init; }
+    /// <summary>What the last notification was about, for a tool ThIDE cannot install itself: it is said once.</summary>
+    public string? LastNotified { get; init; }
 }
 
 public sealed class MapiahManagedStore
@@ -38,21 +40,22 @@ public sealed class MapiahManagedStore
 
     private string StatePath => Path.Combine(Root, "state.json");
 
-    public static string DefaultRoot()
+    /// <param name="tool">The tool's folder name ("mapiah", "therion").</param>
+    public static string DefaultRoot(string tool = "mapiah")
     {
         if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(Therion.Core.UserFolders.ProfileDirVariable)))
-            return Path.Combine(Therion.Core.UserFolders.Local, "ThIDE", "tools", "mapiah");
+            return Path.Combine(Therion.Core.UserFolders.Local, "ThIDE", "tools", tool);
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         if (OperatingSystem.IsWindows())
         {
             string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return Path.Combine(local.Length > 0 ? local : Path.Combine(home, "AppData", "Local"), "ThIDE", "tools", "mapiah");
+            return Path.Combine(local.Length > 0 ? local : Path.Combine(home, "AppData", "Local"), "ThIDE", "tools", tool);
         }
         if (OperatingSystem.IsMacOS())
-            return Path.Combine(home, "Library", "Application Support", "ThIDE", "tools", "mapiah");
+            return Path.Combine(home, "Library", "Application Support", "ThIDE", "tools", tool);
         string? data = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
         return Path.Combine(!string.IsNullOrEmpty(data) && Path.IsPathRooted(data) ? data : Path.Combine(home, ".local", "share"),
-            "ThIDE", "tools", "mapiah");
+            "ThIDE", "tools", tool);
     }
 
     public MapiahStoreState Load()
