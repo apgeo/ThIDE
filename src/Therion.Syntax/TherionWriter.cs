@@ -66,6 +66,12 @@ public sealed class TherionWriter : ITherionWriter
                 sb.Append('\n');
                 break;
 
+            case ShotAttributeCommand sa:
+                Indent(sb, indent); sb.Append("shotattr ");
+                sb.Append(sa.Negated ? "not " + sa.Name : sa.Name + " " + Quote(sa.Value ?? ""));
+                sb.Append('\n');
+                break;
+
             case DataRow r:
                 Indent(sb, indent); sb.Append(string.Join(' ', r.Values));
                 if (!string.IsNullOrEmpty(r.TrailingComment)) sb.Append(" # ").Append(r.TrailingComment);

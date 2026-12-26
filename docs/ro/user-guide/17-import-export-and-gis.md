@@ -157,7 +157,7 @@ editor se citesc așa cum sunt acolo, cu modificările nesalvate.
 - **De sine stătător.** Cu **Include tot ce îi trebuie fișierului ca să stea singur**, fișierul conține
   și sistemul de coordonate și punctele fixe, intrările și celelalte comentarii și marcaje ale stațiilor
   (continuări, izvoare …), marcajele stațiilor, datele și echipa. Fără această opțiune conține doar
-  măsurătorile: vize, radieri, dimensiuni, marcajele vizelor și direcțiile secțiunii desfășurate.
+  măsurătorile: vize, radieri, dimensiuni, marcajele și atributele vizelor și direcțiile secțiunii desfășurate.
 - **Nu se preiau:** desenele (`.th2`), hărțile, suprafețele, datele aduse cu `import` (un `.3d`) și
   alegerile `select` ale configurației. Sistemul de coordonate de ieșire al configurației (`cs`) nu se
   poate scrie într-un `.th`; antetul fișierului îl numește.

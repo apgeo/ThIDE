@@ -162,6 +162,7 @@ public partial class TherionTextEditor : UserControl
         ["equate"]      = "equate <station> <station> [...] — declares that the listed stations are the same point.",
         ["station"]     = "station <name> \"comment\" [flags] — annotates a station (entrance, fixed, …).",
         ["flags"]       = "flags [not] surface|duplicate|splay|approximate|artificial — toggles flags for following shots.",
+        ["shotattr"]    = "shotattr <name> <value> — sets an attribute of the following shots; shotattr not <name> removes it (Therion 6.4.2).",
         ["join"]        = "join <obj1> <obj2> [-options] — connects scrap point/line objects (or scraps) by id.",
         ["input"]       = "input <path> — includes another source file.",
         ["load"]        = "load <path> — includes another source file.",
@@ -1550,6 +1551,8 @@ public partial class TherionTextEditor : UserControl
         {
             case "flags":
                 return Kinded(FlagValues, CompletionKind.Flag);
+            case "shotattr":                                   // names and values are the user's own
+                return tokens.Length == 1 ? Kinded(["not"], CompletionKind.Flag) : [];
             case "data":
                 // 2nd token is the style (normal/diving/…); the rest are field names.
                 return tokens.Length == 1

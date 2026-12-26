@@ -239,7 +239,7 @@ public sealed class TherionCompiler : ITherionCompiler
     }
 
     // A failed run by an older Therion may have stopped on syntax that only the targeted release
-    // knows (6.4.1: "flags artificial"). Projects written for the older release still compile with
+    // knows (6.4.2: "shotattr"). Projects written for the older release still compile with
     // the newer one, so the advice is to upgrade, never to hold ThIDE back.
     private static Diagnostic OlderTherionDiagnostic(Version installed)
     {
@@ -250,7 +250,7 @@ public sealed class TherionCompiler : ITherionCompiler
             DiagnosticSeverity.Warning,
             $"The installed Therion is {installed}, older than {target}, the release ThIDE follows. " +
             $"If an error names a command, option or flag Therion does not know (for example " +
-            $"'flags artificial', new in 6.4.1), install Therion {target} or newer from https://therion.speleo.sk.",
+            $"'shotattr', new in 6.4.2), install Therion {target} or newer from https://therion.speleo.sk.",
             SourceSpan.None);
     }
 

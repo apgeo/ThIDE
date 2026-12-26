@@ -10,6 +10,7 @@
 using System;
 using System.Collections.Immutable;
 using System.Globalization;
+using System.Linq;
 using Therion.Core;
 
 namespace Therion.Syntax.Schema;
@@ -90,6 +91,9 @@ internal static class ThCentrelineRules
                         DiagnosticCodes.ValueOutOfRange, Lenient(mode),
                         $"vthreshold {v.ToString(CultureInfo.InvariantCulture)} is outside the 0–90° range.",
                         vt.Span));
+                break;
+            case ShotAttributeCommand attr:
+                ValidateShotAttribute(attr, options, diagnostics, mode);
                 break;
             case StationCommand st:
                 ValidateStationFlags(st, options, diagnostics, mode);
@@ -212,6 +216,33 @@ internal static class ThCentrelineRules
                     DiagnosticCodes.ValueTypeMismatch, Lenient(mode),
                     $"Invalid instrument quantity '{q}'.", instr.Span));
         }
+    }
+
+    // src: thdata.cxx set_shot_attr. A name is ASCII letters, digits and '_', and does not start with '_'.
+    private static void ValidateShotAttribute(
+        ShotAttributeCommand attr, SchemaValidationOptions options,
+        ImmutableArray<Diagnostic>.Builder diagnostics, ParserMode mode)
+    {
+        void Add(ValidationCategories category, string code, string message)
+        {
+            if (options.IsCategoryEnabled(category))
+                diagnostics.Add(Diagnostic.Create(code, Lenient(mode), message, attr.Span,
+                    hint: "Write 'shotattr <name> <value>', or 'shotattr not <name>' to remove the attribute."));
+        }
+
+        int count = attr.Arguments.Length;
+        if (count < 2)
+            Add(ValidationCategories.Arity, DiagnosticCodes.MissingRequiredArgument,
+                attr.Name.Length == 0 ? "'shotattr' needs the name of an attribute." : $"'shotattr {attr.Name}' needs a value.");
+        else if (count > 2)
+            Add(ValidationCategories.Arity, DiagnosticCodes.TooManyArguments,
+                attr.Negated
+                    ? "'shotattr not' takes one attribute name."
+                    : "'shotattr' takes one name and one value; put a value with spaces in quotes.");
+
+        if (attr.Name.Length > 0 && (attr.Name[0] == '_' || !attr.Name.All(c => char.IsAsciiLetterOrDigit(c) || c == '_')))
+            Add(ValidationCategories.ValueTypes, DiagnosticCodes.IllegalIdentifier,
+                $"'{attr.Name}' is not a valid attribute name: use letters, digits and '_', and do not start with '_'.");
     }
 
     private static void ValidateStationFlags(
