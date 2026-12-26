@@ -4107,6 +4107,58 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="MapiahUpd_Cancelled" xml:space="preserve">
     <value>Nu s-a instalat nimic.</value>
   </data>
+  <data name="TherionUpd_Header" xml:space="preserve"><value>Actualizări Therion</value></data>
+  <data name="TherionUpd_ModeLabel" xml:space="preserve"><value>Când Therion publică o versiune nouă:</value></data>
+  <data name="TherionUpd_HelpWindows" xml:space="preserve"><value>ThIDE verifică GitHub cel mult o dată pe zi. Actualizează Therion cu programul de instalare al Therion, în felul în care a fost instalat: pentru toți utilizatorii (Windows cere drepturi de administrator) sau doar pentru dumneavoastră. Fișierul therion.ini se păstrează. Versiunile testate sunt cele din lista de compatibilitate a ThIDE de pe GitHub.</value></data>
+  <data name="TherionUpd_HelpOther" xml:space="preserve"><value>ThIDE verifică GitHub cel mult o dată pe zi. Therion publică un program de instalare doar pentru Windows, așa că aici ThIDE vă anunță când apare o versiune nouă și vă dă comanda pentru managerul de pachete, pe care o poate rula într-o fereastră de terminal. Versiunile testate sunt cele din lista de compatibilitate a ThIDE de pe GitHub.</value></data>
+  <data name="TherionUpd_KindNotFound" xml:space="preserve"><value>Therion nu este instalat.</value></data>
+  <data name="TherionUpd_KindWindowsAllUsers" xml:space="preserve"><value>Instalat: Therion {0}.</value></data>
+  <data name="TherionUpd_KindWindowsPerUser" xml:space="preserve"><value>Instalat: Therion {0}, doar pentru dumneavoastră.</value></data>
+  <data name="TherionUpd_KindLinuxPackage" xml:space="preserve"><value>Instalat: Therion {0}, din pachetele sistemului.</value></data>
+  <data name="TherionUpd_KindHomebrew" xml:space="preserve"><value>Instalat: Therion {0} (Homebrew).</value></data>
+  <data name="TherionUpd_KindExternal" xml:space="preserve"><value>Instalat: Therion {0}, dar nu dintr-un pachet. Actualizați-l în felul în care l-ați instalat.</value></data>
+  <data name="TherionUpd_KindOverride" xml:space="preserve"><value>Instalat: Therion {0}, la calea setată de dumneavoastră mai jos. ThIDE nu îl actualizează.</value></data>
+  <data name="TherionUpd_UpToDate" xml:space="preserve"><value>La zi: cea mai nouă versiune Therion este {0}.</value></data>
+  <data name="TherionUpd_Available" xml:space="preserve"><value>Therion {0} este disponibil ({1}).</value></data>
+  <data name="TherionUpd_AvailableTestedOlder" xml:space="preserve"><value>Therion {0} este disponibil, cea mai nouă versiune testată cu ThIDE ({1} nu este încă testată).</value></data>
+  <data name="TherionUpd_HeldBack" xml:space="preserve"><value>Therion {0} a apărut, dar nu este încă testat cu ThIDE.</value></data>
+  <data name="TherionUpd_Blocked" xml:space="preserve"><value>Therion {0} a apărut, dar lista de compatibilitate a ThIDE îl marchează ca nefuncțional cu ThIDE.</value></data>
+  <data name="TherionUpd_Skipped" xml:space="preserve"><value>Therion {0} este disponibil; ați ales să săriți peste el.</value></data>
+  <data name="TherionUpd_NoAsset" xml:space="preserve"><value>Therion {0} nu are încă un program de instalare pentru acest calculator.</value></data>
+  <data name="TherionUpd_OverrideSet" xml:space="preserve"><value>Calea către Therion este setată manual, așa că ThIDE doar deschide pagina versiunii.</value></data>
+  <data name="TherionUpd_PackageHas" xml:space="preserve"><value>Sursele de pachete au Therion {0}. Pentru a-l instala, rulați într-un terminal: {1}</value></data>
+  <data name="TherionUpd_PackageBehind" xml:space="preserve"><value>Sursele de pachete nu au încă o versiune mai nouă (Therion {0}).</value></data>
+  <data name="TherionUpd_PackageTry" xml:space="preserve"><value>Pachetele pot apărea la un timp după lansare. Pentru actualizare, rulați într-un terminal: {0}</value></data>
+  <data name="TherionUpd_CopyCommand" xml:space="preserve"><value>Copiază comanda</value></data>
+  <data name="TherionUpd_CommandCopied" xml:space="preserve"><value>Comanda este în clipboard.</value></data>
+  <data name="TherionUpd_RunCommand" xml:space="preserve"><value>Rulează într-un terminal</value></data>
+  <data name="TherionUpd_InTerminal" xml:space="preserve"><value>Comanda rulează într-o fereastră de terminal. Răspundeți acolo la întrebările ei.</value></data>
+  <data name="TherionUpd_TerminalFailed" xml:space="preserve"><value>ThIDE nu a putut rula comanda într-un terminal. Comanda este în clipboard: lipiți-o dumneavoastră într-un terminal.</value></data>
+  <data name="TherionUpd_NowInstalled" xml:space="preserve"><value>Therion {0} este instalat.</value></data>
+  <data name="TherionUpd_StillInstalled" xml:space="preserve"><value>Comanda s-a încheiat, iar versiunea de Therion instalată este tot {0}.</value></data>
+  <data name="TherionUpd_CheckFailed" xml:space="preserve"><value>Nu s-au putut verifica actualizările Therion. Verificați conexiunea la internet și încercați din nou.</value></data>
+  <data name="TherionUpd_NothingToInstall" xml:space="preserve"><value>Nu există nicio actualizare Therion de instalat.</value></data>
+  <data name="TherionUpd_Busy" xml:space="preserve"><value>O verificare sau o instalare Therion rulează deja.</value></data>
+  <data name="TherionUpd_ConsentTitle" xml:space="preserve"><value>Vă anunțăm când apar versiuni noi de Therion?</value></data>
+  <data name="TherionUpd_ConsentMessage" xml:space="preserve"><value>ThIDE poate verifica GitHub o dată pe zi pentru versiuni noi de Therion. Nu trimite nimic despre dumneavoastră sau despre proiectele dumneavoastră. Puteți schimba asta în Setări → Unelte externe.</value></data>
+  <data name="TherionUpd_AvailableTitle" xml:space="preserve"><value>A apărut Therion {0}</value></data>
+  <data name="TherionUpd_AvailableMessage" xml:space="preserve"><value>Aveți Therion {0}. Versiunea nouă este {1}.</value></data>
+  <data name="TherionUpd_NewerUntested" xml:space="preserve"><value>A apărut și Therion {0}, dar nu este încă testat cu ThIDE.</value></data>
+  <data name="TherionUpd_DoneTitle" xml:space="preserve"><value>Therion actualizat</value></data>
+  <data name="TherionUpd_FailedTitle" xml:space="preserve"><value>Therion nu a fost actualizat</value></data>
+  <data name="TherionUpd_StageDownloading" xml:space="preserve"><value>Se descarcă Therion {0}…</value></data>
+  <data name="TherionUpd_StageDownloadingPct" xml:space="preserve"><value>Se descarcă Therion {0}… {1} %</value></data>
+  <data name="TherionUpd_StageInstalling" xml:space="preserve"><value>Se instalează Therion {0}…</value></data>
+  <data name="TherionUpd_StartedTitle" xml:space="preserve"><value>Se actualizează Therion la {0}</value></data>
+  <data name="TherionUpd_AlreadyRunningTitle" xml:space="preserve"><value>Actualizarea Therion rulează deja</value></data>
+  <data name="TherionUpd_WarnTitle" xml:space="preserve"><value>Instalați un Therion netestat?</value></data>
+  <data name="TherionUpd_WarnMessage" xml:space="preserve"><value>Therion {0} nu a fost încă testat cu ThIDE. Este posibil ca ThIDE să marcheze comenzile lui noi drept erori sau să îi citească greșit jurnalul, iar un proiect care le folosește nu se mai compilează cu un Therion mai vechi. Fișierele adăugate de dumneavoastră în folderele bin, lib sau texmf ale Therion sunt șterse de programul lui de instalare.</value></data>
+  <data name="TherionUpd_MissingTitle" xml:space="preserve"><value>Therion nu este instalat</value></data>
+  <data name="TherionUpd_MissingWindows" xml:space="preserve"><value>ThIDE are nevoie de Therion pentru compilare. Îl poate descărca din versiunile Therion de pe GitHub, îl verifică și îl instalează doar pentru dumneavoastră, fără drepturi de administrator.</value></data>
+  <data name="TherionUpd_MissingPackage" xml:space="preserve"><value>ThIDE are nevoie de Therion pentru compilare. Pentru a-l instala, rulați într-un terminal: {0}</value></data>
+  <data name="TherionUpd_MissingOther" xml:space="preserve"><value>ThIDE are nevoie de Therion pentru compilare. Dacă este instalat, setați-i calea în Setări → Unelte externe.</value></data>
+  <data name="TherionUpd_InstallForMe" xml:space="preserve"><value>Instalează Therion pentru mine</value></data>
+  <data name="TherionUpd_DownloadPage" xml:space="preserve"><value>Pagina de descărcare</value></data>
   <data name="File_MapiahOpened" xml:space="preserve"><value>Deschis în Mapiah — modificările salvate se reîncarcă automat aici.</value></data>
   <data name="File_MapiahLaunchFailed" xml:space="preserve"><value>Mapiah nu a putut fi pornit: {0}</value></data>
   <data name="MapiahLink_OpenedInLinked" xml:space="preserve"><value>Afișat în Mapiah-ul legat.</value></data>

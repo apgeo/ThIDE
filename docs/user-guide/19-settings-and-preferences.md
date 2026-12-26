@@ -165,6 +165,38 @@ Version · Source · Override · Result**. Set an **Override** path and **Test**
 override (and says so when that path does not exist), not the detected copy. See
 [Installation](02-installation-and-setup.md#4-point-thide-at-your-external-tools).
 
+### Therion updates
+
+ThIDE can tell you when Therion publishes a new version and, on Windows, install it for you.
+
+- **When Therion publishes a new version:** *Do nothing*, *Tell me*, or (on Windows) *Offer to install
+  it*, the default there. ThIDE contacts GitHub only after you agree: the first time it starts, a
+  notification asks (**Check daily** / **No thanks**). After that it checks at most once a day. It
+  sends nothing about you or your projects.
+- **Only offer versions tested with ThIDE** (on by default): the tested versions come from a list in
+  the ThIDE repository. When the newest Therion is not tested yet, the newest tested one is offered.
+- **Install … (untested)** (Windows) installs the newest version anyway, after a warning.
+- **Check now**, **Update to …**, **Roll back to …**, **Copy command** and **Release page** do what
+  they say. A notification about a new version also offers **Skip this version**.
+
+Therion publishes an installer for Windows only, so what ThIDE does depends on the system:
+
+| Therion installed | What ThIDE does |
+|---|---|
+| On Windows | Runs Therion's installer the way Therion was installed before: for all users (Windows asks for administrator rights) or for you alone. |
+| Not at all, on Windows | Installs it for you alone, without administrator rights. A build that does not find Therion offers this too. |
+| From the packages of your Linux distribution, or Homebrew on macOS | Shows the package manager's command, with **Run in a terminal** and **Copy command**. The command runs in a terminal window of your system, which asks for your password; ThIDE never sees it. With `apt`, it also says whether your package sources have the new version yet; they often follow months later. |
+| Built or copied there by you (Linux, macOS), or a path you set in **Override** | Nothing: it opens the release page. |
+
+Before an update on Windows, close Loch, XTherion and any running compile: ThIDE does not start the
+installer while they run. The installer replaces Therion's `bin`, `lib` and `texmf` folders, so files
+you added there are lost; `therion.ini` is kept. If that file still sets `convert-path` or
+`identify-path`, delete those lines, because Therion 6.4.1 and later stop on them.
+
+Every download is checked against the SHA-256 in the list (or GitHub's own checksum) before it runs.
+**Roll back** downloads the version you had before the last update and installs it again; it is
+available for Therion 6.4.0 and later, the first version with a checksum on GitHub.
+
 ### Live link with Mapiah
 
 - **Link ThIDE and Mapiah (live selection and highlights)** (on by default): **Edit with Mapiah**

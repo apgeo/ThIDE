@@ -1,5 +1,21 @@
 # Therion.Build — changes for consumers
 
+## 2026-12 — Therion updates
+
+### Additive API
+- `Therion.Build.TherionUpdates`: `TherionUpdater` finds out how Therion was installed, compares it with
+  the latest release on GitHub and with `compat/therion-compat.json`, and on Windows downloads, checks
+  and runs Therion's installer, or goes back to the version before. On Linux and macOS it installs
+  nothing: `TherionUpdateCheck.Package` has the package manager's command, and
+  `TerminalRunner` runs a command in a terminal window. Nothing calls it unless the
+  host does. Migration: none.
+- `MapiahManagedStore.DefaultRoot` takes the tool's folder name (default `mapiah`), and
+  `MapiahStoreState` has `LastNotified`. Migration: none in source (recompile).
+
+### Behaviour
+- `ExternalToolLocator` also finds a Therion and Loch installed for the current user alone on Windows
+  (`%LOCALAPPDATA%\Programs\Therion`), after the Program Files folders. Migration: none.
+
 ## 2026-12 — a copy of a project built apart
 
 ### Additive API

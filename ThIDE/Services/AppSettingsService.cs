@@ -251,6 +251,16 @@ public sealed record AppSettings
     /// <summary>The user's answer to "may ThIDE check GitHub once a day for Mapiah updates?" — null until asked.</summary>
     public bool? MapiahUpdateCheckAllowed { get; init; }
 
+    // ---- Therion updates ----
+    /// <summary>What ThIDE does when Therion publishes a new release: nothing, notify, or offer to install
+    /// it (the default; ThIDE installs Therion on Windows only). No request leaves the computer until
+    /// <see cref="TherionUpdateCheckAllowed"/> is true.</summary>
+    public Therion.Build.TherionUpdates.TherionUpdateMode TherionUpdateMode { get; init; } = Therion.Build.TherionUpdates.TherionUpdateMode.AskToInstall;
+    /// <summary>Offer only Therion versions that ThIDE's compatibility list marks tested. On by default.</summary>
+    public bool TherionUpdatesTestedOnly { get; init; } = true;
+    /// <summary>The user's answer to "may ThIDE check GitHub once a day for Therion updates?" — null until asked.</summary>
+    public bool? TherionUpdateCheckAllowed { get; init; }
+
     // ---- live link with Mapiah ----
     /// <summary>Start Mapiah linked to ThIDE (selection follows both ways, highlights in Mapiah). On by default.</summary>
     public bool MapiahLinkEnabled { get; init; } = true;
