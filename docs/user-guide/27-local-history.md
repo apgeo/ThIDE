@@ -2,10 +2,14 @@
 
 > [← Back to the User Guide home](README.md) · [ThIDE project home](../../README.md)
 
-ThIDE keeps the earlier versions of your project's files on your computer, by itself, every time a file
-is saved. When an edit went wrong, a file was deleted, or a pull replaced something you had not
+ThIDE can keep the earlier versions of your project's files on your computer, by itself, every time a
+file is saved. When an edit went wrong, a file was deleted, or a pull replaced something you had not
 committed, you can look at the earlier versions, compare them and put one back. It works in any project,
-with or without [git](26-git.md), and there is nothing to set up.
+with or without [git](26-git.md).
+
+**It is off until you turn it on**: for the open project, with **Turn On for This Project** in **File →
+Local History…**, or for every project, in [Settings → Local History](#settings-and-deleting-it). Only
+what changes after that is kept.
 
 > **What is stored, and where.** The versions are full copies of your survey files, **including
 > coordinates and notes**. They are kept outside the project, in ThIDE's data folder in your user
@@ -25,7 +29,7 @@ editor, of the file's tab and of a file in the Workspace Explorer, and in the co
 (**Ctrl+Shift+P**).
 
 The window lists the versions, newest first, with the time, what happened (*Saved*, *Before git changed
-it*, *Changed by the assistant*…) and the size. **The file now** marks the version the file on disk holds.
+it*, *Changed by the assistant*, *Changed by another program*…) and the size. **The file now** marks the version the file on disk holds.
 A line that starts with *Before* is what ThIDE found in the file before that change, for example
 an edit made in another program. The window can stay open: a new save appears in it.
 
@@ -60,14 +64,15 @@ earlier ones.
 | **The assistant** | Each change it makes, and the file before it. |
 | **Git, when run by ThIDE** | Discard, pull and Sync, merge, switching branches, putting changes aside: the files with changes you had not committed, and the Therion files before and after. |
 | **Deletes in the Workspace Explorer** | The file, or the files of the folder, before they go. |
+| **Sketches (`.th2`) edited in another program** | A sketch of the open project, each time Mapiah or another editor saves it while ThIDE is open; also what was in it before **Edit with Mapiah** opened it. |
 | **Exports** | Only the file an export writes over. |
 
 The same content is stored only once, compressed, and saving without a change adds nothing.
 
 **Not kept:**
 
-- Changes made by **other programs** (Mapiah, another editor, git in a terminal, your hooks and tasks)
-  at the moment they make them. The version ThIDE finds is kept when ThIDE next writes the file.
+- Changes made by **other programs** (another editor, git in a terminal, your hooks and tasks) to files
+  other than sketches, at the moment they make them. The version ThIDE finds is kept when ThIDE next writes the file.
 - **Files Therion generates**: `.lox`, `.3d`, `.pdf`, `.svg`, logs and the like.
 - Files over the size limit, git's own folder, and temporary files.
 - Files outside the project folder, except Therion source files (`.th`, `.th2`, `.thconfig`) that you
@@ -84,7 +89,8 @@ folder is not writable), the file is saved as usual and ThIDE tells you once; th
 
 | Setting | Default |
 |---|---|
-| **Keep a version of the project's files at every save** | On. Turning it off keeps the versions there are; they can still be viewed and restored until they are too old. |
+| **Keep versions of the files of every project, at every save** | Off. Turning it off again keeps the versions there are; they can still be viewed and restored until they are too old. |
+| **For the open project** | *As set above*; or *Keep versions* or *Do not keep versions* for this project, whatever the others have. |
 | **Keep versions for (days)** | 30 |
 | **Space for all projects together (MB)** | 500 |
 | **Skip files larger than (MB)** | 10 |

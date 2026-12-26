@@ -836,13 +836,17 @@ timp sau pe ramuri separate, liniile se despart și se întâlnesc din nou la î
   pe acest calculator, un nor pentru o ramură din depozitul la distanță, un semn de etichetă pentru o
   etichetă git. Ramura curentă este marcată cu ●.
 - **↑** marchează un commit care nu este încă în niciun depozit la distanță (netrimis), **↓** unul pe
-  care ramura la distanță îl are, iar ramura dumneavoastră nu l-a primit încă (neadus; apare cu **Toate
-  ramurile**).
+  care ramura la distanță îl are, iar ramura dumneavoastră nu l-a primit încă (neadus).
 - Țineți indicatorul pe un rând ca să citiți același lucru în cuvinte. Cititoarele de ecran îl citesc
   odată cu rândul.
 
-**Ramura curentă** arată ce conține ramura curentă; alegeți **Toate ramurile** pentru a vedea toate
-ramurile și etichetele. Ramura curentă păstrează coloana din stânga.
+**Ramura curentă** arată ce conține ramura curentă și ce o așteaptă în depozitul la distanță; alegeți
+**Toate ramurile** pentru a vedea toate ramurile și etichetele. Ramura curentă păstrează coloana din
+stânga. ThIDE ține minte alegerea pentru fiecare proiect.
+
+Lista de alături stabilește ordinea: **Pe ramuri** ține la un loc commiturile aceleiași linii de lucru,
+**După dată** le arată întâi pe cele mai noi, indiferent de ramură. În ambele cazuri, niciun commit nu
+apare deasupra unuia care se bazează pe el.
 
 ### Filtrarea istoricului
 
@@ -937,9 +941,10 @@ numerele se arată oricum, fără hărți.
 
 **Comenzile versiunii vechi.** Hook-urile, sarcinile și macrourile nu rulează niciodată. Când
 fișierele vechi conțin linii `system` sau când `therion.ini` numește programe de rulat, ThIDE le
-enumeră și întreabă de fiecare dată: **Compilează fără ele** (alegerea obișnuită), **Rulează-le** sau
-**Renunță**. Încrederea acordată proiectului de azi nu le acoperă. Comenzile pe care le lăsați să
-ruleze au drepturile dumneavoastră și pot schimba fișiere din afara dosarului temporar.
+enumeră și întreabă: **Compilează fără ele** (alegerea obișnuită), **Rulează-le** sau **Renunță**. Nu
+întreabă când aveți încredere în proiect, iar versiunea de azi rulează aceleași comenzi, cu scripturile
+numite de ele neschimbate; o notă spune atunci că au rulat. Comenzile care rulează au drepturile
+dumneavoastră și pot schimba fișiere din afara dosarului temporar.
 
 **Ieșiri care duc în altă parte.** Un thconfig vechi poate scrie la o cale absolută, în `../` sau
 printr-o legătură simbolică. Acele fișiere se scriu în dosarul temporar, iar o notă spune acest lucru.

@@ -68,13 +68,6 @@ public sealed class IsolatedProject
     private const string OwnFolder = "thide-build";
     private const int MaxFiles = 20000;
 
-    // therion.ini lines that name no program: everything else in a project's own ini is asked about.
-    private static readonly HashSet<string> HarmlessIni = new(StringComparer.Ordinal)
-    {
-        "cs-def", "cs-trans", "encoding-default", "encoding-sql", "language", "loop-closure", "proj-missing-grid",
-        "source-path", "tex-refs-registers", "text", "units",
-    };
-
     // Blocks whose lines are not commands to the file reader: an `input` in them is not followed.
     private static readonly Dictionary<string, string> ConfigBlocks = new(StringComparer.Ordinal)
     {
@@ -201,7 +194,7 @@ public sealed class IsolatedProject
         if (_pending.Count > 0) throw new InvalidDataException("The project reads too many files to check.");
     }
 
-    private string IniPath => Path.Combine(_entryFolder, "therion.ini");
+    private string IniPath => Path.Combine(_entryFolder, ProjectInitFile.FileName);
 
     /// <summary>Reads <paramref name="path"/> once. A file used both as survey data and as a configuration is
     /// read as a configuration, which is where outputs and commands count.</summary>
@@ -226,16 +219,14 @@ public sealed class IsolatedProject
         var file = new PlannedFile(path, isNew: false);
         foreach (var line in TherionCommandLines.Read(text))
         {
-            // The ini is split as arguments from the first word on, so a quoted command counts too.
-            var words = TherionCommandLines.SplitArguments(line.Text.Replace(TherionCommandLines.Bom, ""));
-            var command = words.Count > 0 ? words[0] : "";
-            if (command == "tmp-path")
+            var command = ProjectInitFile.CommandOf(line);
+            if (command == ProjectInitFile.TemporaryFolder)
             {
                 _droppedTemporaryFolder = true;
                 file.Lines.Add((line, "", false));
                 continue;
             }
-            bool runs = command.Length > 0 && !HarmlessIni.Contains(command);
+            bool runs = ProjectInitFile.NamesProgram(command);
             if (runs) _commands.Add(new ProjectCommand(Shown(line.Text), Relative(path), line.Line));
             file.Lines.Add((line, null, runs));
         }
@@ -508,7 +499,7 @@ public sealed class IsolatedProject
     private string Relative(string full) =>
         IsUnder(_root, full) ? Path.GetRelativePath(_root, full).Replace(Path.DirectorySeparatorChar, '/') : full;
 
-    private static string Shown(string latin1) => TherionCommandLines.ToPath(latin1).Trim();
+    internal static string Shown(string latin1) => TherionCommandLines.ToPath(latin1).Trim();
 
     private static bool SamePath(string a, string b) => string.Equals(a, b, PathComparison);
 

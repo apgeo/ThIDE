@@ -1,6 +1,6 @@
 namespace ThIDE.UiTests;
 
-/// <summary>Local history in the running app, in a folder without git: save, compare, restore, undo the
+/// <summary>Local history in the running app, in a folder without git: turned on for the project, save, compare, restore, undo the
 /// restore, bring back a deleted file, and Delete in Preferences. Invented content only.</summary>
 public class LocalHistoryUiTests
 {
@@ -31,6 +31,16 @@ public class LocalHistoryUiTests
 
         await using var app = await ThideApp.StartAsync(dir, "a.th");
         await app.WaitAsync("role:TabItem;name:a.th;state:selected");
+
+        // Off until it is turned on, here for this project from the window itself.
+        await app.MenuAsync("#Menu.File > #Menu.File.LocalHistory");
+        await app.WaitAsync("#LocalHistory.TurnOn");
+        await SaveShotAsync(app, "local-history-off.png", "#LocalHistory.Window");
+        await app.InvokeAsync("#LocalHistory.TurnOn");
+        await app.WaitAsync("#LocalHistory.TurnOn", gone: true);
+        await app.InvokeAsync("#LocalHistory.Close");
+        await app.WaitAsync("#LocalHistory.Window", gone: true);
+
         await app.KeyAsync("type:TextArea", "Ctrl+End");
         await app.TypeAsync("# second\n");
         await app.KeyAsync("type:TextArea", "Ctrl+S");

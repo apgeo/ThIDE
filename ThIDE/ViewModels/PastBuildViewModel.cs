@@ -38,6 +38,7 @@ public sealed partial class PastBuildViewModel : ObservableObject, IDisposable
     private readonly IPastBuildService? _service;
     private readonly IPastBuildDialogs? _dialogs;
     private readonly Func<string, string, Task<bool>>? _ensureTrusted;
+    private readonly Func<string, bool>? _isTrusted;
     private readonly object _logGate = new();
     private readonly List<string> _logPending = [];
     private bool _logScheduled;
@@ -50,8 +51,11 @@ public sealed partial class PastBuildViewModel : ObservableObject, IDisposable
 
     /// <param name="ensureTrusted">The trust gate: folder and reason to answer.</param>
     /// <param name="sync">Whose list of tags can ask for a build.</param>
-    public PastBuildViewModel(IPastBuildService service, IPastBuildDialogs dialogs, Func<string, string, Task<bool>>? ensureTrusted = null, IGitSyncService? sync = null)
+    /// <param name="isTrusted">Whether a folder is trusted already (null: never), without asking.</param>
+    public PastBuildViewModel(IPastBuildService service, IPastBuildDialogs dialogs, Func<string, string, Task<bool>>? ensureTrusted = null, IGitSyncService? sync = null,
+        Func<string, bool>? isTrusted = null)
     {
+        _isTrusted = isTrusted;
         if (sync is not null) sync.PastBuildRequested += (_, v) => _ = StartAsync(v.Revision, v.Label);
         _service = service;
         _dialogs = dialogs;
@@ -189,7 +193,10 @@ public sealed partial class PastBuildViewModel : ObservableObject, IDisposable
         try
         {
             var run = false;
-            if (copy.Project.Commands.Count > 0)
+            // The commands today's project runs too, in a project the user trusts, need no new answer.
+            var unasked = copy.Project.Commands.Count > 0 && copy.CommandsAsToday && _isTrusted?.Invoke(version.Context.ProjectFolder) == true;
+            if (unasked) run = true;
+            else if (copy.Project.Commands.Count > 0)
             {
                 var answer = await _dialogs!.AskCommandsAsync(label, copy.Project.Commands).ConfigureAwait(true);
                 if (answer == PastCommandsAnswer.Cancel) throw new OperationCanceledException();
@@ -201,7 +208,7 @@ public sealed partial class PastBuildViewModel : ObservableObject, IDisposable
 
             SetMessage(Tr.Get("Past_Step_Comparing"));
             var comparison = _comparison = await _service.CompareAsync(copy, ct).ConfigureAwait(true);
-            FillNotes(copy, comparison, run);
+            FillNotes(copy, comparison, run, unasked);
             FillTotals(comparison, null);
             foreach (var row in comparison.Report?.Surveys ?? []) Surveys.Add(ReportSurveyItem.From(row));
             HasSurveys = Surveys.Count > 0;
@@ -297,7 +304,7 @@ public sealed partial class PastBuildViewModel : ObservableObject, IDisposable
         HasTotals = true;
     }
 
-    private void FillNotes(PastBuildCopy copy, PastComparison c, bool commandsRun)
+    private void FillNotes(PastBuildCopy copy, PastComparison c, bool commandsRun, bool unasked)
     {
         void Note(string key, params object[] args) => Notes.Add(new ReportLineItem(string.Format(Tr.Culture, Tr.Get(key), args)));
         var project = copy.Project;
@@ -317,7 +324,7 @@ public sealed partial class PastBuildViewModel : ObservableObject, IDisposable
             Note("Past_Note_Saved");
         }
         foreach (var r in project.Redirected) Note("Past_Note_RedirectedFmt", r.Requested, r.From, r.Line);
-        if (project.Commands.Count > 0) Note(commandsRun ? "Past_Note_CommandsRunFmt" : "Past_Note_CommandsLeftOutFmt", project.Commands.Count);
+        if (project.Commands.Count > 0) Note(unasked ? "Past_Note_CommandsAsTodayFmt" : commandsRun ? "Past_Note_CommandsRunFmt" : "Past_Note_CommandsLeftOutFmt", project.Commands.Count);
         if (project.TemporaryFolderIgnored) Note("Past_Note_TemporaryFolder");
         foreach (var e in project.External) Note("Past_Note_ExternalFmt", e);
         if (c.ThenUnread.Count > 0) Note("Past_Note_UnreadThenFmt", string.Join(", ", c.ThenUnread));

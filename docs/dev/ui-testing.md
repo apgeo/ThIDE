@@ -70,7 +70,8 @@ race the UI.
 
 ## Local history scenario
 
-`LocalHistoryUiTests` works in a folder without git: a save, the timeline (`#LocalHistory.Window`, rows
+`LocalHistoryUiTests` works in a folder without git: it turns local history on
+(`#LocalHistory.TurnOn`; off by default), then a save, the timeline (`#LocalHistory.Window`, rows
 as `role:ListItem;name~:Before a save`), Compare, Restore, a file deleted outside ThIDE and brought back
 (`#MissingFiles.BringBack`), and Delete in Preferences (`#Preferences.LocalHistory.*`). The versions land in
 the throw-away profile.

@@ -167,9 +167,17 @@ public sealed record AppSettings
     /// <summary>The Git log file; empty for logs/git.log in the user data folder.</summary>
     public string GitLogFilePath { get; init; } = "";
 
+    /// <summary>The project folders whose History shows all branches (full paths).</summary>
+    public IReadOnlyList<string> GitHistoryAllBranches { get; init; } = Array.Empty<string>();
+    /// <summary>History lists newest first across the branches; off: each branch's commits together.</summary>
+    public bool GitHistoryByDate { get; init; }
+
     // ---- local history (Preferences ▸ Local History) ----
-    /// <summary>Keep a copy of the project's files at every save, in ThIDE's own data folder (on by default).</summary>
-    public bool LocalHistoryEnabled { get; init; } = true;
+    /// <summary>Keep a copy of the project's files at every save, in ThIDE's own data folder (off by default).
+    /// A project in <see cref="LocalHistoryByProject"/> has its own answer.</summary>
+    public bool LocalHistoryEnabled { get; init; }
+    /// <summary>Local history on or off for single projects (full folder path), whatever <see cref="LocalHistoryEnabled"/> says.</summary>
+    public IReadOnlyDictionary<string, bool> LocalHistoryByProject { get; init; } = new Dictionary<string, bool>();
     /// <summary>Versions older than this many days are removed.</summary>
     public int LocalHistoryDays { get; init; } = 30;
     /// <summary>All local histories together may take this many megabytes.</summary>

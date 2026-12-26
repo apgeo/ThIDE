@@ -136,7 +136,8 @@ Therion projects are trees of `input`/`source` includes. In the editor:
 
 ## Earlier versions of a file
 
-Every save keeps the earlier version. **File → Local History…** lists them, compares them with the text
+With local history turned on, every save keeps the earlier version. **File → Local History…** turns it
+on for the project, lists the versions, compares them with the text
 you have now and puts one back. See [Local history](27-local-history.md).
 
 ## Handing a scrap to Mapiah

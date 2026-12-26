@@ -26,7 +26,7 @@ public sealed class LocalHistoryServiceTests : IAsyncLifetime
     private const string Second = "survey cave\n  # second\nendsurvey\n";
 
     private readonly TempDir _dir = new();
-    private readonly FakeSettings _settings = new();
+    private readonly FakeSettings _settings = new();   // local history is turned on in the constructor: it is off by default
     private readonly WorkspaceSessionService _session;
     private readonly DocumentService _documents;
     private readonly LocalHistoryService _history;
@@ -37,6 +37,7 @@ public sealed class LocalHistoryServiceTests : IAsyncLifetime
     {
         _file = _dir.Write("cave/cave.th", First);
         _dir.Write("cave/main.thconfig", "encoding utf-8\nsource cave.th\n");
+        _settings.Save(_settings.Current with { LocalHistoryEnabled = true });
         _session = new WorkspaceSessionService(new StubSniffer(), _settings);
         _documents = new DocumentService(new StubResolver(), _session, _settings);
         _history = new LocalHistoryService(_settings, _session, _documents, null, null, Path.Combine(_dir.Path, "history"), freeBytes: _ => _free);
@@ -225,6 +226,61 @@ public sealed class LocalHistoryServiceTests : IAsyncLifetime
         _settings.Save(_settings.Current with { LocalHistoryEnabled = false });
         await SaveAsync("survey cave\nendsurvey\n");
         Assert.Equal(2, (await HistoryAsync()).Length);
+    }
+
+    [Fact]
+    public async Task A_project_can_have_it_on_or_off_whatever_the_others_have()
+    {
+        _settings.Save(_settings.Current with { LocalHistoryEnabled = false });
+        await SaveAsync(Second);
+        Assert.Empty(await HistoryAsync());
+        Assert.False(_history.IsOn);
+
+        var window = new LocalHistoryViewModel(_history, _file);
+        await window.RefreshAsync();
+        Assert.True(window.IsOff);
+        window.TurnOnCommand.Execute(null);
+        Assert.False(window.IsOff);
+        Assert.True(_history.IsOn);
+        Assert.False(_settings.Current.LocalHistoryEnabled);
+        await SaveAsync(First);
+        Assert.Equal(["Save " + First, "Save< " + Second], await HistoryAsync());
+
+        // In Preferences: off for this project while the others have it, then back to what they have.
+        var vm = new LocalHistoryPreferencesViewModel(_settings, _history);
+        Assert.Equal((false, 1), (vm.Enabled, vm.ProjectChoice));
+        (vm.Enabled, vm.ProjectChoice) = (true, 2);
+        vm.Apply();
+        Assert.False(_history.IsOn);
+        vm.ProjectChoice = 0;
+        vm.Apply();
+        Assert.True(_history.IsOn);
+        Assert.Empty(_settings.Current.LocalHistoryByProject);
+    }
+
+    [Fact]
+    public async Task Sketches_edited_in_another_program_are_recorded_each_time()
+    {
+        var sketch = _dir.Write("cave/plan.th2", "encoding utf-8\nscrap a\nendscrap\n");
+        await File.WriteAllTextAsync(_file, "survey cave\n  input plan.th2\nendsurvey\n");
+        Assert.True(await _session.SetActiveThconfigAsync(Path.Combine(_dir.Path, "cave", "main.thconfig")));
+        await _history.KeepBeforeOutsideEditAsync(sketch);
+        foreach (var name in new[] { "b", "c" })
+        {
+            await File.WriteAllTextAsync(sketch, $"encoding utf-8\nscrap {name}\nendscrap\n");
+            _session.FileEventForTests(sketch);
+            _session.FileEventForTests(sketch);   // the same change told twice
+        }
+        // Being written: nothing in it yet.
+        await File.WriteAllTextAsync(sketch, "");
+        _session.FileEventForTests(sketch);
+        // Other files are not recorded until ThIDE or git changes them.
+        await File.WriteAllTextAsync(_file, "survey cave\n  # elsewhere\n  input plan.th2\nendsurvey\n");
+        _session.FileEventForTests(_file);
+
+        Assert.Equal(["Outside scrap c", "Outside scrap b", "Outside< scrap a"], (await _history.HistoryOfAsync(sketch))
+            .Select(i => i.Entry.Cause + (i.Entry.Before ? "< " : " ") + Encoding.UTF8.GetString(i.Read()!).Split('\n')[1]));
+        Assert.Empty(await HistoryAsync());
     }
 
     // ---- restored tabs that are not loaded yet -----------------------------------------------------
@@ -420,6 +476,6 @@ public sealed class LocalHistoryServiceTests : IAsyncLifetime
     public void The_defaults_are_the_documented_ones()
     {
         var o = LocalHistoryService.Options(AppSettings.Default);
-        Assert.Equal(new LocalHistoryOptions(true, TimeSpan.FromDays(30), 500L << 20, 10L << 20), o);
+        Assert.Equal(new LocalHistoryOptions(false, TimeSpan.FromDays(30), 500L << 20, 10L << 20), o);
     }
 }

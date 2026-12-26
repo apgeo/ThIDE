@@ -26,8 +26,8 @@ public sealed class HistoryGraphPiecesTests
                 ("origin/main", GitRefKind.RemoteBranch, "ccc", false), ("v1", GitRefKind.Tag, "aaa", false)],
             snap.Refs.Select(r => (r.Name, r.Kind, r.Oid, r.IsCurrent)));
         Assert.Equal("ccc", snap.UpstreamOid);
-        Assert.Equal(["aaa"], snap.Tips(false));
-        Assert.Equal(["aaa", "bbb", "ccc"], snap.Tips(true));
+        Assert.Equal(["aaa", "ccc"], snap.Tips(false));   // with what waits on the remote
+        Assert.Equal(["aaa", "bbb", "ccc"], snap.Tips(true).Order());
     }
 
     [Theory]
@@ -157,13 +157,50 @@ public sealed class HistoryGraphIntegrationTests : IDisposable
     {
         var graph = await OpenAsync(Project());
         Assert.Equal(["North 2@0<0", "Merge branch 'trip'@0<0<1", "South 2@1<1", "North 1@0<0", "South 1@1<1", "Start@0"],
-            (await RowsAsync(graph, HistoryQuery.Everything)).Select(s => s.Replace(" into main", "")));
+            (await RowsAsync(graph, HistoryQuery.Everything with { Order = HistoryOrder.ByDate })).Select(s => s.Replace(" into main", "")));
         Assert.Equal(["North 2@0<0", "Idea@1<1"], (await RowsAsync(graph, HistoryQuery.Everything with { AllBranches = true })).Take(2));
 
         var refs = await graph.RefsAsync();
         Assert.Equal("main", refs.CurrentBranch!.Name);
         Assert.Equal(["idea", "main", "trip", "season"], refs.Refs.Select(r => r.Name));
         Assert.True(refs.SameAs(await graph.RefsAsync()));
+    }
+
+    [GitFact]
+    public async Task By_branch_keeps_a_line_of_work_together()
+    {
+        var graph = await OpenAsync(Project());
+        var subjects = (await RowsAsync(graph, HistoryQuery.Everything)).Select(s => s[..s.IndexOf('@')]).ToList();
+        Assert.Equal(6, subjects.Count);
+        Assert.Equal("Start", subjects[^1]);
+        Assert.Equal(1, Math.Abs(subjects.IndexOf("South 2") - subjects.IndexOf("South 1")));
+    }
+
+    [GitFact]
+    public async Task The_current_branch_shows_what_waits_for_it_on_the_remote()
+    {
+        var dir = Project();
+        Git(dir, "remote", "add", "origin", "https://example.invalid/cave.git");
+        Git(dir, "switch", "-q", "-c", "theirs");
+        Commit(dir, "From a teammate", "north/n.th");
+        Git(dir, "update-ref", "refs/remotes/origin/main", "theirs");
+        Git(dir, "switch", "-q", "main");
+        Git(dir, "branch", "-q", "-D", "theirs");
+        Commit(dir, "Mine", "south/a.th");
+        Git(dir, "branch", "-q", "--set-upstream-to=origin/main");
+        var graph = await OpenAsync(dir);
+
+        var refs = await graph.RefsAsync();
+        var index = await graph.IndexAsync(HistoryQuery.Everything, refs);
+        var page = await graph.PageAsync(index, 0, 100);
+        var waiting = page.Single(p => p.Entry.Subject == "From a teammate");
+        Assert.Equal(1, waiting.Row.Lane);
+        Assert.Equal(0, page.Single(p => p.Entry.Subject == "Mine").Row.Lane);
+        Assert.DoesNotContain(page, p => p.Entry.Subject == "Idea");
+        var marks = await graph.MarksAsync(refs, allBranches: false);
+        Assert.Equal([waiting.Entry.Oid], marks.NotPulled);
+        Assert.Equal([waiting.Entry.Oid], marks.Elsewhere);
+        Assert.Contains("From a teammate", (await RowsAsync(graph, Path_("north/n.th", true))).Select(s => s[..s.IndexOf('@')]));
     }
 
     [GitFact]

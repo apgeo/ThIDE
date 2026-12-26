@@ -4,6 +4,12 @@ What a consumer of this library can notice, newest first. Each entry says what c
 and what to do. Entries also cover behaviour that reaches you through `Therion.Syntax` and
 `Therion.Semantics`, which this library is built on.
 
+## 2026-12 — local history of sketches edited elsewhere
+
+### Additions
+- `LocalHistoryRecorder.ChangedOutside` records a file another program wrote; `FileChangeCause.Outside`.
+  Migration: none, unless you switch over every `FileChangeCause`.
+
 ## 2026-12 — Therion 6.4.2
 
 ### Additive API

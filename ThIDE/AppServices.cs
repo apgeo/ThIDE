@@ -194,7 +194,10 @@ internal static class AppServices
         services.AddSingleton<IMapiahLinkService>(sp => new MapiahLinkService(
             sp.GetRequiredService<IAppSettingsService>(), sp.GetRequiredService<IMapiahService>(),
             sp.GetRequiredService<IDocumentService>(), sp.GetRequiredService<IWorkspaceSession>(),
-            sp.GetService<ILogService>(), git: sp.GetService<IGitService>(), survey: sp.GetService<IGitSurveyService>()));
+            sp.GetService<ILogService>(), git: sp.GetService<IGitService>(), survey: sp.GetService<IGitSurveyService>())
+        {
+            BeforeEdit = file => sp.GetRequiredService<ILocalHistoryService>().KeepBeforeOutsideEditAsync(file),
+        });
         services.AddSingleton(sp => new Therion.Build.Mapiah.MapiahUpdater(
             MapiahHttp.Value, sp.GetRequiredService<IExternalToolLocator>(),
             sp.GetRequiredService<Therion.Build.Mapiah.MapiahManagedStore>(), new Therion.Build.Mapiah.ProcessMapiahCommandRunner())
@@ -380,7 +383,8 @@ internal static class AppServices
         services.AddSingleton<ConflictsViewModel>(sp => sp.GetRequiredService<SourceControlViewModel>().Conflicts);
         services.AddSingleton<ViewModels.Docking.SourceControlToolViewModel>();
         services.AddSingleton<ViewModels.Docking.ConflictsToolViewModel>();
-        services.AddSingleton<HistoryViewModel>(sp => new HistoryViewModel(sp.GetRequiredService<IGitService>(), sp.GetService<IGitSyncService>()));
+        services.AddSingleton<HistoryViewModel>(sp => new HistoryViewModel(sp.GetRequiredService<IGitService>(), sp.GetService<IGitSyncService>(),
+            sp.GetRequiredService<IAppSettingsService>()));
         services.AddSingleton<ViewModels.Docking.HistoryToolViewModel>();
         services.AddSingleton<ChangeReportViewModel>(sp => new ChangeReportViewModel(sp.GetRequiredService<IGitSurveyService>(), sp.GetService<IGitSyncService>(),
             sp.GetService<IPassageHighlightService>()));
@@ -389,7 +393,8 @@ internal static class AppServices
         services.AddSingleton<IPastBuildService>(sp => new PastBuildService(sp.GetRequiredService<IGitSurveyService>(),
             sp.GetRequiredService<IAppSettingsService>(), sp.GetRequiredService<IWorkspaceSession>(), sp.GetRequiredService<ITherionCompiler>()));
         services.AddSingleton<PastBuildViewModel>(sp => new PastBuildViewModel(sp.GetRequiredService<IPastBuildService>(),
-            sp.GetRequiredService<IPastBuildDialogs>(), sp.GetRequiredService<IWorkspaceTrustService>().EnsureTrustedAsync, sp.GetService<IGitSyncService>()));
+            sp.GetRequiredService<IPastBuildDialogs>(), sp.GetRequiredService<IWorkspaceTrustService>().EnsureTrustedAsync, sp.GetService<IGitSyncService>(),
+            folder => sp.GetRequiredService<IWorkspaceTrustService>().Get(folder) == TrustState.Trusted));
         services.AddSingleton<ViewModels.Docking.PastBuildToolViewModel>();
         services.AddSingleton<GitLogViewModel>(sp => new GitLogViewModel(sp.GetRequiredService<Therion.Vcs.GitCommandLog>()));
         services.AddSingleton<ViewModels.Docking.GitLogToolViewModel>();

@@ -356,6 +356,8 @@
   <data name="LocalHistory_MissingMenu" xml:space="preserve"><value>Fișiere șterse sau redenumite…</value></data>
   <data name="LocalHistory_WindowTitleFmt" xml:space="preserve"><value>Istoric local: {0}</value></data>
   <data name="LocalHistory_HeaderFmt" xml:space="preserve"><value>Versiunile fișierului {0}</value></data>
+  <data name="LocalHistory_Off" xml:space="preserve"><value>Istoricul local este oprit pentru acest proiect: nu se păstrează versiuni noi.</value></data>
+  <data name="LocalHistory_TurnOn" xml:space="preserve"><value>Pornește pentru acest proiect</value></data>
   <data name="LocalHistory_Rows" xml:space="preserve"><value>Versiuni, cele mai noi primele</value></data>
   <data name="LocalHistory_IsCurrent" xml:space="preserve"><value>Fișierul acum</value></data>
   <data name="LocalHistory_CompareCurrent" xml:space="preserve"><value>Compară cu versiunea curentă</value></data>
@@ -367,7 +369,7 @@
   <data name="LocalHistory_ShowVersions" xml:space="preserve"><value>Arată versiunile…</value></data>
   <data name="LocalHistory_Now" xml:space="preserve"><value>Acum</value></data>
   <data name="LocalHistory_NowGone" xml:space="preserve"><value>Acum (fișierul nu mai există)</value></data>
-  <data name="LocalHistory_Empty" xml:space="preserve"><value>Încă nu există versiuni ale acestui fișier. Se păstrează câte una la fiecare salvare, dacă istoricul local este pornit și fișierul nu depășește limita de dimensiune (Setări ▸ Istoric local).</value></data>
+  <data name="LocalHistory_Empty" xml:space="preserve"><value>Încă nu există versiuni ale acestui fișier. Cât timp istoricul local este pornit, se păstrează câte una la fiecare salvare, dacă fișierul nu depășește limita de dimensiune (Setări ▸ Istoric local).</value></data>
   <data name="LocalHistory_Binary" xml:space="preserve"><value>Această versiune nu este text, deci nu poate fi comparată. Poate fi restaurată.</value></data>
   <data name="LocalHistory_ReadFailedFmt" xml:space="preserve"><value>Istoricul local nu a putut fi citit: {0}</value></data>
   <data name="LocalHistory_NoProject" xml:space="preserve"><value>Deschideți mai întâi un proiect.</value></data>
@@ -387,8 +389,12 @@
   <data name="LocalHistory_RestoredFmt" xml:space="preserve"><value>{0} a revenit la versiunea din {1}. Pentru a anula, restaurați versiunea de dinainte.</value></data>
   <data name="LocalHistory_BroughtBackFmt" xml:space="preserve"><value>{0} a fost readus, cu versiunea din {1}.</value></data>
   <data name="Pref_LocalHistory" xml:space="preserve"><value>Istoric local</value></data>
-  <data name="Pref_LocalHistory_Enabled" xml:space="preserve"><value>Păstrează o versiune a fișierelor proiectului la fiecare salvare</value></data>
-  <data name="Pref_LocalHistory_Help" xml:space="preserve"><value>De asemenea înainte ca ThIDE să suprascrie sau să șteargă un fișier și înainte ca git să îl modifice. Funcționează cu sau fără git. Se deschide cu Istoric local din meniul Fișier sau din meniul contextual al unui fișier. Oprirea păstrează versiunile existente.</value></data>
+  <data name="Pref_LocalHistory_Enabled" xml:space="preserve"><value>Păstrează versiuni ale fișierelor din toate proiectele, la fiecare salvare</value></data>
+  <data name="Pref_LocalHistory_ThisProject" xml:space="preserve"><value>Pentru proiectul deschis:</value></data>
+  <data name="Pref_LocalHistory_AsAbove" xml:space="preserve"><value>Ca mai sus</value></data>
+  <data name="Pref_LocalHistory_ProjectOn" xml:space="preserve"><value>Păstrează versiuni</value></data>
+  <data name="Pref_LocalHistory_ProjectOff" xml:space="preserve"><value>Nu păstra versiuni</value></data>
+  <data name="Pref_LocalHistory_Help" xml:space="preserve"><value>De asemenea înainte ca ThIDE să suprascrie sau să șteargă un fișier, înainte ca git să îl modifice și când alt program modifică o schiță (.th2). Funcționează cu sau fără git. Se deschide cu Istoric local din meniul Fișier sau din meniul contextual al unui fișier. Oprirea păstrează versiunile existente.</value></data>
   <data name="Pref_LocalHistory_Privacy" xml:space="preserve"><value>Versiunile sunt copii complete ale fișierelor topografice, inclusiv coordonate și note. Sunt păstrate în afara proiectului, necriptate, pe acest calculator și rămân acolo după ce ștergeți sau mutați proiectul, până când devin prea vechi sau le ștergeți aici.</value></data>
   <data name="Pref_LocalHistory_FolderFmt" xml:space="preserve"><value>Păstrate în: {0}</value></data>
   <data name="Pref_LocalHistory_Days" xml:space="preserve"><value>Păstrează versiunile (zile)</value></data>
@@ -422,6 +428,8 @@
   <data name="LocalHistory_Before_Restore" xml:space="preserve"><value>Înainte de o restaurare</value></data>
   <data name="LocalHistory_Cause_Delete" xml:space="preserve"><value>Șters</value></data>
   <data name="LocalHistory_Before_Delete" xml:space="preserve"><value>Înainte de ștergere</value></data>
+  <data name="LocalHistory_Cause_Outside" xml:space="preserve"><value>Modificat de alt program</value></data>
+  <data name="LocalHistory_Before_Outside" xml:space="preserve"><value>Înainte de deschiderea în alt program</value></data>
   <data name="LocalHistory_Cause_Unsaved" xml:space="preserve"><value>Text nesalvat din editor</value></data>
   <data name="LocalHistory_Before_Unsaved" xml:space="preserve"><value>Text nesalvat din editor</value></data>
   <!-- Main window: extra menus, continued -->
@@ -1689,7 +1697,7 @@ Instalați Mapiah de pe pagina sa de versiuni, apoi setați calea către {0} în
   <data name="Trust_ReasonHooks" xml:space="preserve"><value>definește hook-uri</value></data>
   <data name="Trust_ReasonTasks" xml:space="preserve"><value>definește sarcini</value></data>
   <data name="Trust_ReasonMacros" xml:space="preserve"><value>definește macrouri</value></data>
-  <data name="Trust_ReasonSystemCommands" xml:space="preserve"><value>un asistent a cerut compilarea lui, iar thconfig-ul său rulează comenzi system</value></data>
+  <data name="Trust_ReasonSystemCommands" xml:space="preserve"><value>un asistent a cerut compilarea lui, iar thconfig-ul sau therion.ini rulează comenzi</value></data>
   <data name="Trust_Skipped" xml:space="preserve"><value>S-au omis comenzile proiectului: dosarul nu este de încredere</value></data>
   <data name="Trust_SkippedDetail" xml:space="preserve"><value>{0} nu au fost rulate.</value></data>
   <data name="Trust_TrustAction" xml:space="preserve"><value>Am încredere…</value></data>
@@ -3574,7 +3582,11 @@ Nu le mai urmăriți? Rămân pe acest calculator, dar următorul commit le scoa
   <data name="Git_History_CurrentBranch" xml:space="preserve"><value>Ramura curentă</value></data>
   <data name="Git_History_AllBranches" xml:space="preserve"><value>Toate ramurile</value></data>
   <data name="Git_History_BranchChoice" xml:space="preserve"><value>Ramurile arătate</value></data>
-  <data name="Git_History_BranchChoiceTip" xml:space="preserve"><value>Arată doar ce conține ramura curentă sau toate ramurile și etichetele</value></data>
+  <data name="Git_History_BranchChoiceTip" xml:space="preserve"><value>Arată ramura curentă, cu ce o așteaptă în depozitul la distanță, sau toate ramurile și etichetele. Alegerea se ține minte pentru fiecare proiect.</value></data>
+  <data name="Git_History_Order" xml:space="preserve"><value>Ordinea commiturilor</value></data>
+  <data name="Git_History_OrderTip" xml:space="preserve"><value>Ține la un loc commiturile fiecărei ramuri sau arată întâi cele mai noi, indiferent de ramură</value></data>
+  <data name="Git_History_OrderByBranch" xml:space="preserve"><value>Pe ramuri</value></data>
+  <data name="Git_History_OrderByDate" xml:space="preserve"><value>După dată</value></data>
   <data name="Git_History_Filter" xml:space="preserve"><value>Filtru</value></data>
   <data name="Git_History_FilterTip" xml:space="preserve"><value>Arată doar unele commituri: după fișier sau dosar, autor ori cuvinte din mesaj. Când îl închideți, se arată din nou toate.</value></data>
   <data name="Git_History_FilterPath" xml:space="preserve"><value>Fișier sau dosar</value></data>
@@ -4366,6 +4378,7 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Past_Note_Saved" xml:space="preserve"><value>Numerele de azi sunt citite din fișiere, așa cum sunt salvate.</value></data>
   <data name="Past_Note_RedirectedFmt" xml:space="preserve"><value>{0} ({1}, linia {2}) duce în afara copiei proiectului; fișierul a fost scris în dosarul temporar.</value></data>
   <data name="Past_Note_CommandsLeftOutFmt" xml:space="preserve"><value>Comenzi omise: {0}.</value></data>
+  <data name="Past_Note_CommandsAsTodayFmt" xml:space="preserve"><value>Comenzi rulate fără întrebare, pentru că aveți încredere în acest proiect, iar el le rulează și azi pe aceleași: {0}.</value></data>
   <data name="Past_Note_CommandsRunFmt" xml:space="preserve"><value>Comenzi ale versiunii vechi care au rulat: {0}.</value></data>
   <data name="Past_Note_TemporaryFolder" xml:space="preserve"><value>Dosarul temporar stabilit în therion.ini al proiectului nu a fost folosit.</value></data>
   <data name="Past_Note_ExternalFmt" xml:space="preserve"><value>{0} este în afara depozitului și a fost citit așa cum este azi.</value></data>
@@ -4380,7 +4393,7 @@ Faceți commit pentru ștergere ca să opriți compilarea pe server.</value></da
   <data name="Past_ConfigurationFmt" xml:space="preserve"><value>{0} are mai multe. Alegeți-l pe cel de compilat:</value></data>
   <data name="Past_CommandsTitle" xml:space="preserve"><value>Versiunea veche rulează comenzi</value></data>
   <data name="Past_CommandsFmt" xml:space="preserve"><value>Compilarea versiunii {0} ar rula aceste comenzi pe calculatorul dumneavoastră:</value></data>
-  <data name="Past_CommandsWarning" xml:space="preserve"><value>Ele rulează cu drepturile dumneavoastră și pot schimba fișiere din afara dosarului temporar, inclusiv hărțile de azi. Încrederea acordată proiectului de azi nu le acoperă. Fără ele, hărțile și modelele se compilează la fel.</value></data>
+  <data name="Past_CommandsWarning" xml:space="preserve"><value>Ele rulează cu drepturile dumneavoastră și pot schimba fișiere din afara dosarului temporar, inclusiv hărțile de azi. ThIDE nu întreabă când aveți încredere în proiectul de azi și acesta rulează aceleași comenzi. Fără ele, hărțile și modelele se compilează la fel.</value></data>
   <data name="Past_CommandsWithout" xml:space="preserve"><value>Compilează fără ele</value></data>
   <data name="Past_CommandsRun" xml:space="preserve"><value>Rulează-le</value></data>
   <data name="Past_TrustReason" xml:space="preserve"><value>ați cerut rularea comenzilor unei versiuni mai vechi a lui</value></data>

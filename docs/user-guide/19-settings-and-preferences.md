@@ -238,7 +238,7 @@ before anything is installed. ThIDE keeps the previous version, so **Roll back**
 
 ## Local History
 
-On or off, how long versions are kept, how much space they may take, the largest file kept, the space
+On or off (off by default) for all projects and for the open one, how long versions are kept, how much space they may take, the largest file kept, the space
 used, and **Delete Local History** for this project or for all. The versions are full copies of your
 survey files, coordinates included, kept outside the project on this computer. See
 [Local history](27-local-history.md#settings-and-deleting-it).

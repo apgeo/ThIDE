@@ -34,13 +34,16 @@ public sealed record PastVersion(GitSurveyContext Context, string Oid, string La
 }
 
 /// <summary>The files of an old version in a temporary folder, ready to be compiled; disposing removes them.</summary>
-public sealed class PastBuildCopy(PastVersion version, string entry, PastBuildFolder folder, IsolatedProject project) : IDisposable
+public sealed class PastBuildCopy(PastVersion version, string entry, PastBuildFolder folder, IsolatedProject project, bool commandsAsToday = false) : IDisposable
 {
     public PastVersion Version { get; } = version;
     /// <summary>The configuration built (repository path).</summary>
     public string Entry { get; } = entry;
     public PastBuildFolder Folder { get; } = folder;
     public IsolatedProject Project { get; } = project;
+    /// <summary>Every command the old version would run is one today's configuration of the same name runs too,
+    /// and the files the commands name are as they are today.</summary>
+    public bool CommandsAsToday { get; } = commandsAsToday;
     public void Dispose() => Folder.Dispose();
 }
 
@@ -196,7 +199,8 @@ public sealed class PastBuildService : IPastBuildService
                     _ => MissingInputReason.SymbolicLink,
                 }),
             }, ct), ct).ConfigureAwait(false);
-            return new PastBuildCopy(version, entry, folder, project);
+            var asToday = await Task.Run(() => CommandsAsToday(project, export.Folder, version.Context.Repository.TopLevel, entry, ct), ct).ConfigureAwait(false);
+            return new PastBuildCopy(version, entry, folder, project, asToday);
         }
         catch (Exception ex)
         {
@@ -205,6 +209,35 @@ public sealed class PastBuildService : IPastBuildService
                 throw new PastBuildException(string.Format(Tr.Culture, Tr.Get("Past_CannotCheckFmt"), entry));
             throw;
         }
+    }
+
+    private static readonly char[] CommandSeparators = [' ', '\t', '\n', '\r', '"', '\'', '`', ';', '|', '&', '(', ')', '<', '>', '=', ','];
+
+    /// <summary>See <see cref="PastBuildCopy.CommandsAsToday"/>. Anything that cannot be told apart for sure is "no".</summary>
+    private static bool CommandsAsToday(IsolatedProject then, string copy, string top, string entry, CancellationToken ct)
+    {
+        if (then.Commands.Count == 0 || !File.Exists(Full(top, entry))) return false;
+        try
+        {
+            // Read only: nothing is applied to today's files.
+            var today = IsolatedProject.Read(new IsolationSource { CopyRoot = top, Entry = entry }, ct).Commands
+                .Select(c => (c.Text, c.From)).ToHashSet();
+            if (!then.Commands.All(c => today.Contains((c.Text, c.From)))) return false;
+
+            // The same line can start another script: the files it names must be the same too. Therion runs
+            // the commands in the configuration's folder.
+            var (thenFolder, todayFolder) = (Path.GetDirectoryName(Full(copy, entry))!, Path.GetDirectoryName(Full(top, entry))!);
+            foreach (var word in then.Commands.SelectMany(c => c.Text.Split(CommandSeparators, StringSplitOptions.RemoveEmptyEntries)).Distinct(StringComparer.Ordinal))
+            {
+                if (Path.IsPathRooted(word)) continue;   // the same file then and now
+                var name = word.Replace('\\', '/');
+                var (old, now) = (Full(thenFolder, name), Full(todayFolder, name));
+                // One the old version does not have starts nothing (a map the command opens, say).
+                if (File.Exists(old) && (!File.Exists(now) || !File.ReadAllBytes(old).AsSpan().SequenceEqual(File.ReadAllBytes(now)))) return false;
+            }
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException or NotSupportedException) { return false; }
     }
 
     // ---- the comparison ------------------------------------------------------------------------

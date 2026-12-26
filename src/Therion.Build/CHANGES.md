@@ -1,5 +1,11 @@
 # Therion.Build — changes for consumers
 
+## 2026-12 — a project's therion.ini
+
+### Additive API
+- `ProjectInitFile.CommandsBeside` (`Therion.Build.Isolation`): the lines of the `therion.ini` beside a
+  configuration that name programs or a temporary folder. Migration: none.
+
 ## 2026-12 — Therion 6.4.2
 
 ### Behaviour

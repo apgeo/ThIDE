@@ -54,6 +54,33 @@ public class SystemCommandApprovalTests
         Assert.Equal(ToolErrorCodes.NotTrusted, result.Error?.Code);
     }
 
+    [Theory]
+    [InlineData("pdftex-path \"echo from-agent\"", true)]
+    [InlineData("\"identify-path\" ./tool", true)]
+    [InlineData("tmp-path /home/someone", true)]   // Therion deletes that folder when it ends
+    [InlineData("language ro\n# pdftex-path \"x\"\nunits metric", false)]
+    public async Task A_therion_ini_beside_the_project_gates_the_build(string ini, bool gated)
+    {
+        using var fixture = FixtureWorkspace.Create();
+        File.WriteAllText(Path.Combine(Path.GetDirectoryName(fixture.Thconfig)!, "therion.ini"), ini + "\n");
+        File.WriteAllText(fixture.PathTo("alone.th"), "survey alone\nendsurvey\n");
+        var host = new WorkspaceHost();
+        await host.LoadAsync(fixture.Thconfig);
+        foreach (var entry in new[] { null, "alone.th" })   // a survey file on its own reads the same therion.ini
+        {
+            var compiler = new RecordingCompiler();
+            var result = await new BuildTools(host, compiler, new RecordingApproval(approve: false)).RunBuild(entry);
+            Assert.Equal(gated, compiler.CompiledPath is null);
+            Assert.Equal(gated ? ToolErrorCodes.NotTrusted : null, result.Error?.Code);
+        }
+        if (gated)
+        {
+            var compiler = new RecordingCompiler();
+            await new BuildTools(host, compiler, new RecordingApproval(approve: true)).RunBuild();
+            Assert.NotNull(compiler.CompiledPath);
+        }
+    }
+
     [Fact]
     public async Task The_headless_services_do_not_run_system_commands_unasked()
     {
