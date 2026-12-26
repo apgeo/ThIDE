@@ -10,6 +10,13 @@
         WindowStartupLocation="CenterOwner" CanResize="True">
     <DockPanel Margin="10">
         <TextBlock DockPanel.Dock="Top" Text="{Binding Header}" ToolTip.Tip="{Binding FilePath}" TextTrimming="PrefixCharacterEllipsis" Margin="0,0,0,8" />
+        <Border DockPanel.Dock="Top" BorderBrush="Gray" BorderThickness="1" CornerRadius="3" Padding="8,6" Margin="0,0,0,8" IsVisible="{Binding IsOff}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="{l:Loc LocalHistory_TurnOn}" Command="{Binding TurnOnCommand}" Margin="8,0,0,0"
+                        AutomationProperties.AutomationId="LocalHistory.TurnOn" />
+                <TextBlock Text="{l:Loc LocalHistory_Off}" TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.AutomationId="LocalHistory.Off" />
+            </DockPanel>
+        </Border>
         <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" ItemSpacing="6" LineSpacing="6">
             <Button Content="{l:Loc LocalHistory_CompareCurrent}" Command="{Binding CompareWithCurrentCommand}" AutomationProperties.AutomationId="LocalHistory.CompareCurrent" />
             <Button Content="{l:Loc LocalHistory_ComparePair}" Command="{Binding ComparePairCommand}" ToolTip.Tip="{l:Loc LocalHistory_ComparePairTip}"

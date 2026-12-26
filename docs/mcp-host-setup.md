@@ -89,15 +89,17 @@ can make a model call it. If you are pointing a local model at a project you car
 
 A thconfig can contain `system` lines: shell commands Therion runs while it builds. A model with the
 write tools can add such a line and then ask for a build, so `run_build` refuses to compile a thconfig
-that has one (or that pulls in, with `input`, a config fragment that has one). It answers `not_trusted`
-and runs nothing.
+that has one (or that pulls in, with `input`, a config fragment that has one). A `therion.ini` in the
+thconfig's folder counts the same when it names programs or their options (`pdftex-path` and the like) or
+a `tmp-path`, a folder Therion deletes when it ends: Therion reads that file first. `run_build` answers
+`not_trusted` and runs nothing.
 
 ```bash
 therion-mcp --workspace /caves/pestera/project.thconfig --allow-system-commands
 ```
 
 `--allow-system-commands` lifts that refusal for the whole session. Add it only for a project you trust,
-whose `system` lines you have read. `therion-mcp call` and `therion-mcp macro run` accept the same option.
+whose `system` lines and `therion.ini` you have read. `therion-mcp call` and `therion-mcp macro run` accept the same option.
 Inside ThIDE there is no option: an agent's build of such a thconfig asks whether you trust the folder,
 the same question hooks and tasks ask.
 
@@ -389,7 +391,8 @@ List-returning tools page with `offset`/`limit` and report `total` plus `truncat
   written, and rolled back if a later write fails. Files keep their encoding, including a `.th` that
   declares `encoding iso-8859-1`; a character that encoding cannot hold stops the write instead of
   quietly becoming `?`.
-- **No shell commands unasked.** A build whose thconfig has `system` lines is refused unless the server
+- **No shell commands unasked.** A build whose thconfig has `system` lines, or whose `therion.ini` names
+  programs, is refused unless the server
   was started with `--allow-system-commands` (see [System commands](#system-commands)).
 - **Creates never overwrite.** The scaffolds and `import_survey` refuse an existing target.
 - **Path jail.** Every path argument is canonicalized — symlinks and `..` resolved, component by
@@ -413,7 +416,7 @@ NOAA download. The error message names the three paths the server searches; put 
 the configured override, then the usual install locations, then `PATH`.
 
 **`run_build` says `not_trusted`.** The thconfig, or a fragment it pulls in with `input`, has `system`
-lines. Build it yourself, or restart the server with `--allow-system-commands` if you trust the project.
+lines, or the `therion.ini` beside it names programs or a temporary folder. Build it yourself, or restart the server with `--allow-system-commands` if you trust the project.
 
 **`render_status` says `failed` with `blenderNotFound`.** Blender 4.2 or later is not installed, or
 not where ThIDE looks: the path set in Preferences, then the usual install locations, then `PATH`. The

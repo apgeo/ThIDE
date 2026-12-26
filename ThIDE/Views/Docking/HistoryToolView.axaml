@@ -19,6 +19,13 @@
                         <ComboBoxItem Content="{l:Loc Git_History_CurrentBranch}" />
                         <ComboBoxItem Content="{l:Loc Git_History_AllBranches}" />
                     </ComboBox>
+                    <ComboBox SelectedIndex="{Binding History.OrderChoice}" ToolTip.Tip="{l:Loc Git_History_OrderTip}"
+                              FontSize="12" Padding="8,2" MinHeight="0" VerticalAlignment="Stretch"
+                              AutomationProperties.Name="{l:Loc Git_History_Order}"
+                              AutomationProperties.AutomationId="History.Order">
+                        <ComboBoxItem Content="{l:Loc Git_History_OrderByBranch}" />
+                        <ComboBoxItem Content="{l:Loc Git_History_OrderByDate}" />
+                    </ComboBox>
                     <ToggleButton Content="{l:Loc Git_History_Filter}" ToolTip.Tip="{l:Loc Git_History_FilterTip}"
                                   IsChecked="{Binding History.IsFilterOpen}"
                                   AutomationProperties.AutomationId="History.Filter" />

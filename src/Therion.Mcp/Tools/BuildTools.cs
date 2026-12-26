@@ -2,6 +2,7 @@ using System.ComponentModel;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 using Therion.Build;
+using Therion.Build.Isolation;
 using Therion.Core;
 using Therion.Processing.Abstractions;
 using Therion.Syntax;
@@ -57,8 +58,9 @@ public sealed class BuildTools(IWorkspaceHost host, ITherionCompiler compiler, I
                + "warnings, the files it wrote, and streams its output as progress while it runs. "
                + "This is the ground truth: get_diagnostics is ThIDE's own analysis, run_build is "
                + "Therion's verdict. It can take minutes on a large cave, and it can be cancelled. "
-               + "A thconfig with `system` lines runs shell commands; such a build needs the user's "
-               + "approval first, and fails with not_trusted when they decline.")]
+               + "A thconfig with `system` lines, or a therion.ini beside it that names programs, runs "
+               + "commands; such a build needs the user's approval first, and fails with not_trusted "
+               + "when they decline.")]
     public async Task<ToolResult<BuildResult>> RunBuild(
         [Description("Workspace-relative .thconfig or .th to compile. Defaults to the loaded entry point.")]
         string? entryPoint = null,
@@ -77,7 +79,7 @@ public sealed class BuildTools(IWorkspaceHost host, ITherionCompiler compiler, I
                 return Fail(ToolErrorCodes.FileNotFound, $"No such file: {entryPoint}");
         }
 
-        // `system` lines run shell commands; the host decides whether this build may run them.
+        // `system` lines and a project's therion.ini run commands; the host decides whether this build may run them.
         if (await CheckSystemCommandsAsync(approval, snapshot.Root, target, ct) is { } declined)
             return ToolResult<BuildResult>.Failure(declined);
 
@@ -173,7 +175,7 @@ public sealed class BuildTools(IWorkspaceHost host, ITherionCompiler compiler, I
     }
 
     /// <summary>
-    /// Null when a build of <paramref name="entryPoint"/> may start: it runs no <c>system</c> commands,
+    /// Null when a build of <paramref name="entryPoint"/> may start: it runs no commands of the project,
     /// or <paramref name="approval"/> allows them. Otherwise the <c>not_trusted</c> error to return
     /// instead of building. Every agent route to a build goes through this (run_build, and run_command's
     /// Build and Rebuild); no approval registered means no one agreed, so the build is refused.
@@ -186,13 +188,14 @@ public sealed class BuildTools(IWorkspaceHost host, ITherionCompiler compiler, I
         if (await approval.ApproveSystemCommandsAsync(root, entryPoint, commands, ct).ConfigureAwait(false)) return null;
         var name = WorkspacePaths.IsInside(root, entryPoint) ? WorkspacePaths.ToRelative(root, entryPoint) : entryPoint;
         return new ToolError(ToolErrorCodes.NotTrusted,
-            $"'{name}' runs {commands.Count} system command(s) while it builds. Nothing was run. {approval.DeclinedReason}");
+            $"'{name}' runs {commands.Count} command(s) of the project while it builds (`system` lines, or lines of its therion.ini that name programs or a temporary folder). Nothing was run. {approval.DeclinedReason}");
     }
 
     /// <summary>
-    /// The <c>system</c> commands a build of <paramref name="entryPoint"/> would run: those of the
-    /// thconfig and of the config fragments it pulls in with <c>input</c>. A .th entry point is
-    /// compiled with Therion's defaults and has none.
+    /// The project's commands a build of <paramref name="entryPoint"/> would run: the lines of the
+    /// therion.ini beside it that name programs, then the <c>system</c> lines of the thconfig and of the
+    /// config fragments it pulls in with <c>input</c>. A .th entry point has no <c>system</c> lines, but
+    /// Therion reads the therion.ini beside it all the same.
     /// </summary>
     /// <remarks>
     /// Fragments outside <paramref name="root"/> (<c>../</c>, or a link out of the folder) are scanned
@@ -201,11 +204,11 @@ public sealed class BuildTools(IWorkspaceHost host, ITherionCompiler compiler, I
     /// </remarks>
     internal static IReadOnlyList<string> SystemCommandsOf(string entryPoint, string root)
     {
+        var commands = new List<string>(ProjectInitFile.CommandsBeside(entryPoint));
         var ext = Path.GetExtension(entryPoint);
         if (ext.Equals(".th", StringComparison.OrdinalIgnoreCase) || ext.Equals(".th2", StringComparison.OrdinalIgnoreCase))
-            return [];
+            return commands;
 
-        var commands = new List<string>();
         var seen = new HashSet<string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
         var pending = new Queue<string>([entryPoint]);
         var parser = new ThconfigParser();

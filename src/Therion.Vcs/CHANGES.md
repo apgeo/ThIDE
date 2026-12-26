@@ -1,5 +1,16 @@
 # Therion.Vcs — changes for consumers
 
+## 2026-12 — order of a history
+
+### Additive API
+- `HistoryQuery.Order` (`HistoryOrder.ByBranch`, `ByDate`).
+
+### Behaviour changes
+- A history is listed by branch by default (each line of work together). Migration: set
+  `Order = HistoryOrder.ByDate` for the earlier order.
+- `GitRefSnapshot.Tips(false)`, and with it a history of the current branch, includes the commits its
+  remote branch has and it does not. Migration: leave out `HistoryMarks.NotPulled` if you do not want them.
+
 ## 2026-12 — the files of a revision, written to a folder
 
 ### Additive API

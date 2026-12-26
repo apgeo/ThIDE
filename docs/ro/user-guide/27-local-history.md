@@ -2,11 +2,14 @@
 
 > [← Înapoi la pagina principală a Ghidului utilizatorului](README.md) · [Pagina principală a proiectului ThIDE](../../../README.md)
 
-ThIDE păstrează singur, pe calculatorul dumneavoastră, versiunile anterioare ale fișierelor din proiect,
-la fiecare salvare. Când o modificare a ieșit prost, un fișier a fost șters sau o aducere din git (pull) a
+ThIDE poate păstra singur, pe calculatorul dumneavoastră, versiunile anterioare ale fișierelor din
+proiect, la fiecare salvare. Când o modificare a ieșit prost, un fișier a fost șters sau o aducere din git (pull) a
 înlocuit ceva ce nu era încă într-un commit, puteți vedea versiunile anterioare, le puteți compara și
-puteți readuce una. Funcționează în orice proiect, cu sau fără [git](26-git.md), și nu trebuie
-configurat nimic.
+puteți readuce una. Funcționează în orice proiect, cu sau fără [git](26-git.md).
+
+**Este oprit până când îl porniți**: pentru proiectul deschis, cu **Pornește pentru acest proiect** din
+**Fișier → Istoric local…**, sau pentru toate proiectele, din [Setări → Istoric
+local](#setări-și-ștergere). Se păstrează doar ce se modifică după aceea.
 
 > **Ce se păstrează și unde.** Versiunile sunt copii complete ale fișierelor topografice, **inclusiv
 > coordonate și note**. Sunt păstrate în afara proiectului, în dosarul de date al ThIDE din contul
@@ -27,7 +30,7 @@ contextual al editorului, al filei și al unui fișier din Exploratorul spațiul
 paleta de comenzi (**Ctrl+Shift+P**).
 
 Fereastra arată versiunile, cele mai noi primele, cu data și ora, ce s-a întâmplat (*Salvat*, *Înainte ca
-git să îl modifice*, *Modificat de asistent*…) și dimensiunea. **Fișierul acum** marchează versiunea pe care
+git să îl modifice*, *Modificat de asistent*, *Modificat de alt program*…) și dimensiunea. **Fișierul acum** marchează versiunea pe care
 o are fișierul de pe disc. O linie care începe cu *Înainte* arată ce a găsit ThIDE în fișier înainte de acea
 modificare, de exemplu o editare făcută în alt program. Fereastra poate rămâne deschisă: o salvare nouă
 apare în ea.
@@ -63,14 +66,15 @@ cele anterioare.
 | **Asistentul** | Fiecare modificare pe care o face și fișierul dinaintea ei. |
 | **Git, când este pornit de ThIDE** | Renunțarea la modificări, aducerea (pull) și sincronizarea, îmbinarea, schimbarea ramurii, punerea deoparte: fișierele cu modificări care nu erau într-un commit și fișierele Therion dinainte și de după. |
 | **Ștergerile din Exploratorul spațiului de lucru** | Fișierul sau fișierele din dosar, înainte să dispară. |
+| **Schițele (`.th2`) editate în alt program** | O schiță din proiectul deschis, de fiecare dată când o salvează Mapiah sau alt editor cât timp ThIDE este deschis; și ce era în ea înainte să o deschidă **Editează cu Mapiah**. |
 | **Exporturile** | Doar fișierul peste care scrie un export. |
 
 Același conținut se păstrează o singură dată, comprimat, iar o salvare fără modificări nu adaugă nimic.
 
 **Nu se păstrează:**
 
-- Modificările făcute de **alte programe** (Mapiah, alt editor, git într-un terminal, hook-urile și
-  sarcinile dumneavoastră) în momentul în care le fac. Versiunea găsită de ThIDE este păstrată atunci
+- Modificările făcute de **alte programe** (alt editor, git într-un terminal, hook-urile și sarcinile
+  dumneavoastră) în alte fișiere decât schițele, în momentul în care le fac. Versiunea găsită de ThIDE este păstrată atunci
   când ThIDE scrie din nou fișierul.
 - **Fișierele generate de Therion**: `.lox`, `.3d`, `.pdf`, `.svg`, jurnalele și altele asemenea.
 - Fișierele peste limita de dimensiune, dosarul propriu al git și fișierele temporare.
@@ -89,7 +93,8 @@ folosesc același istoric.
 
 | Setare | Implicit |
 |---|---|
-| **Păstrează o versiune a fișierelor proiectului la fiecare salvare** | Pornit. Oprirea păstrează versiunile existente; ele pot fi văzute și restaurate până când devin prea vechi. |
+| **Păstrează versiuni ale fișierelor din toate proiectele, la fiecare salvare** | Oprit. O oprire ulterioară păstrează versiunile existente; ele pot fi văzute și restaurate până când devin prea vechi. |
+| **Pentru proiectul deschis** | *Ca mai sus*; sau *Păstrează versiuni* ori *Nu păstra versiuni* pentru acest proiect, indiferent de celelalte. |
 | **Păstrează versiunile (zile)** | 30 |
 | **Spațiu pentru toate proiectele la un loc (MB)** | 500 |
 | **Omite fișierele mai mari de (MB)** | 10 |

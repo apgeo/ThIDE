@@ -45,14 +45,27 @@ public sealed record GitRefSnapshot(string? Head, IReadOnlyList<GitRef> Refs, st
     public bool SameAs(GitRefSnapshot? other) =>
         other is not null && Head == other.Head && Upstream == other.Upstream && Refs.SequenceEqual(other.Refs);
 
-    /// <summary>The commits a history starts from.</summary>
+    /// <summary>The commit the current branch's counterpart on the remote is at; null without one.</summary>
+    internal string? RemoteUpstreamOid => Upstream?.StartsWith("refs/remotes/", StringComparison.Ordinal) == true ? UpstreamOid : null;
+
+    /// <summary>The commits a history starts from. The current branch includes what waits for it on the remote.</summary>
     public IReadOnlyList<string> Tips(bool allBranches)
     {
         var tips = new List<string>();
         if (Head is not null) tips.Add(Head);
+        if (Head is not null && RemoteUpstreamOid is { } waiting) tips.Add(waiting);
         if (allBranches) tips.AddRange(Refs.Select(r => r.Oid));
         return tips.Distinct(StringComparer.Ordinal).ToList();
     }
+}
+
+/// <summary>The order of a history. In both, no commit comes before one that builds on it.</summary>
+public enum HistoryOrder
+{
+    /// <summary>The commits of one line of work stay together.</summary>
+    ByBranch,
+    /// <summary>Newest first, whatever branch a commit is on.</summary>
+    ByDate,
 }
 
 /// <summary>What a history shows. The parts combine: a commit is shown when it meets all of them.</summary>
@@ -60,8 +73,10 @@ public sealed record HistoryQuery(HistoryScope Scope)
 {
     public static HistoryQuery Everything { get; } = new(HistoryScope.Repository);
 
-    /// <summary>Every branch and tag, not only what the current branch contains.</summary>
+    /// <summary>Every branch and tag, not only the current branch and what waits for it on the remote.</summary>
     public bool AllBranches { get; init; }
+
+    public HistoryOrder Order { get; init; }
 
     /// <summary>Part of the author's name or e-mail address; case and diacritics do not count.</summary>
     public string? Author { get; init; }
@@ -141,7 +156,7 @@ public sealed class HistoryGraph
     private readonly GitRepository _repo;
     private volatile Listing? _listing;
 
-    private sealed record Listing(IReadOnlyList<string> Tips, IReadOnlyList<GraphCommit> Commits)
+    private sealed record Listing(IReadOnlyList<string> Tips, HistoryOrder Order, IReadOnlyList<GraphCommit> Commits)
     {
         /// <summary>Author and message of every commit, read when a filter first needs them.</summary>
         public volatile IReadOnlyDictionary<string, (string Author, string Message)>? Texts;
@@ -205,12 +220,13 @@ public sealed class HistoryGraph
         var tips = refs.Tips(query.AllBranches);
         if (tips.Count == 0) return new HistoryIndex(query, [], 0, null, null);
         var listing = _listing;
-        if (listing is null || !listing.Tips.SequenceEqual(tips))
+        if (listing is null || listing.Order != query.Order || !listing.Tips.SequenceEqual(tips))
         {
-            // --date-order: newest first, but never a commit before one that builds on it.
-            var r = await RunAsync(["rev-list", "--parents", "--date-order", "--stdin", "--"], Lines(tips), ct).ConfigureAwait(false);
+            // Both orders never put a commit before one that builds on it.
+            var order = query.Order == HistoryOrder.ByDate ? "--date-order" : "--topo-order";
+            var r = await RunAsync(["rev-list", "--parents", order, "--stdin", "--"], Lines(tips), ct).ConfigureAwait(false);
             if (!r.Succeeded) throw new GitCommandException(r);
-            _listing = listing = new Listing(tips, ParseRevList(r.Output));
+            _listing = listing = new Listing(tips, query.Order, ParseRevList(r.Output));
         }
 
         HashSet<string>? onPath = null;
@@ -237,7 +253,7 @@ public sealed class HistoryGraph
         }
         ct.ThrowIfCancellationRequested();
 
-        var first = query.AllBranches ? refs.Head : null;
+        var first = tips.Count > 1 ? refs.Head : null;
         if (onPath is null && byText is null) return new HistoryIndex(query, listing.Commits, listing.Commits.Count, first, null);
         var (shown, anchor) = CommitGraphFold.Apply(listing.Commits,
             oid => (onPath is null || onPath.Contains(oid)) && (byText is null || byText.Contains(oid)), first);
@@ -280,8 +296,8 @@ public sealed class HistoryGraph
     }
 
     /// <summary>
-    /// The commits that changed a file: on the current branch following it across renames, and on the
-    /// other branches those that changed it under any of the names found.
+    /// The commits that changed a file: on the current branch following it across renames, and elsewhere
+    /// (its remote counterpart, the other branches) those that changed it under any of the names found.
     /// </summary>
     private async Task<Dictionary<string, HistoryEntry>> FileAsync(string path, GitRefSnapshot refs, bool allBranches, CancellationToken ct)
     {
@@ -299,8 +315,7 @@ public sealed class HistoryGraph
                     if (name is not null && !names.Contains(name)) names.Add(name);
             }
         }
-        if (!allBranches) return found;
-        var others = refs.Tips(true).Where(t => t != refs.Head).ToList();
+        var others = refs.Tips(allBranches).Where(t => t != refs.Head).ToList();
         if (others.Count == 0) return found;
         if (refs.Head is not null) others.Add("^" + refs.Head);
         var o = await RunAsync([.. log, "--no-merges", "--", .. names.Select(GitOperations.Pathspec)], Lines(others), ct).ConfigureAwait(false);
@@ -340,10 +355,10 @@ public sealed class HistoryGraph
         var locals = refs.Refs.Where(r => allBranches && r.Kind == GitRefKind.LocalBranch).Select(r => r.Oid);
         if (refs.Head is not null) locals = locals.Append(refs.Head);
         var notPushed = remotes.Count == 0 ? [] : await SetAsync(locals, remotes, ct).ConfigureAwait(false);
-        var notPulled = refs is { Head: not null, UpstreamOid: { } upstream } && refs.Upstream!.StartsWith("refs/remotes/", StringComparison.Ordinal)
+        var notPulled = refs is { Head: not null, RemoteUpstreamOid: { } upstream }
             ? await SetAsync([upstream], [refs.Head], ct).ConfigureAwait(false) : [];
-        var elsewhere = allBranches && refs.Head is not null
-            ? await SetAsync(refs.Tips(true), [refs.Head], ct).ConfigureAwait(false) : [];
+        IReadOnlySet<string> elsewhere = !allBranches ? notPulled : refs.Head is not null
+            ? await SetAsync(refs.Tips(true), [refs.Head], ct).ConfigureAwait(false) : new HashSet<string>();
         return new HistoryMarks(notPushed, notPulled, elsewhere);
     }
 

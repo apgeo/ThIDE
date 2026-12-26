@@ -1,4 +1,5 @@
-// A thconfig can carry `system` lines, which Therion runs as shell commands during the build. When a
+// A thconfig can carry `system` lines, which Therion runs as shell commands during the build, and a
+// therion.ini beside it can name the programs Therion starts. When a
 // model asks for the build, those commands may be ones it wrote itself a moment earlier, so every
 // agent-started build asks the host before it starts one. The in-app host asks the user whether the
 // folder is trusted — the same question hooks and tasks ask. A headless server has no one to ask, so it
@@ -11,7 +12,8 @@ public interface IBuildApproval
 {
     /// <summary>
     /// True when the build of <paramref name="entryPoint"/> under <paramref name="root"/> may run the
-    /// thconfig's <paramref name="systemCommands"/> (never empty when this is called).
+    /// project's <paramref name="systemCommands"/>: its <c>system</c> lines, and the lines of its therion.ini
+    /// that name programs or a temporary folder (never empty when this is called).
     /// </summary>
     Task<bool> ApproveSystemCommandsAsync(string root, string entryPoint, IReadOnlyList<string> systemCommands,
         CancellationToken ct = default);
@@ -35,7 +37,7 @@ public sealed class RefuseSystemCommandsBuildApproval : IBuildApproval
         CancellationToken ct = default) => Task.FromResult(false);
 
     public string DeclinedReason =>
-        "This server does not run a thconfig's system commands unless it was started with "
+        "This server does not run a project's own commands unless it was started with "
         + AllowAllBuildApproval.CommandLineFlag + ". Ask the user to build it themselves (in ThIDE or with "
         + "Therion), or, if they trust this folder, to restart the server with " + AllowAllBuildApproval.CommandLineFlag + ".";
 }

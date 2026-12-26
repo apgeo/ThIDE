@@ -33,6 +33,7 @@ public sealed class LocalHistoryRecorder : IFileChangeObserver, IAsyncDisposable
     private readonly object _gate = new();
     private readonly Dictionary<string, long> _touched = new(FilePaths.Comparer);
     private long _touch;
+    private int _watching;
     private long _pendingBytes;
     private long _writtenSincePrune;
 
@@ -72,6 +73,18 @@ public sealed class LocalHistoryRecorder : IFileChangeObserver, IAsyncDisposable
         Touch(at.Path);
         if (cause == FileChangeCause.Export) return;   // generated; only what it replaced matters
         if (content is null || content.LongLength <= _options().MaxFileBytes) Enqueue(at.Store, at.Path, content, cause, before: false);
+    }
+
+    /// <summary>
+    /// Another program wrote the file: records what it holds now. Not while git is changing the folder
+    /// (<see cref="WatchFolderAsync"/> records that), and not an empty file, which is one being written.
+    /// </summary>
+    public void ChangedOutside(string path)
+    {
+        if (Volatile.Read(ref _watching) > 0 || Accept(path, FileChangeCause.Outside) is not { } at) return;
+        if (ReadUpTo(at.Path, _options().MaxFileBytes) is not { Length: > 0 } content) return;
+        Touch(at.Path);
+        Enqueue(at.Store, at.Path, content, FileChangeCause.Outside, before: false);
     }
 
     private (LocalHistoryStore Store, string Path)? Accept(string path, FileChangeCause cause)
@@ -187,12 +200,25 @@ public sealed class LocalHistoryRecorder : IFileChangeObserver, IAsyncDisposable
     {
         if (!_options().Enabled || _projectRoot() is not { Length: > 0 } root || _excluded(FilePaths.Full(root))) return new FolderWatch(null);
         var max = _options().MaxFileBytes;
-        await KeepFilesAsync(atRisk, cause).ConfigureAwait(false);
+        Interlocked.Increment(ref _watching);
+        try
+        {
+            await KeepFilesAsync(atRisk, cause).ConfigureAwait(false);
 
-        long since;
-        lock (_gate) since = _touch;
-        var before = await Task.Run(() => Sources(root, max)).ConfigureAwait(false);
-        return new FolderWatch(() => Task.Run(() => RecordChanges(root, before, since, cause)));
+            long since;
+            lock (_gate) since = _touch;
+            var before = await Task.Run(() => Sources(root, max)).ConfigureAwait(false);
+            return new FolderWatch(async () =>
+            {
+                try { await Task.Run(() => RecordChanges(root, before, since, cause)).ConfigureAwait(false); }
+                finally { Interlocked.Decrement(ref _watching); }
+            });
+        }
+        catch
+        {
+            Interlocked.Decrement(ref _watching);
+            throw;
+        }
     }
 
     private static Dictionary<string, byte[]> Sources(string root, long maxFile)

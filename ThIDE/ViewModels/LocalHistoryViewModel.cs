@@ -58,6 +58,18 @@ public sealed partial class LocalHistoryViewModel : ObservableObject
     [NotifyCanExecuteChangedFor(nameof(CompareWithCurrentCommand), nameof(ComparePairCommand), nameof(RestoreCommand))]
     private bool _busy;
 
+    /// <summary>No versions are being kept for this project: said, with a way to change it.</summary>
+    [ObservableProperty] private bool _isOff;
+
+    [RelayCommand]
+    private void TurnOn()
+    {
+        _history.TurnOnForProject();
+        IsOff = IsNotKept(_history);
+    }
+
+    internal static bool IsNotKept(ILocalHistoryService history) => history.ProjectRoot is { Length: > 0 } && !history.IsOn;
+
     private IReadOnlyList<LocalHistoryRow> _selected = [];
     /// <summary>The rows chosen in the list: one to compare with the file now or to restore, two to compare with each other.</summary>
     public IReadOnlyList<LocalHistoryRow> Selected
@@ -83,6 +95,7 @@ public sealed partial class LocalHistoryViewModel : ObservableObject
     public async Task RefreshAsync()
     {
         var turn = ++_refresh;
+        IsOff = IsNotKept(_history);
         IReadOnlyList<LocalHistoryItem> items;
         string? now;
         try
@@ -237,12 +250,23 @@ public sealed partial class MissingFilesViewModel(ILocalHistoryService history, 
     [NotifyCanExecuteChangedFor(nameof(BringBackCommand))]
     private bool _busy;
 
+    /// <summary>No versions are being kept for this project: said, with a way to change it.</summary>
+    [ObservableProperty] private bool _isOff;
+
+    [RelayCommand]
+    private void TurnOn()
+    {
+        history.TurnOnForProject();
+        IsOff = LocalHistoryViewModel.IsNotKept(history);
+    }
+
     /// <summary>Show all versions of a file.</summary>
     public event EventHandler<string>? HistoryRequested;
 
     public async Task RefreshAsync()
     {
         var turn = ++_refresh;
+        IsOff = LocalHistoryViewModel.IsNotKept(history);
         if (history.ProjectRoot is not { Length: > 0 } root)
         {
             Rows.Clear();

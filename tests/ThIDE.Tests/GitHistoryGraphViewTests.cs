@@ -79,6 +79,33 @@ public sealed partial class GitSyncServiceTests
     }
 
     [GitFactHere]
+    public async Task The_branch_choice_is_remembered_for_the_project_and_the_order_everywhere()
+    {
+        var (root, git, _) = await BranchedAsync();
+        using var _g = git;
+        HistoryViewModel Open() => new(git, new SourceControlViewModelTests.FakeSync(), _ => { }, _settings);
+        var vm = Open();
+        await vm.ShowRepositoryAsync();
+        Assert.Equal((0, 0), (vm.BranchChoice, vm.OrderChoice));
+        vm.BranchChoice = 1;
+        await vm.FilterApplied;
+        vm.OrderChoice = 1;
+        await vm.FilterApplied;
+
+        var again = Open();
+        await again.ShowRepositoryAsync();
+        Assert.Equal((1, 1), (again.BranchChoice, again.OrderChoice));
+        Assert.Equal(5, again.Commits.Count);
+        Assert.Equal(root, Assert.Single(_settings.Current.GitHistoryAllBranches));
+
+        // Another project keeps its own.
+        _settings.Save(_settings.Current with { GitHistoryAllBranches = [Path.Combine(_dir, "another")] });
+        again = Open();
+        await again.ShowRepositoryAsync();
+        Assert.Equal((0, 1), (again.BranchChoice, again.OrderChoice));
+    }
+
+    [GitFactHere]
     public async Task Filters_combine_while_typing_and_closing_them_shows_everything()
     {
         var (_, git, vm) = await BranchedAsync();

@@ -16,7 +16,12 @@ public sealed partial class LocalHistoryPreferencesViewModel : ObservableObject
     private readonly IAppSettingsService _settings;
     private readonly ILocalHistoryService _history;
 
+    /// <summary>For the projects without an answer of their own.</summary>
     [ObservableProperty] private bool _enabled;
+    /// <summary>The open project's own answer: 0 as for all projects, 1 on, 2 off.</summary>
+    [ObservableProperty] private int _projectChoice;
+    private readonly string? _projectRoot;
+    private int _projectChoiceBefore;
     [ObservableProperty] private int _days;
     [ObservableProperty] private int _maxMb;
     [ObservableProperty] private int _maxFileMb;
@@ -30,6 +35,8 @@ public sealed partial class LocalHistoryPreferencesViewModel : ObservableObject
         _history = history;
         var s = settings.Current;
         _enabled = s.LocalHistoryEnabled;
+        _projectRoot = history.ProjectRoot;
+        _projectChoiceBefore = _projectChoice = LocalHistoryService.ProjectChoice(s, _projectRoot) switch { null => 0, true => 1, false => 2 };
         _days = s.LocalHistoryDays;
         _maxMb = s.LocalHistoryMaxMb;
         _maxFileMb = s.LocalHistoryMaxFileMb;
@@ -57,13 +64,23 @@ public sealed partial class LocalHistoryPreferencesViewModel : ObservableObject
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { UsedText = IoErrorText.Reason(ex); }
     }
 
-    public void Apply() => _settings.Update(s => s with
+    public void Apply()
     {
-        LocalHistoryEnabled = Enabled,
-        LocalHistoryDays = Math.Clamp(Days, 1, 3650),
-        LocalHistoryMaxMb = Math.Clamp(MaxMb, 10, 100_000),
-        LocalHistoryMaxFileMb = Math.Clamp(MaxFileMb, 1, 100),
-    });
+        var own = ProjectChoice >= 0 && ProjectChoice != _projectChoiceBefore;
+        _settings.Update(s =>
+        {
+            if (own && _projectRoot is { Length: > 0 } root)
+                s = LocalHistoryService.WithProjectChoice(s, root, ProjectChoice switch { 1 => true, 2 => false, _ => null });
+            return s with
+            {
+                LocalHistoryEnabled = Enabled,
+                LocalHistoryDays = Math.Clamp(Days, 1, 3650),
+                LocalHistoryMaxMb = Math.Clamp(MaxMb, 10, 100_000),
+                LocalHistoryMaxFileMb = Math.Clamp(MaxFileMb, 1, 100),
+            };
+        });
+        if (own) _projectChoiceBefore = ProjectChoice;
+    }
 
     [RelayCommand]
     private Task DeleteProject() => DeleteAsync(

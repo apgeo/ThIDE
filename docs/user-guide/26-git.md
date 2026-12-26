@@ -776,11 +776,16 @@ merge.
 - The labels name the **branches** and **tags** at a commit: a fork for a branch on this computer, a
   cloud for a branch on the remote, a tag for a tag. The current branch is marked with ●.
 - **↑** marks a commit that is on no remote yet (not pushed), **↓** one that the remote branch has and
-  your branch has not received yet (not pulled; it shows with **All branches**).
+  your branch has not received yet (not pulled).
 - Rest the pointer on a row to read the same in words. Screen readers read it with the row.
 
-**Current branch** shows what the current branch contains; choose **All branches** to see every branch
-and tag. The current branch keeps the leftmost column.
+**Current branch** shows what the current branch contains and what waits for it on the remote; choose
+**All branches** to see every branch and tag. The current branch keeps the leftmost column. ThIDE
+remembers the choice for each project.
+
+The list beside it sets the order: **By branch** keeps the commits of one line of work together, **By
+date** lists the newest first, whatever branch they are on. Either way, no commit comes above one that
+builds on it.
 
 ### Filter the history
 
@@ -866,9 +871,10 @@ Today's numbers are read from the files as they are saved. Without Therion on th
 numbers are still shown, without maps.
 
 **Commands of the old version.** Hooks, tasks and macros never run. When the old files hold `system`
-lines, or its `therion.ini` names programs to run, ThIDE lists them and asks, every time: **Compile
-Without Them** (the usual choice), **Run Them** or **Cancel**. Trust given to today's project does not
-cover them. Commands you let run have your rights and can change files outside the temporary folder.
+lines, or its `therion.ini` names programs to run, ThIDE lists them and asks: **Compile Without Them**
+(the usual choice), **Run Them** or **Cancel**. It does not ask when you trust the project and today's
+version runs the same commands, with the scripts they name unchanged; a note then says that they ran.
+Commands that run have your rights and can change files outside the temporary folder.
 
 **Outputs that point elsewhere.** An old thconfig may write to an absolute path, to `../` or through a
 symbolic link. Those files are written in the temporary folder instead, and a note says so. If ThIDE

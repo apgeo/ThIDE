@@ -124,6 +124,10 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
 {
     private readonly IAppSettingsService _settings;
     private readonly IMapiahService _mapiah;
+
+    /// <summary>Told the sketch before Mapiah gets it (local history keeps it as it is).</summary>
+    internal Func<string, System.Threading.Tasks.Task>? BeforeEdit { get; init; }
+
     private readonly IDocumentService _documents;
     private readonly IWorkspaceSession _session;
     private readonly ILogService? _log;
@@ -247,6 +251,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
             }
         }
 
+        if (BeforeEdit is { } keep) await keep(file).ConfigureAwait(true);
         var result = await _mapiah.EditAsync(file, bridge, ct).ConfigureAwait(true);
         if (bridge is not null && result.Status == MapiahLaunchStatus.Launched)
         {

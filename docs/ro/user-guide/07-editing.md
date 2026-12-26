@@ -146,7 +146,8 @@ Proiectele Therion sunt arbori de includeri `input`/`source`. În editor:
 
 ## Versiunile anterioare ale unui fișier
 
-Fiecare salvare păstrează versiunea anterioară. **Fișier → Istoric local…** le arată, le compară cu textul
+Cu istoricul local pornit, fiecare salvare păstrează versiunea anterioară. **Fișier → Istoric local…** îl
+pornește pentru proiect, arată versiunile, le compară cu textul
 de acum și readuce una dintre ele. Vedeți [Istoricul local](27-local-history.md).
 
 ## Predarea unei schițe către Mapiah

@@ -56,6 +56,7 @@ public sealed partial class HistoryViewModel : ObservableObject
     private readonly IGitService? _git;
     private readonly IGitSyncService? _sync;
     private readonly Action<string>? _copy;
+    private readonly IAppSettingsService? _settings;
     private HistoryScope _scope = HistoryScope.Repository;
     private string? _scopeFullPath;
     private string? _loadedHead;
@@ -65,10 +66,13 @@ public sealed partial class HistoryViewModel : ObservableObject
     public HistoryViewModel() { } // design-time
 
     /// <param name="copy">Puts text on the clipboard (default: the app's clipboard).</param>
-    public HistoryViewModel(IGitService git, IGitSyncService? sync = null) : this(git, sync, copy: null) { }
+    /// <param name="settings">Where the branch choice of each project and the order are remembered.</param>
+    public HistoryViewModel(IGitService git, IGitSyncService? sync = null, IAppSettingsService? settings = null) : this(git, sync, copy: null, settings) { }
 
-    internal HistoryViewModel(IGitService git, IGitSyncService? sync, Action<string>? copy)
+    internal HistoryViewModel(IGitService git, IGitSyncService? sync, Action<string>? copy, IAppSettingsService? settings = null)
     {
+        _settings = settings;
+        _byDate = settings?.Current.GitHistoryByDate ?? false;
         _git = git;
         _sync = sync;
         _copy = copy ?? ClipboardHelper.SetText;
@@ -241,8 +245,8 @@ public sealed partial class HistoryViewModel : ObservableObject
         var calm = _sync is not null && snap.State == GitRepoState.Ready && snap.Status.Operation == GitOperation.None
             && !snap.Status.HasConflicts && !(_sync?.IsBusy ?? false);
         CanChange = calm && SelectedCommit is not null;
-        // A commit of another branch has nothing to undo here (while that is still being read: not offered).
-        CanRevert = CanChange && SelectedCommit is { IsMerge: false, IsElsewhere: false } && (_marks is not null || !AllBranches);
+        // A commit of another branch, or one not pulled yet, has nothing to undo here (while that is still being read: not offered).
+        CanRevert = CanChange && SelectedCommit is { IsMerge: false, IsElsewhere: false } && _marks is not null;
     }
 
     private async Task LoadDetailsAsync(HistoryCommitItem? item)

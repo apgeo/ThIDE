@@ -82,11 +82,11 @@ public sealed partial class GitSyncServiceTests
     }
 
     private (PastBuildViewModel Vm, PastAnswers Answers) Past(IGitService git, ITherionCompiler therion, string? active,
-        Func<string, string, Task<bool>>? trust = null)
+        Func<string, string, Task<bool>>? trust = null, Func<string, bool>? isTrusted = null)
     {
         var survey = new GitSurveyService(git, _settings, () => active, () => null, null);
         var answers = new PastAnswers();
-        return (new PastBuildViewModel(new PastBuildService(survey.ContextAsync, _settings, () => active, therion, PastRoot), answers, trust), answers);
+        return (new PastBuildViewModel(new PastBuildService(survey.ContextAsync, _settings, () => active, therion, PastRoot), answers, trust, isTrusted: isTrusted), answers);
     }
 
     private static Dictionary<string, string> FilesOf(string folder) =>
@@ -205,6 +205,61 @@ public sealed partial class GitSyncServiceTests
     }
 
     [GitFactHere]
+    public async Task Commands_todays_trusted_project_runs_too_are_not_asked_about()
+    {
+        var (root, git) = await RepoAsync();
+        using var _ = git;
+        Write(root, "cave.th", PastCave("1 2 10 0 0"));
+        Write(root, "thconfig", "source cave.th\nsystem \"sh after.sh cave.lox\"\nexport model -o cave.lox\n");
+        Write(root, "after.sh", "echo one\n");
+        Commit(root, "Start");
+        Write(root, "cave.lox", "today's model, not committed");
+        await git.RefreshAsync();
+
+        string? compiled = null;
+        var therion = new StandInTherion();
+        therion.During = _ => { compiled = File.ReadAllText(therion.Entries[^1]); return Task.CompletedTask; };
+        var trusted = true;
+        var (vm, answers) = Past(git, therion, Path.Combine(root, "thconfig"), isTrusted: _ => trusted);
+
+        await vm.StartAsync("HEAD", "then");
+        Assert.Empty(answers.Asked);
+        Assert.Contains("system", compiled);
+        Assert.Contains(vm.Notes, n => n.Text == string.Format(Tr.Get("Past_Note_CommandsAsTodayFmt"), 1));
+
+        // Not trusted; another script behind the same line; another line; another line in therion.ini.
+        async Task AskedAsync()
+        {
+            answers.Asked.Clear();
+            await vm.StartAsync("HEAD", "then");
+            Assert.Single(answers.Asked);
+            Assert.DoesNotContain("system", compiled);
+        }
+        trusted = false;
+        await AskedAsync();
+        trusted = true;
+        Write(root, "after.sh", "echo two\n");
+        await AskedAsync();
+        // The same script as another computer's git writes it is no change.
+        Write(root, "after.sh", "echo one\r\n");
+        answers.Asked.Clear();
+        await vm.StartAsync("HEAD", "then");
+        Assert.Empty(answers.Asked);
+        Write(root, "after.sh", "echo one\n");
+        Write(root, "thconfig", "source cave.th\nsystem \"sh after.sh\"\nexport model -o cave.lox\n");
+        await AskedAsync();
+        Write(root, "thconfig", "source cave.th\nsystem \"sh after.sh cave.lox\"\nexport model -o cave.lox\n");
+        Write(root, "therion.ini", "pdftex-path \"old-tex\"\n");
+        Git(root, "add", "-A");
+        Commit(root, "Ini");
+        File.Delete(Path.Combine(root, "therion.ini"));
+        await git.RefreshAsync();
+        await AskedAsync();
+        vm.Dispose();
+
+    }
+
+    [GitFactHere]
     public async Task Commands_of_an_old_version_are_asked_about_even_in_a_trusted_project()
     {
         var (root, git) = await RepoAsync();
@@ -219,7 +274,9 @@ public sealed partial class GitSyncServiceTests
         var therion = new StandInTherion();
         therion.During = _ => { compiled = File.ReadAllText(therion.Entries[^1]); return Task.CompletedTask; };
         var trustAsked = 0;
-        var (vm, answers) = Past(git, therion, Path.Combine(root, "thconfig"), (_, _) => { trustAsked++; return Task.FromResult(false); });
+        // Today's project runs another command.
+        Write(root, "thconfig", "source cave.th\nsystem \"touch other\"\nexport model -o cave.lox\n");
+        var (vm, answers) = Past(git, therion, Path.Combine(root, "thconfig"), (_, _) => { trustAsked++; return Task.FromResult(false); }, _ => true);
         await vm.StartAsync("HEAD", "now");
         Assert.Equal(["commands:touch ran"], answers.Asked);
         Assert.DoesNotContain("system", compiled);

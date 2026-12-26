@@ -28,6 +28,8 @@ public enum FileChangeCause
     Restore,
     /// <summary>The file was deleted.</summary>
     Delete,
+    /// <summary>Another program changed the file (a sketch edited in Mapiah).</summary>
+    Outside,
     /// <summary>Not a change on disk: the unsaved text of an editor, kept before it was replaced.</summary>
     Unsaved,
 }

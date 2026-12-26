@@ -45,6 +45,10 @@ public interface ILocalHistoryService
     string LastProblem { get; }
     /// <summary>The open project's folder, or null.</summary>
     string? ProjectRoot { get; }
+    /// <summary>Versions of the open project's files are being kept.</summary>
+    bool IsOn { get; }
+    /// <summary>Starts keeping versions of the open project's files, whatever the setting for all projects is.</summary>
+    void TurnOnForProject();
 
     /// <summary>A file's versions, newest first.</summary>
     Task<IReadOnlyList<LocalHistoryItem>> HistoryOfAsync(string path);
@@ -61,6 +65,9 @@ public interface ILocalHistoryService
     /// <summary>Records a file, or a folder's files, before a delete. Give the result to <see cref="Deleted"/> afterwards.</summary>
     Task<IReadOnlyList<string>> KeepBeforeDeleteAsync(string path);
     void Deleted(IReadOnlyList<string> files);
+
+    /// <summary>Records a file as it is before it is opened in another program.</summary>
+    Task KeepBeforeOutsideEditAsync(string path);
 
     /// <summary>Records what git is about to change; dispose the result when it is done.</summary>
     Task<IAsyncDisposable> WatchGitAsync(IReadOnlyCollection<string> changedFiles);
@@ -102,11 +109,12 @@ public sealed class LocalHistoryService : ILocalHistoryService, IAsyncDisposable
         _documents = documents;
         _log = log;
         _notifications = notifications;
-        _applied = Options(settings.Current);
+        _applied = Options(settings.Current, session.RootPath);
         _recorder = new LocalHistoryRecorder(new LocalHistoryArchive(folder, freeBytes), () => _session.RootPath,
-            () => Options(_settings.Current), IsExcluded, OnFailed, clock);
+            () => Options(_settings.Current, _session.RootPath), IsExcluded, OnFailed, clock);
         _recorder.Recorded += OnRecorded;
         _settings.Changed += OnSettingsChanged;
+        _session.ExternalFileChanged += OnExternalFileChanged;
     }
 
     /// <summary>The machine's own data folder, not the roaming one: copies of survey data stay on this computer.</summary>
@@ -116,7 +124,29 @@ public sealed class LocalHistoryService : ILocalHistoryService, IAsyncDisposable
         return string.IsNullOrEmpty(local) ? Path.Combine(UserDataFolder.FullPath, "local-history") : Path.Combine(local, "ThIDE", "local-history");
     }
 
-    internal static LocalHistoryOptions Options(AppSettings s) => new(s.LocalHistoryEnabled,
+    /// <summary>The open project's own answer when it has one, else the setting for all projects.</summary>
+    internal static bool IsOnFor(AppSettings s, string? root) =>
+        ProjectChoice(s, root) ?? s.LocalHistoryEnabled;
+
+    /// <summary>On or off for this project alone; null: as the setting for all projects.</summary>
+    internal static bool? ProjectChoice(AppSettings s, string? root)
+    {
+        if (string.IsNullOrEmpty(root) || s.LocalHistoryByProject.Count == 0) return null;
+        var full = FilePaths.Full(root);
+        foreach (var (folder, on) in s.LocalHistoryByProject)
+            if (FilePaths.Comparer.Equals(folder, full)) return on;
+        return null;
+    }
+
+    internal static AppSettings WithProjectChoice(AppSettings s, string root, bool? on)
+    {
+        var full = FilePaths.Full(root);
+        var map = s.LocalHistoryByProject.Where(p => !FilePaths.Comparer.Equals(p.Key, full)).ToDictionary(p => p.Key, p => p.Value);
+        if (on is { } value) map[full] = value;
+        return s with { LocalHistoryByProject = map };
+    }
+
+    internal static LocalHistoryOptions Options(AppSettings s, string? root = null) => new(IsOnFor(s, root),
         TimeSpan.FromDays(Math.Clamp(s.LocalHistoryDays, 1, 3650)),
         Math.Clamp(s.LocalHistoryMaxMb, 10, 100_000) * 1024L * 1024L,
         Math.Clamp(s.LocalHistoryMaxFileMb, 1, 100) * 1024L * 1024L);
@@ -128,6 +158,23 @@ public sealed class LocalHistoryService : ILocalHistoryService, IAsyncDisposable
     public string Folder => _recorder.Archive.Root;
     public string LastProblem { get; private set; } = "";
     public string? ProjectRoot => _session.RootPath;
+    public bool IsOn => IsOnFor(_settings.Current, ProjectRoot);
+
+    public void TurnOnForProject()
+    {
+        if (ProjectRoot is not { Length: > 0 } root) return;
+        _settings.Update(s => WithProjectChoice(s, root, true));
+        Changed?.Invoke(this, EventArgs.Empty);
+    }
+
+    // The session's own watcher tells; nothing else is watched. Only sketches: they are what is edited in
+    // another program (Mapiah) beside ThIDE, many times in a row.
+    private void OnExternalFileChanged(object? sender, ExternalFileChange e)
+    {
+        if (!e.Deleted && IsSketch(e.Path)) _recorder.ChangedOutside(e.Path);
+    }
+
+    private static bool IsSketch(string path) => Path.GetExtension(path).Equals(".th2", StringComparison.OrdinalIgnoreCase);
 
     private void OnRecorded()
     {
@@ -150,7 +197,7 @@ public sealed class LocalHistoryService : ILocalHistoryService, IAsyncDisposable
 
     private void OnSettingsChanged(object? sender, EventArgs e)
     {
-        var now = Options(_settings.Current);
+        var now = Options(_settings.Current, _session.RootPath);
         if (now == _applied) return;
         _applied = now;
         _ = PruneLaterAsync(TimeSpan.Zero);
@@ -272,6 +319,10 @@ public sealed class LocalHistoryService : ILocalHistoryService, IAsyncDisposable
 
     public Task<IReadOnlyList<string>> KeepBeforeDeleteAsync(string path) => _recorder.KeepFilesAsync([path], FileChangeCause.Delete);
     public void Deleted(IReadOnlyList<string> files) => _recorder.Deleted(files);
+    public async Task KeepBeforeOutsideEditAsync(string path)
+    {
+        if (IsSketch(path)) await _recorder.KeepFilesAsync([path], FileChangeCause.Outside).ConfigureAwait(false);
+    }
     public Task<IAsyncDisposable> WatchGitAsync(IReadOnlyCollection<string> changedFiles) => _recorder.WatchFolderAsync(changedFiles, FileChangeCause.Git);
 
     // ---- removing ----------------------------------------------------------------------------------
@@ -298,6 +349,7 @@ public sealed class LocalHistoryService : ILocalHistoryService, IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _settings.Changed -= OnSettingsChanged;
+        _session.ExternalFileChanged -= OnExternalFileChanged;
         await _closing.CancelAsync().ConfigureAwait(false);
         await _recorder.DisposeAsync().ConfigureAwait(false);
         _closing.Dispose();

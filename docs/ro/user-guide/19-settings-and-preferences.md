@@ -258,7 +258,7 @@ a GitHub) înainte de a instala ceva. ThIDE păstrează versiunea anterioară, a
 
 ## Istoric local
 
-Pornit sau oprit, cât timp se păstrează versiunile, cât spațiu pot ocupa, cel mai mare fișier păstrat,
+Pornit sau oprit (implicit oprit) pentru toate proiectele și pentru cel deschis, cât timp se păstrează versiunile, cât spațiu pot ocupa, cel mai mare fișier păstrat,
 spațiul ocupat și ștergerea istoricului local pentru acest proiect sau pentru toate. Versiunile sunt copii
 complete ale fișierelor topografice, inclusiv coordonate, păstrate în afara proiectului, pe acest
 calculator. Vedeți [Istoricul local](27-local-history.md#setări-și-ștergere).

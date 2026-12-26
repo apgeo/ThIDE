@@ -233,6 +233,15 @@
                     <TextBlock Text="{l:Loc Pref_LocalHistory}" FontSize="16" FontWeight="Bold" />
                     <StackPanel DataContext="{Binding LocalHistory}" Spacing="10">
                     <CheckBox IsChecked="{Binding Enabled}" Content="{l:Loc Pref_LocalHistory_Enabled}" AutomationProperties.AutomationId="Preferences.LocalHistory.Enabled" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding HasProject}">
+                        <TextBlock Text="{l:Loc Pref_LocalHistory_ThisProject}" VerticalAlignment="Center" />
+                        <ComboBox SelectedIndex="{Binding ProjectChoice}" AutomationProperties.Name="{l:Loc Pref_LocalHistory_ThisProject}"
+                                  AutomationProperties.AutomationId="Preferences.LocalHistory.ThisProject">
+                            <ComboBoxItem Content="{l:Loc Pref_LocalHistory_AsAbove}" />
+                            <ComboBoxItem Content="{l:Loc Pref_LocalHistory_ProjectOn}" />
+                            <ComboBoxItem Content="{l:Loc Pref_LocalHistory_ProjectOff}" />
+                        </ComboBox>
+                    </StackPanel>
                     <TextBlock Text="{l:Loc Pref_LocalHistory_Help}" Foreground="Gray" TextWrapping="Wrap" />
                     <TextBlock Text="{l:Loc Pref_LocalHistory_Privacy}" TextWrapping="Wrap" AutomationProperties.AutomationId="Preferences.LocalHistory.Privacy" />
                     <SelectableTextBlock Text="{Binding FolderText}" TextWrapping="Wrap" AutomationProperties.AutomationId="Preferences.LocalHistory.Folder" />
