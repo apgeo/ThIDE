@@ -150,7 +150,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     private readonly HashSet<string> _dirty = new(FilePaths.Comparer);
     private readonly HashSet<string> _overwriteAllowed = new(FilePaths.Comparer);
     private readonly Dictionary<string, CancellationTokenSource> _pendingReloads = new(FilePaths.Comparer);
-    private readonly Dictionary<string, SketchCacheEntry> _sketches = new(FilePaths.Comparer);
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SketchCacheEntry> _sketches = new(FilePaths.Comparer);
     private LinkSettings _last;
     private bool _wasLinked;
     private CancellationTokenSource? _followCts;
@@ -372,7 +372,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         var path = Norm(file);
         _dirty.Remove(path);
         _overwriteAllowed.Remove(path);
-        _sketches.Remove(path);
+        _sketches.TryRemove(path, out _);
         FindOpen(path)?.NotifyExternalChange(DateTime.Now, deleted: false, autoReload: true);
         try
         {
@@ -907,7 +907,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     private void OnSelfWrite(string path)
     {
         var file = Norm(path);
-        _sketches.Remove(file);
+        _sketches.TryRemove(file, out _);
         if (!IsLinked || !_open.Contains(file)) return;
         if (_pendingReloads.Remove(file, out var old)) old.Cancel();
         var cts = new CancellationTokenSource();
@@ -923,7 +923,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         {
             if (ct.IsCancellationRequested) return;
             _pendingReloads.Remove(file);
-            _sketches.Remove(file);
+            _sketches.TryRemove(file, out _);
             _ = ReloadAndRefreshAsync(file);
         });
     }
