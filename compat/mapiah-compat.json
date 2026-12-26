@@ -1,9 +1,23 @@
 {
   "schema": 1,
   "about": "Mapiah versions checked with ThIDE. ThIDE reads this file from the main branch on GitHub when it checks for Mapiah updates, so a version can be approved or blocked here without a ThIDE release. See compat/README.md.",
-  "updated": "2026-12-14",
+  "updated": "2026-12-26",
   "minimumVersion": "1.0.2",
   "versions": [
+    {
+      "version": "1.7.0",
+      "status": "untested",
+      "testedOn": "2026-12-26",
+      "notes": "Automatic check found differences from 1.5.0 (see its pull request). Not offered as tested until a person checks it and sets the status to tested.",
+      "sha256": {
+        "Mapiah-1.7.0-linux-x86_64.AppImage": "86fb41d75bb451b82a0df3f382e4145a94b5db330ea560948741dbe2d7e02dec",
+        "Mapiah-multiwindow-1.7.0-linux-x86_64.AppImage": "2b1ebaa7c6fed5ee37fc2064e5e9394ff43b5f7dec219b94d47bab68961b66a0",
+        "Mapiah-multiwindow-v1.7.0-windows-x64.exe": "00306841511e87a85defe38d89f0c72b35bfdf71853351eaa341a429e75d9ea3",
+        "Mapiah-v1.7.0-windows-x64.exe": "91015f97f064c840a964ee9c712e450f3f2982af3a46632c3016369b45fd6982",
+        "Mapiah-multiwindow-v1.7.0-macOS-universal.dmg": "093b7707ea1e58671727c9f3967df1333e584899dafb8fe6b35475ad8f7333a2",
+        "Mapiah-v1.7.0-macOS-universal.dmg": "06870a842077e0d4a065a6809be134a5bde7b996e1c348bb7b53d23899d73669"
+      }
+    },
     {
       "version": "1.5.0",
       "status": "tested",
