@@ -206,15 +206,18 @@ public sealed class ParsedTreeCache
         else Directory.CreateDirectory(Folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
         // Another ThIDE may be reading or writing the same entry.
+        var entry = Path.Combine(Folder, parse.Name + Extension);
         var unfinished = Path.Combine(Folder, $"{parse.Name}.{Guid.NewGuid():N}{UnfinishedExtension}");
         try
         {
             File.WriteAllBytes(unfinished, data);
-            File.Move(unfinished, Path.Combine(Folder, parse.Name + Extension), overwrite: true);
+            File.Move(unfinished, entry, overwrite: true);
         }
-        catch
+        catch (Exception ex)
         {
             Delete(new FileInfo(unfinished));
+            // Windows does not replace a file that is open: another ThIDE is reading this very entry.
+            if ((ex is IOException or UnauthorizedAccessException) && File.Exists(entry)) return;
             throw;
         }
     }

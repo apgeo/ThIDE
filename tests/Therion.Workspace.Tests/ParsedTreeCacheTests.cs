@@ -159,6 +159,23 @@ public sealed class ParsedTreeCacheTests : IDisposable
     }
 
     [Fact]
+    public async Task An_entry_another_program_is_reading_does_not_stop_the_others()
+    {
+        var trees = new ParsedTreeCache(Folder);
+        await PlantMarker(trees);
+        using (new FileStream(Assert.Single(Entries), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var text = File.ReadAllText(Cave);
+            var parse = TherionWorkspace.ParseText(Cave, text);
+            trees.Keep([
+                new(ParsedTreeCache.NameFor(Cave, File.ReadAllBytes(Cave), null), Cave, parse, TextFingerprint.Of(text)),
+                new("OTHER", Cave, parse, TextFingerprint.Of(text))]);
+            await trees.WhenWritten();
+        }
+        Assert.Equal(2, Entries.Length);
+    }
+
+    [Fact]
     public async Task A_folder_that_cannot_be_written_does_not_matter()
     {
         File.WriteAllText(Folder, "a file where the folder should be");
