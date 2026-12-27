@@ -1,5 +1,15 @@
 # Therion.CaveGeometry — changes for consumers
 
+## 2026-12-27 — LAZ point formats 4 and 5
+
+- `LasReader` reads LAZ files in point formats 4 and 5 (points linked to lidar waveforms, item
+  WAVEPACKET13), which it refused before. The points, colours and flags are read; the waveform links
+  are decoded and dropped, with the warning "waveform packets are not read", as for uncompressed LAS.
+  Every LAS point format (0–10) now reads both as LAS and as LAZ.
+- Still refused: LAZ files from LASzip 1 (2011–2012, version 1 items). The message now says to
+  compress them again with a current LASzip.
+- Migration: none.
+
 ## 2026-12 — built for .NET 10 as well as .NET 8
 
 ### Build change
@@ -19,7 +29,7 @@ Additive only.
   applied; points classified as noise (7, 18) and withheld points dropped unless
   `ModelReadOptions.KeepNoise` / `KeepWithheld`; colours (formats 2, 3, 5, 7, 8, 10) to 8 bits (16-bit
   values shifted, 8-bit values stored in the 16-bit fields kept); up is +Z. Waveform packets are not
-  read (LAZ point formats 4 and 5, which interleave them, are refused).
+  read.
 - **LAZ** (`Readers/Laz/`, **Apache-2.0**, a translation of laz-rs/LASzip's decompressor): point-wise
   compressor version 2 (POINT10, GPSTIME11, RGB12, BYTE) and layered versions 3 and 4 (POINT14,
   RGB14, RGBNIR14, BYTE14; WAVEPACKET14 skipped); fixed and variable-size chunks, the chunk table

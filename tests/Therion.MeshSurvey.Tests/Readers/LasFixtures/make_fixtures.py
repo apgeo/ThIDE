@@ -6,7 +6,7 @@ attributes: returns, intensities, classes (noise 7 and 18 included), withheld fl
 channels, GPS times with jumps, RGB and NIR. Each LAZ is the exact same point records as its LAS
 twin, compressed with lazrs (the Rust LASzip port), and is checked to decompress back to them.
 
-Needs laspy and lazrs:  python3 -m venv v && v/bin/pip install 'laspy[lazrs]' numpy
+Needs laspy, lazrs, laszip: python3 -m venv v && v/bin/pip install 'laspy[lazrs,laszip]' numpy
 Run:                    v/bin/python make_fixtures.py
 The output is deterministic for a given laspy/lazrs; the tests compare the C# decoder with the
 LAS twins, not with stored bytes, so regenerating with other versions is fine.
@@ -107,6 +107,30 @@ def fill_attributes(las, rng, n, fmt, legacy):
         las.blue = (b * 257).astype(np.uint16)
     if "nir" in las.point_format.dimension_names:
         las.nir = rng.integers(0, 65535, n, dtype=np.uint16)
+    if "wavepacket_index" in las.point_format.dimension_names:
+        # Links to waveform packets that are not in the file: the same packet again, the next one, a
+        # short jump, and a jump beyond 32 bits, so the decoder meets every way to code an offset.
+        offset, size = 60, 256
+        index, offsets, sizes = np.zeros(n, np.uint8), np.zeros(n, np.uint64), np.zeros(n, np.uint32)
+        for i in range(n):
+            kind = rng.choice(4, p=[0.2, 0.5, 0.2, 0.1])
+            if kind == 1:
+                offset += size
+            elif kind == 2:
+                offset += int(rng.integers(-50, 5000))
+            elif kind == 3:
+                offset = int(rng.integers(0, 2**40))
+            offset = max(offset, 60)
+            if rng.random() < 0.2:
+                size = int(rng.integers(1, 2000))
+            index[i], offsets[i], sizes[i] = rng.integers(0, 4), offset, size
+        las.wavepacket_index = index
+        las.wavepacket_offset = offsets
+        las.wavepacket_size = sizes
+        las.return_point_wave_location = rng.uniform(0, 5000, n).astype(np.float32)
+        las.x_t = rng.normal(0, 1e-4, n).astype(np.float32)
+        las.y_t = rng.normal(0, 1e-4, n).astype(np.float32)
+        las.z_t = rng.normal(-1.5e-4, 1e-6, n).astype(np.float32)
 
 
 def make_las(fmt, version, n, seed, extra_bytes=0, wkt=None):
@@ -141,7 +165,7 @@ def to_laz(las_bytes, chunk_size=None, variable_chunks=None):
     count = legacy_count
     if minor >= 4:
         count = struct.unpack_from("<Q", las_bytes, 247)[0]
-    base = {0: 20, 1: 28, 2: 26, 3: 34, 6: 30, 7: 36, 8: 38}[fmt]
+    base = {0: 20, 1: 28, 2: 26, 3: 34, 4: 57, 5: 63, 6: 30, 7: 36, 8: 38}[fmt]
     points = las_bytes[offset:offset + count * rec_len]
     evlrs = las_bytes[offset + count * rec_len:]
 
@@ -181,6 +205,13 @@ def to_laz(las_bytes, chunk_size=None, variable_chunks=None):
     assert back.header.point_count == count
     assert bytes(back.points.array.tobytes()) == bytes(points), "lazrs round trip differs"
     return bytes(data)
+
+
+def laszip_laz(las_bytes):
+    """The LAS bytes as LAZ written by LASzip itself (which labels WAVEPACKET13 version 1)."""
+    buf = io.BytesIO()
+    laspy.read(io.BytesIO(las_bytes)).write(buf, do_compress=True, laz_backend=laspy.LazBackend.Laszip)
+    return buf.getvalue()
 
 
 def write(name, data):
@@ -244,6 +275,12 @@ def main():
     write("las13-f3-varchunks.laz", to_laz(make_las(3, "1.3", n, seed=103), variable_chunks=[50, 170, 1, 179]))
     write("las14-f7-varchunks.laz", to_laz(make_las(7, "1.4", n, seed=105, extra_bytes=2), variable_chunks=[120, 30, 250]))
     write("passage.laz", to_laz(passage()))
+    # Waveform links (formats 4 and 5), compressed by lazrs and by LASzip.
+    for name, fmt, extra, seed in (("las13-f4", 4, 0, 120), ("las13-f5", 5, 2, 121)):
+        las = make_las(fmt, "1.3", n, seed=seed, extra_bytes=extra)
+        write(name + ".las", las)
+        write(name + ".laz", to_laz(las, chunk_size=150))
+        write(name + "-laszip.laz", laszip_laz(las))
 
 
 if __name__ == "__main__":

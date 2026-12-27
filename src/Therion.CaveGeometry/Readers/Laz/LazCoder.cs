@@ -342,6 +342,13 @@ internal sealed class ArithmeticDecoder
         return sym;
     }
 
+    public ulong ReadInt64()
+    {
+        ulong low = ReadInt();
+        ulong high = ReadInt();
+        return high << 32 | low;
+    }
+
     public uint ReadInt()
     {
         uint low = ReadShort();

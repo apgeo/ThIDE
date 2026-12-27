@@ -20,7 +20,7 @@ through rock, LRUD and splays — and writes it as a `.th` file you can compile,
 | **STL** (binary or ASCII), **OBJ**, **PLY** mesh | No unit and no "up" in the file: ThIDE guesses (millimetres when the model is huge, metres otherwise, Z up) and tells you — check it. |
 | **glb** (binary glTF) | Metres and Y up by the format's own rules. Draco-compressed files are not read. |
 | **PLY** point cloud, **XYZ**, **PTS** | Points only. Gaps between scan points narrower than about 0.4 m are closed (`void.holeClosing` in a settings file); give a start point inside the cave if no enclosed space is found. |
-| **LAS**, **LAZ** (LAS 1.0–1.4, compressed or not) | A point cloud, as above. Points classified as noise and points marked withheld are left out. When the file's coordinate system states the unit (metres or feet) it is used, not guessed, and its EPSG code is written with the fix. Z is up. |
+| **LAS**, **LAZ** (LAS 1.0–1.4, compressed or not) | A point cloud, as above. Waveform data from airborne lidar is left out, the points are read. A LAZ from LASzip 1 (2011–2012) is refused: compress it again with a current LASzip. Points classified as noise and points marked withheld are left out. When the file's coordinate system states the unit (metres or feet) it is used, not guessed, and its EPSG code is written with the fix. Z is up. |
 
 The model should be the cave's inside surface — a closed or nearly closed mesh. Holes from the scan are
 fine; the largest hole is taken as the entrance.

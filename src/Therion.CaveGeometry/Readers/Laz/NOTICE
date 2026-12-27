@@ -14,6 +14,7 @@ under the MPL-2.0 that covers the rest of Therion.CaveGeometry. Each file names 
 was translated from.
 
 Changes from upstream: translated from Rust to C#; decompression only (no compressor); the point
-record items of LAS point formats 0-10 (compressor versions 2, 3 and 4) without the version 1 items;
+record items of LAS point formats 0-10 (compressor versions 2, 3 and 4) without the version 1 items,
+except WAVEPACKET13 (formats 4 and 5), which has no other version;
 wave packet items of the layered compressor are skipped, not decoded; errors are reported as
 Therion.Cave3D.Parsing.CaveFileFormatException.

@@ -71,7 +71,7 @@ public static class LasReader
     /// <summary>Reads a LAS or LAZ from the stream's current position (where "LASF" starts). The stream
     /// must be seekable.</summary>
     /// <exception cref="CaveFileFormatException">The file is malformed, truncated or uses something
-    /// not supported (LAZ with waveform packets in point formats 4 and 5).</exception>
+    /// not supported (LAZ written by LASzip 1).</exception>
     public static ModelFile Read(Stream stream, ModelReadOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(stream);
@@ -115,7 +115,7 @@ public static class LasReader
             var vlr = LazVlr.Parse(laszip);
             if (vlr.RecordSize != h.RecordLength)
                 throw new CaveFileFormatException($"LAZ: the LASzip items make {vlr.RecordSize}-byte records but the header says {h.RecordLength}.");
-            if (vlr.Items.Any(i => i.Type == LazItem.WavePacket14))
+            if (vlr.Items.Any(i => i.Type is LazItem.WavePacket13 or LazItem.WavePacket14))
                 warnings.Add("waveform packets are not read");
             laz = new LazDecompressor(stream, vlr, decodeAll: options.DecodeEveryField, wantColour: HasRgb(h.PointFormat));
             lazVlr = vlr;

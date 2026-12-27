@@ -8,9 +8,8 @@
 // port of LASzip (https://github.com/LASzip/LASzip). (c) 2007-2022 martin isenburg, rapidlasso;
 // (c) 2014 Uday Verma, Hobu, Inc.; (c) 2019-2023 Thomas Montaigu. Licensed under the Apache License,
 // Version 2.0 (LICENSE and NOTICE in this folder), not the MPL-2.0 of the rest of this library.
-// Changed: translated to C#, decoder side only, no seeking to a point, wave packet items of the
-// point-wise compressor refused; chunks can be decoded on their own (from the chunk table) so that
-// several are decoded at once.
+// Changed: translated to C#, decoder side only, no seeking to a point; chunks can be
+// decoded on their own (from the chunk table) so that several are decoded at once.
 
 using System.Buffers.Binary;
 using Therion.Cave3D.Parsing;
@@ -107,11 +106,11 @@ internal sealed class LazDecompressor
         foreach (var item in vlr.Items)
         {
             bool pointwise = vlr.Compressor is 1 or 2;
-            // Before the version: LASzip writes WAVEPACKET13 as version 1 even in LASzip 2 files.
-            if (item.Type == LazItem.WavePacket13)
-                throw new CaveFileFormatException("LAZ: point formats 4 and 5 (with waveform packets) are not supported compressed; decompress the file to LAS, or convert it to format 1 or 3.");
+            // WAVEPACKET13 has one coding: LASzip labels it version 1, laz-rs version 2.
+            if (pointwise && item is { Type: LazItem.WavePacket13, Version: 1 }) continue;
             if (pointwise && item.Version != 2 || !pointwise && item.Version is not (3 or 4))
-                throw new CaveFileFormatException($"LAZ: {item.Name} version {item.Version} is not supported (LASzip 2 and later write versions 2, 3 and 4).");
+                throw new CaveFileFormatException($"LAZ: {item.Name} version {item.Version} is not supported (LASzip 2 and later write versions 2, 3 and 4)."
+                    + (item.Version == 1 ? " The file is from LASzip 1; compress it again with a current LASzip (laszip -i old.laz -o new.laz)." : ""));
         }
 
         long dataStart = stream.Position;
@@ -201,6 +200,7 @@ internal sealed class LazDecompressor
         LazItem.Point10 => new Point10Item(),
         LazItem.GpsTime11 => new GpsTime11Item(),
         LazItem.Rgb12 => new Rgb12Item(),
+        LazItem.WavePacket13 => new WavePacket13Item(),
         LazItem.Byte => new Byte10Item(item.Size),
         _ => throw new CaveFileFormatException($"LAZ: {item.Name} cannot be in a point-wise compressed file."),
     };

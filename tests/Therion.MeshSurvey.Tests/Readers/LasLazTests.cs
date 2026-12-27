@@ -19,7 +19,7 @@ public sealed class LasLazTests(ITestOutputHelper output) : ReaderTestBase
 
     public static TheoryData<string> Pairs => new()
     {
-        "las12-f0", "las12-f1", "las12-f2", "las13-f3", "las14-f6", "las14-f7", "las14-f8",
+        "las12-f0", "las12-f1", "las12-f2", "las13-f3", "las13-f4", "las13-f5", "las14-f6", "las14-f7", "las14-f8",
     };
 
     private static (List<byte[]> Records, int Format) Records(string path)
@@ -51,6 +51,23 @@ public sealed class LasLazTests(ITestOutputHelper output) : ReaderTestBase
         var (b, _) = Records(Fixture(twin + ".las"));
         Assert.Equal(b.Count, a.Count);
         for (int i = 0; i < a.Count; i++) Assert.True(a[i].AsSpan().SequenceEqual(b[i]), $"record {i} differs");
+    }
+
+    [Theory]
+    [InlineData("las13-f4")]
+    [InlineData("las13-f5")]
+    public void Waveform_formats_written_by_LASzip_itself_decode_exactly(string name)
+    {
+        // LASzip labels the wave packet item version 1, laz-rs (the other twin) version 2.
+        using (var s = File.OpenRead(Fixture(name + "-laszip.laz")))
+            Assert.Equal(1, LazHead(s).Vlr.Items.Single(i => i.Type == LazItem.WavePacket13).Version);
+        var (a, _) = Records(Fixture(name + "-laszip.laz"));
+        var (b, _) = Records(Fixture(name + ".las"));
+        Assert.Equal(b.Count, a.Count);
+        for (int i = 0; i < a.Count; i++) Assert.True(a[i].AsSpan().SequenceEqual(b[i]), $"record {i} differs");
+        var file = ModelReader.Read(Fixture(name + "-laszip.laz"));
+        Assert.Contains("waveform packets are not read", file.Warnings);
+        Assert.NotEmpty(file.Points!.Points);
     }
 
     [Fact]
@@ -99,7 +116,7 @@ public sealed class LasLazTests(ITestOutputHelper output) : ReaderTestBase
         var expected = new List<CaveVector3>();
         var expectedColours = new List<CaveColor>();
         int noise = 0, withheld = 0;
-        int rgbAt = format switch { 2 => 20, 3 => 28, 7 or 8 => 30, _ => -1 };
+        int rgbAt = format switch { 2 => 20, 3 or 5 => 28, 7 or 8 => 30, _ => -1 };
         foreach (var r in records)
         {
             int cls = legacy ? r[15] & 0x1F : r[16];
@@ -168,6 +185,7 @@ public sealed class LasLazTests(ITestOutputHelper output) : ReaderTestBase
     {
         "las12-f0.laz", "las12-f1.laz", "las12-f2.laz", "las13-f3.laz", "las14-f6.laz", "las14-f7.laz", "las14-f8.laz",
         "las13-f3-varchunks.laz", "las14-f7-varchunks.laz", "passage.laz",
+        "las13-f4.laz", "las13-f5.laz", "las13-f4-laszip.laz", "las13-f5-laszip.laz",
     };
 
     [Theory]
@@ -351,6 +369,7 @@ public sealed class LasLazTests(ITestOutputHelper output) : ReaderTestBase
     [InlineData("las14-f7.laz")]
     [InlineData("las14-f8.laz")]
     [InlineData("las13-f3-varchunks.laz")]
+    [InlineData("las13-f5.laz")]
     [InlineData("las12-f1.las")]
     public void A_truncated_file_throws(string name)
     {
@@ -436,18 +455,14 @@ public sealed class LasLazTests(ITestOutputHelper output) : ReaderTestBase
     }
 
     [Fact]
-    public void Waveform_LAZ_and_LASzip_1_files_are_refused_with_what_to_do()
+    public void LASzip_1_files_are_refused_with_what_to_do()
     {
         var stream = new MemoryStream(new byte[64]);
-        // Format 4 as LASzip 2 and later write it: the wave packet item is version 1.
-        var format4 = Vlr((LazItem.Point10, 20, 2), (LazItem.GpsTime11, 8, 2), (LazItem.WavePacket13, 29, 1));
-        var ex = Assert.Throws<CaveFileFormatException>(() => new LazDecompressor(stream, format4, decodeAll: false));
-        Assert.Contains("point formats 4 and 5", ex.Message);
         // LASzip 1 (2011): version 1 of the point-wise items.
-        stream.Position = 0;
         var old = Vlr((LazItem.Point10, 20, 1), (LazItem.GpsTime11, 8, 1));
-        ex = Assert.Throws<CaveFileFormatException>(() => new LazDecompressor(stream, old, decodeAll: false));
+        var ex = Assert.Throws<CaveFileFormatException>(() => new LazDecompressor(stream, old, decodeAll: false));
         Assert.Contains("POINT10 version 1", ex.Message);
+        Assert.Contains("compress it again", ex.Message);
     }
 
     [Fact]

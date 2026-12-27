@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 // The point-wise LAZ items of compressor version 2 (LAS point formats 0-5): POINT10, GPSTIME11, RGB12
-// and BYTE. All of a point's items share one arithmetic decoder, so each must be decoded in full.
+// and BYTE, and WAVEPACKET13 (formats 4 and 5), which has only a version 1. All of a point's items share one arithmetic decoder, so each must be decoded in full.
 // Each item writes its part of the LAS point record exactly as an uncompressed file stores it.
 //
 // Translated to C# for ThIDE from laz-rs (https://github.com/laz-rs/laz-rs), files src/las/point0.rs,
-// src/las/gps.rs, src/las/rgb.rs and src/las/extra_bytes.rs (the v2 decompressors); laz-rs is a port
+// src/las/gps.rs, src/las/rgb.rs, src/las/extra_bytes.rs (the v2 decompressors) and
+// src/las/wavepacket.rs (the v1 decompressor); laz-rs is a port
 // of LASzip (https://github.com/LASzip/LASzip). (c) 2007-2022 martin isenburg, rapidlasso; (c) 2014
 // Uday Verma, Hobu, Inc.; (c) 2019-2023 Thomas Montaigu. Licensed under the Apache License,
 // Version 2.0 (LICENSE and NOTICE in this folder), not the MPL-2.0 of the rest of this library.
@@ -280,6 +281,67 @@ internal sealed class Rgb12Item : PointwiseItem
     {
         _last = RgbModels.Decode(dec, _models, _last);
         _last.Write(r);
+    }
+}
+
+/// <summary>WAVEPACKET13: the 29 bytes that link a point of format 4 or 5 to its waveform (descriptor
+/// index, byte offset and size of the packet, return point location, and the pulse direction). Nothing
+/// uses them here, but they share the decoder with the point, so they must be decoded to reach the next.</summary>
+internal sealed class WavePacket13Item : PointwiseItem
+{
+    private ulong _offset;
+    private uint _packetSize;
+    private int _offsetDiff;
+    private uint _offsetSymbol;
+    // Floats, coded as the integers with the same bits: the return point, then dx, dy, dz.
+    private int _returnPoint;
+    private readonly int[] _direction = new int[3];
+
+    private readonly ArithmeticModel _index = new(256);
+    private readonly ArithmeticModel[] _offsetSymbols = [new(4), new(4), new(4), new(4)];
+    private readonly IntegerDecompressor _icOffset = new(32);
+    private readonly IntegerDecompressor _icSize = new(32);
+    private readonly IntegerDecompressor _icReturnPoint = new(32);
+    private readonly IntegerDecompressor _icDirection = new(32, 3);
+
+    public override int Size => 29;
+
+    public override void First(LazInput input, Span<byte> r)
+    {
+        input.ReadExactly(r[..29]);
+        _offset = BinaryPrimitives.ReadUInt64LittleEndian(r[1..]);
+        _packetSize = BinaryPrimitives.ReadUInt32LittleEndian(r[9..]);
+        _returnPoint = BinaryPrimitives.ReadInt32LittleEndian(r[13..]);
+        for (int i = 0; i < 3; i++) _direction[i] = BinaryPrimitives.ReadInt32LittleEndian(r[(17 + 4 * i)..]);
+    }
+
+    public override void Next(ArithmeticDecoder dec, Span<byte> r)
+    {
+        r[0] = (byte)dec.DecodeSymbol(_index);
+        _offsetSymbol = dec.DecodeSymbol(_offsetSymbols[_offsetSymbol]);
+        switch (_offsetSymbol)
+        {
+            case 0: // the same packet
+                break;
+            case 1: // the packet after the last one
+                _offset = unchecked(_offset + _packetSize);
+                break;
+            case 2:
+                _offsetDiff = _icOffset.Decompress(dec, _offsetDiff, 0);
+                _offset = unchecked(_offset + (ulong)(long)_offsetDiff);
+                break;
+            default:
+                _offset = dec.ReadInt64();
+                break;
+        }
+        _packetSize = unchecked((uint)_icSize.Decompress(dec, (int)_packetSize, 0));
+        _returnPoint = _icReturnPoint.Decompress(dec, _returnPoint, 0);
+        for (int i = 0; i < 3; i++) _direction[i] = _icDirection.Decompress(dec, _direction[i], (uint)i);
+
+        BinaryPrimitives.WriteUInt64LittleEndian(r[1..], _offset);
+        BinaryPrimitives.WriteUInt32LittleEndian(r[9..], _packetSize);
+        BinaryPrimitives.WriteInt32LittleEndian(r[13..], _returnPoint);
+        for (int i = 0; i < 3; i++) BinaryPrimitives.WriteInt32LittleEndian(r[(17 + 4 * i)..], _direction[i]);
     }
 }
 

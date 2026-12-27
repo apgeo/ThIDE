@@ -21,7 +21,7 @@ pe care îl puteți compila, desena și continua.
 | **STL** (binar sau ASCII), **OBJ**, rețea **PLY** | Fișierul nu are unitate și nici „sus”: ThIDE ghicește (milimetri când modelul e uriaș, altfel metri, Z în sus) și vă spune — verificați. |
 | **glb** (glTF binar) | Metri și Y în sus, după regulile formatului. Fișierele comprimate Draco nu sunt citite. |
 | Nor de puncte **PLY**, **XYZ**, **PTS** | Doar puncte. Golurile dintre punctele scanate mai înguste de circa 0,4 m sunt închise (`void.holeClosing` într-un fișier de setări); dacă nu se găsește niciun spațiu închis, dați un punct de start în peșteră. |
-| **LAS**, **LAZ** (LAS 1.0–1.4, comprimat sau nu) | Nor de puncte, ca mai sus. Punctele clasificate drept zgomot și cele marcate ca reținute (withheld) sunt lăsate deoparte. Când sistemul de coordonate al fișierului spune unitatea (metri sau picioare), ea este folosită, nu ghicită, iar codul lui EPSG este scris la punctul fix. Z este în sus. |
+| **LAS**, **LAZ** (LAS 1.0–1.4, comprimat sau nu) | Nor de puncte, ca mai sus. Datele waveform (forma de undă) din scanările lidar aeriene sunt lăsate deoparte, punctele sunt citite. Un LAZ scris de LASzip 1 (2011–2012) este refuzat: comprimați-l din nou cu un LASzip actual. Punctele clasificate drept zgomot și cele marcate ca reținute (withheld) sunt lăsate deoparte. Când sistemul de coordonate al fișierului spune unitatea (metri sau picioare), ea este folosită, nu ghicită, iar codul lui EPSG este scris la punctul fix. Z este în sus. |
 
 Modelul trebuie să fie suprafața interioară a peșterii — o rețea închisă sau aproape închisă. Găurile
 din scanare nu deranjează; cea mai mare gaură este luată drept intrare.
