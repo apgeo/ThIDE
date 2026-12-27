@@ -88,8 +88,8 @@ de date ale aplicațiilor pe care platforma dumneavoastră îl rezervă fiecăru
 | Linux | `~/.config/ThIDE` (sub `$XDG_CONFIG_HOME`, când această variabilă este setată) |
 | macOS | dosarul de date ale aplicațiilor pe care .NET îl raportează pentru utilizatorul dumneavoastră — panoul care vă cere să puneți un fișier acolo (modelul de declinație, pluginurile) indică exact calea |
 
-Acesta conține preferințele, scurtăturile de tastatură, tema și limba, indexul de simboluri și cache-ul
-analizei sintactice, copiile de recuperare după o închidere neașteptată, pluginurile și fișierele însoțitoare ale
+Acesta conține preferințele, scurtăturile de tastatură, tema și limba, indexul de simboluri,
+copiile de recuperare după o închidere neașteptată, pluginurile și fișierele însoțitoare ale
 fiecărui proiect (piste, metadate). Rareori aveți nevoie să umblați direct în acest dosar, dar în el vă cer
 câteva funcționalități (modelul de declinație, pluginurile) să puneți fișiere. Celelalte pagini ale
 acestui ghid îl numesc *dosarul de setări*.

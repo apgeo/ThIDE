@@ -61,6 +61,7 @@ Limite care mențin aplicația receptivă și la peșterile mari:
 | **Linii maxime de analiză / Dimensiune maximă de analiză (KB)** | Peste această limită, un fișier nu este analizat și rămâne în afara grafului de obiecte. |
 | **Stații maxime în căutare** | Limitează câte stații listează *Salt la simbol*. |
 | **Timp maxim de încărcare la pornire (secunde)** | Bugetul de timp pentru redeschiderea fișierelor din ultima sesiune; restul sunt omise (și consemnate în jurnal). `0` = fără limită. |
+| **Păstrează fișierele de proiect deja citite, pentru deschidere mai rapidă** | Un proiect pe care l-ați mai deschis se deschide mai repede: se recitesc doar fișierele modificate. Copiile rămân în dosarul cache de pe acest calculator (`%LocalAppData%\ThIDE\cache` pe Windows, `~/.cache/thide` pe Linux, `~/Library/Caches/ThIDE` pe macOS), cel mult 256 MB în total, și se șterg după 60 de zile fără utilizare. Dacă dezactivați opțiunea, copiile se șterg. |
 | **Reîncarcă fișierele deschise modificate în afara editorului** | Preia automat editările externe. |
 | **Actualizează graful de obiecte când fișierele se schimbă pe disc** | Menține analiza la zi cu modificările de pe disc. |
 
@@ -86,7 +87,8 @@ dinainte:
 3. **profilul implicit**, ales o singură dată pe pagina Performanță pentru toate proiectele fără
    profil propriu — *Standard*, *Proiect mare*, *Resurse puține* sau **Automat**: *Automat* folosește
    *Proiect mare* pentru un proiect mare (cel puțin 400 de fișiere, cel puțin 50 000 de stații sau o
-   deschidere care a durat cel puțin 3 secunde) și *Standard* în rest;
+   deschidere care a durat cel puțin 3 secunde) și *Standard* în rest. ThIDE ține minte ce proiecte au fost mari, așa că data
+   viitoare un astfel de proiect se deschide de la început cu *Proiect mare*;
 4. **profilul propriu al proiectului**, când alegeți unul pentru acest proiect pe pagina Performanță;
 5. **modificările proprii ale proiectului**: un comutator pe care îl schimbați cât timp un profil este
    în vigoare se schimbă doar pentru acest proiect (pagina arată atunci profilul *cu modificările dvs.*).
