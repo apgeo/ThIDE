@@ -68,6 +68,18 @@ public static class ProjectRoots
         return copy;
     }
 
+    /// <summary>Whether the project was large when last opened (see <see cref="AppSettings.LargeProjects"/>).</summary>
+    public static bool WasLarge(AppSettings user, string? root) => root is not null && user.LargeProjects.Any(r => Same(r, root));
+
+    /// <summary>The settings with <paramref name="root"/> remembered as large, or no longer.</summary>
+    public static AppSettings WithLarge(AppSettings user, string root, bool large)
+    {
+        if (WasLarge(user, root) == large) return user;
+        var list = user.LargeProjects.Where(r => !Same(r, root)).ToList();
+        if (large) list.Add(Normalize(root));
+        return user with { LargeProjects = list };
+    }
+
     public static bool IsMuted(AppSettings user, string root) => user.PerformanceSuggestionsMuted.Any(r => Same(r, root));
 
     /// <summary><paramref name="user"/> with suggestions for the project muted, or no longer muted.</summary>

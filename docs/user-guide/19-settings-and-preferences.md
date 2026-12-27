@@ -83,7 +83,8 @@ before:
 3. the **default profile**, chosen once on the Performance page for every project that has no
    profile of its own — *Standard*, *Large project*, *Low resources* or **Auto**: *Auto* uses
    *Large project* for a large project (400 files or more, 50 000 stations or more, or an open that
-   took 3 seconds or more) and *Standard* otherwise;
+   took 3 seconds or more) and *Standard* otherwise. ThIDE remembers which projects were large, so
+   the next time such a project opens with *Large project* from the start;
 4. the **project's own profile**, when you pick one for this project on the Performance page;
 5. the **project's own changes**: a switch you change while a profile is in force changes it for this
    project only (the page then shows the profile *with your own changes*).

@@ -78,9 +78,6 @@ public sealed class PerformanceAdvisor
     private readonly INotificationService? _notifications;
     private readonly PerformanceFigures _figures;
     private readonly HashSet<string> _suggested = new(FilePaths.Comparer);
-    // Whether each project opened this session was large, so the profile is right from the root change
-    // on when a project is opened again (its size is known only once its graph is built).
-    private readonly Dictionary<string, bool> _wasLarge = new(FilePaths.Comparer);
     private string? _lastRoot;
     private long _openStarted;
     private TimeSpan? _openTook;
@@ -119,11 +116,9 @@ public sealed class PerformanceAdvisor
     /// <summary>The open project's size, as of the last model build.</summary>
     public ProjectSize? Size { get; private set; }
 
-    private bool WasLarge(string? root)
-    {
-        if (root is null) return false;
-        lock (_wasLarge) return _wasLarge.TryGetValue(ProjectRoots.Normalize(root), out var large) && large;
-    }
+    // The size is known only once the graph is built; what the last open found is kept in the settings,
+    // so the profile is right from the root change on, in a later session too.
+    private bool WasLarge(string? root) => ProjectRoots.WasLarge(_settings.User, root);
 
     // The profile follows the project from the moment its root is set, not when its graph is built:
     // the open itself (restored tabs, scans, Git's fetch on open) runs under the project's own profile.
@@ -152,8 +147,9 @@ public sealed class PerformanceAdvisor
         Size = size;
         // With no graph (yet) the size says nothing: keep what was known.
         bool large = PerformanceProfiles.IsLarge(size, _openTook) || (size is null && WasLarge(root));
-        if (root is not null) lock (_wasLarge) _wasLarge[ProjectRoots.Normalize(root)] = large;
         _settings.SetActiveProject(root, large);
+        if (root is not null && WasLarge(root) != large)   // written only when it changed
+            _settings.Update(s => ProjectRoots.WithLarge(s, root, large));
         if (root is null || size is null) return;
         if (_readySince == 0) _readySince = Stopwatch.GetTimestamp();
         if (HasOwnChoice(root)) return;

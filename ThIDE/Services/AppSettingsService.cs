@@ -553,6 +553,10 @@ public sealed record AppSettings
     /// <summary>Projects (workspace roots) whose user chose "Don't suggest for this project".</summary>
     public IReadOnlyList<string> PerformanceSuggestionsMuted { get; init; } = Array.Empty<string>();
 
+    /// <summary>Projects (workspace roots) that were large when last opened: Auto uses the Large project
+    /// profile for them from the start of the next open, before their size is known again.</summary>
+    public IReadOnlyList<string> LargeProjects { get; init; } = Array.Empty<string>();
+
     public static AppSettings Default { get; } = new();
 }
 

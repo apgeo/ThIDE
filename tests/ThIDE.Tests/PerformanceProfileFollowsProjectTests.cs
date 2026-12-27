@@ -283,6 +283,35 @@ public sealed class PerformanceProfileFollowsProjectTests
     });
 
     [Fact]
+    public void Auto_opens_a_large_project_as_large_from_the_start_in_the_next_session() => English(() =>
+    {
+        var path = TestProfile.NewPath("settings.json");
+        var first = new AppSettingsService(path);
+        first.Save(AllOn(first.Current) with { DefaultPerformanceProfile = PerformanceProfile.Auto });
+        var rig = new Rig(first);
+        rig.Open(RootB, Small);
+        rig.Open(RootA, Large);
+        Assert.Equal(new[] { RootA }, first.User.LargeProjects);
+        Assert.True(first.User.EnableTodoScan);          // remembering it writes no profile value
+        Assert.Null(ProjectRoots.ChoiceFor(first.User, RootA));
+        var written = 0;
+        first.Changed += (_, _) => written++;
+        rig.Advisor.OnProjectChanged();                  // each later re-check of the same project
+        Assert.Equal(0, written);
+
+        var next = new AppSettingsService(path);         // the next session
+        rig = new Rig(next) { Root = RootA + "/" };
+        rig.Advisor.OnRootChanged();
+        Assert.Equal(PerformanceProfile.LargeProject, next.ActiveProfile);
+        Assert.False(next.Current.EnableTodoScan);
+
+        rig.Size = Small;                                // it was split up meanwhile
+        rig.Advisor.OnProjectChanged();
+        Assert.Equal(PerformanceProfile.Standard, next.ActiveProfile);
+        Assert.Empty(new AppSettingsService(path).User.LargeProjects);
+    });
+
+    [Fact]
     public void A_suggestion_comes_once_per_project_and_never_after_dont_suggest() => English(() =>
     {
         var svc = NewService();
@@ -416,11 +445,13 @@ public sealed class PerformanceProfileFollowsProjectTests
         node.Remove(nameof(AppSettings.DefaultPerformanceProfile));
         node.Remove(nameof(AppSettings.ProjectPerformance));
         node.Remove(nameof(AppSettings.PerformanceSuggestionsMuted));
+        node.Remove(nameof(AppSettings.LargeProjects));
         File.WriteAllText(path, node.ToJsonString());
         var reread = new AppSettingsService(path);
         Assert.Empty(reread.User.ProjectPerformance);
         Assert.Equal(PerformanceProfile.Standard, reread.User.DefaultPerformanceProfile);
         Assert.Empty(reread.User.PerformanceSuggestionsMuted);
+        Assert.Empty(reread.User.LargeProjects);
         Assert.True(reread.Current.EnableTodoScan);
         Assert.Equal(17, reread.Current.EditorFontSize);
         reread.SetActiveProject(RootA, isLarge: false);
