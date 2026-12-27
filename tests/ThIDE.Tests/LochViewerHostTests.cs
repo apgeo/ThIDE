@@ -224,7 +224,7 @@ public sealed class LochViewerHostTests
     private static void English(Action body) => UiLanguageCollection.In(CultureInfo.InvariantCulture, () => UiThread.Run(body));
 
     private const string LochReady = """
-        {"type":"ready","engine":"lochviewer","version":"2.5.28+d4fa6e04",
+        {"type":"ready","engine":"lochviewer","version":"2.5.28+047064b7",
          "capabilities":["open","chrome.full","chrome.none","language","stationPick","close","options","views","camera","focus","mark","resolveRef"],
          "shadings":["single","height","depth","survey","length","inclination"],
          "options":["legs","splays","surfaceLegs","stations","stationLabels","entrances","walls","scraps","box","grid","hud","shading","projection","autoRotate"]}

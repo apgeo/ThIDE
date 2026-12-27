@@ -12,7 +12,7 @@ each OS's *native* engine (WebView2 on Windows, WKWebView on macOS, WebKitGTK/WP
 ### The second viewer: LochViewer
 
 **Preferences → Visualization → 3D viewer** switches the pane to **LochViewer** (dankez-caveview, the
-modernised viewer from the same fork, release `v2.5.28-slx.13`, on upstream LochViewer 2.5.28), vendored byte-exact under
+modernised viewer from the same fork, release `v2.5.28-slx.14`, on upstream LochViewer 2.5.28), vendored byte-exact under
 `ThIDE/Vendor/lochviewer/` (its `README.md` says how to update it). Its host page is
 `ThIDE/Assets/lochviewer/lochviewer.html`: it defines the same twelve `cv*` functions as `viewer.html`,
 each one call on the library's controller, imports the library as a native ES module from the asset

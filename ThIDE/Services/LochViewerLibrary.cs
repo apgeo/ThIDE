@@ -19,10 +19,10 @@ namespace ThIDE.Services;
 public static class LochViewerLibrary
 {
     /// <summary>The release vendored (the component desk's name for it).</summary>
-    public const string Version = "v2.5.28-slx.13";
+    public const string Version = "v2.5.28-slx.14";
 
     /// <summary>The fork commit the release was built from; the viewer reports <c>2.5.28+&lt;commit&gt;</c>.</summary>
-    public const string Commit = "d4fa6e04";
+    public const string Commit = "047064b7";
 
     private const string LibPrefix = "LochViewer/lib/";
     private const string SumsName = "LochViewer/lib.SHA256SUMS";
