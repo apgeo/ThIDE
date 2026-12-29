@@ -150,6 +150,8 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     private readonly HashSet<string> _dirty = new(FilePaths.Comparer);
     private readonly HashSet<string> _overwriteAllowed = new(FilePaths.Comparer);
     private readonly Dictionary<string, CancellationTokenSource> _pendingReloads = new(FilePaths.Comparer);
+    // What each sketch held when Mapiah last saved it: the watcher reports that save too, and Mapiah has it already.
+    private readonly Dictionary<string, byte[]> _savedByMapiah = new(FilePaths.Comparer);
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SketchCacheEntry> _sketches = new(FilePaths.Comparer);
     private LinkSettings _last;
     private bool _wasLinked;
@@ -184,6 +186,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
 
         _session.WriteGuard = this;
         _session.SelfWriteAnnounced += (_, path) => _post(() => OnSelfWrite(path));
+        _session.ExternalFileChanged += (_, e) => { if (!e.Deleted) _post(() => OnChangedOutside(e.Path)); };
         _session.Changed += (_, _) => _post(() =>
         {
             _modelVersion++;
@@ -295,7 +298,7 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
         server.DocumentOpened += (_, e) => _post(() => OnDocumentOpened(e.File));
         server.DocumentClosed += (_, e) => _post(() => OnDocumentClosed(e.File));
         server.DocumentDirtyChanged += (_, e) => _post(() => OnDocumentDirty(e.File, e.Dirty));
-        server.DocumentSaved += (_, e) => _post(() => _ = OnDocumentSavedAsync(e.File));
+        server.DocumentSaved += (_, e) => _post(() => LastSave = OnDocumentSavedAsync(e.File));
         _server = server;
         return server;
     }
@@ -370,9 +373,12 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     private async Task OnDocumentSavedAsync(string file)
     {
         var path = Norm(file);
-        _dirty.Remove(path);
+        bool wasDirty = _dirty.Remove(path);
         _overwriteAllowed.Remove(path);
         _sketches.TryRemove(path, out _);
+        if (_pendingReloads.Remove(path, out var pending)) pending.Cancel();
+        if (HashOf(path) is { } saved) _savedByMapiah[path] = saved;
+        if (wasDirty) RaiseStateChanged();
         FindOpen(path)?.NotifyExternalChange(DateTime.Now, deleted: false, autoReload: true);
         try
         {
@@ -904,9 +910,38 @@ public sealed class MapiahLinkService : IMapiahLinkService, IAsyncDisposable
     }
 
     /// <summary>After ThIDE wrote a file Mapiah has open, tell Mapiah to reload it (once the write is done).</summary>
-    private void OnSelfWrite(string path)
+    private void OnSelfWrite(string path) => ScheduleReload(Norm(path));
+
+    /// <summary>
+    /// Another program (a git pull or checkout, an editor) changed a sketch Mapiah has open: tell Mapiah to
+    /// reload it. Mapiah itself asks the user when the sketch has unsaved changes there.
+    /// </summary>
+    internal void OnChangedOutside(string path)
     {
         var file = Norm(path);
+        if (_savedByMapiah.TryGetValue(file, out var saved) && HashOf(file) is { } now && now.AsSpan().SequenceEqual(saved)) return;
+        _savedByMapiah.Remove(file);
+        ScheduleReload(file);
+    }
+
+    /// <summary>The handling of Mapiah's last save, ended once the project has re-read the file (tests).</summary>
+    internal Task? LastSave { get; private set; }
+
+    /// <summary>A reload of this sketch is on its way to Mapiah (tests).</summary>
+    internal bool IsReloadPending(string path) => _pendingReloads.ContainsKey(Norm(path));
+
+    private static byte[]? HashOf(string file)
+    {
+        try
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return System.Security.Cryptography.SHA256.HashData(stream);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private void ScheduleReload(string file)
+    {
         _sketches.TryRemove(file, out _);
         if (!IsLinked || !_open.Contains(file)) return;
         if (_pendingReloads.Remove(file, out var old)) old.Cancel();

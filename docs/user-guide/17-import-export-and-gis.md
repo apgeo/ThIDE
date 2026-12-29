@@ -212,6 +212,8 @@ When Mapiah is started from ThIDE, the two programs stay linked while you work:
 - **Saving.** When you save in Mapiah, ThIDE reloads the file and refreshes the highlights. Before
   ThIDE writes a `.th2` that has unsaved changes in Mapiah (a save, a rename, a refactoring), it asks
   first; after it writes a `.th2` that Mapiah has open, Mapiah reloads it.
+  The same happens when another program changes the file, such as a git pull outside ThIDE; if the
+  sketch has unsaved changes in Mapiah, Mapiah asks which version to keep.
 
 The status bar shows **Mapiah: linked** or **Mapiah: not linked**. Click it, or open
 **Tools → Mapiah Link**, to turn **Follow Selection**, **Show Git Changes**, **Show Station Checks**

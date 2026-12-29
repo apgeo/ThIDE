@@ -694,6 +694,31 @@ public sealed class MapiahLinkServiceTests
     }
 
     [Fact]
+    public async Task A_sketch_changed_by_another_program_is_reloaded_in_Mapiah_but_not_after_Mapiahs_own_save()
+    {
+        await using var h = new Harness();
+        await using var mapiah = await h.LaunchAndLinkAsync();
+        await mapiah.NotifyAsync("document/opened", new JsonObject { ["file"] = h.Plan });
+        await h.WaitFor(() => h.Link.IsOpenInMapiah(h.Plan));
+
+        // Mapiah saves: it has that text already, whenever the watcher reports the write.
+        await mapiah.NotifyAsync("document/dirty", new JsonObject { ["file"] = h.Plan, ["dirty"] = true });
+        await h.WaitFor(() => h.Link.IsDirtyInMapiah(h.Plan));
+        File.WriteAllText(h.Plan, PlanTh2.Replace("-name 77", "-name 3"));
+        await mapiah.NotifyAsync("document/saved", new JsonObject { ["file"] = h.Plan });
+        await h.WaitFor(() => !h.Link.IsDirtyInMapiah(h.Plan));
+        while (h.Link.LastSave is null) await Task.Delay(5);
+        await h.Link.LastSave.WaitAsync(Wait);   // the project holds the saved text now
+        h.Link.OnChangedOutside(h.Plan);
+        Assert.False(h.Link.IsReloadPending(h.Plan));
+
+        // A checkout outside ThIDE does the same through the watcher.
+        File.WriteAllText(h.Plan, PlanTh2.Replace("-name 77", "-name 2"));
+        var reload = await mapiah.ReadUntilAsync("document/reload");
+        Assert.Equal(h.Plan, (string?)reload["params"]!["file"]);
+    }
+
+    [Fact]
     public async Task Without_Mapiah_edits_ThIDE_writes_without_asking()
     {
         await using var h = new Harness();

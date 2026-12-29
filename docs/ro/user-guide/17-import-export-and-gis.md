@@ -224,6 +224,8 @@ Când Mapiah este pornit din ThIDE, cele două programe rămân legate cât timp
   Înainte ca ThIDE să scrie un `.th2` care are modificări nesalvate în Mapiah (o salvare, o
   redenumire, o refactorizare), vă întreabă; după ce scrie un `.th2` deschis în Mapiah, Mapiah îl
   reîncarcă.
+  La fel se întâmplă când alt program modifică fișierul, de exemplu un git pull făcut în afara ThIDE; dacă
+  schița are modificări nesalvate în Mapiah, Mapiah întreabă ce versiune se păstrează.
 
 Bara de stare arată **Mapiah: legat** sau **Mapiah: nelegat**. Faceți clic pe ea sau deschideți
 **Unelte → Legătura cu Mapiah** ca să porniți sau să opriți **Urmărește selecția**, **Arată
