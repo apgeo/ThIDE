@@ -3,6 +3,7 @@
 // window. adds search, severity/category filtering, per-code suppression and F8
 // next/prev navigation; surfaces a plain-language explanation + thbook link per code.
 
+using Therion.Workspace.Editing;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -160,7 +161,7 @@ public partial class DiagnosticsViewModel : ViewModelBase
         // Totals reflect ALL diagnostics (badge counts), independent of the visible filter. They are
         // cheap and shown outside the panel (status bar, dashboard), so they are always current.
         int errors = 0, warnings = 0;
-        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var files = new HashSet<string>(FilePaths.Comparer);
         foreach (var d in All)
         {
             if (d.Severity == DiagnosticSeverity.Error) errors++;

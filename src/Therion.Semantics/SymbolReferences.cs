@@ -126,7 +126,7 @@ public static class SymbolReferences
             {
                 var s = o.Span;
                 if (offset < s.StartOffset || offset > s.StartOffset + s.Length) continue;
-                if (!string.Equals(s.FilePath, filePath, StringComparison.OrdinalIgnoreCase)) continue;
+                if (!workspace.PerFile.Comparer.Equals(s.FilePath, filePath)) continue;
                 if (id.Kind == SymbolKind.Station) return id;
                 survey ??= id;
             }
@@ -145,7 +145,7 @@ public static class SymbolReferences
         var scope = model.Surveys.Values
             .Where(sv => sv.DeclarationSpan.StartOffset <= offset
                          && offset <= sv.DeclarationSpan.StartOffset + sv.DeclarationSpan.Length
-                         && string.Equals(sv.DeclarationSpan.FilePath, filePath, StringComparison.OrdinalIgnoreCase))
+                         && workspace.PerFile.Comparer.Equals(sv.DeclarationSpan.FilePath, filePath))
             .OrderByDescending(sv => sv.Name.Parts.Length)
             .Select(sv => sv.Name)
             .FirstOrDefault();

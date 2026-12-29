@@ -4,6 +4,16 @@ What a consumer of this library can notice, newest first. Each entry says what c
 and what to do. Entries also cover behaviour that reaches you through `Therion.Syntax` and
 `Therion.Semantics`, which this library is built on.
 
+## 2026-12 — paths that differ only by case
+
+### Behaviour change
+- `SurveyScopeResolver`/`FileScopes`, `SymbolReferences` and `WorkspaceSymbolNavigationService` compare
+  paths with the comparer of the model (`PerFile.Comparer`), and `WorkspaceReachability` as the file system
+  does (`FilePaths.Comparer`). On Linux `a.th` and `A.th` are now two files; before, one took the other's
+  survey scope. Windows and macOS see no change.
+- Migration: none for a model from `TherionWorkspace`. A model you build with the overload of
+  `WorkspaceSemanticModel.Build` that takes no comparer still ignores case.
+
 ## 2026-12 — parsed files kept between sessions
 
 ### Removed API

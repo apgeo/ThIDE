@@ -20,8 +20,8 @@ public enum ScopeWarningKind
 public sealed record ScopeWarning(ScopeWarningKind Kind, string FilePath);
 
 /// <summary>
-/// The effective survey scope each workspace file's root sits in. Paths compare case-insensitively
-/// after normalisation, like the semantic model's own file keys.
+/// The effective survey scope each workspace file's root sits in. Paths compare after normalisation,
+/// with the comparer of the semantic model's own file keys (case-sensitive on Linux).
 /// </summary>
 public sealed class FileScopes
 {
@@ -66,9 +66,11 @@ public static class SurveyScopeResolver
     /// null when unavailable — its includes then count as made from the file root.</param>
     public static FileScopes Build(WorkspaceSemanticModel ws, Func<string, TherionFile?> ast)
     {
+        var paths = ws.PerFile.Comparer;
+
         // Incoming include edges per target, in the model's (stable) order.
-        var incoming = new Dictionary<string, List<FileGraphEdge>>(StringComparer.OrdinalIgnoreCase);
-        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var incoming = new Dictionary<string, List<FileGraphEdge>>(paths);
+        var files = new HashSet<string>(paths);
         foreach (var edge in ws.FileGraphEdges)
         {
             var to = Normalize(edge.To);
@@ -79,13 +81,13 @@ public static class SurveyScopeResolver
         }
         foreach (var path in ws.PerFile.Keys) files.Add(Normalize(path));
 
-        var asts = new Dictionary<string, TherionFile?>(StringComparer.OrdinalIgnoreCase);
-        var prefix = new Dictionary<string, ImmutableArray<string>>(StringComparer.OrdinalIgnoreCase);
-        var parent = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var asts = new Dictionary<string, TherionFile?>(paths);
+        var prefix = new Dictionary<string, ImmutableArray<string>>(paths);
+        var parent = new Dictionary<string, string>(paths);
         var warnings = new List<ScopeWarning>();
-        var visiting = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var visiting = new HashSet<string>(paths);
 
-        foreach (var file in files.Order(StringComparer.OrdinalIgnoreCase)) Resolve(file);
+        foreach (var file in files.Order(StringComparer.OrdinalIgnoreCase).ThenBy(f => f, StringComparer.Ordinal)) Resolve(file);
 
         return new FileScopes(prefix, parent, warnings);
 

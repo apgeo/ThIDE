@@ -8,6 +8,7 @@
 //
 // Stations / shots / measurements are intentionally excluded (far too many).
 
+using Therion.Workspace.Editing;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -112,7 +113,7 @@ public static class RelationalGraphBuilder
     {
         // Gather every file that participates: graph edges, per-file models, the active
         // thconfig, and any object declaration site.
-        var files = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var files = new HashSet<string>(FilePaths.Comparer);
         foreach (var (from, to, _) in model.FileGraphEdges) { files.Add(from); files.Add(to); }
         foreach (var p in model.PerFile.Keys) files.Add(p);
         if (!string.IsNullOrEmpty(activeThconfig)) files.Add(Full(activeThconfig));

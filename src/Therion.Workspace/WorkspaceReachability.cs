@@ -12,6 +12,7 @@
 
 using Therion.Core;
 using Therion.Syntax;
+using Therion.Workspace.Editing;
 
 namespace Therion.Workspace;
 
@@ -27,12 +28,12 @@ public static class WorkspaceReachability
 
     /// <summary>
     /// The set of absolute file paths reachable via <c>source</c>/<c>input</c>/<c>load</c> from any of
-    /// <paramref name="entryPoints"/> (each entry point itself included). Case-insensitive; missing or
+    /// <paramref name="entryPoints"/> (each entry point itself included). Paths compare as the file system does; missing or
     /// unparseable files are skipped.
     /// </summary>
     public static HashSet<string> ReachableFrom(IEnumerable<string> entryPoints, CancellationToken ct = default)
     {
-        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var visited = new HashSet<string>(FilePaths.Comparer);
         var queue = new Queue<string>();
         foreach (var e in entryPoints)
         {
@@ -66,7 +67,7 @@ public static class WorkspaceReachability
     /// </summary>
     public static IReadOnlyList<FileReference> ReferencesFrom(IEnumerable<string> entryPoints, CancellationToken ct = default)
     {
-        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var visited = new HashSet<string>(FilePaths.Comparer);
         var queue = new Queue<string>();
         var found = new List<FileReference>();
         foreach (var e in entryPoints)

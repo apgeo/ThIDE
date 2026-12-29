@@ -3,6 +3,7 @@
 // "overview ruler"). Clicking anywhere scrolls the editor to that line, so the
 // ruler doubles as a quick way to jump between errors/warnings on long files.
 
+using Therion.Workspace.Editing;
 using System;
 using System.Collections.Generic;
 using Avalonia;
@@ -75,7 +76,7 @@ internal sealed class DiagnosticOverviewRuler : Control
     private bool MatchesCurrentFile(SourceSpan span)
     {
         if (string.IsNullOrEmpty(_filePath)) return true; // single-file mode
-        return string.Equals(span.FilePath, _filePath, StringComparison.OrdinalIgnoreCase);
+        return FilePaths.Comparer.Equals(span.FilePath, _filePath);
     }
 
     private static IBrush ColorFor(DiagnosticSeverity sev) => sev switch

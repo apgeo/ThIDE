@@ -35,6 +35,24 @@ public class SurveyScopeResolverTests
     }
 
     [Fact]
+    public void Files_whose_names_differ_only_by_case_keep_their_own_scope_where_paths_are_case_sensitive()
+    {
+        (string Name, string Text)[] files =
+        [
+            ("main.th", "survey one\n  input a.th\nendsurvey\nsurvey two\n  input A.th\nendsurvey\n"),
+            ("a.th", "survey a\nendsurvey\n"),
+            ("A.th", "survey b\nendsurvey\n"),
+        ];
+        var parsed = files.ToDictionary(f => P(f.Name), f => new ThParser().Parse(P(f.Name), f.Text), StringComparer.Ordinal);
+        var ws = WorkspaceSemanticModel.Build(parsed, Array.Empty<XviFile>(), fileExists: null, StringComparer.Ordinal);
+        var scopes = SurveyScopeResolver.Build(ws, p => parsed.TryGetValue(p, out var r) ? r.Value : null);
+
+        Assert.Equal(S("one"), scopes.PrefixOf(P("a.th")));
+        Assert.Equal(S("two"), scopes.PrefixOf(P("A.th")));
+        Assert.Empty(scopes.Warnings);
+    }
+
+    [Fact]
     public void Effective_name_prefixes_the_file_local_name()
     {
         var (ws, scopes) = Build(

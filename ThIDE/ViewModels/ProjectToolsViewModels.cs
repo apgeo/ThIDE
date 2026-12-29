@@ -2,6 +2,7 @@
 // view-models. All read the shared WorkspaceSemanticModel (via IWorkspaceSession) and refresh
 // when the object graph is rebuilt; click-to-source goes through IDocumentService.
 
+using Therion.Workspace.Editing;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -811,7 +812,7 @@ public sealed partial class TodoScanViewModel : ObservableObject
     // Every distinct project file: graph members + open documents.
     private IEnumerable<string> ReachableFiles()
     {
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(FilePaths.Comparer);
         if (_documents?.Workspace is { } ws)
         {
             foreach (var p in ws.PerFile.Keys) if (seen.Add(p)) yield return p;

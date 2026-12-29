@@ -120,7 +120,7 @@ public sealed class WorkspaceSymbolNavigationService : ISymbolNavigationService
         {
             if (_activeFilePath is { } path)
                 foreach (var st in list)
-                    if (string.Equals(st.DeclarationSpan.FilePath, path, System.StringComparison.OrdinalIgnoreCase))
+                    if (_workspace.PerFile.Comparer.Equals(st.DeclarationSpan.FilePath, path))
                         return st.DeclarationSpan;
             return list[0].DeclarationSpan;
         }
@@ -255,7 +255,7 @@ public sealed class WorkspaceSymbolNavigationService : ISymbolNavigationService
         {
             if (_activeFilePath is { } path)
                 foreach (var st in list)
-                    if (string.Equals(st.DeclarationSpan.FilePath, path, System.StringComparison.OrdinalIgnoreCase))
+                    if (_workspace.PerFile.Comparer.Equals(st.DeclarationSpan.FilePath, path))
                         return st;
             return list[0];
         }
@@ -287,7 +287,7 @@ public sealed class WorkspaceSymbolNavigationService : ISymbolNavigationService
         // can't reference cross-file, so this same-file check is exact, not a heuristic.)
         if (target is not null && !target.References.IsDefaultOrEmpty)
             foreach (var refSpan in target.References)
-                if (string.Equals(refSpan.FilePath, rec.Span.FilePath, System.StringComparison.OrdinalIgnoreCase) &&
+                if (_workspace.PerFile.Comparer.Equals(refSpan.FilePath, rec.Span.FilePath) &&
                     refSpan.StartOffset >= rec.Span.StartOffset &&
                     refSpan.StartOffset < rec.Span.StartOffset + rec.Span.Length)
                     return true;

@@ -1,3 +1,4 @@
+using Therion.Workspace.Editing;
 using System;
 using System.ComponentModel;
 using System.IO;
@@ -636,7 +637,7 @@ public partial class FileDocumentView : UserControl
             if (span is not { } s || s.IsEmpty) return;
 
             // Same file → switch to Source tab and scroll.
-            if (string.Equals(s.FilePath, _vm?.FilePath, StringComparison.OrdinalIgnoreCase))
+            if (FilePaths.Comparer.Equals(s.FilePath, _vm?.FilePath))
                 GoToLine(s.Start.Line);
             else
                 _ = TryDocuments()?.NavigateToSpanAsync(s);

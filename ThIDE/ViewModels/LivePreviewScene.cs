@@ -4,6 +4,7 @@
 // thread, so it runs on a pool thread and the view-model only swaps the finished scene in; heavier
 // preview computations belong here as well, not in the view-model.
 
+using Therion.Workspace.Editing;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -269,7 +270,7 @@ public sealed class LivePreviewScene
     /// </summary>
     public sealed class SourceLinesCache
     {
-        private readonly ConcurrentDictionary<string, (DateTime Stamp, string[] Lines)> _byPath = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, (DateTime Stamp, string[] Lines)> _byPath = new(FilePaths.Comparer);
 
         public string[]? Get(string path)
         {
@@ -327,15 +328,21 @@ public sealed class LivePreviewScene
     /// <summary>BFS the file-dependency edges (thconfig→source→input…) from <paramref name="root"/>.</summary>
     private static HashSet<string> ReachableFiles(string root, ImmutableArray<FileGraphEdge> edges)
     {
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { SafeFull(root) };
+        var next = new Dictionary<string, List<string>>(FilePaths.Comparer);
+        foreach (var (from, to, _) in edges)
+        {
+            var key = SafeFull(from);
+            if (!next.TryGetValue(key, out var targets)) next[key] = targets = [];
+            targets.Add(SafeFull(to));
+        }
+        var seen = new HashSet<string>(FilePaths.Comparer) { SafeFull(root) };
         var queue = new Queue<string>();
         queue.Enqueue(SafeFull(root));
         while (queue.Count > 0)
         {
-            var cur = queue.Dequeue();
-            foreach (var (from, to, _) in edges)
-                if (string.Equals(SafeFull(from), cur, StringComparison.OrdinalIgnoreCase) && seen.Add(SafeFull(to)))
-                    queue.Enqueue(SafeFull(to));
+            if (!next.TryGetValue(queue.Dequeue(), out var targets)) continue;
+            foreach (var to in targets)
+                if (seen.Add(to)) queue.Enqueue(to);
         }
         return seen;
     }

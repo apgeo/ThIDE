@@ -5,6 +5,7 @@
 // (F12 go-to-definition, Shift+F12 find-all-references, Ctrl+G go-to-line,
 // Ctrl+/ toggle comment, Ctrl+click linked-file open).
 
+using Therion.Workspace.Editing;
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
@@ -397,7 +398,7 @@ public partial class TherionTextEditor : UserControl
     {
         if (string.IsNullOrEmpty(filePath)) return null;
         foreach (var ed in Instances)
-            if (string.Equals(ed.CurrentFilePath, filePath, StringComparison.OrdinalIgnoreCase))
+            if (FilePaths.Comparer.Equals(ed.CurrentFilePath, filePath))
                 return ed;
         return null;
     }
@@ -1865,7 +1866,7 @@ public partial class TherionTextEditor : UserControl
         firstLine = Math.Max(1, defLine - 2);
         try
         {
-            if (string.Equals(span.FilePath, CurrentFilePath, StringComparison.OrdinalIgnoreCase) && _editor is not null)
+            if (FilePaths.Comparer.Equals(span.FilePath, CurrentFilePath) && _editor is not null)
             {
                 var doc = _editor.Document;
                 int last = Math.Min(doc.LineCount, firstLine + Count - 1);
@@ -2490,7 +2491,7 @@ public partial class TherionTextEditor : UserControl
     /// <summary>True when <paramref name="offset"/> lies inside <paramref name="span"/> in the current file.</summary>
     private bool IsAtSpan(SourceSpan span, int offset) =>
         !span.IsEmpty &&
-        string.Equals(span.FilePath, CurrentFilePath, StringComparison.OrdinalIgnoreCase) &&
+        FilePaths.Comparer.Equals(span.FilePath, CurrentFilePath) &&
         offset >= span.StartOffset && offset < span.StartOffset + span.Length;
 
     /// <summary>
@@ -2513,7 +2514,7 @@ public partial class TherionTextEditor : UserControl
         {
             // Skip the command the caret is already inside (same file, span covers the token) so the
             // action never navigates to where you already are (EquateRecord.Span covers the whole line).
-            if (string.Equals(a.Span.FilePath, CurrentFilePath, StringComparison.OrdinalIgnoreCase) &&
+            if (FilePaths.Comparer.Equals(a.Span.FilePath, CurrentFilePath) &&
                 offset >= a.Span.StartOffset && offset < a.Span.StartOffset + a.Span.Length)
                 continue;
             b.Add(a);
@@ -2893,7 +2894,7 @@ public partial class TherionTextEditor : UserControl
                 // Store the definition offset so OnEditorPointerReleased can collapse
                 // any selection AvaloniaEdit extends between anchor and mouse position (#2).
                 if (_editor?.Document is { } anchorDoc &&
-                    string.Equals(span.FilePath, CurrentFilePath, StringComparison.OrdinalIgnoreCase))
+                    FilePaths.Comparer.Equals(span.FilePath, CurrentFilePath))
                 {
                     var defLine = Math.Max(1, span.Start.Line);
                     if (defLine <= anchorDoc.LineCount)
@@ -4413,7 +4414,7 @@ public partial class TherionTextEditor : UserControl
 
             var bookmarkedLines = new System.Collections.Generic.HashSet<int>();
             foreach (var b in _service.Bookmarks)
-                if (string.Equals(b.FilePath, _filePath, StringComparison.OrdinalIgnoreCase))
+                if (FilePaths.Comparer.Equals(b.FilePath, _filePath))
                     bookmarkedLines.Add(b.Line);
             if (bookmarkedLines.Count == 0) return;
 
@@ -4484,7 +4485,7 @@ public partial class TherionTextEditor : UserControl
                 if (y < top || y >= top + vl.Height) continue;
                 int line = vl.FirstDocumentLine.LineNumber;
                 foreach (var b in _service.Bookmarks)
-                    if (b.Line == line && string.Equals(b.FilePath, _filePath, StringComparison.OrdinalIgnoreCase))
+                    if (b.Line == line && FilePaths.Comparer.Equals(b.FilePath, _filePath))
                     {
                         _service.RemoveBookmark(b);
                         e.Handled = true;
@@ -4501,7 +4502,7 @@ public partial class TherionTextEditor : UserControl
 
             var marked = new HashSet<int>();
             foreach (var b in _service.Bookmarks)
-                if (string.Equals(b.FilePath, _filePath, StringComparison.OrdinalIgnoreCase))
+                if (FilePaths.Comparer.Equals(b.FilePath, _filePath))
                     marked.Add(b.Line);
             if (marked.Count == 0) return;
 

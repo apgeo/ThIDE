@@ -2,6 +2,7 @@
 // IBackgroundRenderer that paints rustc-style wavy underlines for each diagnostic
 // whose SourceSpan falls inside the bound document.
 
+using Therion.Workspace.Editing;
 using System;
 using System.Collections.Generic;
 using Avalonia;
@@ -86,7 +87,7 @@ internal sealed class DiagnosticSquiggleRenderer : IBackgroundRenderer
     private bool MatchesCurrentFile(SourceSpan span)
     {
         if (string.IsNullOrEmpty(_filePath)) return true; // single-file mode
-        return string.Equals(span.FilePath, _filePath, StringComparison.OrdinalIgnoreCase);
+        return FilePaths.Comparer.Equals(span.FilePath, _filePath);
     }
 
     private static IBrush ColorFor(DiagnosticSeverity sev) => sev switch
