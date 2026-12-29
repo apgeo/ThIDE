@@ -927,7 +927,8 @@ compila mai departe. Vizualizarea **Cum era** (implicit jos) arată progresul, c
 
 - lungimea, topografiile, vizele și stațiile de atunci și de azi, cu diferența. Se arată două lungimi:
   cea calculată de ThIDE și cea raportată de Therion în jurnalul lui. Lungimea de azi dată de Therion
-  vine din ultima compilare și este marcată când acea compilare este mai veche decât fișierele de azi;
+  vine din ultima compilare și este marcată când acea compilare este mai veche decât fișierele de azi.
+  Therion își ia lungimea din Survex, așa că fără Survex instalat apare doar cea calculată de ThIDE;
 - hărțile și modelele versiunii vechi, fiecare cu un buton care o deschide și, când proiectul de azi
   are același fișier, cu un buton pentru cea de azi. ThIDE spune când cea de azi este mai veche decât
   fișierele topografice de azi: compilați întâi proiectul, ca să comparați lucruri comparabile;

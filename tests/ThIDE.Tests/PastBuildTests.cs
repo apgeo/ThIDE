@@ -433,6 +433,9 @@ public sealed partial class GitSyncServiceTests
     private static ExternalToolLocator RealTherion() =>
         new(null, id => id == ExternalToolLocator.Therion ? Environment.GetEnvironmentVariable("THIDE_TEST_THERION") : null);
 
+    private static bool CavernOnPath => (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator)
+        .Any(d => d.Length > 0 && File.Exists(Path.Combine(d, OperatingSystem.IsWindows() ? "cavern.exe" : "cavern")));
+
     public sealed class RealTherionFactAttribute : FactAttribute
     {
         public RealTherionFactAttribute()
@@ -467,9 +470,11 @@ public sealed partial class GitSyncServiceTests
 
         Assert.False(vm.IsProblem, vm.Message + "\n" + string.Join("\n", vm.Log));
         Assert.Equal(2, answers.Asked[^1]["commands:".Length..].Split(',').Length);
-        var byTherion = vm.Totals.Single(t => t.Name == Tr.Get("Past_Total_LengthTherion"));
-        Assert.Equal(vm.Totals.Single(t => t.Name == Tr.Get("Past_Total_Length")).Then, byTherion.Then);
-        Assert.Equal(string.Format(Tr.Get("Past_MetresFmt"), 17.5.ToString("0.0", Tr.Culture)), byTherion.Then);
+        var length = string.Format(Tr.Get("Past_MetresFmt"), 17.5.ToString("0.0", Tr.Culture));
+        Assert.Equal(length, vm.Totals.Single(t => t.Name == Tr.Get("Past_Total_Length")).Then);
+        // Therion has the length from Survex's cavern: without Survex its log names none, and the row is left out.
+        var byTherion = vm.Totals.SingleOrDefault(t => t.Name == Tr.Get("Past_Total_LengthTherion"));
+        if (CavernOnPath || byTherion is not null) Assert.Equal(length, byTherion?.Then);
         Assert.Equal(3, vm.Outputs.Count);
         Assert.All(vm.Outputs, o => Assert.True(new FileInfo(o.Output.Path).Length > 0));
         Assert.Equal(before, FilesOf(root));

@@ -859,7 +859,8 @@ last compile and the open project stay as they are, and you can go on working an
 
 - the length, surveys, shots and stations then and today, with the difference. Two lengths are
   shown: the one ThIDE calculates, and the one Therion reports in its log. Today's Therion length
-  comes from your last compile, and is marked when that compile is older than today's files;
+  comes from your last compile, and is marked when that compile is older than today's files.
+  Therion takes its length from Survex, so without Survex installed only ThIDE's is shown;
 - the maps and models of the old version, each with a button that opens it and, when today's project
   has the same file, a button that opens today's. ThIDE says when today's is older than today's
   survey files: compile the project first to compare like with like;
