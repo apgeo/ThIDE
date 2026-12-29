@@ -17,16 +17,18 @@ namespace ThIDE.ViewModels;
 /// <summary>One node in the document outline tree (a block: survey, centreline, scrap, …).</summary>
 public sealed partial class OutlineNode : ObservableObject
 {
-    public string Title { get; }
+    [ObservableProperty] private string _title;
     public string Kind { get; }   // canonical block keyword (drives the glyph)
     /// <summary>1-based line of the opener; moves when lines are added or removed above it.</summary>
     [ObservableProperty] private int _line;
+    /// <summary>Whether the row is unfolded; it starts so except where <see cref="OutlineViewModel.FoldLarge"/> folds it.</summary>
+    [ObservableProperty] private bool _isExpanded = true;
     public string Glyph { get; }
     public ObservableCollection<OutlineNode> Children { get; } = new();
 
     public OutlineNode(string title, string kind, int line)
     {
-        Title = title;
+        _title = title;
         Kind = kind;
         _line = line;
         Glyph = GlyphFor(kind);
@@ -52,6 +54,10 @@ public sealed partial class OutlineViewModel : ObservableObject
 {
     private readonly IDocumentService? _documents;
     private string? _currentFile;
+    private (string Filter, bool Stations) _shownWith = (string.Empty, false);
+
+    /// <summary>How many rows a file may show unfolded when it is opened; laying out thousands takes seconds.</summary>
+    internal const int MaxUnfoldedRows = 500;
 
     public ObservableCollection<OutlineNode> Roots { get; } = new();
 
@@ -91,23 +97,48 @@ public sealed partial class OutlineViewModel : ObservableObject
 
         var tree = BuildTree(doc.DocumentText, IncludeStations);
         if (!string.IsNullOrWhiteSpace(Filter)) tree = Prune(tree, Filter.Trim());
+        FoldLarge(tree, MaxUnfoldedRows);
         if (!sameFile) Roots.Clear();
-        Merge(Roots, tree);
+        // An edit keeps what the reader folded; another filter is another list, folded as if just opened.
+        var with = (Filter.Trim(), IncludeStations);
+        Merge(Roots, tree, refold: with != _shownWith);
+        _shownWith = with;
         IsEmpty = Roots.Count == 0;
     }
 
     /// <summary>
-    /// Makes <paramref name="shown"/> equal to <paramref name="wanted"/>, keeping the nodes that are still
-    /// there. The tree view lays out a row for every node (all are unfolded), so replacing them all after
-    /// each edit or save froze the window for seconds on a sketch of thousands of lines.
+    /// Unfolds the tree level by level for as long as at most <paramref name="maxRows"/> rows show, and
+    /// folds the levels below. A smaller tree is unfolded whole.
     /// </summary>
-    internal static void Merge(ObservableCollection<OutlineNode> shown, IReadOnlyList<OutlineNode> wanted)
+    internal static void FoldLarge(IReadOnlyList<OutlineNode> tree, int maxRows)
+    {
+        int rows = tree.Count;
+        bool unfold = true;
+        for (var level = tree.ToList(); level.Count > 0; level = level.SelectMany(n => n.Children).ToList())
+        {
+            rows += level.Sum(n => n.Children.Count);
+            unfold &= rows <= maxRows;
+            foreach (var node in level) node.IsExpanded = unfold;
+        }
+    }
+
+    /// <summary>
+    /// Makes <paramref name="shown"/> equal to <paramref name="wanted"/>, keeping the nodes that are still
+    /// there. The tree view lays out a row for every unfolded node, so replacing them all after each edit
+    /// or save froze the window for seconds on a sketch of thousands of lines. Kept nodes stay folded or
+    /// unfolded as they are, unless <paramref name="refold"/> asks for the folding of the wanted tree.
+    /// </summary>
+    internal static void Merge(ObservableCollection<OutlineNode> shown, IReadOnlyList<OutlineNode> wanted, bool refold = false)
     {
         static bool Same(OutlineNode a, OutlineNode b) => a.Kind == b.Kind && a.Title == b.Title;
-        static void Update(OutlineNode kept, OutlineNode now)
+        void Update(OutlineNode kept, OutlineNode now)
         {
+            kept.Title = now.Title;
             kept.Line = now.Line;
-            Merge(kept.Children, now.Children);
+            // Folded before its rows come and unfolded after, so rows are not laid out only to be hidden.
+            if (refold && !now.IsExpanded) kept.IsExpanded = false;
+            Merge(kept.Children, now.Children, refold);
+            if (refold && now.IsExpanded) kept.IsExpanded = true;
         }
 
         int head = 0;
@@ -117,6 +148,14 @@ public sealed partial class OutlineViewModel : ObservableObject
         {
             Update(shown[^(tail + 1)], wanted[^(tail + 1)]);
             tail++;
+        }
+        // As many blocks of the same kinds as before: they were renamed, and stay folded as they are.
+        int middle = wanted.Count - tail - head;
+        if (shown.Count - tail - head == middle
+            && Enumerable.Range(head, middle).All(i => shown[i].Kind == wanted[i].Kind))
+        {
+            for (int i = head; i < head + middle; i++) Update(shown[i], wanted[i]);
+            return;
         }
         for (int i = shown.Count - tail - 1; i >= head; i--) shown.RemoveAt(i);
         for (int i = head; i < wanted.Count - tail; i++) shown.Insert(i, wanted[i]);

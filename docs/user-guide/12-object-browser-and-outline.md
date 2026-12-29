@@ -14,6 +14,9 @@ surveys within surveys, scraps, and (optionally) the stations inside them.
 - **Filter outline…** narrows the tree as you type.
 - **Include stations in the outline** adds station leaves under each centreline.
 - Click an item to jump to it in the editor.
+- A file with more than 500 entries, such as a large sketch, opens with its inner levels folded, so
+  it shows at once. Unfold what you need with the arrow beside it; it stays unfolded while you edit
+  and save.
 
 If a file has no survey/scrap structure, the outline says so. It's per-file and lightweight — think
 of it as the table of contents for the document you're editing.

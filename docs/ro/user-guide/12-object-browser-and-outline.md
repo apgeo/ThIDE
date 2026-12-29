@@ -14,6 +14,9 @@ pliabil: topografii în topografii, schițe și (opțional) stațiile din ele.
 - **Filtrează structura documentului…** restrânge arborele pe măsură ce tastați.
 - **Include stațiile în structura documentului** adaugă stațiile ca frunze sub fiecare drumuire.
 - Faceți clic pe un element pentru a sări la el în editor.
+- Un fișier cu peste 500 de elemente, de exemplu o schiță mare, se deschide cu nivelurile interioare
+  pliate, ca să apară imediat. Depliați ce vă trebuie cu săgeata de lângă element; rămâne depliat cât
+  timp editați și salvați.
 
 Dacă un fișier nu are o structură de topografii/schițe, panoul vă spune acest lucru. Este propriu
 fiecărui fișier și nu încarcă aplicația — gândiți-vă la el ca la cuprinsul documentului pe care îl editați.

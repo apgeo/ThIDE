@@ -55,4 +55,50 @@ public sealed class OutlineMergeTests
         OutlineViewModel.Merge(shown, Sketch(ids));
         Assert.Equal(1, changes);
     }
+
+    [Fact]
+    public void A_large_sketch_starts_folded_and_a_small_one_unfolded()
+    {
+        var small = Sketch(Enumerable.Range(0, 499).Select(i => "l" + i));
+        OutlineViewModel.FoldLarge(small, 500);
+        Assert.True(small[0].IsExpanded);
+
+        var large = Sketch(Enumerable.Range(0, 500).Select(i => "l" + i));
+        OutlineViewModel.FoldLarge(large, 500);
+        Assert.False(large[0].IsExpanded);
+    }
+
+    [Fact]
+    public void Outer_levels_stay_unfolded_when_only_the_inner_ones_are_too_many()
+    {
+        var cave = new OutlineNode("survey cave", "survey", 1);
+        for (int i = 0; i < 3; i++)
+        {
+            var scrap = new OutlineNode("scrap s" + i, "scrap", 2);
+            for (int j = 0; j < 200; j++) scrap.Children.Add(new OutlineNode("line", "line", 3));
+            cave.Children.Add(scrap);
+        }
+        OutlineViewModel.FoldLarge(new[] { cave }, 500);
+        Assert.True(cave.IsExpanded);
+        Assert.All(cave.Children, s => Assert.False(s.IsExpanded));
+    }
+
+    [Fact]
+    public void An_edit_or_a_new_name_keeps_the_folding_and_a_new_filter_sets_it_again()
+    {
+        var shown = new System.Collections.ObjectModel.ObservableCollection<OutlineNode>(Sketch(new[] { "a", "b" }));
+        var scrap = shown[0];
+        scrap.IsExpanded = false;
+
+        var renamed = Sketch(new[] { "a", "b", "c" });
+        renamed[0].Title = "scrap other";
+        OutlineViewModel.Merge(shown, renamed);
+        Assert.Same(scrap, shown[0]);
+        Assert.Equal("scrap other", scrap.Title);
+        Assert.Equal(3, scrap.Children.Count);
+        Assert.False(scrap.IsExpanded);
+
+        OutlineViewModel.Merge(shown, Sketch(new[] { "a" }), refold: true);
+        Assert.True(shown[0].IsExpanded);
+    }
 }

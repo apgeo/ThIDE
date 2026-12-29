@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:ThIDE.ViewModels.Docking"
+             xmlns:vms="using:ThIDE.ViewModels"
              xmlns:l="using:ThIDE.Resources"
              x:Class="ThIDE.Views.Docking.OutlineToolView"
              x:CompileBindings="False"
@@ -28,9 +29,9 @@
                   SelectedItem="{Binding Outline.SelectedNode, Mode=TwoWay}"
                   Tapped="OnTreeTapped">
             <TreeView.Styles>
-                <!-- #1: all nodes expanded by default. -->
-                <Style Selector="TreeViewItem">
-                    <Setter Property="IsExpanded" Value="True" />
+                <!-- #1: nodes start expanded, except in a file with very many of them. -->
+                <Style Selector="TreeViewItem" x:DataType="vms:OutlineNode">
+                    <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
                 </Style>
             </TreeView.Styles>
             <TreeView.ItemTemplate>
