@@ -13,16 +13,19 @@ namespace Therion.MeshSurvey.Tests;
 public class PickingTests
 {
     [Fact]
-    public void A_mesh_is_shown_alone_as_one_scrap_with_one_station_in_its_middle()
+    public void A_mesh_is_shown_alone_as_one_scrap_with_a_station_in_its_middle_and_its_bounds()
     {
         var (session, _) = PlanTests.Prepare("straight");
         var model = PreviewModel.ModelOnly(session, name: "straight");
         var scrap = Assert.Single(model.Scraps);
         Assert.Equal(session.Model.Mesh!.Triangles.Count, scrap.Triangles.Count);
-        var middle = Assert.Single(model.Stations).Position;
+        var middle = Assert.Single(model.Stations, s => s.Name.Length > 0).Position;
         var box = BoundingBox.FromPoints(scrap.Points);
         Assert.True((middle - (box.Min + box.Max) / 2.0).Length < 1e-9);
-        Assert.Empty(model.Shots);
+        // The viewer sizes the model by its stations: with a single one, the first drag blanked the view.
+        var extent = BoundingBox.FromPoints(model.Stations.Select(s => s.Position));
+        Assert.True((extent.Min - box.Min).Length < 1e-9 && (extent.Max - box.Max).Length < 1e-9);
+        Assert.All(model.Shots, s => Assert.Equal(CaveShotFlags.Splay, s.Flags));
 
         // The .lox writer takes it, and the reader gives the same walls back.
         var path = Path.Combine(Path.GetTempPath(), "thide-picking-" + Guid.NewGuid().ToString("N")[..8] + ".lox");
@@ -31,7 +34,7 @@ public class PickingTests
             LoxWriter.WriteFile(model, path);
             var back = LoxReader.ReadFile(path);
             Assert.Equal(scrap.Triangles.Count, back.Scraps.Sum(s => s.Triangles.Count));
-            Assert.Single(back.Stations);
+            Assert.Equal(3, back.Stations.Count);
         }
         finally { File.Delete(path); }
     }

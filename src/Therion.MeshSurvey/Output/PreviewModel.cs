@@ -70,7 +70,8 @@ public static class PreviewModel
 
     /// <summary>The model alone, to look at and point at before a survey is derived: its mesh as a scrap,
     /// or, for a point cloud, the surface of <paramref name="voidGrid"/> (see <see cref="VoidSurface"/>).
-    /// One station marks the middle of the model (a 3-D model needs one to be shown).</summary>
+    /// One station marks the middle of the model (a 3-D model needs one to be shown), and two unnamed splays
+    /// reach the corners of its bounds: the viewer sizes a model by its stations, not by its walls.</summary>
     public static CaveModel ModelOnly(MeshSurveySession session, VoidGrid? voidGrid = null, string? name = null)
     {
         ArgumentNullException.ThrowIfNull(session);
@@ -81,18 +82,30 @@ public static class PreviewModel
         else if (voidGrid is not null)
             scraps.Add(VoidSurface.Build(voidGrid, session));
         var points = scraps.SelectMany(s => s.Points).ToList();
-        var middle = points.Count == 0 ? CaveVector3.Zero : new CaveVector3(
-            (points.Min(p => p.X) + points.Max(p => p.X)) / 2,
-            (points.Min(p => p.Y) + points.Max(p => p.Y)) / 2,
-            (points.Min(p => p.Z) + points.Max(p => p.Z)) / 2);
+        var low = points.Count == 0 ? CaveVector3.Zero : new CaveVector3(points.Min(p => p.X), points.Min(p => p.Y), points.Min(p => p.Z));
+        var high = points.Count == 0 ? CaveVector3.Zero : new CaveVector3(points.Max(p => p.X), points.Max(p => p.Y), points.Max(p => p.Z));
+        var middle = new CaveVector3((low.X + high.X) / 2, (low.Y + high.Y) / 2, (low.Z + high.Z) / 2);
+        var stations = new List<CaveStation> { new() { Id = 0, SurveyId = 1, Name = "middle", Position = middle } };
+        var shots = new List<CaveShot>();
+        if (points.Count > 0)
+            foreach (var corner in (CaveVector3[])[low, high])
+            {
+                uint cornerId = (uint)stations.Count;
+                stations.Add(new CaveStation { Id = cornerId, SurveyId = 1, Name = "", Position = corner });
+                shots.Add(new CaveShot
+                {
+                    FromStationId = 0, ToStationId = cornerId, SurveyId = 1, RawFlags = LoxSplay, Flags = CaveShotFlags.Splay,
+                    FromPosition = middle, ToPosition = corner,
+                });
+            }
         string id = TherionCentrelineWriter.Identifier(name);
         return new CaveModel
         {
             SourceFormat = CaveSourceFormat.Lox,
             Title = name,
             Surveys = [new CaveSurvey(0, 0, "", name), new CaveSurvey(1, 0, id, name)],
-            Stations = [new CaveStation { Id = 0, SurveyId = 1, Name = "middle", Position = middle }],
-            Shots = [],
+            Stations = stations,
+            Shots = shots,
             Scraps = scraps,
         };
     }

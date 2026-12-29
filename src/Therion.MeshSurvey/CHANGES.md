@@ -1,5 +1,12 @@
 # Therion.MeshSurvey — changes for consumers
 
+## 2026-12 — the model alone has a size
+
+### Behaviour change
+- `PreviewModel.ModelOnly` adds two unnamed splays from the middle station to the corners of the model's
+  bounds. Viewers size a model by its stations: with a single one, CaveView went blank at the first drag.
+- Migration: code that expects exactly one station takes the one with a name.
+
 ## 2026-12 — built for .NET 10 as well as .NET 8
 
 ### Build change

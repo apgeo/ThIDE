@@ -54,8 +54,9 @@ public class MeshSurveyPickingTests : IDisposable
         Assert.True(viewer.Picking);
         var model = LoxReader.ReadFile(viewer.Shown[0]);
         Assert.NotEmpty(model.Scraps);
-        Assert.Single(model.Stations);
-        Assert.Empty(model.Shots);
+        // One named station; the other two are the corners that give the viewer the model's size.
+        Assert.Single(model.Stations, st => st.Name.Length > 0);
+        Assert.Equal(2, model.Shots.Count);
         Assert.Equal(vm.ModelPreviewPath, viewer.Shown[0]);
 
         // Already showing it: turning picking off and on again does not load it again.
