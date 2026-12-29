@@ -1,5 +1,13 @@
 # Therion.CaveView — changes for consumers
 
+## 2026-12 — CaveView.js 2.9.0-slx.29: a single shaft can be turned and moved
+
+- The runtime moves from slx.27 to slx.29 (`CaveViewRuntime.Version`). Additive only, nothing to migrate.
+- Fixed: a model with no size in plan (a single vertical shaft, a single station) went blank at the
+  first drag.
+- New in the viewer (slx.28): `viewer.setLegColors([{ from, to, color }], { dashed })` draws single legs
+  in the colours the application gives; `null` takes them away. `CV2.LEG_COLORS` flags it.
+
 ## 2026-12 — built for .NET 10 as well as .NET 8
 
 ### Build change

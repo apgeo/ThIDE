@@ -37,9 +37,9 @@ model can fly it with `<a href="#" data-station="<full name>">`. A page opened s
 
 | | |
 |---|---|
-| version | **2.9.0-slx.27** (`CaveViewRuntime.Version`, and `CV2.VERSION` in the bundle) |
-| source | `apgeo/CaveView.js`, branch `silexgis`, commit `e4504754` |
-| `js/CaveView2.min.js` | SHA-256 `8a5fbc86eb97a5ebab18de63d78f0e803125b6f186529c6b229e19e7ab895a4c` |
+| version | **2.9.0-slx.29** (`CaveViewRuntime.Version`, and `CV2.VERSION` in the bundle) |
+| source | `apgeo/CaveView.js`, branch `silexgis`, commit `09acf7bc` |
+| `js/CaveView2.min.js` | SHA-256 `1f0e865df90c821cb7fc5e731e97fa1d6a69f2e74714e4b21889fe627e45dcf7` |
 
 slx.22 added over slx.21: `focusStation(ref, { span })` — a close-up of a station;
 `getStationScreenPosition(ref, offset)` and `getStationSplays(ref)` — where to draw a host's own mark;
@@ -56,7 +56,9 @@ covers the window when the browser refuses fullscreen; slx.26 spells the Romania
 *înălțime* and keeps the dial read-outs inside the view at any `hudScale`. slx.27 reports the point of
 the walls a reader clicks: `pickSurface(x, y)`, the `surfacePicking` switch and its `surface` event, and a
 live marker placed at a point given by its coordinates (`{ position: [x, y, z] }`), all flagged by
-`CV2.SURFACE_PICKING`. Only the bundle differs from slx.26.
+`CV2.SURFACE_PICKING`. slx.28 draws single legs in colours the application gives, `setLegColors()`
+(`CV2.LEG_COLORS`); slx.29 keeps the camera usable on a model with no size in plan, such as a single
+vertical shaft. Only the bundle differs from slx.26.
 
 To update: build the fork (`npm ci && npm run build`, then `npm test`), copy the subset above from its
 `build/CaveView/` into `Runtime/`, set `CaveViewRuntime.Version` to the new distribution version (a test
