@@ -15,11 +15,12 @@ using ThIDE.Services;
 namespace ThIDE.ViewModels;
 
 /// <summary>One node in the document outline tree (a block: survey, centreline, scrap, …).</summary>
-public sealed class OutlineNode
+public sealed partial class OutlineNode : ObservableObject
 {
     public string Title { get; }
     public string Kind { get; }   // canonical block keyword (drives the glyph)
-    public int Line { get; }      // 1-based line of the opener
+    /// <summary>1-based line of the opener; moves when lines are added or removed above it.</summary>
+    [ObservableProperty] private int _line;
     public string Glyph { get; }
     public ObservableCollection<OutlineNode> Children { get; } = new();
 
@@ -27,7 +28,7 @@ public sealed class OutlineNode
     {
         Title = title;
         Kind = kind;
-        Line = line;
+        _line = line;
         Glyph = GlyphFor(kind);
     }
 
@@ -83,15 +84,42 @@ public sealed partial class OutlineViewModel : ObservableObject
 
     private void Rebuild()
     {
-        Roots.Clear();
         var doc = _documents?.Active;
+        bool sameFile = _currentFile is not null && doc is not null && FilePaths.Same(_currentFile, doc.FilePath);
         _currentFile = doc?.FilePath;
-        if (doc is null || string.IsNullOrEmpty(doc.DocumentText)) { IsEmpty = true; return; }
+        if (doc is null || string.IsNullOrEmpty(doc.DocumentText)) { Roots.Clear(); IsEmpty = true; return; }
 
         var tree = BuildTree(doc.DocumentText, IncludeStations);
         if (!string.IsNullOrWhiteSpace(Filter)) tree = Prune(tree, Filter.Trim());
-        foreach (var n in tree) Roots.Add(n);
+        if (!sameFile) Roots.Clear();
+        Merge(Roots, tree);
         IsEmpty = Roots.Count == 0;
+    }
+
+    /// <summary>
+    /// Makes <paramref name="shown"/> equal to <paramref name="wanted"/>, keeping the nodes that are still
+    /// there. The tree view lays out a row for every node (all are unfolded), so replacing them all after
+    /// each edit or save froze the window for seconds on a sketch of thousands of lines.
+    /// </summary>
+    internal static void Merge(ObservableCollection<OutlineNode> shown, IReadOnlyList<OutlineNode> wanted)
+    {
+        static bool Same(OutlineNode a, OutlineNode b) => a.Kind == b.Kind && a.Title == b.Title;
+        static void Update(OutlineNode kept, OutlineNode now)
+        {
+            kept.Line = now.Line;
+            Merge(kept.Children, now.Children);
+        }
+
+        int head = 0;
+        while (head < shown.Count && head < wanted.Count && Same(shown[head], wanted[head])) { Update(shown[head], wanted[head]); head++; }
+        int tail = 0;
+        while (tail < shown.Count - head && tail < wanted.Count - head && Same(shown[^(tail + 1)], wanted[^(tail + 1)]))
+        {
+            Update(shown[^(tail + 1)], wanted[^(tail + 1)]);
+            tail++;
+        }
+        for (int i = shown.Count - tail - 1; i >= head; i--) shown.RemoveAt(i);
+        for (int i = head; i < wanted.Count - tail; i++) shown.Insert(i, wanted[i]);
     }
 
     // Centreline sub-commands that are NOT survey-data rows (so the rest are treated as shots).
