@@ -51,21 +51,29 @@ internal static class VoidBuilder
         return h;
     }
 
-    /// <summary>The enclosed volume of a mesh (divergence theorem). Exact for a closed surface; for an
-    /// open scan an estimate, never below 2 % of the bounding box.</summary>
-    public static double EstimateVolume(CaveMesh? mesh, BoundingBox bounds)
+    /// <summary>The volume of the void before it is built. A closed mesh gives it exactly (divergence
+    /// theorem); one with holes is counted on a coarse grid; a point cloud is guessed from its box.</summary>
+    public static double EstimateVolume(MeshSurveySession session, CancellationToken ct = default)
     {
+        var bounds = session.Model.Bounds;
         var s = bounds.Size;
-        double box = Math.Max(1e-9, s.X * s.Y * s.Z);
-        if (mesh is null) return box * 0.05;
-        double v = 0;
+        if (session.Model.Mesh is not { } mesh) return Math.Max(1e-9, s.X * s.Y * s.Z) * 0.05;
+        double v = 0, area = 0;
         foreach (var t in mesh.Triangles)
         {
-            var a = mesh.Vertices[(int)t.A];
-            v += a.Dot(mesh.Vertices[(int)t.B].Cross(mesh.Vertices[(int)t.C]));
+            var a = mesh.Vertices[(int)t.A]; var b = mesh.Vertices[(int)t.B]; var c = mesh.Vertices[(int)t.C];
+            v += a.Dot(b.Cross(c));
+            area += 0.5 * (b - a).Cross(c - a).Length;
         }
-        return Math.Max(Math.Abs(v) / 6.0, box * 0.02);
+        if (session.Model.Report.BoundaryEdges == 0) return Math.Abs(v) / 6.0;
+        double h = Math.Max(0.4, Math.Sqrt(area / 1_000_000));
+        return WindingVoid.Build(session, new Frame(GridOrigin(bounds, h), h, bounds), ct, out _).Count * h * h * h;
     }
+
+    private static CaveVector3 GridOrigin(BoundingBox bounds, double h) => new(
+        Math.Floor(bounds.Min.X / h) * h - 3 * h,
+        Math.Floor(bounds.Min.Y / h) * h - 3 * h,
+        Math.Floor(bounds.Min.Z / h) * h - 3 * h);
 
     public static (VoidGrid Grid, VoidReport Report) Build(
         MeshSurveySession session, MeshSurveyOptions options, IReadOnlyList<CaveVector3> seeds,
@@ -74,15 +82,12 @@ internal static class VoidBuilder
         var model = session.Model;
         var bounds = model.Bounds;
         var vo = options.Void;
-        double estimate = EstimateVolume(model.Mesh, bounds);
+        double estimate = EstimateVolume(session, ct);
         double h = ChooseVoxelSize(vo, estimate, out long estimatedVoxels);
         var warnings = new List<string>();
         if (estimatedVoxels > vo.MaxVoxels)
             warnings.Add($"The void needs about {estimatedVoxels:N0} voxels at {h:0.###} m, more than the limit of {vo.MaxVoxels:N0}.");
-        var origin = new CaveVector3(
-            Math.Floor(bounds.Min.X / h) * h - 3 * h,
-            Math.Floor(bounds.Min.Y / h) * h - 3 * h,
-            Math.Floor(bounds.Min.Z / h) * h - 3 * h);
+        var origin = GridOrigin(bounds, h);
         var frame = new Frame(origin, h, bounds);
         if (frame.MaxIndex >= VoxelKey.Limit)
             throw new InvalidOperationException($"The model is too large for {h:0.###} m voxels; set a larger void.voxelSize.");

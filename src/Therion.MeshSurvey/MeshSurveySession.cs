@@ -147,6 +147,9 @@ public sealed partial class MeshSurveySession
         return PreparedVoid?.Contains(p) ?? true;
     }
 
+    /// <summary>Whether a mesh wall lies between two points (never for a point cloud: ask its void).</summary>
+    internal bool WallBetween(CaveVector3 a, CaveVector3 b) => Bvh?.SegmentHits(a, b) == true;
+
     private bool OutsideModel(CaveVector3 p)
     {
         var b = Model.Bounds;

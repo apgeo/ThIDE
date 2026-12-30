@@ -127,4 +127,77 @@ public class VoidTests
         var hollow = cube.Where(v => v != (1, 1, 1)).ToArray();
         Assert.Equal((0, 1), VoidTopology.LoopsAndCavities(new VoidGrid(CaveVector3.Zero, 1, hollow)));
     }
+
+    private static VoxelSet RandomSet(Random random, int count, int size)
+    {
+        var set = new VoxelSet();
+        for (int i = 0; i < count; i++)
+        {
+            // Blobs across block edges and through negative coordinates.
+            int x = random.Next(-size, size), y = random.Next(-size, size), z = random.Next(-size, size);
+            for (int k = 0; k < 40; k++) set.Add(x + random.Next(5), y + random.Next(5), z + random.Next(5));
+        }
+        return set;
+    }
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.45)]
+    [InlineData(2.0)]
+    [InlineData(3.7)]
+    [InlineData(9.2)]
+    public void Growing_and_shrinking_a_voxel_set_match_brute_force(double radius)
+    {
+        var set = RandomSet(new Random(5), 40, 14);
+        var members = set.ToArray().ToHashSet();
+        int r = (int)radius, box = 14 + 5 + r + 1;
+        var ball = new List<(int X, int Y, int Z)>();
+        for (int z = -r; z <= r; z++) for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) if (x * x + y * y + z * z <= radius * radius) ball.Add((x, y, z));
+        var grown = set.Clone(); grown.Dilate(radius);
+        var shrunk = set.Clone(); shrunk.Erode(radius);
+        long wantGrown = 0, wantShrunk = 0;
+        for (int z = -box; z <= box; z++)
+            for (int y = -box; y <= box; y++)
+                for (int x = -box; x <= box; x++)
+                {
+                    bool any = ball.Any(b => members.Contains((x + b.X, y + b.Y, z + b.Z)));
+                    bool all = members.Contains((x, y, z)) && ball.All(b => members.Contains((x + b.X, y + b.Y, z + b.Z)));
+                    Assert.Equal(any, grown.Contains(x, y, z));
+                    Assert.Equal(all, shrunk.Contains(x, y, z));
+                    if (any) wantGrown++;
+                    if (all) wantShrunk++;
+                }
+        Assert.Equal((wantGrown, wantShrunk), (grown.Count, shrunk.Count));
+    }
+
+    [Fact]
+    public void Neighbours_are_the_same_however_they_are_asked_for()
+    {
+        var grid = new VoidGrid(CaveVector3.Zero, 1, RandomSet(new Random(8), 60, 12).ToArray(), distances: false);
+        var bits = grid.AllBits();
+        for (int id = 0; id < grid.Count; id += 7) grid.ClearBit(bits, id);
+        var n26 = new int[26];
+        var n6 = new int[6];
+        for (int id = 0; id < grid.Count; id++)
+        {
+            var (x, y, z) = grid.Coordinates(id);
+            Assert.Equal(id, grid.Id(x, y, z));
+            grid.Neighbours26(id, n26);
+            grid.Neighbours6(id, n6);
+            int k = 0, mask = 0;
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dy == 0 && dz == 0) continue;
+                        int other = grid.Id(x + dx, y + dy, z + dz);
+                        Assert.Equal(other, n26[k]);
+                        Assert.Equal(other, grid.Neighbour(id, k));
+                        if (other >= 0 && other % 7 != 0) mask |= 1 << k;
+                        k++;
+                    }
+            Assert.Equal(mask, grid.NeighbourBits(bits, id));
+            Assert.Equal([grid.Id(x - 1, y, z), grid.Id(x + 1, y, z), grid.Id(x, y - 1, z), grid.Id(x, y + 1, z), grid.Id(x, y, z - 1), grid.Id(x, y, z + 1)], n6);
+        }
+    }
 }

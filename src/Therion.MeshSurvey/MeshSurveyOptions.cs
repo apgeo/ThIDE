@@ -183,7 +183,7 @@ public sealed record VoidOptions
 
     /// <summary>The most voxels the void may have; the voxel size is coarsened until the estimate fits.
     /// The default keeps the void stage near 4 GB.</summary>
-    public long MaxVoxels { get; init; } = 150_000_000;
+    public long MaxVoxels { get; init; } = 30_000_000;
 
     public InsideTest InsideTest { get; init; } = InsideTest.Auto;
 

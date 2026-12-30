@@ -33,9 +33,11 @@ internal static class LegPlacer
         bool anchoredMid = anchor.Mode != AnchorMode.Axial;
         if (n <= 1) return new Placement([start, end], [0, n], 0, [0, 0]);
 
+        var usable = new bool[n + 1];
+        for (int k = 0; k <= n; k++) usable[k] = k == 0 || k == n || session.InVoidInternal(q[k]);
         for (int level = 0; level < RelaxationNames.Length; level++)
         {
-            var chosen = Solve(grid, axis, q, startAnchored, endAnchored, anchoredMid, legs, anchor, level, forbidden);
+            var chosen = Solve(session, usable, grid, axis, q, startAnchored, endAnchored, anchoredMid, legs, anchor, level, forbidden);
             if (chosen is not null)
                 return new Placement(chosen.Select(k => q[k]).ToList(), chosen, level, chosen.Select(k => axis.Feature[k]).ToList());
         }
@@ -43,7 +45,7 @@ internal static class LegPlacer
         return new Placement([start, end], [0, n], RelaxationNames.Length, [0, 0]);
     }
 
-    private static List<int>? Solve(VoidGrid grid, AxisPath axis, CaveVector3[] q, bool startAnchored, bool endAnchored, bool anchoredMid,
+    private static List<int>? Solve(MeshSurveySession session, bool[] usable, VoidGrid grid, AxisPath axis, CaveVector3[] q, bool startAnchored, bool endAnchored, bool anchoredMid,
         LegOptions o, AnchorOptions anchor, int level, ISet<(int, int)>? forbidden)
     {
         int n = q.Length - 1;
@@ -69,6 +71,7 @@ internal static class LegPlacer
             for (int j = i + 1; j <= n; j++)
             {
                 if (axis.Arc[j] - axis.Arc[i] > maxArc) break;
+                if (!usable[j] && !ignoreSight) continue;
                 if (forbidden is not null && forbidden.Contains((i, j))) continue;
                 var chord = q[j] - q[i];
                 double d = chord.Length;
@@ -96,7 +99,11 @@ internal static class LegPlacer
                 if (!near) continue;
                 if (!ignoreSight && !grid.SegmentClear(q[i], q[j], clearance, Allow(i), Allow(j))) continue;
 
+                if (!ignoreSight && session.WallBetween(q[i], q[j])) continue; // the grid is coarser than a thin wall
+
                 double cost = Cost(o, axis, q, i, j, d, uniformLength, n);
+                // With sight given up, as few legs through the rock as can be.
+                if (ignoreSight && (!usable[j] || session.WallBetween(q[i], q[j]))) cost += 1000;
                 double total = best[i] + cost - (j < n ? o.FeatureWeight * axis.Feature[j] : 0);
                 if (total < best[j]) { best[j] = total; prev[j] = i; }
             }

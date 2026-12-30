@@ -49,7 +49,7 @@ public sealed partial class MeshSurveySession
     {
         options ??= new MeshSurveyOptions();
         var b = Model.Bounds;
-        double volume = VoidBuilder.EstimateVolume(Model.Mesh, b);
+        double volume = VoidBuilder.EstimateVolume(this);
         double h = VoidBuilder.ChooseVoxelSize(options.Void, volume, out long voxels);
         double area = 0;
         int holes = 0;

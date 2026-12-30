@@ -317,7 +317,8 @@ internal static class Chambers
     /// detour round a boulder fits in it, and a model whose void is large does not make every link inside
     /// a chamber search all of it. Empty when there is no such path.
     /// </remarks>
-    internal static List<int> VoxelPath(VoidGrid grid, CaveVector3 a, CaveVector3 b, int maxVoxels = MaxPathVoxels)
+    /// <param name="open">Whether one may step between two neighbouring centres; null = always.</param>
+    internal static List<int> VoxelPath(VoidGrid grid, CaveVector3 a, CaveVector3 b, int maxVoxels = MaxPathVoxels, Func<CaveVector3, CaveVector3, bool>? open = null)
     {
         int s = grid.NearestVoid(a, 8), t = grid.NearestVoid(b, 8);
         if (s < 0 || t < 0) return [];
@@ -349,6 +350,7 @@ internal static class Chambers
                 double step = (grid.Center(k) - grid.Center(v)).Length * (1 + 1.0 / Math.Max(0.05, grid.Distance[k]));
                 double nd = dv + step;
                 if (dist.TryGetValue(k, out double old) && old <= nd) continue;
+                if (open is not null && !open(grid.Center(v), grid.Center(k))) continue;
                 dist[k] = nd;
                 prev[k] = v;
                 queue.Enqueue(k, nd + HeuristicWeight * (grid.Center(k) - target).Length);

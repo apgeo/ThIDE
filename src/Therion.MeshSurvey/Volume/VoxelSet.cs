@@ -126,14 +126,6 @@ internal sealed class VoxelSet
         return result;
     }
 
-    /// <summary>Members with a 6-neighbour outside the set, in the order of <see cref="Enumerate"/>.</summary>
-    public IEnumerable<(int X, int Y, int Z)> Boundary()
-    {
-        var edge = Clone();
-        edge.Subtract(Interior());
-        return edge.Enumerate();
-    }
-
     /// <summary>Adds every member of <paramref name="other"/>.</summary>
     public void UnionWith(VoxelSet other)
     {
@@ -222,67 +214,56 @@ internal sealed class VoxelSet
     /// <summary>The members and their 26 neighbours.</summary>
     public VoxelSet WithNeighbours() => Grown(true, false, false).Grown(false, true, false).Grown(false, false, true);
 
-    /// <summary>The members whose six face neighbours are all members.</summary>
-    private VoxelSet Interior()
+    /// <summary>Every voxel within <paramref name="radius"/> voxels of a member (centre to centre). The ball is
+    /// taken as rows along x: each row is the set widened along x and shifted, 64 voxels at a time.</summary>
+    private VoxelSet Within(double radius)
     {
-        var r = new VoxelSet();
-        foreach (var (key, b) in _blocks)
+        int r = (int)Math.Floor(radius);
+        var rows = new List<(int Half, int Y, int Z)>();
+        for (int dz = -r; dz <= r; dz++)
+            for (int dy = -r; dy <= r; dy++)
+                if (radius * radius - dy * dy - dz * dz is var left and >= 0) rows.Add(((int)Math.Floor(Math.Sqrt(left)), dy, dz));
+        var result = new VoxelSet();
+        var wide = this;
+        for (int half = 0; half <= r; half++)
         {
-            var near = new ulong[6][];
-            for (int k = 0; k < 6; k++) near[k] = _blocks.TryGetValue(key + BlockSteps[k], out var n) ? n : Nothing;
-            ulong[]? o = null;
+            if (half > 0) wide = wide.Grown(true, false, false);
+            foreach (var row in rows) if (row.Half == half) result.AddShifted(wide, row.Y, row.Z);
+        }
+        result.Recount();
+        return result;
+    }
+
+    /// <summary>Adds <paramref name="set"/> moved by (0, dy, dz); the count is left for <see cref="Recount"/>.</summary>
+    private void AddShifted(VoxelSet set, int dy, int dz)
+    {
+        int blockY = dy >> 3, shift = 8 * (dy & 7);
+        long stepY = BlockSteps[3], stepZ = BlockSteps[5];
+        foreach (var (key, b) in set._blocks)
             for (int w = 0; w < 8; w++)
             {
                 ulong v = b[w];
                 if (v == 0) continue;
-                v &= ((b[w] & ~HighX) << 1) | ((near[0][w] & HighX) >> 7);
-                v &= ((b[w] & ~LowX) >> 1) | ((near[1][w] & LowX) << 7);
-                v &= (b[w] << 8) | (near[2][w] >> 56);
-                v &= (b[w] >> 8) | (near[3][w] << 56);
-                v &= w > 0 ? b[w - 1] : near[4][7];
-                v &= w < 7 ? b[w + 1] : near[5][0];
-                if (v == 0) continue;
-                o ??= r.Block(key, create: true)!;
-                o[w] = v;
+                int z = w + dz;
+                long to = key + blockY * stepY + (z >> 3) * stepZ;
+                if (v << shift is var low and not 0) Block(to, create: true)![z & 7] |= low;
+                if (shift > 0 && v >> (64 - shift) is var high and not 0) Block(to + stepY, create: true)![z & 7] |= high;
             }
-        }
-        r.Recount();
-        return r;
-    }
-
-    private static readonly ulong[] Nothing = new ulong[8];
-
-    /// <summary>Offsets of a digital ball of the given radius (in voxels).</summary>
-    public static (int, int, int)[] Ball(double radius)
-    {
-        int r = (int)Math.Floor(radius);
-        var list = new List<(int, int, int)>();
-        double r2 = radius * radius;
-        for (int dz = -r; dz <= r; dz++)
-            for (int dy = -r; dy <= r; dy++)
-                for (int dx = -r; dx <= r; dx++)
-                    if (dx * dx + dy * dy + dz * dz <= r2) list.Add((dx, dy, dz));
-        return list.ToArray();
     }
 
     /// <summary>Adds every voxel within <paramref name="radius"/> voxels of a member.</summary>
     public void Dilate(double radius)
     {
-        if (radius < 1) return;
-        var ball = Ball(radius);
-        foreach (var (x, y, z) in Boundary())
-            foreach (var (dx, dy, dz) in ball) Add(x + dx, y + dy, z + dz);
+        if (radius >= 1) UnionWith(Within(radius));
     }
 
     /// <summary>Removes every member within <paramref name="radius"/> voxels of a non-member.</summary>
     public void Erode(double radius)
     {
         if (radius < 1) return;
-        var ball = Ball(radius);
-        // The non-members touching the set.
+        // The non-members touching the set stand for all of them.
         var outside = WithFaceNeighbours();
         outside.Subtract(this);
-        foreach (var (x, y, z) in outside.Enumerate())
-            foreach (var (dx, dy, dz) in ball) Remove(x + dx, y + dy, z + dz);
+        Subtract(outside.Within(radius));
     }
 }

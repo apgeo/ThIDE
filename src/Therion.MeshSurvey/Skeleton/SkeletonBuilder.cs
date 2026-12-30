@@ -34,7 +34,7 @@ public sealed record SkeletonResult(SkeletonGraph Graph, IReadOnlyList<Pocket> P
 
 internal static class SkeletonBuilder
 {
-    public static SkeletonResult Build(VoidGrid grid, NormalizedModel model, SkeletonOptions o, IReadOnlyList<CaveVector3> protectedPoints,
+    public static SkeletonResult Build(VoidGrid grid, MeshSurveySession session, SkeletonOptions o, IReadOnlyList<CaveVector3> protectedPoints,
         IProgress<MeshSurveyProgress>? progress, CancellationToken ct)
     {
         progress?.Report(new MeshSurveyProgress("skeleton", 0));
@@ -52,11 +52,12 @@ internal static class SkeletonBuilder
             if (nearest is not null && (nearest.Position - p).Length < Math.Max(2.0, 2 * nearest.Radius)) nearest.Protected = true;
         }
         var pockets = SkeletonCleaner.Prune(g, o);
-        int openEnds = MarkOpenEnds(g, model, grid.VoxelSize);
+        int openEnds = MarkOpenEnds(g, session.Model, grid.VoxelSize);
         int merged = SkeletonCleaner.MergeJunctions(g, o);
         progress?.Report(new MeshSurveyProgress("skeleton", 0.7));
         var chambers = Chambers.Apply(g, grid, o, ct);
         SkeletonCleaner.Smooth(g, grid, o.Smoothing);
+        SkeletonRepair.Run(g, grid, session, ct);
         progress?.Report(new MeshSurveyProgress("skeleton", 1));
 
         var nodes = g.LiveNodes.ToList();

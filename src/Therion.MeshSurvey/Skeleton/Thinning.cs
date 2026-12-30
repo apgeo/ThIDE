@@ -39,7 +39,7 @@ internal static class Thinning
                 if (k < 0) { Push(id); break; }
         }
 
-        Span<int> n26 = stackalloc int[26];
+        var bits = grid.AllBits();
         int processed = 0;
         while (current <= maxD)
         {
@@ -49,20 +49,15 @@ internal static class Thinning
             if ((++processed & 0xFFFF) == 0) ct.ThrowIfCancellationRequested();
             queued[id] = false;
             if (!alive[id]) continue;
-            grid.Neighbours26(id, n26);
-            int mask = 0, count = 0;
-            for (int i = 0; i < 26; i++)
-            {
-                int k = n26[i];
-                if (k >= 0 && alive[k]) { mask |= 1 << i; count++; }
-            }
-            if (count <= 1) continue; // a curve end or an isolated voxel stays
+            int mask = grid.NeighbourBits(bits, id);
+            if ((mask & (mask - 1)) == 0) continue; // a curve end or an isolated voxel stays
             if (!SimplePoint.IsSimple(mask)) continue;
             alive[id] = false;
-            for (int i = 0; i < 26; i++)
+            grid.ClearBit(bits, id);
+            for (int rest = mask; rest != 0; rest &= rest - 1)
             {
-                int k = n26[i];
-                if (k >= 0 && alive[k] && !queued[k]) Push(k);
+                int k = grid.Neighbour(id, System.Numerics.BitOperations.TrailingZeroCount(rest));
+                if (!queued[k]) Push(k);
             }
         }
         return alive;

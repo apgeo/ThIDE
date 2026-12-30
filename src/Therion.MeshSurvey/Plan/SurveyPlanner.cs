@@ -48,7 +48,23 @@ internal sealed class SurveyPlanner
         public bool Removed;
     }
 
-    private sealed record EdgePlan(List<CaveVector3> Positions, List<LegCheck> Checks, int RelaxLevel);
+    private sealed record EdgePlan(List<CaveVector3> Positions, List<LegCheck> Checks, int RelaxLevel, CaveVector3 Middle)
+    {
+        public int Bad => Checks.Count(c => !c.IsUsable);
+
+        public EdgePlan Reversed() => new(Enumerable.Reverse(Positions).ToList(), Enumerable.Reverse(Checks).ToList(), RelaxLevel, Middle);
+    }
+
+    /// <summary>A stretch of passage as surveyed: a skeleton edge with the stations put on it.</summary>
+    private sealed class Stretch
+    {
+        public required SkeletonEdge Edge;
+        public required bool Forward;
+        public required int Branch;
+        public required List<int> Stations; // both ends included
+        public required List<Leg> Legs;
+        public required EdgePlan Plan;
+    }
 
     private enum CandidateKind { Lateral, LoopClosure, Side }
 
@@ -80,7 +96,8 @@ internal sealed class SurveyPlanner
     private readonly Dictionary<SkeletonNode, CaveVector3> _nodePosition = [];
     private readonly HashSet<int> _selected = [];
     private readonly HashSet<int> _guideEdges = [];
-    private readonly Dictionary<(int, bool), EdgePlan> _edgePlans = [];
+    private readonly Dictionary<(int Edge, bool Lateral), EdgePlan> _edgePlans = []; // A → B
+    private readonly List<Stretch> _stretches = [];
     private readonly List<RelaxationNote> _relaxations = [];
     private readonly List<string> _warnings = [];
     private readonly List<GuideLegResult> _guideResults = [];
@@ -115,10 +132,14 @@ internal sealed class SurveyPlanner
         }
         else
         {
+            DropBlockedEdges();
             RouteMainlines(guideStations);
             foreach (var s in _stations.Where(s => !s.Removed)) _coverage.Add(s.Position);
             AddLaterals();
+            EvenOut();
         }
+        foreach (var x in _stretches.Where(x => x.Plan.RelaxLevel > 0 && x.Legs.Any(l => !l.Removed)))
+            _relaxations.Add(new RelaxationNote(_session.Model.ToModel(x.Plan.Middle), LegPlacer.RelaxationNames[Math.Min(x.Plan.RelaxLevel, LegPlacer.RelaxationNames.Length - 1)]));
 
         var survey = Build(name, partial);
         return (survey, _coverage);
@@ -238,24 +259,42 @@ internal sealed class SurveyPlanner
         return s;
     }
 
-    /// <summary>Stations along an edge, A→B, ends included (cached; reversed on demand).</summary>
-    private EdgePlan PlaceEdge(SkeletonEdge e, bool forward, LegOptions legs)
+    /// <summary>Stations along an edge, ends included (cached for A→B, reversed on demand).</summary>
+    private EdgePlan PlaceEdge(SkeletonEdge e, bool forward, bool lateral)
     {
-        if (_edgePlans.TryGetValue((e.Id, forward), out var plan)) return plan;
-        if (_edgePlans.TryGetValue((e.Id, !forward), out var other))
+        var key = (e.Id, lateral && _o.LateralLegs is not null);
+        if (!_edgePlans.TryGetValue(key, out var plan))
         {
-            var rev = new EdgePlan(Enumerable.Reverse(other.Positions).ToList(), Enumerable.Reverse(other.Checks).ToList(), other.RelaxLevel);
-            _edgePlans[(e.Id, forward)] = rev;
-            return rev;
+            NodePosition(e.A);
+            NodePosition(e.B);
+            _edgePlans[key] = plan = ComputeEdge(e, lateral ? LateralLegs : _o.Legs);
         }
-        var from = forward ? e.A : e.B;
-        var to = forward ? e.B : e.A;
-        var points = forward ? e.Points : Enumerable.Reverse(e.Points).ToList();
-        var axisPoints = new List<CaveVector3>(points) { [0] = from.Position, [^1] = to.Position };
-        var axis = AxisPath.From(axisPoints, _grid, legs.SampleSpacing,
-            e.Synthetic ? null : (o, d) => Anchoring.Cast(_session, o, d, 50, out var hit) ? (hit - o).Length : null);
-        var start = NodePosition(from);
-        var end = NodePosition(to);
+        return forward ? plan : plan.Reversed();
+    }
+
+    /// <summary>Places an edge whose two nodes already have their positions (safe on many threads).</summary>
+    private EdgePlan ComputeEdge(SkeletonEdge e, LegOptions legs)
+    {
+        var points = new List<CaveVector3>(e.Points) { [0] = e.A.Position, [^1] = e.B.Position };
+        var plan = PlacePath(points, e.A, e.B, e.Synthetic, legs);
+        if (plan.Bad == 0 || _session.Bvh is null) return plan;
+        // The axis runs through a wall too thin for the grid: look for a way round it.
+        var path = Chambers.VoxelPath(_grid, e.A.Position, e.B.Position, 200_000, (a, b) => !_session.WallBetween(a, b));
+        if (path.Count == 0) return plan;
+        var round = new List<CaveVector3> { e.A.Position };
+        round.AddRange(path.Select(_grid.Center));
+        round.Add(e.B.Position);
+        var detour = PlacePath(round, e.A, e.B, synthetic: true, legs);
+        return detour.Bad < plan.Bad ? detour : plan;
+    }
+
+    /// <summary>Stations along a line of points between two nodes, and the exact check of every leg.</summary>
+    private EdgePlan PlacePath(List<CaveVector3> points, SkeletonNode from, SkeletonNode to, bool synthetic, LegOptions legs)
+    {
+        var axis = AxisPath.From(points, _grid, legs.SampleSpacing,
+            synthetic ? null : (o, d) => Anchoring.Cast(_session, o, d, 50, out var hit) ? (hit - o).Length : null);
+        var start = _nodePosition[from];
+        var end = _nodePosition[to];
         bool anchored = _o.Anchor.Mode != AnchorMode.Axial;
         var forbidden = new HashSet<(int, int)>();
         Placement placement;
@@ -287,11 +326,122 @@ internal sealed class SurveyPlanner
             }
             if (!blocked || ++attempt >= 4) break;
         }
-        if (placement.RelaxLevel > 0)
-            _relaxations.Add(new RelaxationNote(_session.Model.ToModel(axis.Points[axis.Count / 2]), LegPlacer.RelaxationNames[Math.Min(placement.RelaxLevel, LegPlacer.RelaxationNames.Length - 1)]));
-        plan = new EdgePlan(placement.Stations, checks, placement.RelaxLevel);
-        _edgePlans[(e.Id, forward)] = plan;
-        return plan;
+        return new EdgePlan(placement.Stations, checks, placement.RelaxLevel, axis.Points[axis.Count / 2]);
+    }
+
+    /// <summary>Takes out the passages no line of sight leads through, as long as everything they join
+    /// stays joined another way: the grid sees an opening there that the model does not have.</summary>
+    private void DropBlockedEdges()
+    {
+        if (_session.Bvh is null) return;
+        var edges = _graph.LiveEdges.Where(e => !_guideEdges.Contains(e.Id)).ToList();
+        foreach (var e in edges) { NodePosition(e.A); NodePosition(e.B); }
+        var plans = new EdgePlan[edges.Count];
+        Parallel.For(0, edges.Count, new ParallelOptions { CancellationToken = _ct }, i => plans[i] = ComputeEdge(edges[i], LateralLegs));
+        bool same = _o.LateralLegs is null;
+        for (int i = 0; i < edges.Count; i++) _edgePlans[(edges[i].Id, !same)] = plans[i];
+        foreach (int i in Enumerable.Range(0, edges.Count).Where(i => plans[i].Bad > 0)
+                     .OrderByDescending(i => plans[i].Checks.Where(c => !c.IsUsable).Sum(c => c.Length)).ThenBy(i => edges[i].Id))
+        {
+            var e = edges[i];
+            if (e.A != e.B && ShortestPath(e.A, e.B, x => x != e) is null) continue;
+            _graph.RemoveEdge(e);
+            _droppedBlocked++;
+        }
+    }
+
+    private int _droppedBlocked;
+
+    /// <summary>Passages are placed one skeleton edge at a time, which puts a station at every junction,
+    /// surveyed from or not. Once it is known what is surveyed, each line between two stations that have
+    /// to be there is placed again as a whole.</summary>
+    private void EvenOut()
+    {
+        var at = new Dictionary<int, List<Stretch>>();
+        var legCount = new Dictionary<int, int>();
+        foreach (var l in _legs.Where(l => !l.Removed)) { legCount[l.From] = legCount.GetValueOrDefault(l.From) + 1; legCount[l.To] = legCount.GetValueOrDefault(l.To) + 1; }
+        bool Whole(Stretch x) => x.Legs.All(l => !l.Removed) && x.Stations.Skip(1).SkipLast(1).All(s => legCount[s] == 2);
+        foreach (var x in _stretches.Where(Whole))
+            foreach (int end in new[] { x.Stations[0], x.Stations[^1] })
+            {
+                if (!at.TryGetValue(end, out var list)) at[end] = list = [];
+                list.Add(x);
+            }
+        // A station the line merely passes through.
+        bool Passed(int s) => legCount.GetValueOrDefault(s) == 2 && at.TryGetValue(s, out var l) && l.Count == 2 && l[0] != l[1] && l[0].Branch == l[1].Branch
+            && _stations[s] is { Continuation: false, GuideName: null, SideStations: 0, Role: not StationRole.Start and not StationRole.Guide };
+        var done = new HashSet<Stretch>();
+        foreach (var first in _stretches.ToList())
+        {
+            if (done.Contains(first) || !Whole(first)) continue;
+            // Walk back to where the line begins, then forward along it.
+            var line = new LinkedList<Stretch>([first]);
+            done.Add(first);
+            int head = first.Stations[0], tail = first.Stations[^1];
+            while (Passed(head)) { var p = at[head].First(x => x != line.First!.Value); if (!done.Add(p)) break; line.AddFirst(p); head = p.Stations[0] == head ? p.Stations[^1] : p.Stations[0]; }
+            while (Passed(tail)) { var p = at[tail].First(x => x != line.Last!.Value); if (!done.Add(p)) break; line.AddLast(p); tail = p.Stations[0] == tail ? p.Stations[^1] : p.Stations[0]; }
+            if (line.Count > 1) PlaceAgain([.. line], head, tail);
+        }
+    }
+
+    private void PlaceAgain(List<Stretch> line, int head, int tail)
+    {
+        var from = _stations[head].Node;
+        var to = _stations[tail].Node;
+        if (from is null || to is null) return;
+        var points = new List<CaveVector3>();
+        var old = new List<int> { head };
+        int here = head;
+        foreach (var x in line)
+        {
+            bool along = x.Stations[0] == here;
+            var pts = along == x.Forward ? x.Edge.Points : Enumerable.Reverse(x.Edge.Points).ToList();
+            points.AddRange(points.Count == 0 ? pts : pts.Skip(1));
+            var stations = along ? x.Stations : Enumerable.Reverse(x.Stations).ToList();
+            old.AddRange(stations.Skip(1));
+            here = old[^1];
+        }
+        bool mainline = line[0].Legs[0].Role == LegRole.Mainline;
+        var plan = PlacePath(points, from, to, line.All(x => x.Edge.Synthetic), mainline ? _o.Legs : LateralLegs);
+        if (plan.Bad > line.Sum(x => x.Plan.Bad) || plan.Positions.Count >= old.Count || plan.RelaxLevel > line.Max(x => x.Plan.RelaxLevel)) return;
+
+        var sample = _stations[old[1]];
+        foreach (int s in old.Skip(1).SkipLast(1))
+        {
+            _stations[s].Removed = true;
+            _coverage!.Remove(_stations[s].Position);
+            if (_stations[s].Node is { } node && _nodeStation.GetValueOrDefault(node, -1) == s) _nodeStation.Remove(node);
+        }
+        foreach (var l in line.SelectMany(x => x.Legs)) l.Removed = true;
+        var fresh = new List<int> { head };
+        for (int k = 1; k < plan.Positions.Count - 1; k++)
+        {
+            fresh.Add(AddStation(plan.Positions[k], sample.Role, sample.Level, sample.Branch));
+            _coverage!.Add(plan.Positions[k]);
+        }
+        fresh.Add(tail);
+        var model = line[0].Legs[0];
+        var legs = new List<Leg>();
+        for (int k = 1; k < fresh.Count; k++)
+            legs.Add(new Leg { From = fresh[k - 1], To = fresh[k], Role = model.Role, Level = model.Level, Branch = model.Branch, Check = plan.Checks[k - 1], Relaxed = plan.RelaxLevel > 0 });
+        _legs.AddRange(legs);
+        foreach (var x in line) _stretches.Remove(x);
+        _stretches.Add(new Stretch { Edge = line[0].Edge, Forward = true, Branch = model.Branch, Stations = fresh, Legs = legs, Plan = plan });
+
+        // The branch's own list of stations.
+        int b = _branches.FindIndex(x => x.Index == model.Branch);
+        if (b < 0) return;
+        var order = _branches[b].Stations.ToList();
+        int i0 = order.IndexOf(old[1]);
+        if (old.Count > 2 && i0 >= 0)
+        {
+            bool reversed = i0 > 0 && order[i0 - 1] != head;
+            order.RemoveAll(s => _stations[s].Removed && old.Contains(s));
+            var inner = fresh.Skip(1).SkipLast(1);
+            int where = order.IndexOf(reversed ? tail : head) + 1;
+            order.InsertRange(where, reversed ? inner.Reverse() : inner);
+        }
+        _branches[b] = _branches[b] with { Stations = order, Length = _legs.Where(l => !l.Removed && l.Branch == model.Branch).Sum(l => l.Check.Length) };
     }
 
     // ------------------------------------------------------------------ mainline
@@ -507,7 +657,9 @@ internal sealed class SurveyPlanner
                 at = to;
                 continue;
             }
-            var plan = PlaceEdge(edge, forward, legs);
+            var plan = PlaceEdge(edge, forward, role != LegRole.Mainline);
+            var stretch = new Stretch { Edge = edge, Forward = forward, Branch = branch, Stations = [current], Legs = [], Plan = plan };
+            _stretches.Add(stretch);
             for (int k = 1; k < plan.Positions.Count; k++)
             {
                 int next;
@@ -528,6 +680,8 @@ internal sealed class SurveyPlanner
                     From = current, To = next, Role = role, Level = level, Branch = branch, Check = check,
                     Relaxed = plan.RelaxLevel > 0,
                 });
+                stretch.Legs.Add(_legs[^1]);
+                stretch.Stations.Add(next);
                 length += check.Length;
                 current = next;
                 order.Add(current);
@@ -679,7 +833,7 @@ internal sealed class SurveyPlanner
         foreach (var (e, forward) in c.Path)
         {
             if (_guideEdges.Contains(e.Id)) continue;
-            var plan = PlaceEdge(e, forward, legs);
+            var plan = PlaceEdge(e, forward, lateral: true);
             for (int k = 1; k < plan.Positions.Count; k++)
             {
                 positions.Add(plan.Positions[k]);
