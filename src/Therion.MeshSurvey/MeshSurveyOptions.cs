@@ -366,6 +366,10 @@ public sealed record SplayOptions
     /// <summary>Two more shots along the passage (<see cref="SplayMode.Ring"/>).</summary>
     public bool ForeBack { get; init; } = true;
 
+    /// <summary>The ring stands square to the passage's own axis; false = square to the mean direction of the
+    /// station's legs, which cut the bends (<see cref="SplayMode.Ring"/>).</summary>
+    public bool RingSquareToPassage { get; init; } = true;
+
     /// <summary>Tilt of the ring out of the cross-section plane.</summary>
     public double RingTilt { get; init; }
 

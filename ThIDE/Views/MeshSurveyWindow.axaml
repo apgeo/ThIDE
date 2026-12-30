@@ -107,7 +107,7 @@
                         </Grid>
 
                         <Expander Header="{l:Loc MeshSurvey_Legs}" IsExpanded="True" AutomationProperties.AutomationId="MeshSurvey.Group.Legs">
-                            <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+                            <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8">
                                 <TextBlock Text="{l:Loc MeshSurvey_Legs_Preferred}" />
                                 <TextBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.LegPreferred" AutomationProperties.Name="{l:Loc MeshSurvey_Legs_Preferred}" Text="{Binding LegPreferred, Mode=TwoWay}" />
                                 <TextBlock Grid.Column="2" Text="{l:Loc MeshSurvey_Legs_Strategy}" />
@@ -121,6 +121,9 @@
                                 <TextBox Grid.Row="2" Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.LegMaxVertical" AutomationProperties.Name="{l:Loc MeshSurvey_Legs_MaxVertical}" Text="{Binding LegMaxVertical, Mode=TwoWay}" PlaceholderText="{l:Loc MeshSurvey_Unlimited}" />
                                 <TextBlock Grid.Row="2" Grid.Column="2" Text="{l:Loc MeshSurvey_Legs_Clearance}" />
                                 <TextBox Grid.Row="2" Grid.Column="3" AutomationProperties.AutomationId="MeshSurvey.LegClearance" AutomationProperties.Name="{l:Loc MeshSurvey_Legs_Clearance}" Text="{Binding LegClearance, Mode=TwoWay}" />
+                                <TextBlock Grid.Row="3" Text="{l:Loc MeshSurvey_Mainline}" />
+                                <ComboBox Grid.Row="3" Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.Mainline" AutomationProperties.Name="{l:Loc MeshSurvey_Mainline}" HorizontalAlignment="Stretch"
+                                          ItemsSource="{Binding MainlineStrategies}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding MainlineStrategy, Mode=TwoWay}" />
                             </Grid>
                         </Expander>
 
@@ -167,13 +170,14 @@
                         </Expander>
 
                         <Expander Header="{l:Loc MeshSurvey_Splays}" AutomationProperties.AutomationId="MeshSurvey.Group.Splays">
-                            <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto" RowSpacing="8">
+                            <Grid Classes="fields" ColumnDefinitions="200,*,200,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
                                 <TextBlock Text="{l:Loc MeshSurvey_Splays_Mode}" />
                                 <ComboBox Grid.Column="1" AutomationProperties.AutomationId="MeshSurvey.SplayMode" AutomationProperties.Name="{l:Loc MeshSurvey_Splays_Mode}" HorizontalAlignment="Stretch"
                                           ItemsSource="{Binding SplayModes}" SelectedValueBinding="{Binding Value}" SelectedValue="{Binding SplayMode, Mode=TwoWay}" />
                                 <TextBlock Grid.Column="2" Text="{l:Loc MeshSurvey_Splays_Count}" />
                                 <TextBox Grid.Column="3" AutomationProperties.AutomationId="MeshSurvey.SplayCount" AutomationProperties.Name="{l:Loc MeshSurvey_Splays_Count}" Text="{Binding SplayCount, Mode=TwoWay}" />
                                 <CheckBox Grid.Row="1" Grid.ColumnSpan="4" AutomationProperties.AutomationId="MeshSurvey.SplayScale" Content="{l:Loc MeshSurvey_Splays_Scale}" IsChecked="{Binding SplayScaleBySize}" />
+                                <CheckBox Grid.Row="2" Grid.ColumnSpan="4" AutomationProperties.AutomationId="MeshSurvey.RingSquare" Content="{l:Loc MeshSurvey_Splays_RingSquare}" IsChecked="{Binding RingSquareToPassage}" />
                             </Grid>
                         </Expander>
 

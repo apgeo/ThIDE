@@ -68,6 +68,18 @@ pereți**, să iasă din galeria lui sau să taie un colț prin rocă. Unde nimi
 sunt relaxate treptat, iar rezultatul spune unde. **Cea mai lungă verticală** limitează vizele în
 puțuri (gol: un puț poate fi o singură viză).
 
+**Drumul traseului principal** (la vize) — pe unde merge traseul principal de la punctul de start:
+
+- *Automat*: prin punctele ghidului, dacă există, altfel până la capătul cel mai îndepărtat;
+- *Până la capătul cel mai îndepărtat*, pe drumul cel mai scurt;
+- *Până la capătul cu cel mai mare volum pe drum*;
+- *Prin punctele ghidului*, în ordinea lor;
+- *Până la capătul cel mai îndepărtat, ocolind strâmtorile*: același capăt, dar unde peștera are două drumuri
+  îl alege pe cel mai larg, dacă nu e mult mai lung.
+
+În linia de comandă: `--mainline auto|longest|largest|through-guide|roomiest`. În afară de prima și a patra,
+nicio opțiune nu duce traseul principal prin punctele ghidului.
+
 **Stații** — **Poziția stației**: pe axa galeriei, pe podea, pe tavan sau pe perete.
 
 **Galerii laterale** — cât de mult se ramifică topografia din traseul principal:
@@ -89,9 +101,11 @@ rocă, acolo unde două părți ale modelului se suprapun. La o peșteră reală
 nu la 100 %: restul sunt mai ales nișe și colțuri la câțiva metri de o stație. **Raza** este cât de departe
 „vede” o stație (o distanță efectivă a radierilor).
 
-**Radieri** — *Fără*, *LRUD (4 radieri)*, un *Inel* perpendicular pe galerie, o *Sferă*, *Adaptiv* (mai
+**Radieri** — *Fără*, *LRUD (4 radieri)*, un *Inel* de-a curmezișul galeriei, o *Sferă*, *Adaptiv* (mai
 multe radieri unde peretele e neregulat) sau *Uniform pe perete* (capetele răspândite uniform pe perete);
-**Radieri pe stație**.
+**Radieri pe stație**. **Inel perpendicular pe galerie** (bifat) așază inelul perpendicular pe axa galeriei;
+debifat, inelul e perpendicular pe vize, care taie coturile, deci acolo e puțin oblic (`--ring-by-legs` în linia
+de comandă).
 
 **Gol și săli** — **Dimensiunea voxelului** (0 = automat: un sfert din lățimea minimă a unei galerii), **Lățimea minimă a
 unei galerii** (legăturile mai înguste sunt tratate ca rocă — fiecare tăietură e raportată), **Cel mai

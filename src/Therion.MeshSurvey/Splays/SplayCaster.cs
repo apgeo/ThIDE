@@ -28,7 +28,7 @@ internal static class SplayCaster
             var station = survey.Stations[i];
             var p = session.Model.ToInternal(station.Position);
             var random = new Random(unchecked(seed * 7919 + i * 104729));
-            var (along, right, up) = Frame(survey, i, o.Mode == SplayMode.Ring);
+            var (along, right, up) = Frame(survey, i, o.Mode == SplayMode.Ring && o.RingSquareToPassage);
             int count = o.Count;
             if (o.PerMetre is { } perMetre)
             {

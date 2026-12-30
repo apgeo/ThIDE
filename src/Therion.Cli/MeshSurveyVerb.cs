@@ -24,8 +24,9 @@ public static class MeshSurveyVerb
         "            [--preferred m] [--min m] [--max m] [--max-vertical m] [--strategy preferred|fewest|uniform|features]\n" +
         "            [--clearance m] [--anchor axial|floor|ceiling|wall] [--max-depth n] [--max-laterals n] [--budget m]\n" +
         "            [--coverage 0..1] [--min-feature m] [--loops close|ifcheap|never] [--min-loop m] [--no-side-stations]\n" +
-        "            [--all-longer-than m]\n" +
-        "            [--splays none|lrud|ring|sphere|adaptive|walluniform[:count]] [--chambers hub|axis|perimeter|keep]\n" +
+        "            [--all-longer-than m] [--mainline auto|longest|largest|through-guide|roomiest]\n" +
+        "            [--splays none|lrud|ring|sphere|adaptive|walluniform[:count]] [--ring-by-legs]\n" +
+        "            [--chambers hub|axis|perimeter|keep]\n" +
         "            [--voxel m] [--min-width m] [--pillar m] [--noise] [--seed n] [--naming sequential|branch]\n" +
         "            [--stations-per-survey n] [--cartesian] [--debug]\n" +
         "  input options: [--units auto|m|dm|cm|mm|ft] [--up auto|z|y] [--north deg] [--cs CS] [--point-spacing m]\n" +
@@ -267,6 +268,8 @@ public static class MeshSurveyVerb
             }
             options = options with { Splays = so };
         }
+        if (a.Flag("--ring-by-legs")) options = options with { Splays = options.Splays with { RingSquareToPassage = false } };
+        if (a.Enum<MainlineStrategy>("--mainline") is { } mainline) options = options with { Mainline = options.Mainline with { Strategy = mainline } };
         if (a.Enum<ChamberPolicy>("--chambers") is { } chambers) options = options with { Skeleton = options.Skeleton with { ChamberPolicy = chambers } };
         if (a.Number("--voxel") is { } voxel) options = options with { Void = options.Void with { VoxelSize = voxel } };
         if (a.Number("--min-width") is { } width) options = options with { Void = options.Void with { MinPassageWidth = width } };

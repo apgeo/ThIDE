@@ -2796,6 +2796,7 @@ This cannot be undone.</value></data>
   <data name="MeshSurvey_Legs_MaxVertical" xml:space="preserve"><value>Longest vertical (m)</value></data>
   <data name="MeshSurvey_Legs_Strategy" xml:space="preserve"><value>Strategy</value></data>
   <data name="MeshSurvey_Legs_Clearance" xml:space="preserve"><value>Clearance from walls (m)</value></data>
+  <data name="MeshSurvey_Mainline" xml:space="preserve"><value>Mainline route</value></data>
   <data name="MeshSurvey_Anchor" xml:space="preserve"><value>Stations</value></data>
   <data name="MeshSurvey_Anchor_Mode" xml:space="preserve"><value>Station position</value></data>
   <data name="MeshSurvey_Anchor_FloorOffset" xml:space="preserve"><value>Floor offset (m)</value></data>
@@ -2815,6 +2816,7 @@ This cannot be undone.</value></data>
   <data name="MeshSurvey_Splays_Mode" xml:space="preserve"><value>Mode</value></data>
   <data name="MeshSurvey_Splays_Count" xml:space="preserve"><value>Shots per station</value></data>
   <data name="MeshSurvey_Splays_Scale" xml:space="preserve"><value>More shots in large passages, fewer in small ones</value></data>
+  <data name="MeshSurvey_Splays_RingSquare" xml:space="preserve"><value>Ring square to the passage (off: square to the legs)</value></data>
   <data name="MeshSurvey_Void" xml:space="preserve"><value>Void and chambers</value></data>
   <data name="MeshSurvey_Void_Voxel" xml:space="preserve"><value>Voxel size (m, 0 = automatic)</value></data>
   <data name="MeshSurvey_Void_PassageWidth" xml:space="preserve"><value>Narrowest passage (m)</value></data>
@@ -2907,6 +2909,11 @@ This cannot be undone.</value></data>
   <data name="MeshSurvey_LegStrategy_Fewest" xml:space="preserve"><value>Fewest legs</value></data>
   <data name="MeshSurvey_LegStrategy_Uniform" xml:space="preserve"><value>Equal spacing</value></data>
   <data name="MeshSurvey_LegStrategy_Features" xml:space="preserve"><value>At junctions and bends</value></data>
+  <data name="MeshSurvey_Mainline_Auto" xml:space="preserve"><value>Automatic</value></data>
+  <data name="MeshSurvey_Mainline_Longest" xml:space="preserve"><value>To the farthest end</value></data>
+  <data name="MeshSurvey_Mainline_Largest" xml:space="preserve"><value>To the end with the most volume on the way</value></data>
+  <data name="MeshSurvey_Mainline_ThroughGuide" xml:space="preserve"><value>Through the guide's points</value></data>
+  <data name="MeshSurvey_Mainline_Roomiest" xml:space="preserve"><value>To the farthest end, round squeezes</value></data>
   <data name="MeshSurvey_Anchor_Axial" xml:space="preserve"><value>On the passage axis</value></data>
   <data name="MeshSurvey_Anchor_Floor" xml:space="preserve"><value>On the floor</value></data>
   <data name="MeshSurvey_Anchor_Ceiling" xml:space="preserve"><value>On the roof</value></data>

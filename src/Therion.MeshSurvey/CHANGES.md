@@ -13,7 +13,9 @@
 - **`SplayMode.Ring`** (the default) shoots its ring square to the passage's own axis, no longer to the mean
   direction of the station's legs, which cut the bends. At a junction and in a chamber it still goes by the legs.
   Stations, legs, LRUD and the other splay modes are the same as before.
-- Migration: none in code; ring splays end elsewhere on the wall than before, most of all in bends.
+- **`SplayOptions.RingSquareToPassage`** (new, true) switches it: false brings back the ring square to the legs.
+- Migration: none in code; ring splays end elsewhere on the wall than before, most of all in bends. Set
+  `RingSquareToPassage` to false for the earlier splays.
 
 ## 2026-12 — tuned on a large real cave
 

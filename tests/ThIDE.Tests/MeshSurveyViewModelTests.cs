@@ -103,6 +103,23 @@ public class MeshSurveyViewModelTests : IDisposable
     }
 
     [Fact]
+    public void The_mainline_route_and_the_ring_can_be_switched()
+    {
+        var vm = Make();
+        Assert.Equal(MainlineStrategy.Auto, vm.BuildOptions([]).Mainline.Strategy);
+        Assert.True(vm.BuildOptions([]).Splays.RingSquareToPassage);
+        vm.MainlineStrategy = MainlineStrategy.Roomiest;
+        vm.RingSquareToPassage = false;
+        var o = vm.BuildOptions([]);
+        Assert.Equal(MainlineStrategy.Roomiest, o.Mainline.Strategy);
+        Assert.False(o.Splays.RingSquareToPassage);
+        var other = Make();
+        other.LoadFrom(o);
+        Assert.Equal(MainlineStrategy.Roomiest, other.MainlineStrategy);
+        Assert.False(other.RingSquareToPassage);
+    }
+
+    [Fact]
     public void Settings_that_contradict_each_other_show_a_message()
     {
         var vm = Make();
@@ -325,7 +342,7 @@ public class MeshSurveyViewModelTests : IDisposable
         var vm = Make();
         var labels = new List<(string Value, string Label)>();
         void Add<T>(IReadOnlyList<Choice<T>> list) => labels.AddRange(list.Select(c => (c.Value!.ToString()!, c.Label)));
-        Add(vm.Presets); Add(vm.UnitChoices); Add(vm.UpAxisChoices); Add(vm.LegStrategies); Add(vm.AnchorModes);
+        Add(vm.Presets); Add(vm.UnitChoices); Add(vm.UpAxisChoices); Add(vm.LegStrategies); Add(vm.MainlineStrategies); Add(vm.AnchorModes);
         Add(vm.DepthChoices); Add(vm.LoopPolicies); Add(vm.SplayModes); Add(vm.ChamberPolicies); Add(vm.NamingChoices);
         Add(vm.SnapChoices); Add(vm.GuideModes); Add(vm.BlockedPolicies); Add(vm.FrameChoices);
         Assert.All(labels, l => Assert.DoesNotContain("MeshSurvey_", l.Label));

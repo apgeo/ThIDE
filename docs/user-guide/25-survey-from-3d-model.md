@@ -66,6 +66,18 @@ Whatever the strategy, a leg is never allowed to pass closer to a wall than the 
 its passage, or to cut a corner through rock. Where nothing fits, the limits are relaxed step by step
 and the result says where. **Longest vertical** limits legs down shafts (empty: a pitch can be one leg).
 
+**Mainline route** (with the legs) — where the mainline goes from its start:
+
+- *Automatic*: through the guide's points when there are any, else to the farthest end;
+- *To the farthest end*, by the shortest way;
+- *To the end with the most volume on the way*;
+- *Through the guide's points*, in their order;
+- *To the farthest end, round squeezes*: the same end, but where the cave offers two ways it takes the roomier
+  one if that is not much longer.
+
+On the command line: `--mainline auto|longest|largest|through-guide|roomiest`. Any choice but the first and the
+fourth does not lead the mainline through the guide's points.
+
 **Stations** — **Station position**: on the passage axis, on the floor, on the roof, or on the wall.
 
 **Side galleries** — how far the survey branches off the mainline:
@@ -86,8 +98,11 @@ where two parts of a model overlap. On a large real cave expect 80–85 %, not 1
 niches and corners a few meters from a station. **Range** is how far a station
 "sees" (an effective splay distance).
 
-**Splays** — *None*, *LRUD (4 shots)*, a *Ring* square to the passage, a *Sphere*, *Adaptive* (more shots
-where the wall is irregular) or *Even on the wall* (ends spread evenly on the wall); **Shots per station**.
+**Splays** — *None*, *LRUD (4 shots)*, a *Ring* across the passage, a *Sphere*, *Adaptive* (more shots
+where the wall is irregular) or *Even on the wall* (ends spread evenly on the wall); **Shots per
+station**. **Ring square to the passage** (on) stands the ring square to the axis of the passage; off,
+it stands square to the legs, which cut the bends, so there the ring is a little oblique
+(`--ring-by-legs` on the command line).
 
 **Void and chambers** — **Voxel size** (0 = automatic: a quarter of the narrowest passage), **Narrowest
 passage** (narrower connections are treated as rock — every such cut is reported), **Smallest pillar**

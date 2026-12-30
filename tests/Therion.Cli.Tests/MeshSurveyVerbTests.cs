@@ -75,6 +75,25 @@ public class MeshSurveyVerbTests : IDisposable
     }
 
     [Fact]
+    public void The_mainline_route_and_the_ring_can_be_switched()
+    {
+        var model = Model(SyntheticCave.TwoWays(0.35));
+        string Th(string name, params string[] more)
+        {
+            var th = Path.Combine(_root, name);
+            Assert.Equal(0, Run(["run", model, "--units", "m", "--out", th, "--voxel", "0.15", "--max-depth", "0", .. more]));
+            return File.ReadAllText(th);
+        }
+        // The report beside the survey holds the settings.
+        string plain = Th("plain.th"), round = Th("round.th", "--mainline", "roomiest"), legs = Th("legs.th", "--ring-by-legs");
+        Assert.NotEqual(plain, round);
+        Assert.NotEqual(plain, legs);
+        Assert.Contains("\"ringSquareToPassage\": false", File.ReadAllText(Path.Combine(_root, "legs.mesh-survey.json")));
+        Assert.Contains("roomiest", File.ReadAllText(Path.Combine(_root, "round.mesh-survey.json")));
+        Assert.Equal(2, Run("run", model, "--out", Path.Combine(_root, "x.th"), "--mainline", "widest"));
+    }
+
+    [Fact]
     public void A_guide_file_and_a_start_point()
     {
         var model = Model(SyntheticCave.Straight(20, 1.5));

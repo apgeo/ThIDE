@@ -60,7 +60,21 @@ public class AccuracyTests
     public void Rings_stand_square_to_the_passage(string name, double meanLimit, double maxLimit)
     {
         var (tube, session, cave) = Prepare(name);
-        var survey = session.Plan(cave, PlanTests.Base with { Splays = new SplayOptions { Mode = SplayMode.Ring, Count = 8, ForeBack = false, ScaleBySize = false } });
+        var angles = OffSquare(tube, session, cave, squareToPassage: true);
+        Assert.True(angles.Average() < meanLimit && angles.Max() < maxLimit, $"off square: mean {angles.Average():0.0}°, most {angles.Max():0.0}°");
+    }
+
+    [Fact]
+    public void Rings_square_to_the_legs_can_be_asked_for()
+    {
+        var (tube, session, cave) = Prepare("meander");
+        Assert.True(OffSquare(tube, session, cave, squareToPassage: false).Average() > 2 * OffSquare(tube, session, cave, squareToPassage: true).Average());
+    }
+
+    /// <summary>By how many degrees each ring is off square to the gallery's true axis.</summary>
+    private static List<double> OffSquare(Tube tube, MeshSurveySession session, PreparedCave cave, bool squareToPassage)
+    {
+        var survey = session.Plan(cave, PlanTests.Base with { Splays = new SplayOptions { Mode = SplayMode.Ring, Count = 8, ForeBack = false, ScaleBySize = false, RingSquareToPassage = squareToPassage } });
         var angles = new List<double>();
         var truth = Dense(tube.Axis);
         foreach (var station in survey.Stations)
@@ -76,7 +90,7 @@ public class AccuracyTests
             angles.Add(Math.Acos(Math.Min(1, Math.Abs(normal.Dot(along)))) * 180 / Math.PI);
         }
         Assert.NotEmpty(angles);
-        Assert.True(angles.Average() < meanLimit && angles.Max() < maxLimit, $"off square: mean {angles.Average():0.0}°, most {angles.Max():0.0}°");
+        return angles;
     }
 
     [Theory]

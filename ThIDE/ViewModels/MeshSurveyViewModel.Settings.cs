@@ -19,6 +19,7 @@ public sealed partial class MeshSurveyViewModel
     public IReadOnlyList<Choice<ModelLengthUnit>> UnitChoices { get; } = MeshSurveyChoices.Of<ModelLengthUnit>("Units");
     public IReadOnlyList<Choice<ModelUpAxisChoice>> UpAxisChoices { get; } = MeshSurveyChoices.Of<ModelUpAxisChoice>("UpAxis");
     public IReadOnlyList<Choice<LegStrategy>> LegStrategies { get; } = MeshSurveyChoices.Of<LegStrategy>("LegStrategy");
+    public IReadOnlyList<Choice<MainlineStrategy>> MainlineStrategies { get; } = MeshSurveyChoices.Of<MainlineStrategy>("Mainline");
     public IReadOnlyList<Choice<AnchorMode>> AnchorModes { get; } = MeshSurveyChoices.Of<AnchorMode>("Anchor");
     public IReadOnlyList<Choice<LateralDepthChoice>> DepthChoices { get; } = MeshSurveyChoices.Of<LateralDepthChoice>("Depth");
     public IReadOnlyList<Choice<LoopPolicy>> LoopPolicies { get; } = MeshSurveyChoices.Of<LoopPolicy>("Loops");
@@ -49,6 +50,9 @@ public sealed partial class MeshSurveyViewModel
     [ObservableProperty] private LegStrategy _legStrategy = LegStrategy.Preferred;
     [ObservableProperty] private string _legClearance = "0.15";
 
+    // ----- mainline -----
+    [ObservableProperty] private MainlineStrategy _mainlineStrategy = MainlineStrategy.Auto;
+
     // ----- stations -----
     [ObservableProperty] private AnchorMode _anchorMode = AnchorMode.Axial;
     [ObservableProperty] private string _floorOffset = "0";
@@ -72,6 +76,7 @@ public sealed partial class MeshSurveyViewModel
     [ObservableProperty] private SplayMode _splayMode = SplayMode.Ring;
     [ObservableProperty] private string _splayCount = "8";
     [ObservableProperty] private bool _splayScaleBySize = true;
+    [ObservableProperty] private bool _ringSquareToPassage = true;
 
     // ----- void and chambers -----
     [ObservableProperty] private string _voxelSize = "0";
@@ -101,11 +106,11 @@ public sealed partial class MeshSurveyViewModel
         nameof(Units), nameof(UpAxis), nameof(NorthRotation), nameof(CoordinateSystem), nameof(PointSpacing),
         nameof(KeepNoise), nameof(KeepWithheld),
         nameof(LegPreferred), nameof(LegMin), nameof(LegMax), nameof(LegMaxVertical), nameof(LegStrategy), nameof(LegClearance),
-        nameof(AnchorMode), nameof(FloorOffset),
+        nameof(MainlineStrategy), nameof(AnchorMode), nameof(FloorOffset),
         nameof(LateralDepth), nameof(LateralMinLength), nameof(LateralMinWidth), nameof(LateralMaxCount), nameof(LateralLengthBudget),
         nameof(LoopPolicy), nameof(SideStations),
         nameof(CoverageTargetPercent), nameof(CoverageMinFeature), nameof(CoverageRange),
-        nameof(SplayMode), nameof(SplayCount), nameof(SplayScaleBySize),
+        nameof(SplayMode), nameof(SplayCount), nameof(SplayScaleBySize), nameof(RingSquareToPassage),
         nameof(VoxelSize), nameof(MinPassageWidth), nameof(MinPillarSize), nameof(ChamberPolicy),
         nameof(SyntheticNoise), nameof(Naming), nameof(StationsPerSurvey), nameof(CartesianReadings),
     ];
@@ -160,6 +165,7 @@ public sealed partial class MeshSurveyViewModel
             LegMaxVertical = o.Legs.MaxVertical is { } mv ? Num(mv) : "";
             LegStrategy = o.Legs.Strategy;
             LegClearance = Num(o.Legs.Clearance);
+            MainlineStrategy = o.Mainline.Strategy;
             AnchorMode = o.Anchor.Mode;
             FloorOffset = Num(o.Anchor.FloorOffset);
             LateralDepth = o.Laterals.MaxDepth switch { 0 => LateralDepthChoice.Mainline, 1 => LateralDepthChoice.OneLevel, 2 => LateralDepthChoice.TwoLevels, _ => LateralDepthChoice.Unlimited };
@@ -176,6 +182,7 @@ public sealed partial class MeshSurveyViewModel
             SplayMode = o.Splays.Mode;
             SplayCount = o.Splays.Count.ToString(CultureInfo.InvariantCulture);
             SplayScaleBySize = o.Splays.ScaleBySize;
+            RingSquareToPassage = o.Splays.RingSquareToPassage;
             VoxelSize = Num(o.Void.VoxelSize);
             MinPassageWidth = Num(o.Void.MinPassageWidth);
             MinPillarSize = Num(o.Void.MinPillarSize);
@@ -259,6 +266,7 @@ public sealed partial class MeshSurveyViewModel
                 MinPillarSize = D(MinPillarSize, "MeshSurvey_Void_Pillar", o.Void.MinPillarSize),
             },
             Skeleton = o.Skeleton with { ChamberPolicy = ChamberPolicy },
+            Mainline = o.Mainline with { Strategy = MainlineStrategy },
             Laterals = o.Laterals with
             {
                 MaxDepth = LateralDepth switch { LateralDepthChoice.Mainline => 0, LateralDepthChoice.OneLevel => 1, LateralDepthChoice.TwoLevels => 2, _ => null },
@@ -282,6 +290,7 @@ public sealed partial class MeshSurveyViewModel
                 Mode = SplayMode,
                 Count = IOpt(SplayCount, "MeshSurvey_Splays_Count") ?? o.Splays.Count,
                 ScaleBySize = SplayScaleBySize,
+                RingSquareToPassage = RingSquareToPassage,
             },
             Readings = o.Readings with
             {
