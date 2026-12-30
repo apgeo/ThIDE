@@ -64,6 +64,53 @@ internal sealed record Box(CaveVector3 Center, CaveVector3 Half) : Shape
     public override BoundingBox Bounds => new(Center - Half, Center + Half);
 }
 
+/// <summary>A tube along a curve given as many short segments, with an elliptic section (half-width across,
+/// half-height square to it) and, when asked for, uneven walls. Its axis is known exactly.</summary>
+internal sealed record Tube(IReadOnlyList<CaveVector3> Axis, double HalfWidth, double HalfHeight, double Roughness = 0) : Shape
+{
+    public override double Distance(CaveVector3 p)
+    {
+        double best = double.PositiveInfinity;
+        int at = 0;
+        var nearest = Axis[0];
+        for (int i = 0; i + 1 < Axis.Count; i++)
+        {
+            var s = Axis[i + 1] - Axis[i];
+            var c = Axis[i] + s * Math.Clamp((p - Axis[i]).Dot(s) / s.LengthSquared, 0, 1);
+            double d2 = (p - c).LengthSquared;
+            if (d2 < best) { best = d2; at = i; nearest = c; }
+        }
+        var along = (Axis[at + 1] - Axis[at]).Normalized();
+        var right = new CaveVector3(along.Y, -along.X, 0).Normalized();
+        var up = right.Cross(along);
+        var q = p - nearest;
+        double small = Math.Min(HalfWidth, HalfHeight);
+        double u = q.Dot(right) / HalfWidth, v = q.Dot(up) / HalfHeight, w = q.Dot(along) / small;
+        double wall = (Math.Sqrt(u * u + v * v + w * w) - 1) * small;
+        return wall + Roughness * Math.Sin(2.9 * p.X) * Math.Sin(3.7 * p.Y + 1) * Math.Sin(3.3 * p.Z + 2);
+    }
+
+    /// <summary>Four times the section's area over its perimeter (Ramanujan's ellipse).</summary>
+    public double HydraulicDiameter
+    {
+        get
+        {
+            double a = HalfWidth, b = HalfHeight;
+            return 4 * a * b / (3 * (a + b) - Math.Sqrt((3 * a + b) * (a + 3 * b)));
+        }
+    }
+
+    public override BoundingBox Bounds
+    {
+        get
+        {
+            double r = Math.Max(HalfWidth, HalfHeight) + Roughness;
+            var e = new CaveVector3(r, r, r);
+            return BoundingBox.FromPoints(Axis.SelectMany(p => new[] { p - e, p + e }));
+        }
+    }
+}
+
 /// <summary>An invented cave: void shapes united, rock shapes carved out of them.</summary>
 internal sealed class SyntheticCave
 {
@@ -230,6 +277,23 @@ internal sealed class SyntheticCave
             .Add(new Capsule(new(8, 3, 0), new(11, 3, 0), 1.0, 0.3))
             .Add(new Capsule(new(11, 3, 0), new(14, 3, 0), 0.3, 1.0))
             .Add(new Capsule(new(14, 3, 0), new(22, -2, 0), 1.0, 1.0));
+
+    /// <summary>One gallery with a known axis, for measuring how close a derived line comes to it.</summary>
+    public static Tube Gallery(string name) => name switch
+    {
+        "cylinder" => new Tube(Curve(30, x => new(x, 0, 0)), 1.5, 1.5),
+        "ellipse" => new Tube(Curve(30, x => new(x, 0, 0)), 2.0, 1.0),
+        "rough" => new Tube(Curve(30, x => new(x, 0, 0)), 1.5, 1.5, 0.25),
+        "winding" => new Tube(Curve(40, x => new(x, 3 * Math.Sin(2 * Math.PI * x / 20), 0)), 1.0, 1.0),
+        "meander" => new Tube(Curve(42, x => new(x, 3 * Math.Sin(2 * Math.PI * x / 14), 0)), 1.0, 1.0),
+        "rough meander" => new Tube(Curve(42, x => new(x, 3 * Math.Sin(2 * Math.PI * x / 14), 0)), 1.0, 1.0, 0.3),
+        "wide" => new Tube(Curve(40, x => new(x, 3 * Math.Sin(2 * Math.PI * x / 20), 0)), 2.0, 0.8),
+        "spiral" => new Tube(Curve(30, x => new(5 * Math.Cos(x / 5), 5 * Math.Sin(x / 5), -x / 5)), 1.0, 1.0),
+        _ => throw new ArgumentException(name),
+    };
+
+    private static List<CaveVector3> Curve(double length, Func<double, CaveVector3> at) =>
+        Enumerable.Range(0, (int)(4 * length) + 1).Select(i => at(i / 4.0)).ToList();
 
     /// <summary>Two passages with rock between them: two parts.</summary>
     public static SyntheticCave TwoComponents() =>
