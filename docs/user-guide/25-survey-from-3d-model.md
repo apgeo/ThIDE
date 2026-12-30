@@ -86,7 +86,7 @@ where two parts of a model overlap. On a large real cave expect 80–85 %, not 1
 niches and corners a few meters from a station. **Range** is how far a station
 "sees" (an effective splay distance).
 
-**Splays** — *None*, *LRUD (4 shots)*, a *Ring* across the passage, a *Sphere*, *Adaptive* (more shots
+**Splays** — *None*, *LRUD (4 shots)*, a *Ring* square to the passage, a *Sphere*, *Adaptive* (more shots
 where the wall is irregular) or *Even on the wall* (ends spread evenly on the wall); **Shots per station**.
 
 **Void and chambers** — **Voxel size** (0 = automatic: a quarter of the narrowest passage), **Narrowest

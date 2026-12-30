@@ -89,7 +89,7 @@ rocă, acolo unde două părți ale modelului se suprapun. La o peșteră reală
 nu la 100 %: restul sunt mai ales nișe și colțuri la câțiva metri de o stație. **Raza** este cât de departe
 „vede” o stație (o distanță efectivă a radierilor).
 
-**Radieri** — *Fără*, *LRUD (4 radieri)*, un *Inel* de-a curmezișul galeriei, o *Sferă*, *Adaptiv* (mai
+**Radieri** — *Fără*, *LRUD (4 radieri)*, un *Inel* perpendicular pe galerie, o *Sferă*, *Adaptiv* (mai
 multe radieri unde peretele e neregulat) sau *Uniform pe perete* (capetele răspândite uniform pe perete);
 **Radieri pe stație**.
 

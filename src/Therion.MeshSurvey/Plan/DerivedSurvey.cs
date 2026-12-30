@@ -55,6 +55,9 @@ public sealed record SurveyStation
     /// passage in plan, up and down vertical); negative = not measured.</summary>
     public CaveLrud? Lrud { get; internal set; }
 
+    /// <summary>The direction of the passage here, from its axis; null at a junction or in a chamber.</summary>
+    internal CaveVector3? Passage { get; init; }
+
     /// <summary>Name the user gave to a guide station.</summary>
     public string? GuideName { get; init; }
 }

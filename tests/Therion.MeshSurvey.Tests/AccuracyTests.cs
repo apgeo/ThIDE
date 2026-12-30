@@ -2,7 +2,7 @@
 // distance between the two (the longest leash two walkers need, each keeping to their own line), over
 // the hydraulic diameter of the passage, as Racine et al. compare centrelines of cave conduits. Two
 // lines are measured: the axis the stations are chosen from, and the legs themselves, which cut every
-// bend a little by design.
+// bend a little by design. And how square the rings of splays are to the passage.
 
 using System.Collections.Concurrent;
 using Therion.Cave3D;
@@ -46,6 +46,37 @@ public class AccuracyTests
         double legs = Gap(tube, survey.Branches[0].Stations.Select(i => survey.Stations[i].Position));
         Assert.True(centred < axisLimit, $"the axis strays {centred:0.000} hydraulic diameters");
         Assert.True(legs < legsLimit, $"the legs stray {legs:0.000} hydraulic diameters");
+    }
+
+    [Theory]
+    [InlineData("cylinder", 1, 2)]
+    [InlineData("ellipse", 1, 2)]
+    [InlineData("rough", 2, 4)]
+    [InlineData("winding", 2.5, 5)]
+    [InlineData("meander", 3.5, 7)]
+    [InlineData("rough meander", 7, 14)]
+    [InlineData("wide", 2.5, 5)]
+    [InlineData("spiral", 2.5, 5)]
+    public void Rings_stand_square_to_the_passage(string name, double meanLimit, double maxLimit)
+    {
+        var (tube, session, cave) = Prepare(name);
+        var survey = session.Plan(cave, PlanTests.Base with { Splays = new SplayOptions { Mode = SplayMode.Ring, Count = 8, ForeBack = false, ScaleBySize = false } });
+        var angles = new List<double>();
+        var truth = Dense(tube.Axis);
+        foreach (var station in survey.Stations)
+        {
+            int k = Nearest(truth, station.Position);
+            if (k * Step < End(tube) || (truth.Count - 1 - k) * Step < End(tube)) continue;
+            var along = (truth[k + 1] - truth[k - 1]).Normalized();
+            var shots = survey.Splays.Where(s => s.Station == station.Index).Select(s => (s.End - station.Position).Normalized()).ToList();
+            if (shots.Count < 3) continue;
+            var normal = CaveVector3.Zero;
+            for (int i = 0; i < shots.Count; i++) normal += shots[i].Cross(shots[(i + 1) % shots.Count]);
+            normal = normal.Normalized();
+            angles.Add(Math.Acos(Math.Min(1, Math.Abs(normal.Dot(along)))) * 180 / Math.PI);
+        }
+        Assert.NotEmpty(angles);
+        Assert.True(angles.Average() < meanLimit && angles.Max() < maxLimit, $"off square: mean {angles.Average():0.0}°, most {angles.Max():0.0}°");
     }
 
     /// <summary>The ends are left out: a line may stop anywhere in the rounded end of a tube.</summary>

@@ -28,7 +28,7 @@ internal static class SplayCaster
             var station = survey.Stations[i];
             var p = session.Model.ToInternal(station.Position);
             var random = new Random(unchecked(seed * 7919 + i * 104729));
-            var (along, right, up) = Frame(survey, i);
+            var (along, right, up) = Frame(survey, i, o.Mode == SplayMode.Ring);
             int count = o.Count;
             if (o.PerMetre is { } perMetre)
             {
@@ -82,9 +82,10 @@ internal static class SplayCaster
         });
     }
 
-    /// <summary>The station's passage frame: along the passage (mean of its legs), right (horizontal,
-    /// across), up (square to both).</summary>
-    private static (CaveVector3 Along, CaveVector3 Right, CaveVector3 Up) Frame(DerivedSurvey survey, int i)
+    /// <summary>The station's passage frame: along the passage (mean of its legs; with
+    /// <paramref name="byAxis"/> the passage's own direction where it has one, as legs cut the bends),
+    /// right (horizontal, across), up (square to both).</summary>
+    private static (CaveVector3 Along, CaveVector3 Right, CaveVector3 Up) Frame(DerivedSurvey survey, int i, bool byAxis)
     {
         var along = CaveVector3.Zero;
         var at = survey.Stations[i].Position;
@@ -96,6 +97,7 @@ internal static class SplayCaster
         }
         if (along.LengthSquared < 1e-12) along = new CaveVector3(0, 1, 0);
         along = along.Normalized();
+        if (byAxis && survey.Stations[i].Passage is { } passage) along = passage.Dot(along) < 0 ? passage * -1 : passage;
         var right = new CaveVector3(along.Y, -along.X, 0);
         if (right.LengthSquared < 1e-9) right = new CaveVector3(1, 0, 0);
         right = right.Normalized();

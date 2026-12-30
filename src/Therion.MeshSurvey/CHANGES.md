@@ -1,5 +1,13 @@
 # Therion.MeshSurvey — changes for consumers
 
+## 2026-12 — rings square to the passage
+
+### Behaviour change
+- **`SplayMode.Ring`** (the default) shoots its ring square to the passage's own axis, no longer to the mean
+  direction of the station's legs, which cut the bends. At a junction and in a chamber it still goes by the legs.
+  Stations, legs, LRUD and the other splay modes are the same as before.
+- Migration: none in code; ring splays end elsewhere on the wall than before, most of all in bends.
+
 ## 2026-12 — tuned on a large real cave
 
 The same model gives another survey than before; no type or member was removed or renamed.

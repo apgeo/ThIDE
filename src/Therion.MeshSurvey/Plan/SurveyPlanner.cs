@@ -1020,6 +1020,7 @@ internal sealed class SurveyPlanner
                 Branch = s.Branch,
                 Continuation = s.Continuation,
                 GuideName = s.GuideName,
+                Passage = PassageAt(s.Position),
             });
         }
         var legs = _legs.Where(l => !l.Removed && map.ContainsKey(l.From) && map.ContainsKey(l.To))
@@ -1093,6 +1094,22 @@ internal sealed class SurveyPlanner
             CoordinateSystem = _o.Input.CoordinateSystem,
             Report = partial with { Plan = plan },
         };
+    }
+
+    /// <summary>The direction of the passage at a station: the axis between one and a half radii before it
+    /// and after it, long enough not to follow every bump. Null at a junction or in a chamber.</summary>
+    private CaveVector3? PassageAt(CaveVector3 p)
+    {
+        var (e, index, distance) = _graph.NearestAxisPoint(p);
+        if (e is null || e.Synthetic || distance > 3 * e.Radii[index] + 2) return null;
+        int last = e.Points.Count - 1;
+        if ((index == 0 && e.A.Degree > 1) || (index == last && e.B.Degree > 1)) return null;
+        double reach = 1.5 * Math.Max(0.5, e.Radii[index]);
+        int a = index, b = index;
+        while (a > 0 && (e.Points[a] - e.Points[index]).Length < reach) a--;
+        while (b < last && (e.Points[b] - e.Points[index]).Length < reach) b++;
+        var d = e.Points[b] - e.Points[a];
+        return d.LengthSquared < 1e-9 ? null : d.Normalized();
     }
 
     /// <summary>Therion's LRUD at a station: left and right across the passage in plan (square to the
