@@ -10,11 +10,13 @@ namespace Therion.MeshSurvey.Volume;
 
 internal static class VoidTopology
 {
-    public static (int Loops, int Cavities) LoopsAndCavities(VoidGrid grid)
+    /// <param name="grid">The void.</param>
+    /// <param name="components">Its 26-connected parts, when already counted; -1 counts them.</param>
+    public static (int Loops, int Cavities) LoopsAndCavities(VoidGrid grid, int components = -1)
     {
         if (grid.Count == 0) return (0, 0);
         long chi8 = EulerTimes8(grid);
-        int components = Components26(grid);
+        if (components < 0) components = Components26(grid);
         int rims = RimComponents(grid);
         int cavities = Math.Max(0, rims - components);
         long chi = chi8 / 8;
@@ -26,31 +28,34 @@ internal static class VoidTopology
     internal static long EulerTimes8(VoidGrid grid)
     {
         long sum = 0;
-        for (int id = 0; id < grid.Count; id++)
+        Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(0, grid.Count), () => 0L, (range, _, local) =>
         {
-            var (x, y, z) = grid.Coordinates(id);
-            // The 8 lattice vertices of this voxel: vertex (x+i, y+j, z+k) is touched by voxels
-            // (x+i-1 … x+i, …). Count it only from the first void voxel (in a fixed order) touching it.
-            for (int k = 0; k <= 1; k++)
-                for (int j = 0; j <= 1; j++)
-                    for (int i = 0; i <= 1; i++)
+            Span<int> n26 = stackalloc int[26];
+            Span<int> cube = stackalloc int[27];
+            for (int id = range.Item1; id < range.Item2; id++)
+            {
+                grid.Neighbours26(id, n26);
+                n26[..13].CopyTo(cube);
+                cube[13] = id;
+                n26[13..].CopyTo(cube[14..]);
+                // The 8 lattice vertices of this voxel, each among 2×2×2 of the 27 voxels around it.
+                // A vertex counts only from the first void voxel (in a fixed order) touching it.
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    int at = (corner & 1) + 3 * ((corner >> 1) & 1) + 9 * (corner >> 2);
+                    int mask = 0, owner = -1;
+                    for (int v = 0; v < 8; v++)
                     {
-                        int vx = x + i, vy = y + j, vz = z + k;
-                        // occupancy of the 8 voxels around vertex v: bit (a | b<<1 | c<<2) for voxel (vx-1+a, vy-1+b, vz-1+c)
-                        int mask = 0, owner = -1;
-                        for (int c = 0; c <= 1; c++)
-                            for (int b = 0; b <= 1; b++)
-                                for (int a = 0; a <= 1; a++)
-                                {
-                                    int n = grid.Id(vx - 1 + a, vy - 1 + b, vz - 1 + c);
-                                    if (n < 0) continue;
-                                    mask |= 1 << (a | (b << 1) | (c << 2));
-                                    if (owner < 0) owner = n;
-                                }
-                        if (owner != id) continue;
-                        sum += VertexContribution(mask);
+                        int n = cube[at + (v & 1) + 3 * ((v >> 1) & 1) + 9 * (v >> 2)];
+                        if (n < 0) continue;
+                        mask |= 1 << v;
+                        if (owner < 0) owner = n;
                     }
-        }
+                    if (owner == id) local += VertexContribution(mask);
+                }
+            }
+            return local;
+        }, local => Interlocked.Add(ref sum, local));
         return sum;
     }
 
@@ -136,15 +141,14 @@ internal static class VoidTopology
     /// surface. A void with an enclosed rock island has one more than it has parts.</summary>
     internal static int RimComponents(VoidGrid grid)
     {
-        var rim = new VoxelSet();
+        var inside = new VoxelSet();
         for (int id = 0; id < grid.Count; id++)
         {
             var (x, y, z) = grid.Coordinates(id);
-            for (int dz = -1; dz <= 1; dz++)
-                for (int dy = -1; dy <= 1; dy++)
-                    for (int dx = -1; dx <= 1; dx++)
-                        if (grid.Id(x + dx, y + dy, z + dz) < 0) rim.Add(x + dx, y + dy, z + dz);
+            inside.Add(x, y, z);
         }
+        var rim = inside.WithNeighbours();
+        rim.Subtract(inside);
         var seen = new VoxelSet();
         int count = 0;
         var stack = new Stack<(int, int, int)>();

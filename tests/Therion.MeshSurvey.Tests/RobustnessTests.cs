@@ -76,6 +76,25 @@ public class RobustnessTests
         Assert.Equal(0, s.Report.Plan.BlockedLegs);
     }
 
+    [Theory]
+    [InlineData(1.0, 30)]
+    [InlineData(1.5, 12)]
+    public void The_void_does_not_spill_out_of_an_open_entrance_or_a_hole(double radius, double length)
+    {
+        // Open at x < 0, and a window about a metre wide in the wall half way.
+        var mesh = SyntheticCave.Straight(length, radius).Mesh(0.2);
+        var kept = mesh.Triangles.Where(t =>
+        {
+            var c = (mesh.Vertices[(int)t.A] + mesh.Vertices[(int)t.B] + mesh.Vertices[(int)t.C]) / 3.0;
+            bool window = Math.Abs(c.X - length / 2) < 0.5 && Math.Abs(c.Z) < 0.5 && c.Y > 0;
+            return c.X > -0.2 && !window;
+        }).ToList();
+        var session = MeshSurveySession.Open(new RawModel(mesh with { Triangles = kept }, null, false, true, "open"), Options.Input);
+        var closed = MeshSurveySession.Open(new RawModel(mesh, null, false, true, "closed"), Options.Input);
+        double open = session.Prepare(Options).VoidReport.Volume, whole = closed.Prepare(Options).VoidReport.Volume;
+        Assert.InRange(open / whole, 0.85, 1.05);
+    }
+
     [Fact]
     public void Clutter_in_the_passage_does_not_make_loops()
     {

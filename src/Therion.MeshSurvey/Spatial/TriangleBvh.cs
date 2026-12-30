@@ -191,34 +191,50 @@ public sealed class TriangleBvh
         double len = direction.Length;
         if (len < 1e-15 || TriangleCount == 0) return false;
         var d = direction / len;
-        double best = maxDistance;
+        int tri = FirstHit(origin, d, maxDistance, any: false, out double best);
+        if (tri < 0) return false;
+        hit = new MeshHit(best, _triId[tri], origin + d * best, TriangleNormal(tri));
+        return true;
+    }
+
+    /// <summary>The hit triangle (BVH order) or -1. With <paramref name="any"/> the first one found will do:
+    /// whether something is in the way costs far less than what is nearest.</summary>
+    private int FirstHit(CaveVector3 origin, CaveVector3 d, double maxDistance, bool any, out double best)
+    {
+        best = maxDistance;
         int bestTri = -1;
         double ix = 1.0 / d.X, iy = 1.0 / d.Y, iz = 1.0 / d.Z;
         Span<int> stack = stackalloc int[128];
+        Span<double> entry = stackalloc double[128];
         int sp = 0;
-        stack[sp++] = 0;
+        if (RayBox(0, origin, ix, iy, iz, best, out double at)) { stack[0] = 0; entry[0] = at; sp = 1; }
         while (sp > 0)
         {
             int node = stack[--sp];
-            if (!RayBox(node, origin, ix, iy, iz, best)) continue;
+            if (entry[sp] > best) continue;
             if (_left[node] < 0)
             {
                 int end = _first[node] + _count[node];
                 for (int i = _first[node]; i < end; i++)
                 {
                     double t = RayTriangle(i, origin, d);
-                    if (t >= 0 && t < best) { best = t; bestTri = i; }
+                    if (t >= 0 && t < best)
+                    {
+                        best = t;
+                        bestTri = i;
+                        if (any) return i;
+                    }
                 }
+                continue;
             }
-            else
-            {
-                stack[sp++] = _left[node];
-                stack[sp++] = _right[node];
-            }
+            // The nearer child first, so a hit there spares the other.
+            int l = _left[node], r = _right[node];
+            bool hitL = RayBox(l, origin, ix, iy, iz, best, out double tl), hitR = RayBox(r, origin, ix, iy, iz, best, out double tr);
+            if (hitL && hitR && tl <= tr) { (l, r) = (r, l); (tl, tr) = (tr, tl); }
+            if (hitL) { stack[sp] = l; entry[sp++] = tl; }
+            if (hitR) { stack[sp] = r; entry[sp++] = tr; }
         }
-        if (bestTri < 0) return false;
-        hit = new MeshHit(best, _triId[bestTri], origin + d * best, TriangleNormal(bestTri));
-        return true;
+        return bestTri;
     }
 
     /// <summary>Every distance along the segment <paramref name="a"/>→<paramref name="b"/> at which it crosses
@@ -260,7 +276,7 @@ public sealed class TriangleBvh
     {
         var dir = b - a;
         double len = dir.Length;
-        return len > 1e-12 && Raycast(a, dir, len, out _);
+        return len > 1e-12 && TriangleCount > 0 && FirstHit(a, dir / len, len, any: true, out _) >= 0;
     }
 
     /// <summary>The nearest point of the mesh to <paramref name="p"/> within <paramref name="maxDistance"/>;
@@ -318,10 +334,14 @@ public sealed class TriangleBvh
         return (b - a).Cross(c - a).Normalized();
     }
 
-    private bool RayBox(int node, CaveVector3 o, double ix, double iy, double iz, double tmax)
+    private bool RayBox(int node, CaveVector3 o, double ix, double iy, double iz, double tmax) => RayBox(node, o, ix, iy, iz, tmax, out _);
+
+    /// <summary>Whether the ray meets the node's box before <paramref name="tmax"/>, and where it enters it.</summary>
+    private bool RayBox(int node, CaveVector3 o, double ix, double iy, double iz, double tmax, out double t0)
     {
         int b = 6 * node;
-        double t0 = 0, t1 = tmax;
+        t0 = 0;
+        double t1 = tmax;
         if (!Slab(o.X, ix, _box[b], _box[b + 3], ref t0, ref t1)) return false;
         if (!Slab(o.Y, iy, _box[b + 1], _box[b + 4], ref t0, ref t1)) return false;
         return Slab(o.Z, iz, _box[b + 2], _box[b + 5], ref t0, ref t1);

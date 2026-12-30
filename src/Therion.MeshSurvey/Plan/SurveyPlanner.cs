@@ -656,6 +656,7 @@ internal sealed class SurveyPlanner
             double d = (s.Position - p).Length;
             if (d > legs.Max) break;
             if (d < legs.Min) continue;
+            if (_session.Bvh?.SegmentHits(s.Position, p) == true) continue; // most are: spare them the full check
             var check = _session.CheckLegInternal(s.Position, p, LegCheckOptions.From(legs));
             if (check.Status is LegCheckStatus.Clear or LegCheckStatus.OutOfRange) return s.Index;
         }

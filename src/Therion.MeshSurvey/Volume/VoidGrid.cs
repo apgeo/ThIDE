@@ -8,8 +8,37 @@ namespace Therion.MeshSurvey.Volume;
 
 public sealed class VoidGrid
 {
-    private readonly Dictionary<long, int[]> _blocks;
+    private readonly Dictionary<long, int> _blocks;
+    private readonly int[] _cells;    // 512 voxel indices (or -1) per block
+    private readonly int[] _links;    // per block, its 27 neighbours' block numbers (or -1), itself in the middle
+    private readonly int[] _blockOf;  // the block of each voxel
     private readonly int[] _x, _y, _z;
+
+    // For each of a block's 512 places and each of the 26 neighbours: which of the 27 blocks it falls in,
+    // and its place there (block × 512 + place).
+    private static readonly short[] Steps26 = BuildSteps();
+
+    private static short[] BuildSteps()
+    {
+        var steps = new short[512 * 26];
+        for (int place = 0; place < 512; place++)
+        {
+            int k = 26 * place;
+            for (int dz = -1; dz <= 1; dz++)
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        if (dx == 0 && dy == 0 && dz == 0) continue;
+                        int x = (place & 7) + dx, y = ((place >> 3) & 7) + dy, z = (place >> 6) + dz;
+                        int block = (x >> 3) + 1 + 3 * ((y >> 3) + 1) + 9 * ((z >> 3) + 1);
+                        steps[k++] = (short)(block * 512 + ((x & 7) | ((y & 7) << 3) | ((z & 7) << 6)));
+                    }
+        }
+        return steps;
+    }
+
+    // The face neighbours' positions among the 26: -x, +x, -y, +y, -z, +z.
+    private static readonly int[] Faces = [12, 13, 10, 15, 4, 21];
 
     /// <summary>World position of the corner of voxel (0, 0, 0) (internal frame).</summary>
     public CaveVector3 Origin { get; }
@@ -32,19 +61,32 @@ public sealed class VoidGrid
         _x = new int[voxels.Length];
         _y = new int[voxels.Length];
         _z = new int[voxels.Length];
-        _blocks = new Dictionary<long, int[]>(Spatial.MixedLongComparer.Instance);
+        _blocks = new Dictionary<long, int>(Spatial.MixedLongComparer.Instance);
+        _blockOf = new int[voxels.Length];
+        var keys = new List<long>();
+        long lastKey = long.MinValue;
+        int last = -1;
         for (int i = 0; i < voxels.Length; i++)
         {
             var (x, y, z) = voxels[i];
             _x[i] = x; _y[i] = y; _z[i] = z;
             long key = VoxelKey.Pack(x >> 3, y >> 3, z >> 3);
-            if (!_blocks.TryGetValue(key, out var block))
+            if (key != lastKey)
             {
-                block = new int[512];
-                Array.Fill(block, -1);
-                _blocks[key] = block;
+                if (!_blocks.TryGetValue(key, out last)) { _blocks[key] = last = keys.Count; keys.Add(key); }
+                lastKey = key;
             }
-            block[(x & 7) | ((y & 7) << 3) | ((z & 7) << 6)] = i;
+            _blockOf[i] = last;
+        }
+        _cells = new int[512 * keys.Count];
+        Array.Fill(_cells, -1);
+        for (int i = 0; i < voxels.Length; i++) _cells[512 * _blockOf[i] + Place(i)] = i;
+        _links = new int[27 * keys.Count];
+        for (int b = 0; b < keys.Count; b++)
+        {
+            var (bx, by, bz) = VoxelKey.Unpack(keys[b]);
+            for (int k = 0; k < 27; k++)
+                _links[27 * b + k] = _blocks.TryGetValue(VoxelKey.Pack(bx + k % 3 - 1, by + k / 3 % 3 - 1, bz + k / 9 - 1), out int n) ? n : -1;
         }
         if (!distances)
         {
@@ -64,7 +106,9 @@ public sealed class VoidGrid
     private readonly int _serial = Interlocked.Increment(ref s_serial);
     [ThreadStatic] private static int t_grid;
     [ThreadStatic] private static long t_key;
-    [ThreadStatic] private static int[]? t_block;
+    [ThreadStatic] private static int t_block;
+
+    private int Place(int id) => (_x[id] & 7) | ((_y[id] & 7) << 3) | ((_z[id] & 7) << 6);
 
     public (int X, int Y, int Z) Coordinates(int id) => (_x[id], _y[id], _z[id]);
 
@@ -72,16 +116,16 @@ public sealed class VoidGrid
     public int Id(int x, int y, int z)
     {
         long key = VoxelKey.Pack(x >> 3, y >> 3, z >> 3);
-        int[]? block;
+        int block;
         if (t_grid == _serial && t_key == key) block = t_block;
         else
         {
-            _blocks.TryGetValue(key, out block);
+            if (!_blocks.TryGetValue(key, out block)) block = -1;
             t_grid = _serial;
             t_key = key;
             t_block = block;
         }
-        return block is null ? -1 : block[(x & 7) | ((y & 7) << 3) | ((z & 7) << 6)];
+        return block < 0 ? -1 : _cells[512 * block + ((x & 7) | ((y & 7) << 3) | ((z & 7) << 6))];
     }
 
     public CaveVector3 Center(int id) => new(
@@ -139,24 +183,25 @@ public sealed class VoidGrid
     /// dz, dy, dx from -1 to 1, the centre left out.</summary>
     public void Neighbours26(int id, Span<int> result)
     {
-        int x = _x[id], y = _y[id], z = _z[id];
-        int k = 0;
-        for (int dz = -1; dz <= 1; dz++)
-            for (int dy = -1; dy <= 1; dy++)
-                for (int dx = -1; dx <= 1; dx++)
-                {
-                    if (dx == 0 && dy == 0 && dz == 0) continue;
-                    result[k++] = Id(x + dx, y + dy, z + dz);
-                }
+        int links = 27 * _blockOf[id];
+        var steps = Steps26.AsSpan(26 * Place(id), 26);
+        for (int k = 0; k < steps.Length; k++)
+        {
+            int step = steps[k], block = _links[links + (step >> 9)];
+            result[k] = block < 0 ? -1 : _cells[512 * block + (step & 511)];
+        }
     }
 
     /// <summary>The 6 face neighbours (or -1): -x, +x, -y, +y, -z, +z.</summary>
     public void Neighbours6(int id, Span<int> result)
     {
-        int x = _x[id], y = _y[id], z = _z[id];
-        result[0] = Id(x - 1, y, z); result[1] = Id(x + 1, y, z);
-        result[2] = Id(x, y - 1, z); result[3] = Id(x, y + 1, z);
-        result[4] = Id(x, y, z - 1); result[5] = Id(x, y, z + 1);
+        int links = 27 * _blockOf[id];
+        var steps = Steps26.AsSpan(26 * Place(id), 26);
+        for (int k = 0; k < 6; k++)
+        {
+            int step = steps[Faces[k]], block = _links[links + (step >> 9)];
+            result[k] = block < 0 ? -1 : _cells[512 * block + (step & 511)];
+        }
     }
 
     /// <summary>True when every sample along the segment (spacing half a voxel) is void with at least

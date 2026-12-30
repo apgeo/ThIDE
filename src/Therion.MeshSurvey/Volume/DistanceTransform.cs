@@ -15,9 +15,11 @@ internal static class DistanceTransform
         var f = new long[n];
         if (n == 0) return [];
 
+        var orders = new int[3][];
+        Parallel.For(0, 3, axis => orders[axis] = SortedBy(grid, axis));
+
         // Pass along x: distance to the nearest gap in the row.
-        var order = SortedBy(grid, axis: 0);
-        ForEachRun(grid, order, axis: 0, (ids, start, count, first) =>
+        ForEachRun(grid, orders[0], axis: 0, (ids, start, count, first, _) =>
         {
             for (int k = 0; k < count; k++)
             {
@@ -27,20 +29,20 @@ internal static class DistanceTransform
         });
 
         // Passes along y and z: lower envelope of parabolas over each run plus its two zero ends.
-        foreach (int axis in (ReadOnlySpan<int>)[1, 2])
+        foreach (int axis in (int[])[1, 2])
         {
+            var before = f;
             var g = new long[n];
-            order = SortedBy(grid, axis);
-            ForEachRun(grid, order, axis, (ids, start, count, first) =>
+            ForEachRun(grid, orders[axis], axis, (ids, start, count, first, envelope) =>
             {
                 int m = count + 2;
-                var pos = new long[m];
-                var val = new long[m];
+                envelope.Reserve(m);
+                var (pos, val) = (envelope.Position, envelope.Value);
                 pos[0] = first - 1; val[0] = 0;
-                for (int k = 0; k < count; k++) { pos[k + 1] = first + k; val[k + 1] = f[ids[start + k]]; }
+                for (int k = 0; k < count; k++) { pos[k + 1] = first + k; val[k + 1] = before[ids[start + k]]; }
                 pos[m - 1] = first + count; val[m - 1] = 0;
-                var result = LowerEnvelope(pos, val, first, count);
-                for (int k = 0; k < count; k++) g[ids[start + k]] = result[k];
+                envelope.Solve(m, first, count);
+                for (int k = 0; k < count; k++) g[ids[start + k]] = envelope.Result[k];
             });
             f = g;
         }
@@ -72,7 +74,7 @@ internal static class DistanceTransform
         return ids;
     }
 
-    private delegate void RunAction(int[] ids, int start, int count, int first);
+    private delegate void RunAction(int[] ids, int start, int count, int first, Envelope envelope);
 
     private static int Along(VoidGrid grid, int id, int axis)
     {
@@ -86,59 +88,73 @@ internal static class DistanceTransform
         return axis == 0 ? (y, z) : axis == 1 ? (x, z) : (x, y);
     }
 
+    /// <summary>Calls <paramref name="action"/> for every run of consecutive voxels along an axis, on many
+    /// threads: runs share no voxel, so the order does not matter.</summary>
     private static void ForEachRun(VoidGrid grid, int[] order, int axis, RunAction action)
     {
         int n = order.Length;
-        int i = 0;
-        while (i < n)
+        bool Starts(int i) => i == 0 || Along(grid, order[i], axis) != Along(grid, order[i - 1], axis) + 1
+            || Across(grid, order[i], axis) != Across(grid, order[i - 1], axis);
+        Parallel.ForEach(System.Collections.Concurrent.Partitioner.Create(0, n), () => new Envelope(), (range, _, envelope) =>
         {
-            int start = i;
-            var line = Across(grid, order[i], axis);
-            int first = Along(grid, order[i], axis);
-            int expected = first + 1;
-            i++;
-            while (i < n && Along(grid, order[i], axis) == expected && Across(grid, order[i], axis) == line)
+            // The runs that start in this range, the last one to its end.
+            int i = range.Item1;
+            while (i < range.Item2 && !Starts(i)) i++;
+            while (i < range.Item2)
             {
-                expected++;
-                i++;
+                int start = i++;
+                while (i < n && !Starts(i)) i++;
+                action(order, start, i - start, Along(grid, order[start], axis), envelope);
             }
-            action(order, start, i - start, first);
-        }
+            return envelope;
+        }, _ => { });
     }
 
-    /// <summary>For q = first … first+count-1: min over sites of (q − pos)² + val.</summary>
-    private static long[] LowerEnvelope(long[] pos, long[] val, int first, int count)
+    /// <summary>Room for one lower envelope, kept from run to run.</summary>
+    private sealed class Envelope
     {
-        int m = pos.Length;
-        var v = new int[m];
-        var z = new double[m + 1];
-        int k = 0;
-        v[0] = 0;
-        z[0] = double.NegativeInfinity;
-        z[1] = double.PositiveInfinity;
-        for (int q = 1; q < m; q++)
+        public long[] Position = [], Value = [], Result = [];
+        private int[] _v = [];
+        private double[] _z = [];
+
+        public void Reserve(int m)
         {
-            double s = Intersect(pos, val, q, v[k]);
-            while (s <= z[k])
+            if (Position.Length >= m) return;
+            int size = Math.Max(64, 2 * m);
+            Position = new long[size]; Value = new long[size]; Result = new long[size];
+            _v = new int[size]; _z = new double[size + 1];
+        }
+
+        /// <summary>For q = first … first+count-1: min over the first <paramref name="m"/> sites of (q − pos)² + val.</summary>
+        public void Solve(int m, int first, int count)
+        {
+            var (pos, val, v, z) = (Position, Value, _v, _z);
+            int k = 0;
+            v[0] = 0;
+            z[0] = double.NegativeInfinity;
+            z[1] = double.PositiveInfinity;
+            for (int q = 1; q < m; q++)
             {
-                k--;
-                s = Intersect(pos, val, q, v[k]);
+                double s = Intersect(pos, val, q, v[k]);
+                while (s <= z[k])
+                {
+                    k--;
+                    s = Intersect(pos, val, q, v[k]);
+                }
+                k++;
+                v[k] = q;
+                z[k] = s;
+                z[k + 1] = double.PositiveInfinity;
             }
-            k++;
-            v[k] = q;
-            z[k] = s;
-            z[k + 1] = double.PositiveInfinity;
+            int j = 0;
+            for (int i = 0; i < count; i++)
+            {
+                long q = first + i;
+                while (z[j + 1] < q) j++;
+                long d = q - pos[v[j]];
+                Result[i] = d * d + val[v[j]];
+            }
         }
-        var result = new long[count];
-        int j = 0;
-        for (int i = 0; i < count; i++)
-        {
-            long q = first + i;
-            while (z[j + 1] < q) j++;
-            long d = q - pos[v[j]];
-            result[i] = d * d + val[v[j]];
-        }
-        return result;
     }
 
     private static double Intersect(long[] pos, long[] val, int q, int p) =>

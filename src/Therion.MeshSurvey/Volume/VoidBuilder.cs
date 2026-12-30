@@ -94,7 +94,7 @@ internal static class VoidBuilder
         if (winding)
         {
             if (session.Winding is null) throw new InvalidOperationException("A point cloud has no winding number; use the flood fill.");
-            voidSet = FloodByWinding(session, frame, seeds, ct, out evaluations);
+            voidSet = WindingVoid.Build(session, frame, ct, out evaluations);
         }
         else
         {
@@ -120,7 +120,7 @@ internal static class VoidBuilder
             voidSet.Dilate(openR);
             // Opening is anti-extensive in the continuum; on the grid the ball stamps can add a voxel
             // at a corner, so intersect with the original.
-            foreach (var (x, y, z) in voidSet.ToArray()) if (!original.Contains(x, y, z)) voidSet.Remove(x, y, z);
+            voidSet.IntersectWith(original);
             openingRemoved = (int)(original.Count - voidSet.Count);
         }
         ct.ThrowIfCancellationRequested();
@@ -140,7 +140,7 @@ internal static class VoidBuilder
         var voxels = new List<(int, int, int)>(opened.Count);
         for (int i = 0; i < opened.Count; i++) if (keep[label[i]]) voxels.Add(opened.Coordinates(i));
         var grid = new VoidGrid(origin, h, voxels.ToArray());
-        var (loops, cavities) = VoidTopology.LoopsAndCavities(grid);
+        var (loops, cavities) = VoidTopology.LoopsAndCavities(grid, components - dropped);
         progress?.Report(new MeshSurveyProgress("void", 1));
         return (grid, new VoidReport
         {
@@ -178,135 +178,7 @@ internal static class VoidBuilder
             ((int)Math.Floor((p.X - Origin.X) / H), (int)Math.Floor((p.Y - Origin.Y) / H), (int)Math.Floor((p.Z - Origin.Z) / H));
     }
 
-    private static readonly (int, int, int)[] Face6 = [(-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1)];
-
-    private static VoxelSet FloodByWinding(MeshSurveySession session, Frame frame, IReadOnlyList<CaveVector3> seeds, CancellationToken ct, out int evaluations)
-    {
-        var mesh = session.Model.Mesh!;
-        var fwn = session.Winding!;
-        var bvh = session.Bvh!;
-        var voidSet = new VoxelSet();
-        var outside = new VoxelSet();
-        int evals = 0;
-
-        // The shell: every voxel within one voxel of the surface. Two neighbouring voxels outside the
-        // shell cannot have the surface between their centres, so the flood crosses from one to the
-        // other without a test; only steps into or out of the shell are checked exactly.
-        var shell = Shell(mesh, frame);
-        var candidates = new List<((int, int, int) Inner, (int, int, int) Outer)>();
-        double offset = 0.75 * frame.H;
-        foreach (var s in seeds) { var v = frame.Voxel(s); candidates.Add((v, v)); }
-        foreach (var t in mesh.Triangles)
-        {
-            var a = mesh.Vertices[(int)t.A]; var b = mesh.Vertices[(int)t.B]; var c = mesh.Vertices[(int)t.C];
-            var n = (b - a).Cross(c - a).Normalized();
-            var centroid = (a + b + c) / 3.0;
-            candidates.Add((frame.Voxel(centroid - n * offset), frame.Voxel(centroid + n * offset)));
-        }
-
-        bool Known((int X, int Y, int Z) v) => voidSet.Contains(v.X, v.Y, v.Z) || outside.Contains(v.X, v.Y, v.Z);
-        foreach (var (inner, outer) in candidates)
-        {
-            ct.ThrowIfCancellationRequested();
-            // A triangle whose either side is already void has been flooded from (its other side is rock).
-            if (voidSet.Contains(inner.Item1, inner.Item2, inner.Item3) || voidSet.Contains(outer.Item1, outer.Item2, outer.Item3)) continue;
-            foreach (var start in inner == outer ? [inner] : new[] { inner, outer })
-            {
-                var (cx, cy, cz) = start;
-                if (!frame.InRange(cx, cy, cz) || Known(start)) continue;
-                evals++;
-                if (!fwn.IsInside(frame.Center(cx, cy, cz))) { outside.Add(cx, cy, cz); continue; }
-                voidSet.Add(cx, cy, cz);
-                evals += Flood(voidSet, outside, shell, frame, fwn, bvh, start, ct);
-                break;
-            }
-        }
-        evaluations = evals;
-        return voidSet;
-    }
-
-    /// <summary>Flood from an inside voxel. A step between two voxels off the shell needs no test and is
-    /// taken at once; steps touching the shell are collected and decided in parallel batches — accepted
-    /// when the segment between the centres crosses no triangle, else by the winding number.</summary>
-    private static int Flood(VoxelSet voidSet, VoxelSet outside, VoxelSet shell, Frame frame, FastWindingNumber fwn,
-        TriangleBvh bvh, (int, int, int) start, CancellationToken ct)
-    {
-        int evals = 0;
-        var queue = new Queue<(int, int, int)>();
-        queue.Enqueue(start);
-        var pending = new List<((int, int, int) From, (int, int, int) To)>();
-        var pendingSeen = new VoxelSet();
-        int steps = 0;
-        while (true)
-        {
-            while (queue.Count > 0)
-            {
-                if ((++steps & 0xFFFF) == 0) ct.ThrowIfCancellationRequested();
-                var (x, y, z) = queue.Dequeue();
-                bool fromShell = shell.Contains(x, y, z);
-                foreach (var (dx, dy, dz) in Face6)
-                {
-                    int nx = x + dx, ny = y + dy, nz = z + dz;
-                    if (!frame.InRange(nx, ny, nz) || voidSet.Contains(nx, ny, nz) || outside.Contains(nx, ny, nz)) continue;
-                    if (!fromShell && !shell.Contains(nx, ny, nz))
-                    {
-                        voidSet.Add(nx, ny, nz);
-                        queue.Enqueue((nx, ny, nz));
-                    }
-                    else if (pendingSeen.Add(nx, ny, nz)) pending.Add(((x, y, z), (nx, ny, nz)));
-                }
-            }
-            if (pending.Count == 0) break;
-            ct.ThrowIfCancellationRequested();
-            var inside = new bool[pending.Count];
-            int tested = 0;
-            Parallel.For(0, pending.Count, () => 0, (i, _, local) =>
-            {
-                var (from, to) = pending[i];
-                var a = frame.Center(from.Item1, from.Item2, from.Item3);
-                var b = frame.Center(to.Item1, to.Item2, to.Item3);
-                if (!bvh.SegmentHits(a, b)) { inside[i] = true; return local; }
-                inside[i] = fwn.IsInside(b);
-                return local + 1;
-            }, local => Interlocked.Add(ref tested, local));
-            evals += tested;
-            for (int i = 0; i < pending.Count; i++)
-            {
-                var (x, y, z) = pending[i].To;
-                if (voidSet.Contains(x, y, z)) continue;
-                if (inside[i]) { voidSet.Add(x, y, z); queue.Enqueue((x, y, z)); }
-                else outside.Add(x, y, z);
-            }
-            pending.Clear();
-            pendingSeen = new VoxelSet();
-        }
-        return evals;
-    }
-
-    /// <summary>Voxels within one voxel of the mesh surface (triangles sampled at a third of a voxel,
-    /// each sample's voxel and its 26 neighbours).</summary>
-    private static VoxelSet Shell(CaveMesh mesh, Frame frame)
-    {
-        var shell = new VoxelSet();
-        double step = frame.H / 3;
-        foreach (var t in mesh.Triangles)
-        {
-            var a = mesh.Vertices[(int)t.A]; var b = mesh.Vertices[(int)t.B]; var c = mesh.Vertices[(int)t.C];
-            double longest = Math.Max((b - a).Length, Math.Max((c - b).Length, (a - c).Length));
-            int n = Math.Max(1, (int)Math.Ceiling(longest / step));
-            for (int i = 0; i <= n; i++)
-                for (int j = 0; i + j <= n; j++)
-                {
-                    var p = a + (b - a) * ((double)i / n) + (c - a) * ((double)j / n);
-                    var (x, y, z) = frame.Voxel(p);
-                    for (int dz = -1; dz <= 1; dz++)
-                        for (int dy = -1; dy <= 1; dy++)
-                            for (int dx = -1; dx <= 1; dx++)
-                                shell.Add(x + dx, y + dy, z + dz);
-                }
-        }
-        return shell;
-    }
+    internal static readonly (int, int, int)[] Face6 = [(-1, 0, 0), (1, 0, 0), (0, -1, 0), (0, 1, 0), (0, 0, -1), (0, 0, 1)];
 
     private static VoxelSet FloodPoints(MeshSurveySession session, Frame frame, VoidOptions vo, IReadOnlyList<CaveVector3> seeds, CancellationToken ct, List<string> warnings)
     {
@@ -408,8 +280,8 @@ internal static class VoidBuilder
     {
         // Each piece the opening removed (26-connected) that touches two or more parts of the opened
         // void was a narrow connection between them.
-        var removed = new VoxelSet();
-        foreach (var (x, y, z) in original.Enumerate()) if (!opened.Contains(x, y, z)) removed.Add(x, y, z);
+        var removed = original.Clone();
+        removed.Subtract(opened);
         var cuts = new List<VoidCut>();
         var visited = new VoxelSet();
         foreach (var (sx, sy, sz) in removed.Enumerate())

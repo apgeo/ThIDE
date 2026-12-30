@@ -209,7 +209,7 @@ internal sealed class CoverageModel
             if (bvh is not null && !_volume)
             {
                 // From the station towards the sample, stopping just short of it.
-                visible[i] = !bvh.Raycast(station, dir * -1, Math.Max(0, len - 0.02), out _);
+                visible[i] = !bvh.SegmentHits(station, station - dir * Math.Max(0, len - 0.02));
             }
             else
             {

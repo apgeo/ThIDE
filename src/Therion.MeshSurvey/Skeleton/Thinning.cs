@@ -76,10 +76,17 @@ internal static class Thinning
 internal static class SimplePoint
 {
     private static readonly (int X, int Y, int Z)[] Offsets = BuildOffsets();
-    private static readonly int[][] Adjacent26 = BuildAdjacency(26);
-    private static readonly int[][] Adjacent6In18 = BuildAdjacency(6);
-    private static readonly bool[] IsFace = Offsets.Select(o => Math.Abs(o.X) + Math.Abs(o.Y) + Math.Abs(o.Z) == 1).ToArray();
-    private static readonly bool[] In18 = Offsets.Select(o => Math.Abs(o.X) + Math.Abs(o.Y) + Math.Abs(o.Z) <= 2).ToArray();
+    private static readonly int[] Adjacent26 = BuildAdjacency(26);
+    private static readonly int[] Adjacent6 = BuildAdjacency(6);
+    private static readonly int Faces = Where(o => Math.Abs(o.X) + Math.Abs(o.Y) + Math.Abs(o.Z) == 1);
+    private static readonly int In18 = Where(o => Math.Abs(o.X) + Math.Abs(o.Y) + Math.Abs(o.Z) <= 2);
+
+    private static int Where(Func<(int X, int Y, int Z), bool> test)
+    {
+        int bits = 0;
+        for (int i = 0; i < 26; i++) if (test(Offsets[i])) bits |= 1 << i;
+        return bits;
+    }
 
     private static (int, int, int)[] BuildOffsets()
     {
@@ -91,13 +98,14 @@ internal static class SimplePoint
         return list.ToArray();
     }
 
-    private static int[][] BuildAdjacency(int connectivity)
+    /// <summary>For each neighbour, the others adjacent to it, as bits.</summary>
+    private static int[] BuildAdjacency(int connectivity)
     {
         var offsets = BuildOffsets();
-        var result = new int[26][];
+        var result = new int[26];
         for (int i = 0; i < 26; i++)
         {
-            var list = new List<int>();
+            int bits = 0;
             for (int j = 0; j < 26; j++)
             {
                 if (i == j) continue;
@@ -105,9 +113,9 @@ internal static class SimplePoint
                 int dy = Math.Abs(offsets[i].Item2 - offsets[j].Item2);
                 int dz = Math.Abs(offsets[i].Item3 - offsets[j].Item3);
                 bool adjacent = connectivity == 26 ? Math.Max(dx, Math.Max(dy, dz)) == 1 : dx + dy + dz == 1;
-                if (adjacent) list.Add(j);
+                if (adjacent) bits |= 1 << j;
             }
-            result[i] = list.ToArray();
+            result[i] = bits;
         }
         return result;
     }
@@ -115,50 +123,24 @@ internal static class SimplePoint
     public static bool IsSimple(int mask)
     {
         // T26: the object neighbours form exactly one 26-connected component.
-        int objects = mask;
-        if (objects == 0) return false;
-        int first = System.Numerics.BitOperations.TrailingZeroCount(objects);
-        int reached = Flood(first, objects, Adjacent26);
-        if (reached != objects) return false;
+        if (mask == 0 || Flood(mask & -mask, mask, Adjacent26) != mask) return false;
 
         // T6: the background in the 18-neighbourhood, 6-connected, has exactly one component that
         // touches a face neighbour of the centre.
-        int background = 0;
-        for (int i = 0; i < 26; i++)
-            if (In18[i] && (mask & (1 << i)) == 0) background |= 1 << i;
-        int components = 0;
-        int remaining = background;
-        while (remaining != 0)
-        {
-            int seed = System.Numerics.BitOperations.TrailingZeroCount(remaining);
-            int comp = Flood(seed, background, Adjacent6In18);
-            remaining &= ~comp;
-            bool touchesFace = false;
-            for (int i = 0; i < 26 && !touchesFace; i++)
-                if ((comp & (1 << i)) != 0 && IsFace[i]) touchesFace = true;
-            if (touchesFace && ++components > 1) return false;
-        }
-        return components == 1;
+        int background = In18 & ~mask, faces = background & Faces;
+        return faces != 0 && (faces & ~Flood(faces & -faces, background, Adjacent6)) == 0;
     }
 
-    private static int Flood(int seed, int set, int[][] adjacency)
+    /// <summary>The part of <paramref name="set"/> connected to <paramref name="seed"/> (one bit).</summary>
+    private static int Flood(int seed, int set, int[] adjacency)
     {
-        int reached = 1 << seed;
-        Span<int> stack = stackalloc int[26];
-        int sp = 0;
-        stack[sp++] = seed;
-        while (sp > 0)
+        int reached = seed, front = seed;
+        while (front != 0)
         {
-            int i = stack[--sp];
-            foreach (int j in adjacency[i])
-            {
-                int bit = 1 << j;
-                if ((set & bit) != 0 && (reached & bit) == 0)
-                {
-                    reached |= bit;
-                    stack[sp++] = j;
-                }
-            }
+            int next = 0;
+            for (int f = front; f != 0; f &= f - 1) next |= adjacency[System.Numerics.BitOperations.TrailingZeroCount(f)];
+            front = next & set & ~reached;
+            reached |= front;
         }
         return reached;
     }

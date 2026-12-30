@@ -58,6 +58,14 @@ internal sealed class VoxelSet
         return (block[w] & (1UL << b)) != 0;
     }
 
+    /// <summary><see cref="Contains"/> without the remembered block, so many threads may ask at once.</summary>
+    public bool ContainsShared(int x, int y, int z)
+    {
+        if (!_blocks.TryGetValue(BlockKey(x, y, z), out var block)) return false;
+        var (w, b) = Local(x, y, z);
+        return (block[w] & (1UL << b)) != 0;
+    }
+
     public bool Add(int x, int y, int z)
     {
         var block = Block(BlockKey(x, y, z), create: true)!;
@@ -118,16 +126,131 @@ internal sealed class VoxelSet
         return result;
     }
 
-    /// <summary>Members with a 6-neighbour outside the set.</summary>
-    public List<(int X, int Y, int Z)> Boundary()
+    /// <summary>Members with a 6-neighbour outside the set, in the order of <see cref="Enumerate"/>.</summary>
+    public IEnumerable<(int X, int Y, int Z)> Boundary()
     {
-        var result = new List<(int, int, int)>();
-        foreach (var (x, y, z) in Enumerate())
-            if (!Contains(x + 1, y, z) || !Contains(x - 1, y, z) || !Contains(x, y + 1, z)
-                || !Contains(x, y - 1, z) || !Contains(x, y, z + 1) || !Contains(x, y, z - 1))
-                result.Add((x, y, z));
-        return result;
+        var edge = Clone();
+        edge.Subtract(Interior());
+        return edge.Enumerate();
     }
+
+    /// <summary>Adds every member of <paramref name="other"/>.</summary>
+    public void UnionWith(VoxelSet other)
+    {
+        foreach (var (key, block) in other._blocks)
+        {
+            var mine = Block(key, create: true)!;
+            for (int w = 0; w < 8; w++)
+            {
+                ulong added = block[w] & ~mine[w];
+                if (added == 0) continue;
+                mine[w] |= added;
+                Count += System.Numerics.BitOperations.PopCount(added);
+            }
+        }
+    }
+
+    /// <summary>Removes every member of <paramref name="other"/>.</summary>
+    public void Subtract(VoxelSet other) => Keep(other, inverted: true);
+
+    /// <summary>Removes every member that is not in <paramref name="other"/>.</summary>
+    public void IntersectWith(VoxelSet other) => Keep(other, inverted: false);
+
+    private void Keep(VoxelSet other, bool inverted)
+    {
+        foreach (var (key, mine) in _blocks)
+        {
+            other._blocks.TryGetValue(key, out var block);
+            for (int w = 0; w < 8; w++)
+            {
+                ulong theirs = block is null ? 0 : block[w];
+                ulong gone = mine[w] & (inverted ? theirs : ~theirs);
+                if (gone == 0) continue;
+                mine[w] &= ~gone;
+                Count -= System.Numerics.BitOperations.PopCount(gone);
+            }
+        }
+    }
+
+    private const ulong LowX = 0x0101010101010101, HighX = 0x8080808080808080;
+
+    /// <summary>The six neighbouring blocks' keys: −x, +x, −y, +y, −z, +z.</summary>
+    private static readonly long[] BlockSteps =
+        [VoxelKey.Pack(-1, 0, 0) - VoxelKey.Pack(0, 0, 0), VoxelKey.Pack(1, 0, 0) - VoxelKey.Pack(0, 0, 0),
+         VoxelKey.Pack(0, -1, 0) - VoxelKey.Pack(0, 0, 0), VoxelKey.Pack(0, 1, 0) - VoxelKey.Pack(0, 0, 0),
+         VoxelKey.Pack(0, 0, -1) - VoxelKey.Pack(0, 0, 0), VoxelKey.Pack(0, 0, 1) - VoxelKey.Pack(0, 0, 0)];
+
+    /// <summary>The set grown by its neighbours along the chosen axes (64 voxels at a time).</summary>
+    private VoxelSet Grown(bool x, bool y, bool z)
+    {
+        var r = new VoxelSet();
+        foreach (var (key, b) in _blocks)
+        {
+            var o = r.Block(key, create: true)!;
+            ulong lowX = 0, highX = 0, lowY = 0, highY = 0;
+            for (int w = 0; w < 8; w++)
+            {
+                ulong v = b[w];
+                if (v == 0) continue;
+                o[w] |= v;
+                if (x) { o[w] |= ((v & ~HighX) << 1) | ((v & ~LowX) >> 1); lowX |= v & LowX; highX |= v & HighX; }
+                if (y) { o[w] |= (v << 8) | (v >> 8); lowY |= v & 0xFF; highY |= v >> 56; }
+                if (z) { if (w > 0) o[w - 1] |= v; if (w < 7) o[w + 1] |= v; }
+            }
+            if (lowX != 0) { var n = r.Block(key + BlockSteps[0], create: true)!; for (int w = 0; w < 8; w++) n[w] |= (b[w] & LowX) << 7; }
+            if (highX != 0) { var n = r.Block(key + BlockSteps[1], create: true)!; for (int w = 0; w < 8; w++) n[w] |= (b[w] & HighX) >> 7; }
+            if (lowY != 0) { var n = r.Block(key + BlockSteps[2], create: true)!; for (int w = 0; w < 8; w++) n[w] |= b[w] << 56; }
+            if (highY != 0) { var n = r.Block(key + BlockSteps[3], create: true)!; for (int w = 0; w < 8; w++) n[w] |= b[w] >> 56; }
+            if (z && b[0] != 0) r.Block(key + BlockSteps[4], create: true)![7] |= b[0];
+            if (z && b[7] != 0) r.Block(key + BlockSteps[5], create: true)![0] |= b[7];
+        }
+        r.Recount();
+        return r;
+    }
+
+    private void Recount()
+    {
+        long n = 0;
+        foreach (var block in _blocks.Values)
+            foreach (ulong w in block) n += System.Numerics.BitOperations.PopCount(w);
+        Count = n;
+    }
+
+    /// <summary>The members and their six face neighbours.</summary>
+    public VoxelSet WithFaceNeighbours() => Grown(true, true, true);
+
+    /// <summary>The members and their 26 neighbours.</summary>
+    public VoxelSet WithNeighbours() => Grown(true, false, false).Grown(false, true, false).Grown(false, false, true);
+
+    /// <summary>The members whose six face neighbours are all members.</summary>
+    private VoxelSet Interior()
+    {
+        var r = new VoxelSet();
+        foreach (var (key, b) in _blocks)
+        {
+            var near = new ulong[6][];
+            for (int k = 0; k < 6; k++) near[k] = _blocks.TryGetValue(key + BlockSteps[k], out var n) ? n : Nothing;
+            ulong[]? o = null;
+            for (int w = 0; w < 8; w++)
+            {
+                ulong v = b[w];
+                if (v == 0) continue;
+                v &= ((b[w] & ~HighX) << 1) | ((near[0][w] & HighX) >> 7);
+                v &= ((b[w] & ~LowX) >> 1) | ((near[1][w] & LowX) << 7);
+                v &= (b[w] << 8) | (near[2][w] >> 56);
+                v &= (b[w] >> 8) | (near[3][w] << 56);
+                v &= w > 0 ? b[w - 1] : near[4][7];
+                v &= w < 7 ? b[w + 1] : near[5][0];
+                if (v == 0) continue;
+                o ??= r.Block(key, create: true)!;
+                o[w] = v;
+            }
+        }
+        r.Recount();
+        return r;
+    }
+
+    private static readonly ulong[] Nothing = new ulong[8];
 
     /// <summary>Offsets of a digital ball of the given radius (in voxels).</summary>
     public static (int, int, int)[] Ball(double radius)
@@ -156,18 +279,10 @@ internal sealed class VoxelSet
     {
         if (radius < 1) return;
         var ball = Ball(radius);
-        // The non-members touching the set: the outside of its boundary.
-        var outside = new HashSet<(int, int, int)>();
-        foreach (var (x, y, z) in Boundary())
-        {
-            if (!Contains(x + 1, y, z)) outside.Add((x + 1, y, z));
-            if (!Contains(x - 1, y, z)) outside.Add((x - 1, y, z));
-            if (!Contains(x, y + 1, z)) outside.Add((x, y + 1, z));
-            if (!Contains(x, y - 1, z)) outside.Add((x, y - 1, z));
-            if (!Contains(x, y, z + 1)) outside.Add((x, y, z + 1));
-            if (!Contains(x, y, z - 1)) outside.Add((x, y, z - 1));
-        }
-        foreach (var (x, y, z) in outside.OrderBy(v => v))
+        // The non-members touching the set.
+        var outside = WithFaceNeighbours();
+        outside.Subtract(this);
+        foreach (var (x, y, z) in outside.Enumerate())
             foreach (var (dx, dy, dz) in ball) Remove(x + dx, y + dy, z + dz);
     }
 }
