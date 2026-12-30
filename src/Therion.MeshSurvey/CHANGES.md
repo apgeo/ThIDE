@@ -1,5 +1,12 @@
 # Therion.MeshSurvey — changes for consumers
 
+## 2026-12 — the roomiest route
+
+### Added
+- **`MainlineStrategy.Roomiest`**: the mainline goes to the same end as with `Longest`, but round a squeeze when a
+  roomier way is not much longer (a metre narrower than the cave's median passage counts (median radius / radius)²
+  times). Not the default. Code that switches over every `MainlineStrategy` value needs a case for it.
+
 ## 2026-12 — rings square to the passage
 
 ### Behaviour change

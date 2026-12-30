@@ -292,6 +292,22 @@ internal sealed class SyntheticCave
         _ => throw new ArgumentException(name),
     };
 
+    /// <summary>A gallery that parts in two and joins again: straight on through a narrow place of the given
+    /// radius, or 24 m longer round it. A squeeze before the parting, when asked for, cannot be avoided.</summary>
+    public static SyntheticCave TwoWays(double narrow, bool squeezeBefore = false)
+    {
+        var cave = new SyntheticCave { ExpectedLoops = 1 };
+        if (squeezeBefore)
+            cave.Add(new Capsule(new(-16, 0, 1.5), new(-9, 0, 1), 1.3, 1.3)).Add(new Capsule(new(-9, 0, 1), new(-6, 0, 0.7), 0.3))
+                .Add(new Capsule(new(-6, 0, 0.7), new(0, 0, 0), 1.3));
+        else cave.Add(new Capsule(new(-12, 0, 1.5), new(0, 0, 0), 1.3));
+        return cave
+            .Passage(1.3, new(0, 0, 0), new(6, 0, 0))
+            .Passage(narrow, new(6, 0, 0), new(10, 0, 0))
+            .Passage(1.3, new(10, 0, 0), new(16, 0, 0), new(28, 0, 0))
+            .Passage(1.3, new(0, 0, 0), new(0, 12, 0), new(16, 12, 0), new(16, 0, 0));
+    }
+
     private static List<CaveVector3> Curve(double length, Func<double, CaveVector3> at) =>
         Enumerable.Range(0, (int)(4 * length) + 1).Select(i => at(i / 4.0)).ToList();
 

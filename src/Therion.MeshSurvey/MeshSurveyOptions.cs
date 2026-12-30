@@ -48,6 +48,8 @@ public enum MainlineStrategy
     Largest,
     /// <summary>Through the guide's points in their order.</summary>
     ThroughGuide,
+    /// <summary>To the same end as <see cref="Longest"/>, but round a squeeze when a roomier way is not much longer.</summary>
+    Roomiest,
 }
 
 /// <summary>What is done with galleries that close a loop.</summary>

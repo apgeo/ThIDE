@@ -79,6 +79,28 @@ public class AccuracyTests
         Assert.True(angles.Average() < meanLimit && angles.Max() < maxLimit, $"off square: mean {angles.Average():0.0}°, most {angles.Max():0.0}°");
     }
 
+    [Theory]
+    [InlineData(0.35, false, true)]
+    [InlineData(0.35, true, true)]
+    [InlineData(1.0, false, false)]
+    [InlineData(1.0, true, false)]
+    public void The_roomiest_route_goes_round_a_squeeze_but_not_round_a_slightly_lower_gallery(double narrow, bool squeezeBefore, bool round)
+    {
+        var o = PlanTests.Base with { Void = new VoidOptions { VoxelSize = 0.15 } };
+        var session = MeshSurveySession.Open(new RawModel(SyntheticCave.TwoWays(narrow, squeezeBefore).Mesh(0.15), null, false, true, "two ways"), o.Input);
+        var cave = session.Prepare(o);
+        DerivedSurvey Line(MainlineStrategy strategy) => session.Plan(cave, o with { Mainline = new MainlineOptions { Strategy = strategy }, Laterals = new LateralOptions { MaxDepth = 0 } });
+        bool GoesRound(DerivedSurvey s) => s.Branches[0].Stations.Max(i => s.Stations[i].Position.Y) > 10;
+        var longest = Line(MainlineStrategy.Longest);
+        var roomiest = Line(MainlineStrategy.Roomiest);
+        Assert.False(GoesRound(longest));
+        Assert.Equal(round, GoesRound(roomiest));
+        // The same two ends either way.
+        CaveVector3 End(DerivedSurvey s) => s.Stations[s.Branches[0].Stations[^1]].Position;
+        Assert.True((End(longest) - End(roomiest)).Length < 0.5);
+        Assert.Equal(0, roomiest.Report.Plan.BlockedLegs);
+    }
+
     /// <summary>The ends are left out: a line may stop anywhere in the rounded end of a tube.</summary>
     private static double End(Tube t) => 1.5 * Math.Max(t.HalfWidth, t.HalfHeight);
 

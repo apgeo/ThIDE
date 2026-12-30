@@ -523,13 +523,37 @@ internal sealed class SurveyPlanner
             else
             {
                 path = Farthest(start, _ => true, strategy == MainlineStrategy.Largest) ?? [];
+                if (strategy == MainlineStrategy.Roomiest && path.Count > 0)
+                    path = ShortestPath(start, End(path), _ => true, Effort(component)) ?? path;
             }
             CommitPath(path, start, LegRole.Mainline, 0, branch, -1, closesLoop: false, gain: 0);
         }
     }
 
-    /// <summary>Dijkstra over live edges allowed by <paramref name="allow"/>.</summary>
-    private (Dictionary<SkeletonNode, double> Dist, Dictionary<SkeletonNode, (SkeletonEdge, SkeletonNode)> Prev) Dijkstra(SkeletonNode from, Func<SkeletonEdge, bool> allow)
+    private static SkeletonNode End(List<(SkeletonEdge Edge, bool Forward)> path) => path[^1].Forward ? path[^1].Edge.B : path[^1].Edge.A;
+
+    /// <summary>What a passage costs on the roomiest route: its length, each metre narrower than the cave's
+    /// median passage counted (median radius / radius)² times. A squeeze is worth a longer way round, a
+    /// slightly lower gallery is not; and one that cannot be avoided does not make the others free.</summary>
+    private Func<SkeletonEdge, double> Effort(List<SkeletonNode> component)
+    {
+        double median = Chambers.LengthWeightedMedianRadius(_graph);
+        var cost = new Dictionary<int, double>();
+        foreach (var e in component.SelectMany(n => n.Edges).Where(e => !e.Removed).Distinct())
+        {
+            double sum = 0;
+            for (int i = 1; i < e.Points.Count; i++)
+            {
+                double narrow = Math.Max(1, median / Math.Max(0.5 * _grid.VoxelSize, Math.Min(e.Radii[i - 1], e.Radii[i])));
+                sum += (e.Points[i] - e.Points[i - 1]).Length * narrow * narrow;
+            }
+            cost[e.Id] = sum;
+        }
+        return e => cost[e.Id];
+    }
+
+    /// <summary>Dijkstra over live edges allowed by <paramref name="allow"/>, by length or by <paramref name="cost"/>.</summary>
+    private (Dictionary<SkeletonNode, double> Dist, Dictionary<SkeletonNode, (SkeletonEdge, SkeletonNode)> Prev) Dijkstra(SkeletonNode from, Func<SkeletonEdge, bool> allow, Func<SkeletonEdge, double>? cost = null)
     {
         var dist = new Dictionary<SkeletonNode, double> { [from] = 0 };
         var prev = new Dictionary<SkeletonNode, (SkeletonEdge, SkeletonNode)>();
@@ -542,7 +566,7 @@ internal sealed class SurveyPlanner
             {
                 if (e.Removed || !allow(e)) continue;
                 var o = e.Other(n);
-                double nd = dist[n] + e.Length;
+                double nd = dist[n] + (cost?.Invoke(e) ?? e.Length);
                 if (dist.TryGetValue(o, out double old) && old <= nd) continue;
                 dist[o] = nd;
                 prev[o] = (e, n);
@@ -565,10 +589,10 @@ internal sealed class SurveyPlanner
         return path;
     }
 
-    private List<(SkeletonEdge Edge, bool Forward)>? ShortestPath(SkeletonNode from, SkeletonNode to, Func<SkeletonEdge, bool> allow)
+    private List<(SkeletonEdge Edge, bool Forward)>? ShortestPath(SkeletonNode from, SkeletonNode to, Func<SkeletonEdge, bool> allow, Func<SkeletonEdge, double>? cost = null)
     {
         if (from == to) return [];
-        var (dist, prev) = Dijkstra(from, allow);
+        var (dist, prev) = Dijkstra(from, allow, cost);
         return dist.ContainsKey(to) ? PathTo(to, prev) : null;
     }
 

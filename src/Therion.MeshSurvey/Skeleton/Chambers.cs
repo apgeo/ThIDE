@@ -93,7 +93,7 @@ internal static class Chambers
         return n;
     }
 
-    private static double LengthWeightedMedianRadius(SkeletonGraph g)
+    internal static double LengthWeightedMedianRadius(SkeletonGraph g)
     {
         var samples = new List<(double R, double W)>();
         foreach (var e in g.LiveEdges)
