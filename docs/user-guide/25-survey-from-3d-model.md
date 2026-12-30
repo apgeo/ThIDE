@@ -73,13 +73,17 @@ and the result says where. **Longest vertical** limits legs down shafts (empty: 
 - **Depth**: *Mainline only*, *1 level* (galleries off the mainline), *2 levels* (and their galleries), or *Unlimited*;
 - **Shortest gallery** and **Narrowest gallery**: smaller ones are not surveyed;
 - **Most galleries** and **Length budget**: hard limits;
-- **Loops**: *Close loops*, *Close loops if cheap* (only when worth it like any gallery), or *Never close loops*;
+- **Loops**: *Close loops*, *Close loops if cheap* (only when worth it like any gallery), or *Never close loops*.
+  A loop shorter than 20 m all the way round (a boulder, a pillar) is never surveyed (`--min-loop` on the
+  command line changes that; 0 surveys every loop);
 - **Side stations into niches**: one short leg into an alcove, cheaper than a gallery.
 
 **Coverage** — the **Target**: the share of the walls that must be visible from some station. Galleries
 are added one at a time, the one that shows the most new wall per metre of survey first, until the target
 is reached or a limit stops it. Not everything can be covered — that would need a gallery into every
-crack — so pockets shallower than the **Smallest feature** do not count. **Range** is how far a station
+crack — so pockets shallower than the **Smallest feature** do not count, nor do surfaces buried in rock,
+where two parts of a model overlap. On a large real cave expect 80–85 %, not 100 %: the rest is mostly
+niches and corners a few meters from a station. **Range** is how far a station
 "sees" (an effective splay distance).
 
 **Splays** — *None*, *LRUD (4 shots)*, a *Ring* across the passage, a *Sphere*, *Adaptive* (more shots
@@ -144,7 +148,9 @@ coarser blocks.
 **Run** builds the model's void and skeleton (the slow part — seconds to minutes; it is reused while you
 change only the leg, gallery, coverage and splay settings) and places the survey. **Result** shows the
 stations, legs and length, galleries and loops, leg lengths, the coverage reached and why it stopped, the
-splays, and anything blocked, tight or relaxed.
+splays, and anything blocked, tight or relaxed. A way between two passages that has a wall in it, too thin
+for the voxels, is left out. A leg stays blocked only where no other link was found to a part of the cave;
+the result counts those: check them on the model.
 
 **Preview in 3-D** shows the model with the derived survey in the 3-D viewer. **Save .th…** writes the
 survey and, beside it, `<name>.mesh-survey.json` with every setting and finding; *Also write debug layers*
@@ -162,12 +168,13 @@ an assistant the same, returning numbers only (see [MCP host setup](../mcp-host-
 - A model in the wrong unit gives absurd sizes on the Model tab; fix the unit before running. A model
   passed through another program may have been rescaled: compare its size with the cave's (a model ten
   times too large is in decimeters). If the Model tab says the model is much taller than it is wide,
-  try Y as the up axis.
+  try Y as the up axis. A model taller than any known cave gets a warning that names a likelier unit.
 - The wrong unit also makes the run slow and the result wrong: the settings in meters (leg lengths,
   chamber size, coverage range) then apply to a cave ten times larger, so there are ten times as many
   legs and ordinary passages are taken for chambers.
-- Big scans need memory: the Model tab says how much. Raise the voxel size (or the narrowest passage)
-  to need less.
+- Big scans need memory: the Model tab says how much. A run stays within 30 million voxels (about 4 GB):
+  a cave that needs more gets larger voxels. To need less, raise the voxel size (or the
+  narrowest passage).
 - A point cloud keeps one point per 2 cm cube (**Point spacing** on the Model tab, empty keeps every
   point; `--point-spacing` on the command line), so a scan of hundreds of millions of points still fits. The Model tab
   says how many it kept when it leaves some out. A compressed LAZ is decompressed on all processor cores at once.

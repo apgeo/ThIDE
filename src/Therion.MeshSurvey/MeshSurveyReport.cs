@@ -63,6 +63,7 @@ public sealed record PlanReport
     public double InsignificantTotal { get; init; }
     public double InsignificantSeen { get; init; }
     public StopReason StopReason { get; init; }
+    /// <summary>Legs that pass through rock, or have an end in it.</summary>
     public int BlockedLegs { get; init; }
     public int TightLegs { get; init; }
     public int Continuations { get; init; }

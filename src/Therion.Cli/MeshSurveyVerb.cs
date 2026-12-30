@@ -23,7 +23,7 @@ public static class MeshSurveyVerb
         "            [--start x,y,z] [--only-given] [--on-blocked error|warn|drop]\n" +
         "            [--preferred m] [--min m] [--max m] [--max-vertical m] [--strategy preferred|fewest|uniform|features]\n" +
         "            [--clearance m] [--anchor axial|floor|ceiling|wall] [--max-depth n] [--max-laterals n] [--budget m]\n" +
-        "            [--coverage 0..1] [--min-feature m] [--loops close|ifcheap|never] [--no-side-stations]\n" +
+        "            [--coverage 0..1] [--min-feature m] [--loops close|ifcheap|never] [--min-loop m] [--no-side-stations]\n" +
         "            [--all-longer-than m]\n" +
         "            [--splays none|lrud|ring|sphere|adaptive|walluniform[:count]] [--chambers hub|axis|perimeter|keep]\n" +
         "            [--voxel m] [--min-width m] [--pillar m] [--noise] [--seed n] [--naming sequential|branch]\n" +
@@ -249,6 +249,7 @@ public static class MeshSurveyVerb
         if (a.Integer("--max-laterals") is { } count) lat = lat with { MaxCount = count };
         if (a.Number("--budget") is { } budget) lat = lat with { MaxTotalLength = budget };
         if (a.Enum<LoopPolicy>("--loops") is { } loops) lat = lat with { Loops = loops };
+        if (a.Number("--min-loop") is { } minLoop) lat = lat with { MinLoopLength = minLoop };
         if (a.Flag("--no-side-stations")) lat = lat with { SideStations = false };
         if (a.Number("--all-longer-than") is { } longer) lat = lat with { SurveyAllLongerThan = longer };
         options = options with { Laterals = lat };

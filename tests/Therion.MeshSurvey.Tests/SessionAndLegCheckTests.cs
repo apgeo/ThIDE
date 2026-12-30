@@ -97,6 +97,18 @@ public class SessionAndLegCheckTests
     }
 
     [Fact]
+    public void A_model_taller_than_any_cave_is_said_to_be_in_the_wrong_unit()
+    {
+        var mesh = SyntheticCave.Shaft().Mesh(0.25);
+        double height = BoundingBox.FromPoints(mesh.Vertices).Size.Z, scale = 3000 / height;
+        var tall = mesh with { Vertices = mesh.Vertices.Select(v => v * scale).ToList() };
+        string? Warning(CaveMesh m) => MeshSurveySession.Open(new RawModel(m, null, false, UnitsKnown: false, "tall"),
+            new InputOptions { Units = ModelLengthUnit.Metres }).Model.Report.Warnings.FirstOrDefault(w => w.Contains("known cave", StringComparison.Ordinal));
+        Assert.Null(Warning(mesh));
+        Assert.Contains("In decimetres it would be 300 m", Warning(tall), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void North_rotation_turns_the_model_y_axis_to_its_azimuth()
     {
         var session = Open(SyntheticCave.Straight(), 0.3, new InputOptions { NorthRotation = 90, Units = ModelLengthUnit.Metres });

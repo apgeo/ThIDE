@@ -785,7 +785,17 @@ internal sealed class SurveyPlanner
         if (c.Path.Count == 0) return false;
         if (c.Kind == CandidateKind.Lateral && c.Length < l.MinLength) return false;
         if (2 * c.Radius < l.MinWidth) return false;
+        if (c.Kind == CandidateKind.LoopClosure && c.Length < l.MinLoopLength && RoundTrip(c) < l.MinLoopLength) return false;
         return true;
+    }
+
+    /// <summary>How long the loop is that a gallery closes, along what is already surveyed.</summary>
+    private double RoundTrip(Candidate c)
+    {
+        var (e, forward) = c.Path[^1];
+        var end = forward ? e.B : e.A;
+        if (end == c.From) return c.Length;
+        return ShortestPath(c.From!, end, x => _selected.Contains(x.Id)) is { } back ? c.Length + back.Sum(p => p.Edge.Length) : double.PositiveInfinity;
     }
 
     private List<Candidate> SideCandidates()
@@ -927,17 +937,17 @@ internal sealed class SurveyPlanner
                 any = false;
                 foreach (var s in _stations.Where(s => !s.Removed && s.Node is not null).ToList())
                 {
-                    foreach (var c in CandidatesFrom(s.Node!).Where(c => c.Kind == CandidateKind.LoopClosure && PassesFilters(c)))
+                    if (l.MaxCount is { } maxCount && laterals >= maxCount) break;
+                    foreach (var c in CandidatesFrom(s.Node!).Where(c => c.Kind == CandidateKind.LoopClosure && PassesFilters(c)).ToList())
                     {
-                        if (l.MaxCount is { } maxCount && laterals >= maxCount) break;
+                        if (c.Path.Any(p => _selected.Contains(p.Edge.Id))) continue;
+                        if (l.MaxCount is { } most && laterals >= most) break;
                         if (l.MaxTotalLength is { } budget && lateralLength + c.Length > budget) continue;
                         Accept(c);
                         laterals++;
                         lateralLength += _branches[^1].Length;
                         any = true;
-                        break;
                     }
-                    if (any) break;
                 }
             }
         }
@@ -1032,6 +1042,12 @@ internal sealed class SurveyPlanner
             histogram[bin]++;
         }
         var cov = _coverage!;
+        int blockedLegs = legs.Count(l => !l.Check.IsUsable);
+        if (_droppedBlocked > 0)
+            _warnings.Add($"{_droppedBlocked} way{(_droppedBlocked == 1 ? "" : "s")} between passages left out: the model has a wall there, too thin for the grid.");
+        int bridges = legs.Count(l => !l.Check.IsUsable && l.Role != LegRole.Guide);
+        if (bridges > 0)
+            _warnings.Add($"{bridges} leg{(bridges == 1 ? " passes" : "s pass")} through rock: the only link found to a part of the cave. Check {(bridges == 1 ? "it" : "them")} on the model.");
         var plan = new PlanReport
         {
             Components = _components,
@@ -1057,7 +1073,7 @@ internal sealed class SurveyPlanner
             InsignificantTotal = cov.InsignificantTotal,
             InsignificantSeen = cov.SeenInsignificant,
             StopReason = _stop,
-            BlockedLegs = legs.Count(l => l.Check.Status == LegCheckStatus.Blocked),
+            BlockedLegs = blockedLegs,
             TightLegs = legs.Count(l => l.Check.Status == LegCheckStatus.Tight),
             Continuations = stations.Count(s => s.Continuation),
             Relaxations = _relaxations,

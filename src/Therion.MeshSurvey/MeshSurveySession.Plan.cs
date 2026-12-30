@@ -19,6 +19,9 @@ public sealed class PreparedCave
     public required SkeletonResult Skeleton { get; init; }
     internal string Key { get; init; } = "";
     public double PrepareMilliseconds { get; init; }
+
+    /// <summary>The part of <see cref="PrepareMilliseconds"/> that built the void; the rest is the skeleton.</summary>
+    public double VoidMilliseconds { get; init; }
 }
 
 public sealed partial class MeshSurveySession
@@ -67,8 +70,9 @@ public sealed partial class MeshSurveySession
         var points = GuidePointsInternal(guide);
         var sw = Stopwatch.StartNew();
         var (grid, voidReport) = BuildVoid(options, points, progress, ct);
+        double voidMs = sw.Elapsed.TotalMilliseconds;
         var skeleton = BuildSkeleton(grid, options, points, progress, ct);
-        _cached = new PreparedCave { Grid = grid, VoidReport = voidReport, Skeleton = skeleton, Key = key, PrepareMilliseconds = sw.Elapsed.TotalMilliseconds };
+        _cached = new PreparedCave { Grid = grid, VoidReport = voidReport, Skeleton = skeleton, Key = key, PrepareMilliseconds = sw.Elapsed.TotalMilliseconds, VoidMilliseconds = voidMs };
         return _cached;
     }
 
@@ -119,6 +123,8 @@ public sealed partial class MeshSurveySession
                 TimingsMs = new Dictionary<string, double>
                 {
                     ["prepare"] = Math.Round(cave.PrepareMilliseconds, 1),
+                    ["void"] = Math.Round(cave.VoidMilliseconds, 1),
+                    ["skeleton"] = Math.Round(cave.PrepareMilliseconds - cave.VoidMilliseconds, 1),
                     ["plan"] = Math.Round(planMs, 1),
                     ["splays"] = Math.Round(splayMs, 1),
                 },

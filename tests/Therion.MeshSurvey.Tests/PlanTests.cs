@@ -142,6 +142,43 @@ public class PlanTests
     }
 
     [Fact]
+    public void A_loop_round_a_pillar_is_not_surveyed_unless_asked_for()
+    {
+        var cave = SyntheticCave.Straight(30, 2.2).Carve(new Box(new(15, 0, 0), new(0.7, 0.7, 3)));
+        var session = MeshSurveySession.Open(new RawModel(cave.Mesh(0.2), null, false, true, "pillar"), Base.Input);
+        var prepared = session.Prepare(Base);
+        Assert.Equal(1, prepared.Skeleton.Report.Loops);
+        var plain = session.Plan(prepared, Base);
+        Assert.Equal(0, plain.Report.Plan.LoopClosures);
+        Assert.Equal(0, plain.Report.Plan.BlockedLegs);
+        var every = session.Plan(prepared, Base with { Laterals = Base.Laterals with { MinLoopLength = 0 } });
+        Assert.Equal(1, every.Report.Plan.LoopClosures);
+        Assert.NotEmpty((Base with { Laterals = Base.Laterals with { MinLoopLength = -1 } }).Validate());
+    }
+
+    [Fact]
+    public void A_wall_thinner_than_the_grid_is_not_surveyed_through()
+    {
+        // Two parallel galleries joined at the far end; near the start only 0.1 m of rock is between them,
+        // which a 0.3 m grid cannot hold.
+        var cave = new SyntheticCave()
+            .Add(new Box(new(12, 0, 0), new(12, 1.25, 1.25)))
+            .Add(new Box(new(12, 3.5, 0), new(12, 1.25, 1.25)))
+            .Add(new Box(new(22.5, 1.75, 0), new(1.5, 1.75, 1.25)))
+            .Add(new Box(new(5.5, 1.6, 0), new(1.2, 0.55, 1.25)));
+        var o = Base with { Void = Base.Void with { VoxelSize = 0.3 } };
+        var session = MeshSurveySession.Open(new RawModel(cave.Mesh(0.05), null, false, true, "thin"), o.Input);
+        var prepared = session.Prepare(o);
+        Assert.Equal(1, prepared.VoidReport.Loops);
+        var s = session.Plan(prepared, o);
+        Assert.All(s.Legs, l => Assert.True(l.Check.IsUsable));
+        Assert.Equal(0, s.Report.Plan.LoopClosures);
+        Assert.InRange(s.Length, 40, 60);
+        Assert.Contains(s.Report.Plan.Warnings, w => w.Contains("left out", StringComparison.Ordinal));
+        GuideTests.AssertConnected(s);
+    }
+
+    [Fact]
     public void A_chamber_gets_a_hub_station()
     {
         var s = Plan("chamber");

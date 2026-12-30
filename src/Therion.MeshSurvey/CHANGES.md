@@ -1,5 +1,23 @@
 # Therion.MeshSurvey — changes for consumers
 
+## 2026-12 — tuned on a large real cave
+
+The same model gives another survey than before; no type or member was removed or renamed.
+
+### Behaviour change
+- The void of an open mesh no longer spills out of its entrance or holes (it could be several times too large).
+- Passages the model shows blocked by a wall are left out when the cave stays connected without them, junctions
+  are moved to where they see down their passages, and lines are placed as a whole: fewer blocked and very
+  short legs. `PlanReport.BlockedLegs` now also counts legs with an end in rock.
+- **`LateralOptions.MinLoopLength`** (new, 20 m): shorter loops are not surveyed. 0 brings back every loop.
+- **`VoidOptions.MaxVoxels`** defaults to 30 million (was 150 million); the size estimate no longer comes out
+  many times too large for a mesh with holes, so a large cave now gets *smaller* voxels than before.
+- `EstimatedBytes` is about four times higher per voxel: it now matches the measured peak.
+- Coverage leaves out surfaces buried in rock on both sides.
+- `NormalizationReport.Warnings` says so when a model is taller than any known cave, with a likelier unit.
+- `MeshSurveyReport.TimingsMs` has `void` and `skeleton` beside `prepare` (their sum).
+- Migration: none in code. Set `MaxVoxels` and `MinLoopLength` for the earlier limits.
+
 ## 2026-12 — the model alone has a size
 
 ### Behaviour change

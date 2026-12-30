@@ -129,6 +129,19 @@ public static class ModelNormalizer
     /// millimetres: no single scan or model spans 20 km, and a 20 m cave in millimetres reads as 20 000.</summary>
     public const double MillimetreGuessThreshold = 20_000;
 
+    /// <summary>No known cave is deeper than about 2.2 km: a model taller than this (metres) is in a smaller unit
+    /// than the one taken.</summary>
+    public const double TallestCave = 2_500;
+
+    private static string TooTall(double height, double scale)
+    {
+        string text = $"The model is {height:0} m from top to bottom, more than any known cave (about 2200 m): its unit is probably smaller than the one taken.";
+        foreach (var unit in (ModelLengthUnit[])[ModelLengthUnit.Decimetres, ModelLengthUnit.Centimetres, ModelLengthUnit.Millimetres])
+            if (MetresPer(unit) is { } f && f < scale && height / scale * f <= TallestCave)
+                return text + $" In {unit.ToString().ToLowerInvariant()} it would be {height / scale * f:0} m.";
+        return text;
+    }
+
     public static NormalizedModel Normalize(RawModel raw, InputOptions options)
     {
         ArgumentNullException.ThrowIfNull(raw);
@@ -180,6 +193,7 @@ public static class ModelNormalizer
         var transformed = new CaveVector3[source.Count];
         for (int i = 0; i < transformed.Length; i++) transformed[i] = Transform(source[i]);
         var bounds = BoundingBox.FromPoints(transformed);
+        if (bounds.Size.Z > TallestCave) warnings.Add(TooTall(bounds.Size.Z, scale));
         if (bounds.Size.Z > Math.Max(bounds.Size.X, bounds.Size.Y) * 1.5)
             warnings.Add("The model is much taller than it is wide: check the up axis.");
 

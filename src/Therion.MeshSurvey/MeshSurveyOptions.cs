@@ -263,6 +263,10 @@ public sealed record LateralOptions
 
     public double LoopBonus { get; init; } = 2.0;
 
+    /// <summary>Loops shorter than this all the way round (a boulder, a pillar) are not surveyed: they check
+    /// nothing and break the line into short legs. 0 = survey every loop.</summary>
+    public double MinLoopLength { get; init; } = 20.0;
+
     /// <summary>Allow single-leg side stations into niches, cheaper than a lateral.</summary>
     public bool SideStations { get; init; } = true;
 
@@ -473,6 +477,7 @@ public sealed record MeshSurveyOptions
         NotNegative(Skeleton.BranchSignificance, "skeleton.branchSignificance");
         Positive(Skeleton.ChamberMinRadius, "skeleton.chamberMinRadius");
         Positive(Skeleton.ChamberRatio, "skeleton.chamberRatio");
+        NotNegative(Laterals.MinLoopLength, "laterals.minLoopLength");
         if (Coverage.Target is < 0 or > 1) issues.Add("coverage.target must be between 0 and 1.");
         Positive(Coverage.Range, "coverage.range");
         if (Laterals.MaxDepth is < 0) issues.Add("laterals.maxDepth must not be negative.");

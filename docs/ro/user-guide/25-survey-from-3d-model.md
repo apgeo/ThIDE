@@ -77,13 +77,16 @@ puțuri (gol: un puț poate fi o singură viză).
 - **Cea mai scurtă galerie** și **Cea mai îngustă galerie**: cele mai mici nu sunt topografiate;
 - **Număr maxim de galerii** și **Buget de lungime**: limite ferme;
 - **Bucle**: *Închide buclele*, *Închide buclele dacă e ieftin* (doar când merită, ca orice galerie) sau
-  *Nu închide niciodată buclele*;
+  *Nu închide niciodată buclele*. O buclă mai scurtă de 20 m de jur împrejur (un bolovan, un stâlp) nu
+  este topografiată (`--min-loop` în linia de comandă schimbă limita; 0 le topografiază pe toate);
 - **Stații laterale în nișe**: o singură viză scurtă într-o nișă, mai ieftină decât o galerie.
 
 **Acoperire** — **Ținta**: partea din pereți care trebuie să se vadă dintr-o stație. Galeriile se adaugă
 una câte una, întâi cea care arată cel mai mult perete nou pe metru de topografie, până la țintă sau până
 o oprește o limită. Nu se poate acoperi totul — ar trebui câte o galerie în fiecare fisură — așa că
-buzunarele mai puțin adânci decât **Cel mai mic detaliu** nu contează. **Raza** este cât de departe
+buzunarele mai puțin adânci decât **Cel mai mic detaliu** nu contează, și nici suprafețele îngropate în
+rocă, acolo unde două părți ale modelului se suprapun. La o peșteră reală mare așteptați-vă la 80–85 %,
+nu la 100 %: restul sunt mai ales nișe și colțuri la câțiva metri de o stație. **Raza** este cât de departe
 „vede” o stație (o distanță efectivă a radierilor).
 
 **Radieri** — *Fără*, *LRUD (4 radieri)*, un *Inel* de-a curmezișul galeriei, o *Sferă*, *Adaptiv* (mai
@@ -154,7 +157,9 @@ refolosește). Un gol mare este arătat cu blocuri mai mari.
 refolosită cât timp schimbați doar setările de vize, galerii, acoperire și radieri) și așază
 topografia. **Rezultat** arată stațiile, vizele și lungimea, galeriile și buclele, lungimile
 vizelor, acoperirea atinsă și de ce s-a oprit, radierile și tot ce e blocat, prea aproape de pereți
-sau relaxat.
+sau relaxat. O legătură între două galerii care are în ea un perete prea subțire pentru voxeli este
+lăsată deoparte. O viză rămâne blocată doar unde nu s-a găsit altă legătură cu o parte a peșterii;
+rezultatul le numără: verificați-le pe model.
 
 **Previzualizare 3D** arată modelul cu topografia derivată în vizualizatorul 3D. **Salvează .th…** scrie
 topografia și, lângă ea, `<nume>.mesh-survey.json` cu toate setările și constatările; *Scrie și
@@ -174,12 +179,14 @@ argumente, arată opțiunile. Instrumentele MCP `mesh_survey_inspect`, `mesh_sur
 - Un model în unitatea greșită dă dimensiuni absurde în fila Model; corectați unitatea înainte de rulare.
   Un model trecut prin alt program poate să fi fost redimensionat: comparați dimensiunea lui cu a peșterii
   (un model de zece ori prea mare e în decimetri). Dacă fila Model spune că modelul e mult mai înalt
-  decât lat, încercați Y ca axă în sus.
+  decât lat, încercați Y ca axă în sus. Un model mai înalt decât orice peșteră cunoscută primește un
+  avertisment care numește o unitate mai probabilă.
 - Unitatea greșită face rularea lentă și rezultatul greșit: setările în metri (lungimea vizelor,
   mărimea sălilor, raza acoperirii) se aplică atunci unei peșteri de zece ori mai mari, deci ies de zece
   ori mai multe vize, iar galeriile obișnuite sunt luate drept săli.
-- Scanările mari cer memorie: fila Model spune cât. Măriți dimensiunea voxelului (sau lățimea minimă a
-  unei galerii) ca să ceară mai puțin.
+- Scanările mari cer memorie: fila Model spune cât. O rulare rămâne sub 30 de milioane de voxeli (circa
+  4 GB): o peșteră care cere mai mult primește voxeli mai mari. Ca să ceară mai puțin, măriți dimensiunea
+  voxelului (sau lățimea minimă a unei galerii).
 - Dintr-un nor de puncte se păstrează câte un punct la fiecare cub de 2 cm (**Distanța între puncte** în
   fila Model, gol le păstrează pe toate; `--point-spacing` în linia de comandă), așa că încape și o scanare de sute de
   milioane de puncte. Când lasă puncte deoparte, fila Model spune câte a păstrat. Un LAZ comprimat este

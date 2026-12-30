@@ -36,8 +36,9 @@ public sealed record VoidReport
 
 internal static class VoidBuilder
 {
-    /// <summary>Bytes the void stage needs per voxel, roughly (indices, distances, labels, thinning state).</summary>
-    public const int BytesPerVoxel = 40;
+    /// <summary>Bytes a run needs per voxel at its peak, roughly, as measured on a large cave (the voxel sets of
+    /// the void stage, then indices, links, distances, labels and thinning state).</summary>
+    public const int BytesPerVoxel = 150;
 
     public static double ChooseVoxelSize(VoidOptions options, double estimatedVolume, out long estimatedVoxels)
     {

@@ -103,17 +103,23 @@ internal sealed class CoverageModel
         foreach (var e in graph.LiveEdges)
             for (int i = 0; i < e.Points.Count; i++) { axis.Add(e.Points[i]); axisRadius.Add(e.Radii[i]); axisEdge.Add(e.Id); }
         var axisIndex = new PointIndex(axis, 1.0);
+        // A surface buried in rock (where the walls of two parts of a model overlap) is no wall of the cave:
+        // nothing could ever see it.
+        var buried = new bool[Points.Length];
+        if (session.Bvh is not null && !volume)
+            Parallel.For(0, Points.Length, i =>
+                buried[i] = !session.InVoidInternal(Points[i] + Normals[i] * 0.02) && !session.InVoidInternal(Points[i] - Normals[i] * 0.02));
         Significant = new bool[Points.Length];
         Edge = new int[Points.Length];
         double sig = 0, insig = 0;
         for (int s = 0; s < Points.Length; s++)
         {
             int a = axisIndex.Nearest(Points[s]);
-            if (a < 0) { Significant[s] = true; Edge[s] = -1; sig += Weight[s]; continue; }
+            if (a < 0) { Significant[s] = !buried[s]; Edge[s] = -1; if (buried[s]) insig += Weight[s]; else sig += Weight[s]; continue; }
             double excess = (Points[s] - axis[a]).Length - axisRadius[a];
             double tolerance = Math.Max(0.25, 0.25 * axisRadius[a]);
             bool shallowPocket = excess > tolerance && excess < o.MinFeature;
-            Significant[s] = !shallowPocket;
+            Significant[s] = !shallowPocket && !buried[s];
             Edge[s] = axisEdge[a];
             if (Significant[s]) sig += Weight[s]; else insig += Weight[s];
         }
